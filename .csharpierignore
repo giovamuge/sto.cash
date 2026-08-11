@@ -1,0 +1,4 @@
+# EF Core writes these; formatting them only creates churn the next time
+# `dotnet ef migrations add` regenerates one. They are also marked
+# generated_code in .editorconfig so style analyzers skip them.
+src/StoCash.Infrastructure/Persistence/Migrations/

@@ -1,0 +1,34 @@
+using Microsoft.EntityFrameworkCore;
+using StoCash.Domain.Mailboxes;
+using StoCash.Domain.Notifications;
+using StoCash.Domain.Payments;
+using StoCash.Infrastructure.Persistence.Configurations;
+
+namespace StoCash.Infrastructure.Persistence;
+
+/// <summary>
+/// The single EF Core context for StoCash. Per-entity mapping lives in
+/// <see cref="IEntityTypeConfiguration{TEntity}"/> classes under
+/// Configurations/ rather than inline here, so this file stays a table of
+/// contents and each entity's mapping is independently readable.
+///
+/// Configurations are registered explicitly instead of via
+/// ApplyConfigurationsFromAssembly: assembly scanning is reflection the
+/// trimmer cannot see through, and the explicit list costs nothing.
+/// </summary>
+public sealed class StoCashDbContext(DbContextOptions<StoCashDbContext> options)
+	: DbContext(options)
+{
+	public DbSet<Payment> Payments => Set<Payment>();
+	public DbSet<NotificationSource> NotificationSources => Set<NotificationSource>();
+	public DbSet<MailboxCheckpoint> MailboxCheckpoints => Set<MailboxCheckpoint>();
+	public DbSet<ExtractionTemplate> ExtractionTemplates => Set<ExtractionTemplate>();
+
+	protected override void OnModelCreating(ModelBuilder modelBuilder)
+	{
+		modelBuilder.ApplyConfiguration(new PaymentConfiguration());
+		modelBuilder.ApplyConfiguration(new NotificationSourceConfiguration());
+		modelBuilder.ApplyConfiguration(new MailboxCheckpointConfiguration());
+		modelBuilder.ApplyConfiguration(new ExtractionTemplateConfiguration());
+	}
+}

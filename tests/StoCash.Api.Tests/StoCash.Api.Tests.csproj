@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>StoCash.Api.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\StoCash.Api\StoCash.Api.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="StoCash.Api.Contracts" />
+    <Using Include="StoCash.Application.Reconciliation" />
+    <Using Include="StoCash.Domain.Notifications" />
+    <Using Include="StoCash.Domain.Payments" />
+  </ItemGroup>
+
+</Project>

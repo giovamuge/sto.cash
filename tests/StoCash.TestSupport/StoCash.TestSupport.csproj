@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>StoCash.TestSupport</RootNamespace>
+    <AssemblyName>StoCash.TestSupport</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\StoCash.Application\StoCash.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="StoCash.Application.Abstractions" />
+    <Using Include="StoCash.Application.Messaging" />
+    <Using Include="StoCash.Infrastructure.Persistence" />
+  </ItemGroup>
+</Project>

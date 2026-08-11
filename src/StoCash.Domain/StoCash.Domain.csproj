@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>StoCash.Domain</RootNamespace>
+    <AssemblyName>StoCash.Domain</AssemblyName>
+
+    <!-- No external dependencies: this assembly can and must stay AOT-clean. -->
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+</Project>

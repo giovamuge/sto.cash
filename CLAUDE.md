@@ -1,0 +1,791 @@
+# StoCash
+
+StoCash is the backend service behind sto.cash.
+
+The project is an experimental MVP for detecting and reconciling payments
+through payment-provider email notifications.
+
+The product is privacy-first and designed to eventually support self-hosting.
+
+---
+
+# Current MVP
+
+The first goal is to validate the core payment reconciliation idea.
+
+The MVP must be able to:
+
+1. Create a payment.
+2. Generate a cryptographically secure payment token.
+3. Persist the payment using EF Core and SQLite.
+4. Receive a simulated email notification.
+5. Parse the notification.
+6. Match the notification against a pending payment.
+7. Change the payment state from Pending to Paid.
+
+Do not implement real payment-provider integrations yet.
+
+Real email infrastructure (IMAP receiving, SMTP sending) is now in scope,
+starting with a generic configurable IMAP/SMTP adapter (see Email architecture).
+
+Do not implement authentication yet.
+
+Do not implement an LLM yet.
+
+---
+
+# Technology
+
+- .NET 10
+- ASP.NET Core
+- Entity Framework Core 10
+- SQLite
+- C#
+- Docker
+
+The application is currently a monolith.
+
+Use one .NET project and one main assembly.
+
+Assembly:
+
+StoCash
+
+Root namespace:
+
+StoCash
+
+---
+
+# Naming
+
+Product:
+
+sto.cash
+
+.NET assembly:
+
+StoCash
+
+Root namespace:
+
+StoCash
+
+Docker image:
+
+stocash
+
+SQLite database:
+
+stocash.db
+
+Docker volume:
+
+stocash-data
+
+Avoid unnecessary punctuation in technical identifiers.
+
+---
+
+# Architecture
+
+The application is a modular monolith.
+
+Do not create multiple projects or assemblies for the MVP.
+
+Use logical namespaces:
+
+- StoCash.Api
+- StoCash.Application
+- StoCash.Domain
+- StoCash.Email
+- StoCash.Infrastructure
+
+Keep boundaries clear without introducing unnecessary architectural machinery.
+
+Do not create:
+
+- generic repositories;
+- mediator frameworks;
+- service locator;
+- unnecessary factories;
+- unnecessary abstractions;
+- microservices;
+- message brokers.
+
+Prefer simple code.
+
+---
+
+# Domain
+
+Payment states:
+
+- Pending
+- Paid
+- Failed
+- Expired
+- NeedsReview — a deliberate, explicitly-requested exception to "do not
+  introduce additional public states unless explicitly required" below: a
+  tokenless fallback reconciliation signal (IBAN or amount+currency, see
+  Reconciliation) matched more than one pending payment, so it was left for
+  manual confirmation (POST /payments/{id}/confirm-paid or
+  /dismiss-review) instead of guessed. It is not used by the primary
+  token-based match path, which is unconditional and unaffected.
+
+Email connection states:
+
+- Pending
+- Connected
+- Disconnected
+
+Do not introduce additional public states unless explicitly required.
+
+---
+
+# Payment token
+
+Payment tokens must:
+
+- use a cryptographically secure random generator;
+- be unpredictable;
+- not contain UserId;
+- not contain PaymentId;
+- not contain personal information;
+- be reasonably short;
+- be suitable for inclusion in payment messages;
+- be plain alphanumeric, no punctuation — many bank transfer reference
+  (causale) fields and other provider note fields strip or reject special
+  characters, and some never echo the reference back into their
+  notification at all.
+
+Example:
+
+PAYX7K29Q4M
+
+A dash may be added purely for display (PAY-X7K29Q4M), but the canonical
+token used for storage and matching is dash-free; the parser must accept
+either form and normalize to dash-free before comparing.
+
+The token is opaque.
+
+Do not encode structured information inside the token.
+
+Do not encrypt user/payment data into the token.
+
+---
+
+# Privacy
+
+StoCash must NOT access the end user's personal mailbox.
+
+Do not implement, against an end user's personal mailbox:
+
+- Gmail OAuth;
+- Outlook OAuth;
+- mailbox passwords;
+- direct mailbox access.
+
+The intended model is:
+
+User mailbox
+→ user-controlled filter
+→ selected payment notification
+→ StoCash ingestion endpoint
+
+StoCash receives only messages explicitly forwarded by the user.
+
+The "StoCash ingestion endpoint" above may itself be a mailbox that StoCash
+operates (e.g. an IMAP inbox StoCash owns, where users forward notifications).
+Connecting to that operational mailbox via IMAP/SMTP with a password (e.g. a
+Gmail app password) is not "accessing the user's mailbox" and is allowed. It
+is a transport adapter behind IEmailReceiver, not an exception to the rule
+above — StoCash still never connects to a mailbox owned by an end user.
+
+Do not persist raw email content by default.
+
+Extract only the information required for reconciliation.
+
+---
+
+# Email architecture
+
+Email receiving and email parsing are separate concerns.
+
+Implementations:
+
+- TestEmailReceiver — push-style, used by the dev simulation endpoint and tests.
+- ImapEmailReceiver — pull-style, polls a StoCash-operated IMAP mailbox for
+  messages newer than the last one processed (tracked in the database, not
+  via \Seen). Generic and provider-agnostic: configured via host, port,
+  SSL, username and password, so it works with Gmail (via app password) or
+  any other IMAP provider without provider-specific code. No vendor API
+  (e.g. no Gmail API/OAuth) is used — plain IMAP protocol only.
+- SmtpEmailSender — generic SMTP sender behind IEmailSender, configured the
+  same way, for future outbound payment-request emails.
+- future WebhookEmailReceiver.
+
+Conceptually, for receiving:
+
+IEmailReceiver / IMailboxEmailReceiver
+→ EmailMessage
+→ IEmailParser
+→ PaymentNotification
+→ Reconciliation
+→ Payment
+
+The payment domain must not depend on IMAP, SMTP or a specific email provider.
+IMAP/SMTP-specific code stays in the Email layer behind IEmailReceiver,
+IMailboxEmailReceiver and IEmailSender.
+
+Mailbox polling is idempotent: messages are never marked \Seen; instead a
+single MailboxCheckpoint row per folder tracks only the last processed UID
+(no per-message log — just "the last one read", by id, nothing else, in
+line with the privacy/minimal-persistence rules above). The checkpoint only
+advances past a message once it has been handled successfully, so a failed
+cycle naturally retries it on the next poll. Reconciliation itself is also
+idempotent regardless of how many times a notification is processed.
+
+For performance, each poll only searches UIDs above the checkpoint (a UID
+range SEARCH), not the whole mailbox — cost stays proportional to new mail,
+not mailbox history. The first time a folder is seen (no checkpoint row
+yet), the checkpoint is bootstrapped to the folder's current tip instead of
+backfilling every pre-existing message — connecting an established mailbox
+starts watching from "now", not replaying its history. If UidValidity
+changes (the server reassigned UIDs), the checkpoint resets to the new tip
+the same way, since old UIDs are no longer comparable. Before downloading a
+candidate message's full body, its envelope (From/Subject) is checked
+cheaply: only messages matching a registered NotificationSource's
+SenderPattern, or carrying the verification marker, are fetched in full and
+returned; the rest still advance the checkpoint and are skipped before
+body/PDF parsing. This mirrors the same OR condition already enforced
+upstream by the generated Gmail/Sieve filters.
+
+ImapEmailReceiver is a singleton holding one persistent, authenticated
+IMAP connection reused across poll cycles — connecting and authenticating
+every cycle is unnecessary read/write overhead against the mail server. A
+cycle reconnects only when the existing connection actually isn't usable
+(never connected yet, dropped by the server, or a command fails with a
+connection-level error), retried once. Access is serialized (ImapClient
+isn't safe for concurrent use); each cycle still opens its own short-lived
+DbContext scope via IServiceScopeFactory, since a singleton cannot hold a
+scoped DbContext directly. A whole cycle (connect/search/fetch) is bounded
+by ImapReceiverOptions.CycleTimeout so a stalled connection can't hang the
+background service indefinitely.
+
+The operational mailbox is the single ingestion point regardless of how a
+given account's notifications reach it: forwarded there by the user's own
+mailbox filter, or received there directly (e.g. the provider's
+notification address configured to this mailbox instead). Both are plain
+IMAP mail to ImapEmailReceiver — no structural distinction between the two;
+which one a given NotificationSource uses is just how its SenderPattern
+traffic arrives, not a different code path.
+
+Many bank notification emails never echo the transfer causale/reference back
+in the email body — some only attach a PDF receipt ("contabile") that does
+contain it. To handle this, ImapEmailReceiver extracts the text layer from
+PDF attachments (PdfTextExtractor, text-layer only, no OCR — stays
+deterministic) and DeterministicEmailParser tries body, then subject, then
+each attachment text in order, stopping at the first one containing a token.
+Amount/provider are read from that same source text, not always the body.
+
+Payment tokens are plain alphanumeric (no punctuation) specifically so they
+survive being typed into a causale/reference field that strips special
+characters; see "Payment token" above.
+
+IMAP/SMTP credentials, and any other secret, must never be committed to the
+repository. Use a local .env file (gitignored, loaded only in development)
+and real environment variables in production/Docker; a real environment
+variable always takes precedence over .env when both are present.
+
+---
+
+# Deployment modes
+
+StoCash targets two distribution models, controlled by DeploymentOptions.Mode
+(Deployment:Mode config, default Cloud):
+
+- Cloud — StoCash operates the ingestion mailbox on behalf of many
+  customers. A customer's own mailbox filter forwards notifications there,
+  an untrusted hop that must be proven working (see the OTP self-test under
+  Notification sources below) before a source is trusted.
+- SelfHosted — the operator running the instance owns the ingestion mailbox
+  directly; its IMAP credentials already prove access, whether or not a
+  forwarding filter is even involved. There is no separate untrusted hop to
+  verify, so a NotificationSource connects immediately and no probe is sent.
+
+This does not change reconciliation, parsing, or the IMAP receiver — only
+whether NotificationSourceService requires the OTP round-trip before
+trusting a source.
+
+---
+
+# Notification sources (bank/provider onboarding)
+
+NotificationSource (Domain) represents one configured sender to watch for —
+a bank, PayPal, etc. — reusing the EmailConnectionState enum
+(Pending/Connected/Disconnected) already defined above. Endpoints under
+/notification-sources let a user register one, get a ready-to-import
+filter for their own mailbox, and verify it actually works, without
+StoCash ever touching that mailbox via API/OAuth (same privacy rule as
+elsewhere).
+
+Each source can optionally override where its own notifications carry the
+amount/IBAN (AmountLabel/IbanLabel, e.g. Fineco's real notifications use
+"Importo:", not the built-in "Amount:"/"Importo:" DeterministicEmailParser
+already tries for everyone) — set at creation, per source, so each person
+configures their own bank's wording without a code change. Left unset for
+providers the built-in generic extraction already covers (the intent of
+"except for specific services... handled by the service itself"). The
+caller (EmailIngestionHostedService, and the dev /email/simulate endpoint)
+resolves which source a message's sender matches
+(NotificationSource.MatchesSender — the same substring rule used to build
+its Gmail/Sieve filter), fetches that source's ExtractionTemplates, and
+passes both into IEmailParser.Parse; the parser itself stays DB-free.
+
+A single AmountLabel/IbanLabel assumes one fixed notification structure per
+bank, which real bank notifications don't guarantee — the same bank sends
+structurally different formats depending on transaction type (e.g. "bonifico
+istantaneo" vs "bonifico SEPA"). ExtractionTemplate (Domain) covers this: a
+source can have zero or more of them, each a real, self-anonymized
+notification example the user pastes at onboarding with {{amount}}/{{iban}}/
+{{token}} placeholders marking where those fields appear.
+NotificationTemplateCompiler (Email) derives a label for each recognized
+placeholder from the text immediately preceding it on the same line (bounded
+to the current line/gap, not the whole paste, so it stays robust to dates/
+names elsewhere in the email varying between messages) — the exact same kind
+of label as AmountLabel/IbanLabel, reusing DeterministicEmailParser's
+BuildLabeledRegex as-is. Matching precedence, tried per field independently:
+pooled template-derived labels (every configured template, in creation
+order) → the source's own AmountLabel/IbanLabel → the built-in generic
+pattern. Matching is per-field, not per-whole-template: a message can pull
+its amount label from one template and its IBAN label from another — there's
+no need to classify "which variant is this" first. A misconfigured or
+non-matching label can never make matching worse than not configuring one,
+since the generic pattern is always the final fallback.
+
+BodyText is user-provided configuration entered once during onboarding
+(expected to be anonymized by the user before pasting) — the same category
+as the already-stored SenderPattern/ContentKeywords, not a new exception to
+"don't persist raw email content by default" below.
+
+Two importable filter formats, chosen deliberately because neither needs
+OAuth against the end user's mailbox:
+
+- Gmail — GmailFilterXmlGenerator builds an Atom feed (Settings → Filters
+  → Import filters). Schema verified against a real, confirmed-working
+  Gmail export: id/updated required at both feed and entry level, plus an
+  author block — Atom (RFC 4287) requires them, and Gmail's import
+  silently rejects a file missing them.
+- Sieve (RFC 5228) — SieveFilterGenerator builds a plain-text script for
+  self-hosted/Sieve-capable providers (e.g. Dovecot+ManageSieve, Fastmail).
+- Any other provider — plain-text manual instructions (criteria + forward
+  address), no generated file.
+
+Every generated filter matches the source's own sender pattern OR a fixed
+subject marker ([StoCash-Verify]) — same filter, two ways in. Optional
+ContentKeywords narrow the sender match further (sender AND any of these
+keywords in the body) for banks whose notifications need more than a bare
+domain match; Gmail expresses this via a hasTheWord query, Sieve via the
+RFC 5173 body extension (only required when keywords are set).
+
+Keep the Gmail hasTheWord query as short as valid Gmail search syntax
+allows: {a b c} is documented shorthand for (a OR b OR c) — use it instead
+of spelling out OR between every keyword — and from:@domain needs no
+parentheses around a single value. Only quote a keyword if it's a
+multi-word phrase. XML attributes here are single-quote delimited, so
+escape only &, <, >, and ' — not " (double quotes stay raw and unescaped,
+matching real Gmail exports; they're not the attribute delimiter).
+
+Verification is an active OTP self-test, not a wait for real traffic — in
+Cloud mode (see Deployment modes above). create sends a random code as a
+probe email (marker + code) to the provided MailboxAddress; if the filter
+works, it round-trips back to StoCash's own IMAP mailbox;
+EmailIngestionHostedService checks every incoming message for a pending
+code before payment parsing runs, and flips the source to Connected on
+match. Gmail only executes forwardTo for a destination address already
+verified via Gmail's own native forwarding flow — filter import alone is
+not sufficient, and that prerequisite must be surfaced to the user.
+
+In SelfHosted mode, NotificationSourceService skips this entirely: a
+source is created already Connected and no probe email is sent — there is
+no untrusted forwarding hop to prove, since the operator's own IMAP
+credentials already establish mailbox access. ResendVerificationAsync is a
+no-op in this mode.
+
+---
+
+# Email authentication
+
+Future real email ingestion should support checking:
+
+- SPF
+- DKIM
+- DMARC
+
+These checks do not directly prove that a payment occurred.
+
+They are only email authenticity signals.
+
+Never treat SPF, DKIM or DMARC alone as payment confirmation.
+
+---
+
+# Payment verification
+
+The MVP uses email notifications as an indirect signal.
+
+When a notification successfully matches a pending payment:
+
+Pending → Paid
+
+The application must not claim that this is direct confirmation from the payment provider.
+
+Keep the payment state model simple.
+
+---
+
+# Reconciliation
+
+The payment token is the primary reconciliation mechanism.
+
+A parsed notification may contain:
+
+- provider;
+- token;
+- amount;
+- currency;
+- IBAN (of the payer, when the notification carries one — e.g. from a PDF
+  contabile);
+- received timestamp.
+
+A valid token must match an existing pending payment.
+
+When amount and currency are available, validate them as well.
+
+## Fallback reconciliation (no token)
+
+Some notifications never echo the causale/token anywhere (see Email
+architecture, Payment token). When DeterministicEmailParser finds no token
+but still extracts amount+currency (and optionally an IBAN), ReconciliationService
+tries two fallback tiers, in this order, before giving up:
+
+1. IBAN match — Payment.ExpectedPayerIban is optional and opt-in, set at
+   payment creation (POST /payments). If the notification's IBAN matches
+   exactly one pending payment with that expected IBAN, it is confirmed the
+   same way a token match is (still subject to the amount/currency check).
+2. Unique amount+currency+time-window match — only if IBAN didn't resolve it.
+   Pending payments with the same amount, currency, and created within
+   PaymentOptions.FallbackMatchWindow of the notification are candidates.
+
+Both tiers auto-confirm only when there is exactly one candidate. Zero
+candidates: the notification is logged and dropped (no payment exists to
+attach anything to — see Payment states, NeedsReview, for the known
+limitation this implies). More than one candidate: every candidate is
+flagged NeedsReview rather than guessed — this never happens on the primary
+token path, which is exact and unconditional.
+
+Reconciliation must be idempotent.
+
+Processing the same notification multiple times must not:
+
+- create duplicate payments;
+- change an already Paid payment incorrectly;
+- corrupt state.
+
+---
+
+# Future reconciliation modes (roadmap, not implemented)
+
+Recorded for later: support for recurring payments, and subscriptions
+shared across multiple people (a recurring payment with several payers,
+needing to identify which person paid a given cycle).
+
+Recommendation for when this is designed: give each participant their own
+unique per-cycle payment token, reusing the existing token-based
+reconciliation as-is, rather than matching by an identity signal (email,
+IBAN, PayPal name). This stays consistent with the project's existing
+privacy-first/no-PII-in-token principle, and is more robust than parsing
+identity data out of notifications that don't reliably contain it (see
+"Email architecture" — many notifications never echo it at all). IBAN is
+reliably present in bank PDF contabili (see PDF attachment extraction
+above) and could be a secondary/fallback signal later, but token-per-
+participant should remain the primary mechanism.
+
+---
+
+# Email parsing
+
+The initial parser must be deterministic.
+
+Do not use an LLM.
+
+Define an abstraction that allows a future AI parser to be introduced without
+changing the reconciliation layer.
+
+An LLM must never directly decide that a payment is Paid.
+
+---
+
+# Database
+
+Use:
+
+- EF Core 10;
+- SQLite.
+
+Database:
+
+stocash.db
+
+The application should support EF Core migrations.
+
+Do not introduce a generic repository abstraction.
+
+Use DbContext directly where appropriate.
+
+---
+
+# Performance
+
+Performance is an architectural concern but must remain evidence-driven.
+
+Follow four principles:
+
+1. Allocation pressure
+2. Data locality
+3. Async overhead
+4. Indirection cost
+
+Do not optimize without a reason.
+
+Do not introduce low-level optimizations merely because they are possible.
+
+Use profiling and benchmarks when optimization becomes necessary.
+
+---
+
+## Allocations
+
+On measured hot paths:
+
+- avoid unnecessary allocations;
+- avoid unnecessary intermediate strings;
+- avoid unnecessary temporary collections;
+- use pre-sized collections when useful;
+- consider Span<T>/ReadOnlySpan<T>;
+- consider ArrayPool<T> for reusable larger buffers.
+
+Do not attempt zero-allocation programming throughout the application.
+
+---
+
+## Data locality
+
+Prefer simple data structures.
+
+Avoid unnecessary object graphs in high-frequency processing.
+
+Do not use structs merely for performance.
+
+EF Core domain entities should normally remain classes.
+
+---
+
+## Async
+
+Use asynchronous APIs for I/O.
+
+Do not use async when there is no asynchronous work.
+
+Do not use:
+
+- .Result
+- .Wait()
+- blocking equivalents
+
+in asynchronous code.
+
+Use ValueTask only when profiling demonstrates that it is beneficial.
+
+Do not replace Task with ValueTask indiscriminately.
+
+---
+
+## Indirection
+
+Interfaces are appropriate at real architectural boundaries.
+
+Examples:
+
+- IEmailReceiver
+- IEmailParser
+- future provider adapters
+
+Do not add abstractions simply to increase layering.
+
+Prefer sealed classes when inheritance is not required.
+
+Avoid reflection in hot paths.
+
+---
+
+# Native AOT
+
+The application should remain reasonably compatible with future Native AOT.
+
+Do not enable Native AOT in the MVP.
+
+Avoid unnecessary reflection and runtime code generation where practical.
+
+Do not sacrifice simplicity for hypothetical AOT requirements.
+
+---
+
+# API
+
+Use ASP.NET Core Minimal APIs unless there is a concrete reason to use controllers.
+
+The MVP has no authentication or authorization.
+
+Development-only endpoints must be clearly isolated and must not be enabled
+in production configuration.
+
+Swagger UI (Swashbuckle) is available at /swagger in Development only.
+
+---
+
+# Docker
+
+The application must be containerizable.
+
+Docker image:
+
+stocash
+
+Persistent data:
+
+/data
+
+SQLite:
+
+/data/stocash.db
+
+Docker volume:
+
+stocash-data
+
+---
+
+# Self-hosting
+
+The application will eventually be self-hosted.
+
+Avoid unnecessary dependencies on cloud-specific services.
+
+The core application should be able to operate using:
+
+- HTTP;
+- SQLite;
+- local filesystem;
+- SMTP/IMAP adapters.
+
+External SaaS services must be isolated behind adapters.
+
+---
+
+# Testing
+
+Important domain behavior must have automated tests.
+
+At minimum:
+
+- payment creation;
+- token generation;
+- token uniqueness;
+- token matching;
+- amount matching;
+- currency matching;
+- Pending → Paid;
+- invalid token;
+- duplicate notification;
+- already Paid payment;
+- expired payment;
+- idempotent reconciliation;
+- fallback IBAN match (unique, ambiguous);
+- fallback amount+currency+window match (unique, ambiguous, no candidate).
+
+Prefer unit tests for domain logic and integration tests for EF Core behavior.
+
+---
+
+# Development strategy
+
+Build a vertical slice first.
+
+First implementation:
+
+Create Payment
+→ secure token
+→ SQLite
+→ simulated email
+→ parser
+→ reconciliation
+→ Pending → Paid
+
+The vertical slice above is validated. Real email infrastructure (generic
+IMAP/SMTP adapter) is now being implemented on top of it, without changing
+the reconciliation layer.
+
+---
+
+# Code quality
+
+Prefer:
+
+- explicit code;
+- small methods;
+- immutable data where appropriate;
+- sealed classes where inheritance is unnecessary;
+- dependency injection only where useful;
+- clear names;
+- nullable reference types;
+- structured logging.
+
+Avoid:
+
+- premature abstractions;
+- speculative features;
+- unnecessary allocations;
+- hidden global state;
+- static service dependencies;
+- unnecessary reflection.
+
+Do not modify architecture without a concrete reason.
+
+When requirements are ambiguous, choose the smallest implementation consistent
+with this document.
+
+---
+
+# Dependencies
+
+Before adding a new NuGet package, verify it on nuget.org/NuGet API, not just
+by name:
+
+- confirm the package ID matches the project's real, official ID (a
+  plausible-looking variant, e.g. an org-prefixed name, may be a squatted
+  impostor of the real one-word package);
+- check the listed owners match the known maintainers of the upstream
+  project;
+- treat a placeholder description, an anomalous version tag, or a version
+  number that wins dependency resolution over all properly-published
+  releases as red flags;
+- prefer a package with a long, consistent release history over one with a
+  suspicious high-water-mark version.
+
+This already happened once: `UglyToad.PdfPig` (owner `grinay`, version
+`1.7.0-custom-5`, placeholder description) is a squatted impostor of the
+real `PdfPig` package (owners `BobLd`/`EliotJones`/`PdfPig`, Apache 2.0,
+project URL github.com/UglyToad/PdfPig). Always install the real `PdfPig`
+package ID.

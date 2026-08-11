@@ -1,0 +1,121 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+namespace StoCash.Application.Tests;
+
+public class NotificationSourceServiceCreateTests : IDisposable
+{
+	private readonly SqliteTestDatabase _database = new();
+	private readonly FakeTimeProvider _timeProvider = new(
+		new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
+	);
+	private readonly FakeEmailSender _emailSender = new();
+	private readonly NotificationSourceService _sut;
+
+	public NotificationSourceServiceTests()
+	{
+		_sut = CreateService(DeploymentMode.Cloud);
+	}
+
+	private NotificationSourceService CreateService(DeploymentMode mode) =>
+		new(
+			_database.Context,
+			_timeProvider,
+			new VerificationProbeSender(
+				_emailSender,
+				NullLogger<VerificationProbeSender>.Instance
+			),
+			Options.Create(new DeploymentOptions { Mode = mode })
+		);
+
+	[Fact]
+	public async Task CreateAsync_PersistsPendingSourceAndSendsProbeEmail()
+	{
+		var source = await _sut.CreateAsync(
+			"Intesa Sanpaolo",
+			"@intesasanpaolo.it",
+			FilterFormat.Gmail,
+			"user@gmail.com"
+		);
+
+		var stored = await _database.Context.NotificationSources.FindAsync(source.Id);
+		Assert.NotNull(stored);
+		Assert.Equal(EmailConnectionState.Pending, stored.State);
+		Assert.Equal("user@gmail.com", stored.MailboxAddress);
+		Assert.StartsWith("VRFY", stored.VerificationCode);
+
+		var probe = Assert.Single(_emailSender.SentMessages);
+		Assert.Equal("user@gmail.com", probe.To);
+		Assert.Contains(FilterMarker.VerifyMarker, probe.Subject);
+		Assert.Contains(stored.VerificationCode, probe.Subject);
+	}
+
+	[Fact]
+	public async Task CreateAsync_PersistsContentKeywords()
+	{
+		var source = await _sut.CreateAsync(
+			"Intesa Sanpaolo",
+			"@intesasanpaolo.it",
+			FilterFormat.Gmail,
+			"user@gmail.com",
+			["bonifico in entrata", "pagamento ricevuto"]
+		);
+
+		var stored = await _database.Context.NotificationSources.FindAsync(source.Id);
+		Assert.Equal(["bonifico in entrata", "pagamento ricevuto"], stored!.ContentKeywords);
+	}
+
+	[Fact]
+	public async Task CreateAsync_PersistsExtractionLabels()
+	{
+		var source = await _sut.CreateAsync(
+			"Fineco",
+			"@finecobank.com",
+			FilterFormat.Manual,
+			"user@gmail.com",
+			amountLabel: "Importo",
+			ibanLabel: "IBAN mittente"
+		);
+
+		var stored = await _database.Context.NotificationSources.FindAsync(source.Id);
+		Assert.Equal("Importo", stored!.AmountLabel);
+		Assert.Equal("IBAN mittente", stored.IbanLabel);
+	}
+
+	[Fact]
+	public async Task CreateAsync_StillPersistsSource_WhenProbeEmailFailsToSend()
+	{
+		_emailSender.ShouldThrow = true;
+
+		var source = await _sut.CreateAsync(
+			"Revolut",
+			"@revolut.com",
+			FilterFormat.Manual,
+			"user@example.com"
+		);
+
+		var stored = await _database.Context.NotificationSources.FindAsync(source.Id);
+		Assert.NotNull(stored);
+		Assert.Equal(EmailConnectionState.Pending, stored.State);
+		Assert.Empty(_emailSender.SentMessages);
+	}
+
+	[Fact]
+	public async Task CreateAsync_InSelfHostedMode_ConnectsImmediatelyWithoutSendingProbe()
+	{
+		var sut = CreateService(DeploymentMode.SelfHosted);
+
+		var source = await sut.CreateAsync(
+			"Fineco",
+			"@finecobank.com",
+			FilterFormat.Manual,
+			"user@example.com"
+		);
+
+		var stored = await _database.Context.NotificationSources.FindAsync(source.Id);
+		Assert.NotNull(stored);
+		Assert.Equal(EmailConnectionState.Connected, stored.State);
+		Assert.NotNull(stored.VerifiedAt);
+		Assert.Empty(_emailSender.SentMessages);
+	}
+}

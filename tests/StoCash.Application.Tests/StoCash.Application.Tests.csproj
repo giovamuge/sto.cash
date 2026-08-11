@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>StoCash.Application.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\StoCash.Application\StoCash.Application.csproj" />
+    <ProjectReference Include="..\StoCash.TestSupport\StoCash.TestSupport.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="StoCash.Domain.Payments" />
+    <Using Include="StoCash.Domain.Notifications" />
+    <Using Include="StoCash.Application.Abstractions" />
+    <Using Include="StoCash.Application.Configuration" />
+    <Using Include="StoCash.Application.Messaging" />
+    <Using Include="StoCash.Application.NotificationSources" />
+    <Using Include="StoCash.Application.Payments" />
+    <Using Include="StoCash.Application.Reconciliation" />
+    <Using Include="StoCash.Infrastructure.Persistence" />
+    <Using Include="StoCash.TestSupport" />
+  </ItemGroup>
+</Project>

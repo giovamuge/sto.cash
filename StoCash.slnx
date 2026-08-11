@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/StoCash.Domain/StoCash.Domain.csproj" />
+    <Project Path="src/StoCash.Infrastructure/StoCash.Infrastructure.csproj" />
+    <Project Path="src/StoCash.Application/StoCash.Application.csproj" />
+    <Project Path="src/StoCash.Email/StoCash.Email.csproj" />
+    <Project Path="src/StoCash.Api/StoCash.Api.csproj" />
+    <Project Path="src/StoCash/StoCash.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/StoCash.TestSupport/StoCash.TestSupport.csproj" />
+    <Project Path="tests/StoCash.Domain.Tests/StoCash.Domain.Tests.csproj" />
+    <Project Path="tests/StoCash.Infrastructure.Tests/StoCash.Infrastructure.Tests.csproj" />
+    <Project Path="tests/StoCash.Application.Tests/StoCash.Application.Tests.csproj" />
+    <Project Path="tests/StoCash.Email.Tests/StoCash.Email.Tests.csproj" />
+    <Project Path="tests/StoCash.Api.Tests/StoCash.Api.Tests.csproj" />
+    <Project Path="tests/StoCash.Tests/StoCash.Tests.csproj" />
+  </Folder>
+</Solution>

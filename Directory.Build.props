@@ -1,0 +1,23 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>false</InvariantGlobalization>
+
+    <!-- .editorconfig style rules (mandatory braces, file-scoped namespaces,
+         naming) are enforced by the compiler, not just the IDE. -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <AnalysisLevel>latest</AnalysisLevel>
+  </PropertyGroup>
+
+  <!--
+    Native AOT is deliberately NOT enabled for the MVP (see CLAUDE.md), but the
+    assemblies that can realistically stay AOT-clean opt into the trim/AOT
+    analyzers so reflection or runtime codegen cannot creep in unnoticed.
+    Assemblies referencing EF Core / MailKit / Swashbuckle stay opted out:
+    those dependencies are not trim-safe yet and would only produce noise.
+    Projects opt in with <IsAotCompatible>true</IsAotCompatible>.
+  -->
+</Project>

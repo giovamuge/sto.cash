@@ -1,0 +1,66 @@
+using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using StoCash.Application.Messaging;
+using StoCash.Infrastructure.Persistence;
+
+namespace StoCash.Application.NotificationSources;
+
+/// <summary>
+/// Detects a NotificationSource verification probe among incoming messages,
+/// before payment parsing runs. A probe is any message carrying a VRFY... code
+/// — matching that pattern is enough to treat the message as ours and stop the
+/// caller from also trying to parse it as a payment notification, regardless
+/// of whether the code still matches a pending source (e.g. already verified,
+/// or unknown).
+/// </summary>
+public sealed partial class NotificationSourceVerificationService(
+	StoCashDbContext dbContext,
+	TimeProvider timeProvider,
+	ILogger<NotificationSourceVerificationService> logger
+)
+{
+	public async Task<bool> TryHandleAsync(
+		EmailMessage message,
+		CancellationToken cancellationToken = default
+	)
+	{
+		var match = CodeRegex().Match(message.Subject ?? string.Empty);
+		if (!match.Success)
+		{
+			match = CodeRegex().Match(message.Body);
+		}
+
+		if (!match.Success)
+		{
+			return false;
+		}
+
+		var code = match.Value;
+		var source = await dbContext.NotificationSources.SingleOrDefaultAsync(
+			candidate => candidate.VerificationCode == code,
+			cancellationToken
+		);
+
+		if (source is null)
+		{
+			logger.LogWarning("Received a verification probe with an unknown code {Code}", code);
+			return true;
+		}
+
+		if (source.TryVerify(code, timeProvider.GetUtcNow()))
+		{
+			await dbContext.SaveChangesAsync(cancellationToken);
+			logger.LogInformation(
+				"Notification source {Id} ({DisplayName}) verified",
+				source.Id,
+				source.DisplayName
+			);
+		}
+
+		return true;
+	}
+
+	[GeneratedRegex(@"VRFY[0-9A-HJKMNPQRSTVWXYZ]{8}")]
+	private static partial Regex CodeRegex();
+}

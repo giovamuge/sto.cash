@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>StoCash.Infrastructure.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\StoCash.Infrastructure\StoCash.Infrastructure.csproj" />
+    <ProjectReference Include="..\StoCash.TestSupport\StoCash.TestSupport.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="StoCash.Domain.Payments" />
+    <Using Include="StoCash.Domain.Notifications" />
+    <Using Include="StoCash.Infrastructure.Configuration" />
+    <Using Include="StoCash.Infrastructure.Persistence" />
+    <Using Include="StoCash.TestSupport" />
+  </ItemGroup>
+</Project>

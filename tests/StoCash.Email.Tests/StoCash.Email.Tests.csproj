@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>StoCash.Email.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\StoCash.Email\StoCash.Email.csproj" />
+    <ProjectReference Include="..\StoCash.TestSupport\StoCash.TestSupport.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="StoCash.Domain.Notifications" />
+    <Using Include="StoCash.Application.Abstractions" />
+    <Using Include="StoCash.Application.Messaging" />
+    <Using Include="StoCash.Email.Filters" />
+    <Using Include="StoCash.Email.Parsing" />
+    <Using Include="StoCash.Email.Security" />
+    <Using Include="StoCash.TestSupport" />
+  </ItemGroup>
+</Project>

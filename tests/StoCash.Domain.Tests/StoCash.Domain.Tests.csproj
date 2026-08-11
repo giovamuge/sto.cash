@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>StoCash.Domain.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\StoCash.Domain\StoCash.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="StoCash.Domain.Payments" />
+    <Using Include="StoCash.Domain.Notifications" />
+    <Using Include="StoCash.Domain.Mailboxes" />
+  </ItemGroup>
+</Project>
