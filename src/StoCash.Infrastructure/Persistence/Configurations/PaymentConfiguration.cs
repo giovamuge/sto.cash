@@ -24,5 +24,7 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
 		builder.Property(payment => payment.Amount).HasPrecision(18, 2);
 
 		builder.Property(payment => payment.ExpectedPayerIban).HasMaxLength(34);
+
+		builder.Property(payment => payment.CallbackUrl).HasMaxLength(2048);
 	}
 }

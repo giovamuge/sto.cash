@@ -1,3 +1,5 @@
+using StoCash.Domain.Webhooks;
+
 namespace StoCash.Domain.Payments;
 
 /// <summary>
@@ -25,6 +27,22 @@ public sealed partial class Payment
 	public decimal Amount { get; private set; }
 	public string Currency { get; private set; } = string.Empty;
 	public string? ExpectedPayerIban { get; private set; }
+
+	/// <summary>
+	/// Optional URL called once this payment is reconciled, so an integrating
+	/// service learns about it without polling. Set per payment rather than
+	/// per account: the service creating the payment is the one that knows
+	/// where it wants to be called back.
+	///
+	/// May contain <c>{placeholder}</c> markers — see
+	/// <see cref="Webhooks.PaymentCallbackPlaceholders"/>. Anything else in
+	/// the URL, including a token the receiver uses to authenticate the call,
+	/// is passed through untouched.
+	/// </summary>
+	public string? CallbackUrl { get; private set; }
+
+	/// <summary>When the callback last succeeded. Null if never delivered.</summary>
+	public DateTimeOffset? CallbackNotifiedAt { get; private set; }
 	public PaymentStatus Status { get; private set; }
 	public DateTimeOffset CreatedAt { get; private set; }
 	public DateTimeOffset ExpiresAt { get; private set; }
@@ -39,7 +57,8 @@ public sealed partial class Payment
 		string token,
 		DateTimeOffset now,
 		TimeSpan expiration,
-		string? expectedPayerIban = null
+		string? expectedPayerIban = null,
+		string? callbackUrl = null
 	)
 	{
 		if (ownerUserId == Guid.Empty)
@@ -76,6 +95,9 @@ public sealed partial class Payment
 				expectedPayerIban,
 				nameof(expectedPayerIban)
 			),
+			CallbackUrl = string.IsNullOrWhiteSpace(callbackUrl)
+				? null
+				: WebhookUrl.Normalize(callbackUrl, nameof(callbackUrl)),
 			Status = PaymentStatus.Pending,
 			CreatedAt = now,
 			ExpiresAt = now + expiration,

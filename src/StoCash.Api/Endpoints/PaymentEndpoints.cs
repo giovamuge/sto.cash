@@ -40,7 +40,8 @@ public static class PaymentEndpoints
 				principal.RequireUserId(),
 				request.Amount,
 				request.Currency,
-				request.ExpectedPayerIban
+				request.ExpectedPayerIban,
+				request.CallbackUrl
 			);
 
 			return TypedResults.Created(

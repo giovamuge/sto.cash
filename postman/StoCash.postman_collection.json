@@ -84,6 +84,14 @@
     {
       "key": "source_initial_state",
       "value": ""
+    },
+    {
+      "key": "callback_payment_id",
+      "value": ""
+    },
+    {
+      "key": "callback_payment_token",
+      "value": ""
     }
   ],
   "item": [
@@ -496,7 +504,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer st_NOTAREALTOKENAAAAAAAAAAAAAAA"
+                "value": ""
               }
             ],
             "url": {
@@ -842,6 +850,106 @@
               ]
             }
           }
+        },
+        {
+          "name": "Create Payment with a callback URL",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payments/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 19.99,\n  \"currency\": \"EUR\",\n  \"callbackUrl\": \"{{baseUrl}}/auth/providers?token={token}&amount={amount}&secret=s3cr3t\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('Echoes the callback URL with placeholders unexpanded',",
+                  "    function () {",
+                  "        pm.expect(json.callbackUrl).to.include('{token}');",
+                  "        pm.expect(json.callbackNotifiedAt).to.eql(null);",
+                  "    });",
+                  "",
+                  "pm.collectionVariables.set('callback_payment_id', json.id);",
+                  "pm.collectionVariables.set('callback_payment_token', json.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Payment - callback URL must be absolute http(s) (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payments/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 5.0,\n  \"currency\": \"EUR\",\n  \"callbackUrl\": \"not-a-url\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "// A relative path, or an ftp:// or file:// scheme, is refused the",
+                  "// same way \u2014 StoCash only ever makes http(s) calls."
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -2243,6 +2351,103 @@
               ]
             }
           }
+        },
+        {
+          "name": "Simulate notification for the callback payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dev/email/simulate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dev",
+                "email",
+                "simulate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 19.99 EUR\\nToken: {{callback_payment_token}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Outcome is Matched', function () {",
+                  "    pm.expect(pm.response.json().outcome).to.eql('Matched');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Callback outcome, and the payment is Paid regardless",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/payments/{{callback_payment_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "{{callback_payment_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "// The invariant that actually matters: the money arriving does not",
+                  "// depend on the integrator's server answering, so a callback that",
+                  "// never landed must still leave the payment Paid.",
+                  "pm.test('Payment is Paid whatever the callback did', function () {",
+                  "    pm.expect(json.status).to.eql('Paid');",
+                  "});",
+                  "",
+                  "// Whether it was delivered is deployment-dependent: this callback",
+                  "// points at loopback, which SelfHosted permits and Cloud refuses by",
+                  "// design (CallbackUrlPolicy, the SSRF guard). Both are correct.",
+                  "pm.test('Delivery is recorded as a timestamp or not at all',",
+                  "    function () {",
+                  "        pm.expect(json.callbackNotifiedAt === null",
+                  "            || typeof json.callbackNotifiedAt === 'string').to.be.true;",
+                  "    });"
+                ]
+              }
+            }
+          ]
         }
       ]
     },

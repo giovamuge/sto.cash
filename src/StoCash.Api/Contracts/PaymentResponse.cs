@@ -2,6 +2,15 @@ using StoCash.Domain.Payments;
 
 namespace StoCash.Api.Contracts;
 
+/// <param name="CallbackUrl">
+/// The URL registered at creation, with its placeholders still unexpanded —
+/// it is echoed as configured, not as called.
+/// </param>
+/// <param name="CallbackNotifiedAt">
+/// When the callback last succeeded. Null means it was never registered, or
+/// the destination did not answer. It deliberately says nothing about whether
+/// the payment was reconciled — see <see cref="Status"/> for that.
+/// </param>
 public sealed record PaymentResponse(
 	Guid Id,
 	string Token,
@@ -11,7 +20,9 @@ public sealed record PaymentResponse(
 	PaymentStatus Status,
 	DateTimeOffset CreatedAt,
 	DateTimeOffset ExpiresAt,
-	DateTimeOffset? PaidAt
+	DateTimeOffset? PaidAt,
+	string? CallbackUrl,
+	DateTimeOffset? CallbackNotifiedAt
 )
 {
 	public static PaymentResponse FromDomain(Payment payment) =>
@@ -24,6 +35,8 @@ public sealed record PaymentResponse(
 			payment.Status,
 			payment.CreatedAt,
 			payment.ExpiresAt,
-			payment.PaidAt
+			payment.PaidAt,
+			payment.CallbackUrl,
+			payment.CallbackNotifiedAt
 		);
 }

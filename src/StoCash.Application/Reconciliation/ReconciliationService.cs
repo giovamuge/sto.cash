@@ -1,4 +1,5 @@
 using StoCash.Application.Messaging;
+using StoCash.Application.Webhooks;
 using StoCash.Domain.Payments;
 using StoCash.Infrastructure.Persistence;
 
@@ -18,9 +19,10 @@ namespace StoCash.Application.Reconciliation;
 /// auto-confirms only when it finds exactly one pending candidate; more than
 /// one flags every candidate NeedsReview rather than guessing.
 /// </summary>
-public sealed class ReconciliationService(
+public sealed partial class ReconciliationService(
 	StoCashDbContext dbContext,
 	PaymentCandidateResolver candidateResolver,
+	PaymentCallbackNotifier callbackNotifier,
 	TimeProvider timeProvider
 )
 {
@@ -89,31 +91,6 @@ public sealed class ReconciliationService(
 		return new ReconciliationResult(ReconciliationOutcome.NoCandidateFound, null);
 	}
 
-	/// <summary>
-	/// A fallback signal may only auto-confirm when it is unambiguous;
-	/// otherwise every candidate is flagged for manual review.
-	/// </summary>
-	private async Task<ReconciliationResult> ResolveFallbackAsync(
-		IReadOnlyList<Payment> candidates,
-		PaymentNotification notification,
-		CancellationToken cancellationToken
-	)
-	{
-		if (candidates.Count == 1)
-		{
-			return await TryMatchAsync(candidates[0], notification, cancellationToken);
-		}
-
-		var now = timeProvider.GetUtcNow();
-		foreach (var candidate in candidates)
-		{
-			candidate.FlagForReview(now);
-		}
-
-		await dbContext.SaveChangesAsync(cancellationToken);
-		return new ReconciliationResult(ReconciliationOutcome.Ambiguous, null);
-	}
-
 	private async Task<ReconciliationResult> TryMatchAsync(
 		Payment payment,
 		PaymentNotification notification,
@@ -128,6 +105,14 @@ public sealed class ReconciliationService(
 		);
 
 		await dbContext.SaveChangesAsync(cancellationToken);
+
+		// Only a fresh transition is worth announcing: replaying the same
+		// notification reports AlreadyPaid and must not call the integrator
+		// again, or an idempotent ingestion would produce duplicate callbacks.
+		if (matchResult == PaymentMatchResult.Matched)
+		{
+			await NotifyCallbackAsync(payment, cancellationToken);
+		}
 
 		return new ReconciliationResult(MapOutcome(matchResult), payment.Id);
 	}

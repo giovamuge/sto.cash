@@ -31,6 +31,10 @@ payment provider  →  your mailbox  →  your own filter  →  StoCash mailbox
 
 No provider API keys, no Open Banking contract, no screen scraping.
 
+If you are integrating StoCash from another service, register a callback URL
+when you create the payment and StoCash will call it the moment the payment is
+reconciled — see [Callbacks](#callbacks).
+
 ### When the token doesn't survive
 
 Plenty of banks never echo the reference back. StoCash handles that:
@@ -208,7 +212,7 @@ through a provider that already verified the address skips it.
 | `GET /auth/me` · `/verify-email` · `POST /auth/resend-verification` | |
 | `GET /auth/providers` · `/auth/{provider}/start` · `/callback` | External sign-in |
 | `POST /api-keys` · `GET /api-keys` · `POST /api-keys/{id}/revoke` | API keys |
-| `POST /payments` · `GET /payments` · `/payments/{id}` | Payments |
+| `POST /payments` · `GET /payments` · `/payments/{id}` | Payments (accepts `callbackUrl`) |
 | `POST /payments/{id}/confirm-paid` · `/dismiss-review` | Manual review |
 | `POST /notification-sources` · `GET /{id}` · `/{id}/filter` | Bank onboarding |
 | `POST /notification-sources/{id}/templates` · `GET` · `DELETE` | Extraction templates |
@@ -223,15 +227,73 @@ credential, and every response is scoped to the calling account.
 suite, not a list of examples. Run it top to bottom and it signs up, signs in,
 creates a payment, reconciles it through a simulated bank notification,
 registers Gmail and Sieve sources, verifies one, exercises extraction
-templates, then mints an API key, authenticates with it and revokes it.
+templates, checks a payment callback fires, then mints an API key,
+authenticates with it and revokes it.
 
 ```bash
 npx newman run postman/StoCash.postman_collection.json \
   --env-var baseUrl=http://localhost:5145
 ```
 
-55 requests, 88 assertions. The dev-only folders need
+59 requests, 96 assertions. The dev-only folders need
 `ASPNETCORE_ENVIRONMENT=Development`.
+
+---
+
+## Callbacks
+
+An integrating service registers the URL it wants called **when it creates the
+payment** — there is nothing separate to configure:
+
+```jsonc
+POST /payments
+{
+  "amount": 42.50,
+  "currency": "EUR",
+  "callbackUrl": "https://yourapp.example/paid?token={token}&amount={amount}&secret=s3cr3t"
+}
+```
+
+Once the payment is reconciled, StoCash issues a `GET` to that URL with the
+placeholders substituted. Everything else in the URL — including a secret you
+put there to authenticate the call — is passed through untouched.
+
+| Placeholder | |
+|---|---|
+| `{paymentId}` · `{token}` | Identity |
+| `{amount}` · `{currency}` | Invariant formatting, so parsing is stable |
+| `{status}` · `{paidAt}` | `Paid`, and a round-trip UTC timestamp |
+| `{ownerUserId}` | The account the payment belongs to |
+
+Substituted values are percent-encoded: a value carrying an `&` would otherwise
+inject a query parameter your endpoint never expected.
+
+**Guarantees, and the lack of them.** A callback fires once, on the transition
+to `Paid` — replaying the same notification reports `AlreadyPaid` and does not
+call again. A failed call is logged and leaves the payment `Paid`: your server
+being down cannot undo a reconciliation. There is **no retry** — the outcome is
+visible as `callbackNotifiedAt` on the payment, so polling `GET /payments/{id}`
+remains the fallback.
+
+**Verifying the call.** Every request carries a `StoCash-Signature` header:
+
+```
+StoCash-Signature: t=<unix-seconds>,v1=<hex-hmac-sha256>
+```
+
+The HMAC is computed over `{timestamp}.{url}` keyed with the payment's own
+token — which you already hold, since creating the payment returned it. The
+timestamp is inside the signed material so an old, valid call cannot be
+replayed forever. Using it is optional; a secret in the query string works too,
+with the caveat that URLs land in access logs and `Referer` headers while
+headers do not.
+
+**Where StoCash will not call.** In `Cloud` mode the destination is checked
+against loopback, `10/8`, `172.16/12`, `192.168/16`, link-local and the cloud
+metadata address `169.254.169.254`, and redirects are not followed — a
+user-chosen URL is otherwise a server-side request forgery vector into the
+private network. In `SelfHosted` mode nothing is blocked, because calling your
+own `localhost:3000` is the ordinary case.
 
 ---
 

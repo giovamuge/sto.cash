@@ -92,4 +92,12 @@ public sealed partial class Payment
 		Status = now > ExpiresAt ? PaymentStatus.Expired : PaymentStatus.Pending;
 		return true;
 	}
+
+	/// <summary>
+	/// Records that the callback reached its destination. Kept separate from
+	/// the payment's own state on purpose: whether an integrator's server
+	/// answered says nothing about whether the money arrived, and conflating
+	/// the two would make a failed HTTP call look like an unpaid payment.
+	/// </summary>
+	public void MarkCallbackNotified(DateTimeOffset now) => CallbackNotifiedAt = now;
 }

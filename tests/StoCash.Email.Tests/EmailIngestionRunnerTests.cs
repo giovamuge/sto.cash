@@ -104,6 +104,7 @@ public class EmailIngestionRunnerTests : IDisposable
 			new ReconciliationService(
 				context,
 				new PaymentCandidateResolver(context, paymentOptions),
+				TestCallbackNotifier.Unused(),
 				_timeProvider
 			),
 			new NotificationSourceVerificationService(

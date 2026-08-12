@@ -22,6 +22,7 @@ public class ReconciliationServiceIbanFallbackTests : IDisposable
 		_sut = new ReconciliationService(
 			_database.Context,
 			new PaymentCandidateResolver(_database.Context, options),
+			TestCallbackNotifier.Unused(),
 			_timeProvider
 		);
 	}

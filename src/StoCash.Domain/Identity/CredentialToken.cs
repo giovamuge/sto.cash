@@ -43,6 +43,12 @@ public static class CredentialToken
 	public const string OAuthStatePrefix = "oa_";
 
 	/// <summary>
+	/// Signing secret for a webhook endpoint. Unlike the others this one is
+	/// stored in clear — see <see cref="Webhooks.WebhookEndpoint.Secret"/>.
+	/// </summary>
+	public const string WebhookSecretPrefix = "whsec_";
+
+	/// <summary>
 	/// 26 characters of the 32-symbol alphabet: 130 bits of entropy, which is
 	/// past the point where guessing is the attacker's best option.
 	/// </summary>

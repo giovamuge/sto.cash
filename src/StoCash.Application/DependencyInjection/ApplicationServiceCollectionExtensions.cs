@@ -5,6 +5,7 @@ using StoCash.Application.Identity;
 using StoCash.Application.NotificationSources;
 using StoCash.Application.Payments;
 using StoCash.Application.Reconciliation;
+using StoCash.Application.Webhooks;
 
 namespace StoCash.Application.DependencyInjection;
 
@@ -50,6 +51,20 @@ public static class ApplicationServiceCollectionExtensions
 		services.AddScoped<UserSignInService>();
 		services.AddScoped<TokenAuthenticator>();
 		services.AddScoped<ApiKeyService>();
+
+		services.AddSingleton<CallbackUrlPolicy>();
+
+		// A short timeout matters here: a callback destination that never
+		// answers would otherwise hold an ingestion cycle open. Redirects are
+		// off because a benign public URL could 302 to a private address,
+		// stepping around CallbackUrlPolicy.
+		services
+			.AddHttpClient<PaymentCallbackNotifier>(client =>
+				client.Timeout = TimeSpan.FromSeconds(10)
+			)
+			.ConfigurePrimaryHttpMessageHandler(() =>
+				new HttpClientHandler { AllowAutoRedirect = false }
+			);
 
 		services.AddScoped<PaymentService>();
 		services.AddScoped<PaymentCandidateResolver>();

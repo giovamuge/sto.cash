@@ -15,5 +15,8 @@
       Version="10.*"
     />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.*" />
+    <!-- Outbound HTTP for payment callbacks: IHttpClientFactory gives pooled,
+         correctly-disposed handlers rather than a socket leak per call. -->
+    <PackageReference Include="Microsoft.Extensions.Http" Version="10.*" />
   </ItemGroup>
 </Project>
