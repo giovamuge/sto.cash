@@ -32,7 +32,11 @@ public sealed class VerificationProbeSender(
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException)
 		{
-			logger.LogWarning(ex, "Failed to send verification probe to {Recipient}", mailboxAddress);
+			logger.LogWarning(
+				ex,
+				"Failed to send verification probe to {Recipient}",
+				mailboxAddress
+			);
 		}
 	}
 
@@ -41,12 +45,12 @@ public sealed class VerificationProbeSender(
 
 	private static string BuildBody(string code) =>
 		$"""
-		Questo messaggio verifica che il filtro di inoltro sia configurato correttamente.
+			Questo messaggio verifica che il filtro di inoltro sia configurato correttamente.
 
-		Non è necessario fare nulla: se il filtro funziona, questo messaggio verrà
-		inoltrato automaticamente alla casella operativa di StoCash e la connessione
-		risulterà verificata.
+			Non è necessario fare nulla: se il filtro funziona, questo messaggio verrà
+			inoltrato automaticamente alla casella operativa di StoCash e la connessione
+			risulterà verificata.
 
-		Codice: {code}
-		""";
+			Codice: {code}
+			""";
 }

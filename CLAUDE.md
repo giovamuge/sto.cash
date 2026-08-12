@@ -43,11 +43,11 @@ Do not implement an LLM yet.
 - C#
 - Docker
 
-The application is currently a monolith.
+The application is a modular monolith: one deployable process, split across
+several assemblies so the layer boundaries are enforced by the compiler
+rather than by convention.
 
-Use one .NET project and one main assembly.
-
-Assembly:
+Entry-point assembly (the deployed unit):
 
 StoCash
 
@@ -89,19 +89,55 @@ Avoid unnecessary punctuation in technical identifiers.
 
 # Architecture
 
-The application is a modular monolith.
+The application is a modular monolith deployed as a single process, built
+from one assembly per layer. Layer boundaries are enforced by project
+references: a dependency that does not exist cannot be taken by accident.
 
-Do not create multiple projects or assemblies for the MVP.
+Assemblies, and the only direction dependencies may flow:
 
-Use logical namespaces:
+    StoCash            (entry point: Program.cs, Properties, appsettings)
+      └── StoCash.Api            (minimal API endpoints + request/response contracts)
+            └── StoCash.Email    (IMAP/SMTP/parsing/filter adapters)
+                  └── StoCash.Application   (use cases, ports, messaging contracts)
+                        └── StoCash.Infrastructure  (EF Core, DbContext, migrations)
+                              └── StoCash.Domain    (entities, no dependencies)
 
-- StoCash.Api
-- StoCash.Application
-- StoCash.Domain
-- StoCash.Email
-- StoCash.Infrastructure
+Rules:
 
-Keep boundaries clear without introducing unnecessary architectural machinery.
+- StoCash.Domain has no project or package references at all.
+- Never introduce a reference that points back up this chain.
+- The entry-point assembly holds only hosting concerns: Program.cs,
+  Properties/, appsettings*.json. No endpoints, no business logic.
+- Namespaces match folders (e.g. StoCash.Application.NotificationSources).
+
+## Ports and adapters
+
+Interfaces belong to the layer that *needs* the capability, implementations
+to the layer that provides it. Every port lives in
+StoCash.Application/Abstractions/ and is implemented in StoCash.Email:
+
+- IEmailParser, IEmailReceiver, IMailboxEmailReceiver, IEmailSender
+- IMailFilterGenerator (one implementation per FilterFormat, resolved
+  through MailFilterGeneratorRegistry instead of a switch at the call site)
+
+Interfaces and their implementations must never share a folder.
+
+## Persistence
+
+Application depends on Infrastructure and uses StoCashDbContext directly.
+This is deliberate: it keeps the "no generic repository" rule while still
+giving a single, linear dependency chain. Dependency inversion is applied
+only at real external boundaries (email), not at the database.
+
+## Composition
+
+Each assembly owns its own DI registration through one extension method:
+
+- AddStoCashInfrastructure(connectionString)
+- AddStoCashApplication(configuration)
+- AddStoCashEmail(configuration)
+
+Program.cs calls one method per layer and never names a concrete adapter.
 
 Do not create:
 
@@ -113,7 +149,7 @@ Do not create:
 - microservices;
 - message brokers.
 
-Prefer simple code.
+Prefer simple code. New assemblies require a concrete reason, not symmetry.
 
 ---
 
@@ -544,6 +580,31 @@ Do not introduce a generic repository abstraction.
 
 Use DbContext directly where appropriate.
 
+Everything persistence-related lives in StoCash.Infrastructure:
+
+- Persistence/StoCashDbContext.cs — DbSets and nothing else;
+- Persistence/Configurations/ — one IEntityTypeConfiguration per entity;
+- Persistence/Converters/ — shared value converters and comparers;
+- Persistence/Migrations/ — EF-generated, never hand-formatted.
+
+Configurations are registered explicitly in OnModelCreating, not through
+ApplyConfigurationsFromAssembly: assembly scanning is reflection the trimmer
+cannot follow, and the explicit list costs nothing.
+
+Migrations are generated with the entry-point project as startup project:
+
+```bash
+dotnet ef migrations add <Name> \
+  --project src/StoCash.Infrastructure --startup-project src/StoCash
+```
+
+After changing any mapping, verify the model still matches:
+
+```bash
+dotnet ef migrations has-pending-model-changes \
+  --project src/StoCash.Infrastructure --startup-project src/StoCash
+```
+
 ---
 
 # Performance
@@ -640,16 +701,41 @@ Avoid unnecessary reflection and runtime code generation where practical.
 
 Do not sacrifice simplicity for hypothetical AOT requirements.
 
+StoCash.Domain sets `IsAotCompatible=true` and must build with zero trim/AOT
+warnings — it has no dependencies, so there is no excuse for it not to.
+The other assemblies stay opted out: EF Core, MailKit and Swashbuckle are
+not trim-safe yet, and enabling the analyzers there produces only noise.
+Keep the AOT-friendly habits everywhere regardless:
+
+- `[GeneratedRegex]` over `new Regex(...)` for compile-time patterns
+  (a pattern built from user configuration is the documented exception —
+  see EmailFieldMatcher, which caches what it builds);
+- no reflection on the request path;
+- explicit DI and EF configuration registration over assembly scanning.
+
 ---
 
 # API
 
 Use ASP.NET Core Minimal APIs unless there is a concrete reason to use controllers.
 
+StoCash.Api is a class library, not a host: it declares endpoints and
+contracts, and the StoCash entry-point project composes and runs them. It
+references the ASP.NET Core shared framework via FrameworkReference.
+
+Endpoint files map routes to named static handler methods rather than inline
+lambda bodies, so each handler stays readable and independently reviewable.
+Prefer TypedResults over Results: it keeps the returned status codes visible
+in the signature and is friendlier to trimming and OpenAPI.
+
+Endpoints must not switch on domain enums to pick behaviour — resolve a
+strategy instead (see MailFilterGeneratorRegistry).
+
 The MVP has no authentication or authorization.
 
 Development-only endpoints must be clearly isolated and must not be enabled
-in production configuration.
+in production configuration. They live in Endpoints/DevelopmentEndpoints.cs
+and are mapped only when the environment is Development.
 
 Swagger UI (Swashbuckle) is available at /swagger in Development only.
 
@@ -717,6 +803,34 @@ At minimum:
 
 Prefer unit tests for domain logic and integration tests for EF Core behavior.
 
+## Test layout
+
+tests/ mirrors src/ one-to-one. A test project references exactly the one
+assembly it covers, so a test cannot accidentally depend on a layer its
+subject does not:
+
+    src/StoCash.Domain          → tests/StoCash.Domain.Tests
+    src/StoCash.Infrastructure  → tests/StoCash.Infrastructure.Tests
+    src/StoCash.Application     → tests/StoCash.Application.Tests
+    src/StoCash.Email           → tests/StoCash.Email.Tests
+    src/StoCash.Api             → tests/StoCash.Api.Tests
+    src/StoCash                 → tests/StoCash.Tests
+
+Plus tests/StoCash.TestSupport: shared fakes and helpers
+(SqliteTestDatabase, FakeTimeProvider, FakeEmailSender, MinimalPdfBuilder).
+It is a plain library, not a test project.
+
+tests/Directory.Build.props carries the settings common to all of them and
+adds the test SDK only to projects whose name ends in `.Tests`.
+
+tests/StoCash.Tests boots the real host with WebApplicationFactory and is
+the only place composition itself is exercised: an unbound port, a handler
+that cannot be bound from DI, or a broken migration chain fails there and
+nowhere else. Keep at least one such smoke test.
+
+Each project declares the namespaces it needs as global `<Using>` items in
+its csproj, so test files start at the first test.
+
 ---
 
 # Development strategy
@@ -739,6 +853,61 @@ the reconciliation layer.
 
 ---
 
+# Code style
+
+These rules are mechanical and non-negotiable. They are enforced by
+.editorconfig plus `EnforceCodeStyleInBuild`, so a violation fails the build
+rather than waiting for review.
+
+## Formatting
+
+- Indentation is **tabs**, width 4. Never spaces.
+- Maximum line width is **100 columns** (a tab counts as 4).
+- File-scoped namespaces. Usings outside the namespace.
+- LF line endings, UTF-8, final newline, no trailing whitespace.
+
+CSharpier is the formatter and reads these settings from .editorconfig:
+
+```bash
+dotnet tool restore
+dotnet csharpier format .        # rewrite
+dotnet csharpier check .         # verify only
+```
+
+Generated EF migrations are exempt (.csharpierignore + `generated_code` in
+.editorconfig): reformatting them only creates churn the next time EF
+regenerates one.
+
+## Braces
+
+Every control-flow statement carries braces — `if`, `else`, `for`,
+`foreach`, `while`, `using` — with no exceptions, including single
+statements and early returns:
+
+```csharp
+if (payment is null)
+{
+    return PaymentReviewOutcome.NotFound();
+}
+```
+
+This is IDE0011 at **error** severity. Do not relax it.
+
+## File size
+
+A file longer than **150 lines** is a signal that it holds more than one
+responsibility. Split it by concern rather than raising the limit:
+
+- entities with rich behaviour → partial class per concern
+  (Payment.cs / Payment.Transitions.cs);
+- services → extract the collaborator that wanted to exist
+  (VerificationProbeSender out of NotificationSourceService);
+- test classes → one class per behaviour group, not one per subject.
+
+Generated migrations are exempt.
+
+---
+
 # Code quality
 
 Prefer:
@@ -750,7 +919,10 @@ Prefer:
 - dependency injection only where useful;
 - clear names;
 - nullable reference types;
-- structured logging.
+- structured logging;
+- results over exceptions for expected outcomes
+  (PaymentReviewOutcome, PaymentMatchResult, ReconciliationResult) —
+  exceptions are for faults, not for routine branches the caller must handle.
 
 Avoid:
 

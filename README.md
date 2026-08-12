@@ -12,13 +12,76 @@ The current project is an experimental MVP.
 - SQLite
 - Docker
 
+## Project layout
+
+A modular monolith: one deployable process, one assembly per layer, with
+dependencies flowing in a single direction.
+
+```
+src/
+  StoCash                 entry point — Program.cs, Properties, appsettings
+  StoCash.Api             minimal API endpoints + request/response contracts
+  StoCash.Email           IMAP / SMTP / parsing / mailbox-filter adapters
+  StoCash.Application     use cases, ports (Abstractions/), messaging contracts
+  StoCash.Infrastructure  EF Core, DbContext, entity configs, migrations
+  StoCash.Domain          entities and invariants — no dependencies at all
+
+tests/                    mirrors src/ one-to-one
+  StoCash.Tests           host smoke tests (WebApplicationFactory)
+  StoCash.Api.Tests       contract mapping
+  StoCash.Email.Tests
+  StoCash.Application.Tests
+  StoCash.Infrastructure.Tests
+  StoCash.Domain.Tests
+  StoCash.TestSupport     shared fakes and helpers (not a test project)
+```
+
+`StoCash → StoCash.Api → StoCash.Email → StoCash.Application →
+StoCash.Infrastructure → StoCash.Domain`. Nothing may reference back up the
+chain. Ports live in `StoCash.Application/Abstractions/`; their adapters live
+in `StoCash.Email`, so interfaces and implementations never share a folder.
+
 ## Development
 
 ```bash
 dotnet restore
-dotnet build
-dotnet test
+dotnet build StoCash.slnx
 dotnet run --project src/StoCash
+```
+
+Run the tests (per project, or all of them):
+
+```bash
+dotnet test tests/StoCash.Domain.Tests
+for p in tests/*.Tests; do dotnet test "$p"; done
+```
+
+### Code style
+
+Enforced by `.editorconfig` + `EnforceCodeStyleInBuild`, so violations fail
+the build rather than review:
+
+- tabs for indentation, width 4;
+- maximum line width 100;
+- braces on **every** control-flow statement, no exceptions (IDE0011, error);
+- no file longer than 150 lines (EF-generated migrations excepted).
+
+Formatting is applied by CSharpier, which reads the same `.editorconfig`:
+
+```bash
+dotnet tool restore
+dotnet csharpier format .   # rewrite
+dotnet csharpier check .    # verify only, for CI
+```
+
+### Migrations
+
+```bash
+dotnet ef migrations add <Name> \
+  --project src/StoCash.Infrastructure --startup-project src/StoCash
+
+dotnet ef migrations has-pending-model-changes \
+  --project src/StoCash.Infrastructure --startup-project src/StoCash
 ```
 
 ## Email ingestion / sending

@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <RootNamespace>StoCash.Api</RootNamespace>
     <AssemblyName>StoCash.Api</AssemblyName>
@@ -25,5 +24,4 @@
     <Using Include="Microsoft.Extensions.DependencyInjection" />
     <Using Include="Microsoft.Extensions.Logging" />
   </ItemGroup>
-
 </Project>

@@ -126,6 +126,7 @@ public class NotificationSourceCreationTests
 		);
 
 		Assert.Equal(expected, fineco.MatchesSender(from));
-		Assert.False(source.MatchesSender(from)); // sanity: Intesa's own pattern never matches these addresses
+		// Sanity: Intesa's own pattern never matches these addresses.
+		Assert.False(source.MatchesSender(from));
 	}
 }

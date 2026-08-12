@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <RootNamespace>StoCash.Api.Tests</RootNamespace>
   </PropertyGroup>
@@ -14,5 +13,4 @@
     <Using Include="StoCash.Domain.Notifications" />
     <Using Include="StoCash.Domain.Payments" />
   </ItemGroup>
-
 </Project>

@@ -74,7 +74,8 @@ public class DeterministicEmailParserSourceLabelTests
 		var message = new EmailMessage(
 			"notifications@n26.com",
 			"Bonifico ricevuto",
-			"IBAN mittente: IT60 X054 2811 1010 0000 0123 456\nIBAN destinatario: IT00 Y000 0000 0000 0000 0000 000",
+			"IBAN mittente: IT60 X054 2811 1010 0000 0123 456\n"
+				+ "IBAN destinatario: IT00 Y000 0000 0000 0000 0000 000",
 			ReceivedAt
 		);
 

@@ -12,7 +12,7 @@ public class NotificationSourceServiceCreateTests : IDisposable
 	private readonly FakeEmailSender _emailSender = new();
 	private readonly NotificationSourceService _sut;
 
-	public NotificationSourceServiceTests()
+	public NotificationSourceServiceCreateTests()
 	{
 		_sut = CreateService(DeploymentMode.Cloud);
 	}
@@ -21,10 +21,7 @@ public class NotificationSourceServiceCreateTests : IDisposable
 		new(
 			_database.Context,
 			_timeProvider,
-			new VerificationProbeSender(
-				_emailSender,
-				NullLogger<VerificationProbeSender>.Instance
-			),
+			new VerificationProbeSender(_emailSender, NullLogger<VerificationProbeSender>.Instance),
 			Options.Create(new DeploymentOptions { Mode = mode })
 		);
 
@@ -118,4 +115,6 @@ public class NotificationSourceServiceCreateTests : IDisposable
 		Assert.NotNull(stored.VerifiedAt);
 		Assert.Empty(_emailSender.SentMessages);
 	}
+
+	public void Dispose() => _database.Dispose();
 }

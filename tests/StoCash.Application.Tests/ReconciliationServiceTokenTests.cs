@@ -13,7 +13,7 @@ public class ReconciliationServiceTokenTests : IDisposable
 
 	private readonly PaymentOptions _paymentOptions = new() { Expiration = TimeSpan.FromHours(1) };
 
-	public ReconciliationServiceTests()
+	public ReconciliationServiceTokenTests()
 	{
 		var options = Options.Create(_paymentOptions);
 		_paymentService = new PaymentService(_database.Context, _timeProvider, options);
@@ -120,4 +120,6 @@ public class ReconciliationServiceTokenTests : IDisposable
 		Assert.Equal(PaymentStatus.Expired, stored!.Status);
 		Assert.Null(stored.PaidAt);
 	}
+
+	public void Dispose() => _database.Dispose();
 }

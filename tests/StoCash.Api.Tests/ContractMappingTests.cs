@@ -18,7 +18,8 @@ public class ContractMappingTests
 			"PAYX7K29Q4M",
 			Now,
 			TimeSpan.FromHours(24),
-			"IT60 X054 2811 1010 0000 0123 456");
+			"IT60 X054 2811 1010 0000 0123 456"
+		);
 
 		var response = PaymentResponse.FromDomain(payment);
 
@@ -58,7 +59,8 @@ public class ContractMappingTests
 			["bonifico"],
 			amountLabel: "Importo",
 			ibanLabel: "IBAN mittente",
-			debtorLabel: "Ordinante");
+			debtorLabel: "Ordinante"
+		);
 
 		var response = NotificationSourceResponse.FromDomain(source);
 
@@ -105,7 +107,8 @@ public class ContractMappingTests
 		var paymentId = Guid.NewGuid();
 
 		var response = ReconciliationResponse.FromResult(
-			new ReconciliationResult(ReconciliationOutcome.Matched, paymentId));
+			new ReconciliationResult(ReconciliationOutcome.Matched, paymentId)
+		);
 
 		Assert.Equal(ReconciliationOutcome.Matched, response.Outcome);
 		Assert.Equal(paymentId, response.PaymentId);
