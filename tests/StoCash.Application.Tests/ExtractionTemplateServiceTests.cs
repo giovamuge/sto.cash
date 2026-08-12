@@ -2,6 +2,8 @@ namespace StoCash.Application.Tests;
 
 public class ExtractionTemplateServiceTests : IDisposable
 {
+	private static readonly Guid Owner = Guid.NewGuid();
+
 	private readonly SqliteTestDatabase _database = new();
 	private readonly FakeTimeProvider _timeProvider = new(
 		new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
@@ -16,6 +18,7 @@ public class ExtractionTemplateServiceTests : IDisposable
 	private NotificationSource CreateAndPersistSource()
 	{
 		var source = NotificationSource.Create(
+			Owner,
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Manual,
@@ -34,6 +37,7 @@ public class ExtractionTemplateServiceTests : IDisposable
 		var source = CreateAndPersistSource();
 
 		var template = await _sut.CreateAsync(
+			Owner,
 			source.Id,
 			"Bonifico istantaneo",
 			"Importo: {{amount}}"
@@ -50,7 +54,12 @@ public class ExtractionTemplateServiceTests : IDisposable
 	[Fact]
 	public async Task CreateAsync_ReturnsNull_ForUnknownSource()
 	{
-		var template = await _sut.CreateAsync(Guid.NewGuid(), "Bonifico", "Importo: {{amount}}");
+		var template = await _sut.CreateAsync(
+			Owner,
+			Guid.NewGuid(),
+			"Bonifico",
+			"Importo: {{amount}}"
+		);
 
 		Assert.Null(template);
 	}
@@ -61,7 +70,7 @@ public class ExtractionTemplateServiceTests : IDisposable
 		var source = CreateAndPersistSource();
 
 		await Assert.ThrowsAsync<ArgumentException>(() =>
-			_sut.CreateAsync(source.Id, "Bonifico", "No placeholders here.")
+			_sut.CreateAsync(Owner, source.Id, "Bonifico", "No placeholders here.")
 		);
 	}
 
@@ -71,7 +80,7 @@ public class ExtractionTemplateServiceTests : IDisposable
 		var source = CreateAndPersistSource();
 
 		await Assert.ThrowsAsync<ArgumentException>(() =>
-			_sut.CreateAsync(source.Id, "Bonifico", "Nome: {{name}}")
+			_sut.CreateAsync(Owner, source.Id, "Bonifico", "Nome: {{name}}")
 		);
 	}
 
@@ -79,11 +88,21 @@ public class ExtractionTemplateServiceTests : IDisposable
 	public async Task ListAsync_ReturnsSourceTemplates_OrderedByCreatedAt()
 	{
 		var source = CreateAndPersistSource();
-		var first = await _sut.CreateAsync(source.Id, "Bonifico istantaneo", "Importo: {{amount}}");
+		var first = await _sut.CreateAsync(
+			Owner,
+			source.Id,
+			"Bonifico istantaneo",
+			"Importo: {{amount}}"
+		);
 		_timeProvider.Advance(TimeSpan.FromMinutes(1));
-		var second = await _sut.CreateAsync(source.Id, "Bonifico SEPA", "Totale: {{amount}}");
+		var second = await _sut.CreateAsync(
+			Owner,
+			source.Id,
+			"Bonifico SEPA",
+			"Totale: {{amount}}"
+		);
 
-		var templates = await _sut.ListAsync(source.Id);
+		var templates = await _sut.ListAsync(Owner, source.Id);
 
 		Assert.Equal([first!.Id, second!.Id], templates.Select(t => t.Id));
 	}
@@ -93,7 +112,7 @@ public class ExtractionTemplateServiceTests : IDisposable
 	{
 		var source = CreateAndPersistSource();
 
-		var templates = await _sut.ListAsync(source.Id);
+		var templates = await _sut.ListAsync(Owner, source.Id);
 
 		Assert.Empty(templates);
 	}
@@ -103,21 +122,22 @@ public class ExtractionTemplateServiceTests : IDisposable
 	{
 		var source = CreateAndPersistSource();
 		var template = await _sut.CreateAsync(
+			Owner,
 			source.Id,
 			"Bonifico istantaneo",
 			"Importo: {{amount}}"
 		);
 
-		var deleted = await _sut.DeleteAsync(template!.Id);
+		var deleted = await _sut.DeleteAsync(Owner, template!.Id);
 
 		Assert.True(deleted);
-		Assert.Empty(await _sut.ListAsync(source.Id));
+		Assert.Empty(await _sut.ListAsync(Owner, source.Id));
 	}
 
 	[Fact]
 	public async Task DeleteAsync_ReturnsFalse_ForUnknownId()
 	{
-		var deleted = await _sut.DeleteAsync(Guid.NewGuid());
+		var deleted = await _sut.DeleteAsync(Owner, Guid.NewGuid());
 
 		Assert.False(deleted);
 	}

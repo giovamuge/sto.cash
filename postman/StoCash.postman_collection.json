@@ -2,19 +2,672 @@
   "info": {
     "_postman_id": "9a6f7e2e-6b6b-4a3a-8b3a-2a6c0f3e7a01",
     "name": "StoCash API",
-    "description": "Test suite for the StoCash payment reconciliation API. Run the whole collection top-to-bottom (Runner) for a closed-loop end-to-end pass: it creates a payment and reconciles it via a simulated notification, then creates two notification sources (Gmail + Sieve), downloads their filters, configures and manages ExtractionTemplates for one of them, and exercises the full OTP verification round-trip using the dev-only verification-code endpoint.\n\nSet the `baseUrl` collection variable to match your running instance (defaults to the dev launch profile port, 5145). The `Dev - *` folders only work when the API is running with ASPNETCORE_ENVIRONMENT=Development, since those endpoints are gated behind IsDevelopment() and are not mapped otherwise.",
+    "description": "End-to-end test suite for the StoCash API. Run the whole collection top-to-bottom in the Runner for a closed loop: it signs up and signs in, creates a payment and reconciles it through a simulated bank notification, registers Gmail and Sieve notification sources and verifies one via a simulated probe, exercises extraction templates, then mints an API key, uses it as a credential and revokes it.\n\nEvery request inherits a bearer token from the collection, filled in by Auth > Sign in. Requests that must be anonymous \u2014 sign-up, sign-in, the OAuth entry points and the deliberate 401 cases \u2014 override that with no auth.\n\nThe dev-only folders require the app to run with ASPNETCORE_ENVIRONMENT=Development.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:5145", "type": "string" },
-    { "key": "payment_id", "value": "", "type": "string" },
-    { "key": "payment_token", "value": "", "type": "string" },
-    { "key": "notification_source_gmail_id", "value": "", "type": "string" },
-    { "key": "notification_source_sieve_id", "value": "", "type": "string" },
-    { "key": "extraction_template_id", "value": "", "type": "string" },
-    { "key": "verification_code", "value": "", "type": "string" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5145",
+      "type": "string"
+    },
+    {
+      "key": "payment_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "payment_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "notification_source_gmail_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "notification_source_sieve_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "extraction_template_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "verification_code",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "user_email",
+      "value": ""
+    },
+    {
+      "key": "user_password",
+      "value": "postman collection password"
+    },
+    {
+      "key": "user_id",
+      "value": ""
+    },
+    {
+      "key": "session_token",
+      "value": ""
+    },
+    {
+      "key": "api_key",
+      "value": ""
+    },
+    {
+      "key": "api_key_id",
+      "value": ""
+    },
+    {
+      "key": "api_key_preview",
+      "value": ""
+    },
+    {
+      "key": "oauth_configured",
+      "value": "false"
+    },
+    {
+      "key": "throwaway_email",
+      "value": ""
+    },
+    {
+      "key": "throwaway_session",
+      "value": ""
+    },
+    {
+      "key": "source_initial_state",
+      "value": ""
+    }
   ],
   "item": [
+    {
+      "name": "Auth",
+      "description": "Sign-up, sign-in and email verification. This folder must run first: it stores the session token every protected request below depends on.",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{user_email}}\",\n  \"password\": \"{{user_password}}\",\n  \"displayName\": \"Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// A fresh address per run keeps the collection re-runnable",
+                  "// against the same database.",
+                  "const unique = `${Date.now()}-${Math.floor(Math.random() * 100000)}`;",
+                  "pm.collectionVariables.set('user_email', `postman-${unique}@example.com`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('Account starts unverified', function () {",
+                  "    pm.expect(json.id).to.be.a('string');",
+                  "    pm.expect(json.email).to.eql(pm.collectionVariables.get('user_email'));",
+                  "    pm.expect(json.emailVerified).to.eql(false);",
+                  "    pm.expect(json.canSignInWithPassword).to.eql(true);",
+                  "});",
+                  "",
+                  "pm.test('No password material is ever echoed back', function () {",
+                  "    pm.expect(json).to.not.have.property('passwordHash');",
+                  "    pm.expect(json).to.not.have.property('password');",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('user_id', json.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register - address already taken (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{user_email}}\",\n  \"password\": \"{{user_password}}\",\n  \"displayName\": \"Impostor\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 409', function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register - password too short (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"short-password@example.com\",\n  \"password\": \"short\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign in",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/sign-in",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "sign-in"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{user_email}}\",\n  \"password\": \"{{user_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('Returns an opaque session token', function () {",
+                  "    pm.expect(json.token).to.match(/^st_[0-9A-HJKMNPQRSTVWXYZ]{26}$/);",
+                  "    pm.expect(json.user.email).to.eql(",
+                  "        pm.collectionVariables.get('user_email'));",
+                  "});",
+                  "",
+                  "// Every protected request below authenticates with this.",
+                  "pm.collectionVariables.set('session_token', json.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign in - wrong password (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/sign-in",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "sign-in"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{user_email}}\",\n  \"password\": \"not the password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 401', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign in - unknown address (401, indistinguishable)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/sign-in",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "sign-in"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nobody-here@example.com\",\n  \"password\": \"{{user_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 401', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "// An unknown address must fail exactly like a wrong password:",
+                  "// anything else would let an attacker enumerate accounts."
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Reports the signed-in account', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.id).to.eql(pm.collectionVariables.get('user_id'));",
+                  "    pm.expect(json.emailVerified).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Me - no credential (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 401', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test('Challenges with Bearer', function () {",
+                  "    pm.expect(pm.response.headers.get('WWW-Authenticate'))",
+                  "        .to.include('Bearer');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Me - bogus credential (401)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer st_NOTAREALTOKENAAAAAAAAAAAAAAA"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 401', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resend verification (always 202)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/resend-verification",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "resend-verification"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{user_email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 202', function () {",
+                  "    pm.response.to.have.status(202);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resend verification - unknown address (still 202)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/resend-verification",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "resend-verification"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"definitely-not-registered@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 202', function () {",
+                  "    pm.response.to.have.status(202);",
+                  "});",
+                  "",
+                  "// Answering differently for a known address would turn this",
+                  "// endpoint into an account-enumeration oracle."
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify email - invalid token (400)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/verify-email?token=ev_NOTAREALTOKENAAAAAAAAAAA",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "verify-email"
+              ],
+              "query": [
+                {
+                  "key": "token",
+                  "value": "ev_NOTAREALTOKENAAAAAAAAAAA"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "// The real link arrives by email. With SMTP disabled there is",
+                  "// nothing to click, so only the refusal path is asserted here."
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
     {
       "name": "Payments",
       "item": [
@@ -48,16 +701,30 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"amount\": 42.50,\n  \"currency\": \"eur\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/payments/",
-              "host": ["{{baseUrl}}"],
-              "path": ["payments", ""]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                ""
+              ]
             }
           }
         },
@@ -82,16 +749,30 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"amount\": -10,\n  \"currency\": \"EUR\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/payments/",
-              "host": ["{{baseUrl}}"],
-              "path": ["payments", ""]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                ""
+              ]
             }
           }
         },
@@ -122,8 +803,13 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/payments/{{payment_id}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["payments", "{{payment_id}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "{{payment_id}}"
+              ]
             }
           }
         },
@@ -147,8 +833,13 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/payments/00000000-0000-0000-0000-000000000000",
-              "host": ["{{baseUrl}}"],
-              "path": ["payments", "00000000-0000-0000-0000-000000000000"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "00000000-0000-0000-0000-000000000000"
+              ]
             }
           }
         }
@@ -171,13 +862,22 @@
                   "",
                   "const json = pm.response.json();",
                   "",
-                  "pm.test('Response has id, Pending state, Gmail format, mailbox and keywords', function () {",
+                  "pm.test('Response has id, a valid initial state, Gmail format, mailbox and keywords', function () {",
                   "    pm.expect(json.id).to.be.a('string');",
-                  "    pm.expect(json.state).to.eql('Pending');",
+                  "    // Whether a source starts Pending or Connected is a deployment-mode",
+                  "    // decision, not a bug: in Cloud mode the forwarding hop is untrusted and",
+                  "    // must be proven by an OTP probe, while in SelfHosted mode the operator's",
+                  "    // own IMAP credentials already establish mailbox access. The collection",
+                  "    // records the mode it observed and stays consistent with it afterwards.",
+                  "    const state = json.state;",
+                  "    pm.expect(['Pending', 'Connected']).to.include(state);",
+                  "    pm.collectionVariables.set('source_initial_state', state);",
                   "    pm.expect(json.filterFormat).to.eql('Gmail');",
                   "    pm.expect(json.mailboxAddress).to.eql('you@example.com');",
                   "    pm.expect(json.contentKeywords).to.eql(['bonifico in entrata', 'pagamento ricevuto']);",
-                  "    pm.expect(json.verifiedAt).to.be.null;",
+                  "    if (state === 'Pending') {",
+                  "        pm.expect(json.verifiedAt).to.be.null;",
+                  "    }",
                   "});",
                   "",
                   "pm.collectionVariables.set('notification_source_gmail_id', json.id);"
@@ -187,16 +887,30 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"displayName\": \"Intesa Sanpaolo\",\n  \"senderPattern\": \"@intesasanpaolo.it\",\n  \"contentKeywords\": [\"bonifico in entrata\", \"pagamento ricevuto\"],\n  \"filterFormat\": \"Gmail\",\n  \"mailboxAddress\": \"you@example.com\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/notification-sources/",
-              "host": ["{{baseUrl}}"],
-              "path": ["notification-sources", ""]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notification-sources",
+                ""
+              ]
             }
           }
         },
@@ -214,9 +928,9 @@
                   "",
                   "const json = pm.response.json();",
                   "",
-                  "pm.test('Response has id, Pending state, Sieve format, no keywords', function () {",
+                  "pm.test('Response has id, Sieve format, no keywords', function () {",
                   "    pm.expect(json.id).to.be.a('string');",
-                  "    pm.expect(json.state).to.eql('Pending');",
+                  "    pm.expect(['Pending', 'Connected']).to.include(json.state);",
                   "    pm.expect(json.filterFormat).to.eql('Sieve');",
                   "    pm.expect(json.mailboxAddress).to.eql('you@example.com');",
                   "    pm.expect(json.contentKeywords).to.eql([]);",
@@ -229,16 +943,30 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"displayName\": \"Fastmail Test\",\n  \"senderPattern\": \"@fastmail.com\",\n  \"filterFormat\": \"Sieve\",\n  \"mailboxAddress\": \"you@example.com\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/notification-sources/",
-              "host": ["{{baseUrl}}"],
-              "path": ["notification-sources", ""]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notification-sources",
+                ""
+              ]
             }
           }
         },
@@ -259,21 +987,35 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"displayName\": \"\",\n  \"senderPattern\": \"@bank.example\",\n  \"filterFormat\": \"Manual\",\n  \"mailboxAddress\": \"you@example.com\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/notification-sources/",
-              "host": ["{{baseUrl}}"],
-              "path": ["notification-sources", ""]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notification-sources",
+                ""
+              ]
             }
           }
         },
         {
-          "name": "Get Notification Source (Pending)",
+          "name": "Get Notification Source",
           "event": [
             {
               "listen": "test",
@@ -284,8 +1026,9 @@
                   "    pm.response.to.have.status(200);",
                   "});",
                   "",
-                  "pm.test('Source is Pending', function () {",
-                  "    pm.expect(pm.response.json().state).to.eql('Pending');",
+                  "pm.test('State matches what creation reported', function () {",
+                  "    pm.expect(pm.response.json().state).to.eql(",
+                  "        pm.collectionVariables.get('source_initial_state'));",
                   "});"
                 ]
               }
@@ -296,8 +1039,13 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["notification-sources", "{{notification_source_gmail_id}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notification-sources",
+                "{{notification_source_gmail_id}}"
+              ]
             }
           }
         },
@@ -321,8 +1069,13 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/notification-sources/00000000-0000-0000-0000-000000000000",
-              "host": ["{{baseUrl}}"],
-              "path": ["notification-sources", "00000000-0000-0000-0000-000000000000"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notification-sources",
+                "00000000-0000-0000-0000-000000000000"
+              ]
             }
           }
         },
@@ -366,8 +1119,14 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}/filter",
-              "host": ["{{baseUrl}}"],
-              "path": ["notification-sources", "{{notification_source_gmail_id}}", "filter"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notification-sources",
+                "{{notification_source_gmail_id}}",
+                "filter"
+              ]
             }
           }
         },
@@ -403,8 +1162,14 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/notification-sources/{{notification_source_sieve_id}}/filter",
-              "host": ["{{baseUrl}}"],
-              "path": ["notification-sources", "{{notification_source_sieve_id}}", "filter"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notification-sources",
+                "{{notification_source_sieve_id}}",
+                "filter"
+              ]
             }
           }
         },
@@ -420,9 +1185,13 @@
                   "    pm.response.to.have.status(200);",
                   "});",
                   "",
-                  "pm.test('Source is still Pending after resend', function () {",
-                  "    pm.expect(pm.response.json().state).to.eql('Pending');",
-                  "});"
+                  "pm.test('Resending never changes the state', function () {",
+                  "    pm.expect(pm.response.json().state).to.eql(",
+                  "        pm.collectionVariables.get('source_initial_state'));",
+                  "});",
+                  "",
+                  "// In SelfHosted mode this is a documented no-op: there is no",
+                  "// untrusted forwarding hop left to prove."
                 ]
               }
             }
@@ -432,8 +1201,14 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/notification-sources/{{notification_source_sieve_id}}/resend-verification",
-              "host": ["{{baseUrl}}"],
-              "path": ["notification-sources", "{{notification_source_sieve_id}}", "resend-verification"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notification-sources",
+                "{{notification_source_sieve_id}}",
+                "resend-verification"
+              ]
             }
           }
         },
@@ -457,8 +1232,14 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/notification-sources/00000000-0000-0000-0000-000000000000/resend-verification",
-              "host": ["{{baseUrl}}"],
-              "path": ["notification-sources", "00000000-0000-0000-0000-000000000000", "resend-verification"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notification-sources",
+                "00000000-0000-0000-0000-000000000000",
+                "resend-verification"
+              ]
             }
           }
         }
@@ -496,16 +1277,31 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Bonifico istantaneo\",\n  \"bodyText\": \"Importo: {{amount}}\\nIBAN mittente: {{iban}}\\nCausale: {{token}}\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}/templates",
-              "host": ["{{baseUrl}}"],
-              "path": ["notification-sources", "{{notification_source_gmail_id}}", "templates"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notification-sources",
+                "{{notification_source_gmail_id}}",
+                "templates"
+              ]
             }
           }
         },
@@ -530,16 +1326,31 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Bad template\",\n  \"bodyText\": \"Nome: {{name}}\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}/templates",
-              "host": ["{{baseUrl}}"],
-              "path": ["notification-sources", "{{notification_source_gmail_id}}", "templates"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notification-sources",
+                "{{notification_source_gmail_id}}",
+                "templates"
+              ]
             }
           }
         },
@@ -564,16 +1375,31 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Bad template\",\n  \"bodyText\": \"Nessun placeholder qui.\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}/templates",
-              "host": ["{{baseUrl}}"],
-              "path": ["notification-sources", "{{notification_source_gmail_id}}", "templates"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notification-sources",
+                "{{notification_source_gmail_id}}",
+                "templates"
+              ]
             }
           }
         },
@@ -594,16 +1420,31 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Bonifico\",\n  \"bodyText\": \"Importo: {{amount}}\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/notification-sources/00000000-0000-0000-0000-000000000000/templates",
-              "host": ["{{baseUrl}}"],
-              "path": ["notification-sources", "00000000-0000-0000-0000-000000000000", "templates"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notification-sources",
+                "00000000-0000-0000-0000-000000000000",
+                "templates"
+              ]
             }
           }
         },
@@ -633,8 +1474,14 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}/templates",
-              "host": ["{{baseUrl}}"],
-              "path": ["notification-sources", "{{notification_source_gmail_id}}", "templates"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notification-sources",
+                "{{notification_source_gmail_id}}",
+                "templates"
+              ]
             }
           }
         },
@@ -658,8 +1505,15 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}/templates/{{extraction_template_id}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["notification-sources", "{{notification_source_gmail_id}}", "templates", "{{extraction_template_id}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notification-sources",
+                "{{notification_source_gmail_id}}",
+                "templates",
+                "{{extraction_template_id}}"
+              ]
             }
           }
         },
@@ -683,10 +1537,458 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}/templates/00000000-0000-0000-0000-000000000000",
-              "host": ["{{baseUrl}}"],
-              "path": ["notification-sources", "{{notification_source_gmail_id}}", "templates", "00000000-0000-0000-0000-000000000000"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notification-sources",
+                "{{notification_source_gmail_id}}",
+                "templates",
+                "00000000-0000-0000-0000-000000000000"
+              ]
             }
           }
+        }
+      ]
+    },
+    {
+      "name": "API Keys",
+      "description": "Long-lived keys for scripts and third-party services, following the Stripe/GitHub model: the secret is shown once, scoped, revocable, and authenticates exactly like a session.",
+      "item": [
+        {
+          "name": "Create API key",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api-keys/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api-keys"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman collection\",\n  \"scopes\": [\n    \"payments:read\",\n    \"payments:write\"\n  ],\n  \"expiresAt\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('Returns the secret exactly once', function () {",
+                  "    pm.expect(json.secret).to.match(",
+                  "        /^sk_[0-9A-HJKMNPQRSTVWXYZ]{26}$/);",
+                  "    pm.expect(json.secret).to.include(json.key.keyPreview);",
+                  "});",
+                  "",
+                  "pm.test('Metadata carries scopes but never the secret', function () {",
+                  "    pm.expect(json.key.scopes).to.eql(",
+                  "        ['payments:read', 'payments:write']);",
+                  "    pm.expect(json.key).to.not.have.property('secret');",
+                  "    pm.expect(json.key).to.not.have.property('secretHash');",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('api_key', json.secret);",
+                  "pm.collectionVariables.set('api_key_id', json.key.id);",
+                  "pm.collectionVariables.set('api_key_preview', json.key.keyPreview);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Use the API key as a credential",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{api_key}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Resolves to the owning account', function () {",
+                  "    pm.expect(pm.response.json().id).to.eql(",
+                  "        pm.collectionVariables.get('user_id'));",
+                  "});",
+                  "",
+                  "// A key authenticates exactly like a session: same header,",
+                  "// same principal. Only the prefix differs."
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List API keys",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api-keys/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api-keys"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const keys = pm.response.json();",
+                  "const mine = keys.find(k =>",
+                  "    k.id === pm.collectionVariables.get('api_key_id'));",
+                  "",
+                  "pm.test('Lists the key by preview, never by secret', function () {",
+                  "    pm.expect(mine).to.be.an('object');",
+                  "    pm.expect(mine.keyPreview).to.eql(",
+                  "        pm.collectionVariables.get('api_key_preview'));",
+                  "    pm.expect(mine).to.not.have.property('secret');",
+                  "    pm.expect(mine.revokedAt).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revoke API key",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api-keys/{{api_key_id}}/revoke",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api-keys",
+                "{{api_key_id}}",
+                "revoke"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 204', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revoked key stops working (401)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{api_key}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 401', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "// Revocation takes effect on the very next request, which is",
+                  "// the whole reason tokens are opaque and looked up rather",
+                  "// than self-describing."
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revoke unknown key (404)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api-keys/00000000-0000-0000-0000-000000000000/revoke",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api-keys",
+                "00000000-0000-0000-0000-000000000000",
+                "revoke"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "// A key belonging to someone else answers the same way: an id",
+                  "// alone never selects a key."
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "External sign-in",
+      "description": "Google and GitHub, over a hand-rolled authorization-code + PKCE flow. With no OAuth credentials configured, a provider is simply absent \u2014 which is what these requests assert out of the box.",
+      "item": [
+        {
+          "name": "List available providers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/providers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "providers"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const providers = pm.response.json();",
+                  "pm.collectionVariables.set('oauth_configured',",
+                  "    providers.length > 0 ? 'true' : 'false');",
+                  "",
+                  "pm.test('Reports only the providers this deployment offers',",
+                  "    function () {",
+                  "        pm.expect(providers).to.be.an('array');",
+                  "        providers.forEach(p =>",
+                  "            pm.expect(['google', 'github', 'apple']).to.include(p));",
+                  "    });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start Google sign-in",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/google/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "google",
+                "start"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const configured =",
+                  "    pm.collectionVariables.get('oauth_configured') === 'true';",
+                  "",
+                  "pm.test('Redirects when configured, 404 when not', function () {",
+                  "    pm.expect(pm.response.code).to.eql(configured ? 302 : 404);",
+                  "});",
+                  "",
+                  "if (configured) {",
+                  "    pm.test('Redirect carries state and a PKCE challenge',",
+                  "        function () {",
+                  "            const location = pm.response.headers.get('Location');",
+                  "            pm.expect(location).to.include('accounts.google.com');",
+                  "            pm.expect(location).to.include('state=oa_');",
+                  "            pm.expect(location).to.include('code_challenge_method=S256');",
+                  "        });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown provider (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/notaprovider/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "notaprovider",
+                "start"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Callback with a forged state (400)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/google/callback?code=fake-code&state=oa_FORGEDSTATEAAAAAAAAAAAAAA",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "google",
+                "callback"
+              ],
+              "query": [
+                {
+                  "key": "code",
+                  "value": "fake-code"
+                },
+                {
+                  "key": "state",
+                  "value": "oa_FORGEDSTATEAAAAAAAAAAAAAA"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rejected', function () {",
+                  "    pm.expect([400, 404]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "// Unknown, spent, expired or issued for another provider all",
+                  "// look the same on purpose: they are the shape of a forged or",
+                  "// replayed callback."
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -717,16 +2019,31 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 42.50 EUR\\nToken: {{payment_token}}\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/dev/email/simulate",
-              "host": ["{{baseUrl}}"],
-              "path": ["dev", "email", "simulate"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dev",
+                "email",
+                "simulate"
+              ]
             }
           }
         },
@@ -751,16 +2068,31 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 42.50 EUR\\nToken: {{payment_token}}\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/dev/email/simulate",
-              "host": ["{{baseUrl}}"],
-              "path": ["dev", "email", "simulate"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dev",
+                "email",
+                "simulate"
+              ]
             }
           }
         },
@@ -787,16 +2119,31 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 1.00 EUR\\nToken: PAY00000000\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/dev/email/simulate",
-              "host": ["{{baseUrl}}"],
-              "path": ["dev", "email", "simulate"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dev",
+                "email",
+                "simulate"
+              ]
             }
           }
         },
@@ -821,16 +2168,31 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"from\": \"someone@example.com\",\n  \"subject\": \"Hi\",\n  \"body\": \"No token in here at all.\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/dev/email/simulate",
-              "host": ["{{baseUrl}}"],
-              "path": ["dev", "email", "simulate"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dev",
+                "email",
+                "simulate"
+              ]
             }
           }
         },
@@ -854,16 +2216,31 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"to\": \"you@example.com\",\n  \"subject\": \"Test\",\n  \"body\": \"Hello from StoCash\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/dev/email/send-test",
-              "host": ["{{baseUrl}}"],
-              "path": ["dev", "email", "send-test"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dev",
+                "email",
+                "send-test"
+              ]
             }
           }
         }
@@ -901,8 +2278,15 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/dev/notification-sources/{{notification_source_gmail_id}}/verification-code",
-              "host": ["{{baseUrl}}"],
-              "path": ["dev", "notification-sources", "{{notification_source_gmail_id}}", "verification-code"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dev",
+                "notification-sources",
+                "{{notification_source_gmail_id}}",
+                "verification-code"
+              ]
             }
           }
         },
@@ -927,16 +2311,31 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"from\": \"you@example.com\",\n  \"subject\": \"[StoCash-Verify] Codice di verifica: {{verification_code}}\",\n  \"body\": \"probe\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/dev/email/simulate",
-              "host": ["{{baseUrl}}"],
-              "path": ["dev", "email", "simulate"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dev",
+                "email",
+                "simulate"
+              ]
             }
           }
         },
@@ -966,12 +2365,249 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["notification-sources", "{{notification_source_gmail_id}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notification-sources",
+                "{{notification_source_gmail_id}}"
+              ]
             }
           }
         }
       ]
+    },
+    {
+      "name": "Session lifecycle",
+      "description": "Sign-out, on a throwaway account so the collection's own session survives. Runs last for the same reason.",
+      "item": [
+        {
+          "name": "Register a throwaway account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{throwaway_email}}\",\n  \"password\": \"{{user_password}}\",\n  \"displayName\": \"Throwaway\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const unique = `${Date.now()}-${Math.floor(Math.random() * 100000)}`;",
+                  "pm.collectionVariables.set('throwaway_email',",
+                  "    `postman-bye-${unique}@example.com`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign in on two devices",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/sign-in",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "sign-in"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{throwaway_email}}\",\n  \"password\": \"{{user_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('throwaway_session',",
+                  "    pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign out",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{throwaway_session}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/sign-out",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "sign-out"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 204', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The signed-out session is dead (401)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{throwaway_session}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 401', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The collection's own session still works",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "// Signing one session out must never touch the others."
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
-  ]
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{session_token}}",
+        "type": "string"
+      }
+    ]
+  }
 }

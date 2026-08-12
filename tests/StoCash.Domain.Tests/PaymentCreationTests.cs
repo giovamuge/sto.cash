@@ -8,7 +8,15 @@ public class PaymentCreationTests
 		decimal amount = 10m,
 		string currency = "EUR",
 		TimeSpan? expiration = null
-	) => Payment.Create(amount, currency, "PAYX7K29Q4M", Now, expiration ?? TimeSpan.FromHours(1));
+	) =>
+		Payment.Create(
+			Guid.NewGuid(),
+			amount,
+			currency,
+			"PAYX7K29Q4M",
+			Now,
+			expiration ?? TimeSpan.FromHours(1)
+		);
 
 	[Fact]
 	public void Create_StartsInPendingState()
@@ -28,6 +36,18 @@ public class PaymentCreationTests
 		Assert.Equal("EUR", payment.Currency);
 	}
 
+	/// <summary>
+	/// Ownership is what scopes the tokenless fallback tiers, so an ownerless
+	/// payment would be one that any account's notification could settle.
+	/// </summary>
+	[Fact]
+	public void Create_RejectsAnEmptyOwner()
+	{
+		Assert.Throws<ArgumentException>(() =>
+			Payment.Create(Guid.Empty, 10m, "EUR", "PAYX7K29Q4M", Now, TimeSpan.FromHours(1))
+		);
+	}
+
 	[Theory]
 	[InlineData(0)]
 	[InlineData(-5)]
@@ -45,7 +65,14 @@ public class PaymentCreationTests
 	[Fact]
 	public void Create_WithNullIban_LeavesExpectedPayerIbanNull()
 	{
-		var payment = Payment.Create(10m, "EUR", "PAYX7K29Q4M", Now, TimeSpan.FromHours(1));
+		var payment = Payment.Create(
+			Guid.NewGuid(),
+			10m,
+			"EUR",
+			"PAYX7K29Q4M",
+			Now,
+			TimeSpan.FromHours(1)
+		);
 
 		Assert.Null(payment.ExpectedPayerIban);
 	}
@@ -54,6 +81,7 @@ public class PaymentCreationTests
 	public void Create_WithSpacedIban_NormalizesToUppercaseSpaceFree()
 	{
 		var payment = Payment.Create(
+			Guid.NewGuid(),
 			10m,
 			"EUR",
 			"PAYX7K29Q4M",
@@ -69,7 +97,15 @@ public class PaymentCreationTests
 	public void Create_WithMalformedIban_Throws()
 	{
 		Assert.Throws<ArgumentException>(() =>
-			Payment.Create(10m, "EUR", "PAYX7K29Q4M", Now, TimeSpan.FromHours(1), "not-an-iban")
+			Payment.Create(
+				Guid.NewGuid(),
+				10m,
+				"EUR",
+				"PAYX7K29Q4M",
+				Now,
+				TimeSpan.FromHours(1),
+				"not-an-iban"
+			)
 		);
 	}
 }

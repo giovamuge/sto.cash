@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
+using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.Payments;
 using StoCash.Domain.Payments;
@@ -6,11 +8,16 @@ using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Api.Endpoints;
 
+/// <summary>
+/// Every route here is scoped to the caller's own payments, and the owner is
+/// part of each query rather than a check bolted on afterwards: someone else's
+/// payment then reads as "not found", which is what it should look like.
+/// </summary>
 public static class PaymentEndpoints
 {
 	public static IEndpointRouteBuilder MapPaymentEndpoints(this IEndpointRouteBuilder app)
 	{
-		var group = app.MapGroup("/payments").WithTags("Payments");
+		var group = app.MapGroup("/payments").WithTags("Payments").RequireAuthorization();
 
 		group.MapPost("/", CreateAsync);
 		group.MapGet("/", ListAsync);
@@ -23,12 +30,14 @@ public static class PaymentEndpoints
 
 	private static async Task<IResult> CreateAsync(
 		CreatePaymentRequest request,
+		ClaimsPrincipal principal,
 		PaymentService paymentService
 	)
 	{
 		try
 		{
 			var payment = await paymentService.CreateAsync(
+				principal.RequireUserId(),
 				request.Amount,
 				request.Currency,
 				request.ExpectedPayerIban
@@ -45,32 +54,59 @@ public static class PaymentEndpoints
 		}
 	}
 
-	private static async Task<IResult> ListAsync(PaymentStatus? status, StoCashDbContext db)
+	/// <summary>
+	/// Written as two complete queries rather than one composed conditionally.
+	/// A query built up across statements cannot be statically analysed, which
+	/// is what EF's precompilation — and therefore any future Native AOT
+	/// build — requires.
+	/// </summary>
+	private static async Task<IResult> ListAsync(
+		PaymentStatus? status,
+		ClaimsPrincipal principal,
+		StoCashDbContext db
+	)
 	{
-		var query = db.Payments.AsQueryable();
-		if (status is not null)
-		{
-			query = query.Where(payment => payment.Status == status);
-		}
+		var ownerUserId = principal.RequireUserId();
 
-		var payments = await query.ToListAsync();
+		var payments = status is null
+			? await db.Payments.Where(payment => payment.OwnerUserId == ownerUserId).ToListAsync()
+			: await db
+				.Payments.Where(payment =>
+					payment.OwnerUserId == ownerUserId && payment.Status == status
+				)
+				.ToListAsync();
+
 		return TypedResults.Ok(payments.Select(PaymentResponse.FromDomain));
 	}
 
-	private static async Task<IResult> GetAsync(Guid id, StoCashDbContext db)
+	private static async Task<IResult> GetAsync(
+		Guid id,
+		ClaimsPrincipal principal,
+		StoCashDbContext db
+	)
 	{
-		var payment = await db.Payments.SingleOrDefaultAsync(candidate => candidate.Id == id);
+		var ownerUserId = principal.RequireUserId();
+
+		var payment = await db.Payments.SingleOrDefaultAsync(candidate =>
+			candidate.Id == id && candidate.OwnerUserId == ownerUserId
+		);
 
 		return payment is null
 			? TypedResults.NotFound()
 			: TypedResults.Ok(PaymentResponse.FromDomain(payment));
 	}
 
-	private static async Task<IResult> ConfirmPaidAsync(Guid id, PaymentService paymentService) =>
-		ToResult(await paymentService.ConfirmPaidAsync(id));
+	private static async Task<IResult> ConfirmPaidAsync(
+		Guid id,
+		ClaimsPrincipal principal,
+		PaymentService paymentService
+	) => ToResult(await paymentService.ConfirmPaidAsync(principal.RequireUserId(), id));
 
-	private static async Task<IResult> DismissReviewAsync(Guid id, PaymentService paymentService) =>
-		ToResult(await paymentService.DismissReviewAsync(id));
+	private static async Task<IResult> DismissReviewAsync(
+		Guid id,
+		ClaimsPrincipal principal,
+		PaymentService paymentService
+	) => ToResult(await paymentService.DismissReviewAsync(principal.RequireUserId(), id));
 
 	/// <summary>
 	/// Maps the review outcome to a status code. The service reports "not

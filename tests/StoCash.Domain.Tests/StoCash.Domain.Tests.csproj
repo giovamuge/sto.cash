@@ -11,5 +11,6 @@
     <Using Include="StoCash.Domain.Payments" />
     <Using Include="StoCash.Domain.Notifications" />
     <Using Include="StoCash.Domain.Mailboxes" />
+    <Using Include="StoCash.Domain.Identity" />
   </ItemGroup>
 </Project>

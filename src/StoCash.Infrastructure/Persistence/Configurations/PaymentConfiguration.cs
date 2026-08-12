@@ -10,6 +10,11 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
 	{
 		builder.HasKey(payment => payment.Id);
 
+		// Every scoped read filters on the owner first, and the tokenless
+		// fallback tiers additionally narrow by status — so the index carries
+		// both rather than leaving the status filter to a scan.
+		builder.HasIndex(payment => new { payment.OwnerUserId, payment.Status });
+
 		builder.Property(payment => payment.Token).IsRequired().HasMaxLength(16);
 
 		builder.HasIndex(payment => payment.Token).IsUnique();

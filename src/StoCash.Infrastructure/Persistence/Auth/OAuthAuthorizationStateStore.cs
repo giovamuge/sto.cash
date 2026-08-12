@@ -1,0 +1,119 @@
+using Microsoft.Data.Sqlite;
+using StoCash.Domain.Identity;
+
+namespace StoCash.Infrastructure.Persistence.Auth;
+
+/// <summary>
+/// Reads and writes in-flight external sign-ins, found by the digest of the
+/// state value the provider echoes back.
+/// </summary>
+public sealed class OAuthAuthorizationStateStore(SqliteConnectionFactory connections)
+{
+	private const string Columns =
+		"Id, Provider, StateHash, CodeVerifier, ReturnUrl, CreatedAt, ExpiresAt, ConsumedAt";
+
+	public async Task<OAuthAuthorizationState?> FindByStateHashAsync(
+		string stateHash,
+		CancellationToken cancellationToken = default
+	)
+	{
+		await using var connection = await connections.OpenAsync(cancellationToken);
+		await using var command = connection.CreateCommand();
+
+		command.CommandText =
+			$"SELECT {Columns} FROM OAuthAuthorizationStates WHERE StateHash = $stateHash;";
+		command.Parameters.AddWithValue("$stateHash", stateHash);
+
+		await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+		return await reader.ReadAsync(cancellationToken) ? Map(reader) : null;
+	}
+
+	public async Task AddAsync(
+		OAuthAuthorizationState state,
+		CancellationToken cancellationToken = default
+	)
+	{
+		await using var connection = await connections.OpenAsync(cancellationToken);
+		await using var command = connection.CreateCommand();
+
+		command.CommandText = """
+			INSERT INTO OAuthAuthorizationStates
+				(Id, Provider, StateHash, CodeVerifier, ReturnUrl, CreatedAt, ExpiresAt,
+				 ConsumedAt)
+			VALUES
+				($id, $provider, $stateHash, $codeVerifier, $returnUrl, $createdAt, $expiresAt,
+				 $consumedAt);
+			""";
+
+		AddParameters(command, state);
+		await command.ExecuteNonQueryAsync(cancellationToken);
+	}
+
+	public async Task UpdateAsync(
+		OAuthAuthorizationState state,
+		CancellationToken cancellationToken = default
+	)
+	{
+		await using var connection = await connections.OpenAsync(cancellationToken);
+		await using var command = connection.CreateCommand();
+
+		command.CommandText = """
+			UPDATE OAuthAuthorizationStates SET ConsumedAt = $consumedAt WHERE Id = $id;
+			""";
+
+		AddParameters(command, state);
+		await command.ExecuteNonQueryAsync(cancellationToken);
+	}
+
+	/// <summary>
+	/// Clears attempts that expired without ever coming back. Nothing depends
+	/// on them, and an abandoned sign-in is the common case — most of these
+	/// rows are never read again.
+	/// </summary>
+	public async Task<int> DeleteExpiredAsync(
+		DateTimeOffset now,
+		CancellationToken cancellationToken = default
+	)
+	{
+		await using var connection = await connections.OpenAsync(cancellationToken);
+		await using var command = connection.CreateCommand();
+
+		// `<=`, not `<`: OAuthAuthorizationState.IsRedeemable treats an attempt
+		// as dead at ExpiresAt, so the sweep uses the same boundary rather
+		// than leaving a row that is already unusable.
+		command.CommandText = "DELETE FROM OAuthAuthorizationStates WHERE ExpiresAt <= $now;";
+		command.Parameters.AddWithValue("$now", SqliteValues.FromTimestamp(now));
+
+		return await command.ExecuteNonQueryAsync(cancellationToken);
+	}
+
+	private static void AddParameters(SqliteCommand command, OAuthAuthorizationState state)
+	{
+		command.Parameters.AddWithValue("$id", SqliteValues.FromGuid(state.Id));
+		command.Parameters.AddWithValue("$provider", (int)state.Provider);
+		command.Parameters.AddWithValue("$stateHash", state.StateHash);
+		command.Parameters.AddWithValue("$codeVerifier", state.CodeVerifier);
+		command.Parameters.AddWithValue(
+			"$returnUrl",
+			SqliteValues.FromOptionalString(state.ReturnUrl)
+		);
+		command.Parameters.AddWithValue("$createdAt", SqliteValues.FromTimestamp(state.CreatedAt));
+		command.Parameters.AddWithValue("$expiresAt", SqliteValues.FromTimestamp(state.ExpiresAt));
+		command.Parameters.AddWithValue(
+			"$consumedAt",
+			SqliteValues.FromOptionalTimestamp(state.ConsumedAt)
+		);
+	}
+
+	private static OAuthAuthorizationState Map(SqliteDataReader reader) =>
+		OAuthAuthorizationState.Rehydrate(
+			SqliteValues.GetGuid(reader, 0),
+			(AuthProvider)reader.GetInt32(1),
+			reader.GetString(2),
+			reader.GetString(3),
+			SqliteValues.GetOptionalString(reader, 4),
+			SqliteValues.GetTimestamp(reader, 5),
+			SqliteValues.GetTimestamp(reader, 6),
+			SqliteValues.GetOptionalTimestamp(reader, 7)
+		);
+}

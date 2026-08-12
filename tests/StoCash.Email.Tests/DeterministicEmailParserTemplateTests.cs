@@ -9,6 +9,7 @@ public class DeterministicEmailParserTemplateTests
 	public void Parse_UsesTemplateDerivedLabel_MatchingWhicheverVariantTheMessageIs()
 	{
 		var source = NotificationSource.Create(
+			Guid.NewGuid(),
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Manual,
@@ -55,6 +56,7 @@ public class DeterministicEmailParserTemplateTests
 	public void Parse_FallsBackToSourceAmountLabel_WhenNoTemplateLabelMatches()
 	{
 		var source = NotificationSource.Create(
+			Guid.NewGuid(),
 			"N26",
 			"@n26.com",
 			FilterFormat.Manual,
@@ -87,6 +89,7 @@ public class DeterministicEmailParserTemplateTests
 	public void Parse_PoolsLabelsAcrossTemplates_AmountFromOneTemplateIbanFromAnother()
 	{
 		var source = NotificationSource.Create(
+			Guid.NewGuid(),
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Manual,

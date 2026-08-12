@@ -4,6 +4,8 @@ namespace StoCash.Application.Tests;
 
 public class NotificationSourceVerificationServiceTests : IDisposable
 {
+	private static readonly Guid Owner = Guid.NewGuid();
+
 	private readonly SqliteTestDatabase _database = new();
 	private readonly FakeTimeProvider _timeProvider = new(
 		new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
@@ -22,6 +24,7 @@ public class NotificationSourceVerificationServiceTests : IDisposable
 	private async Task<NotificationSource> SeedPendingSourceAsync(string code)
 	{
 		var source = NotificationSource.Create(
+			Owner,
 			"TestBank",
 			"@testbank.example",
 			FilterFormat.Gmail,

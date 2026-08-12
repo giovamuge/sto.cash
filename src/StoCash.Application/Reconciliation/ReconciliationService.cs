@@ -24,8 +24,16 @@ public sealed class ReconciliationService(
 	TimeProvider timeProvider
 )
 {
+	/// <summary>
+	/// <paramref name="ownerUserId"/> is the account the message was
+	/// attributed to, normally from the notification source whose sender
+	/// pattern matched. The token path ignores it — a token is globally unique
+	/// and is itself the proof of which payment is meant. The fallback tiers
+	/// require it, and refuse to run without it.
+	/// </summary>
 	public async Task<ReconciliationResult> ReconcileAsync(
 		PaymentNotification notification,
+		Guid? ownerUserId,
 		CancellationToken cancellationToken = default
 	)
 	{
@@ -41,9 +49,18 @@ public sealed class ReconciliationService(
 				: await TryMatchAsync(payment, notification, cancellationToken);
 		}
 
+		// No token and no owner: there is nothing that says whose payment this
+		// could be, and guessing across accounts is precisely the failure this
+		// guards against.
+		if (ownerUserId is not { } owner)
+		{
+			return new ReconciliationResult(ReconciliationOutcome.SenderNotAttributable, null);
+		}
+
 		if (notification.Iban is not null)
 		{
 			var candidates = await candidateResolver.FindByIbanAsync(
+				owner,
 				notification.Iban,
 				cancellationToken
 			);
@@ -57,6 +74,7 @@ public sealed class ReconciliationService(
 		if (notification.Amount is not null && notification.Currency is not null)
 		{
 			var candidates = await candidateResolver.FindByAmountAsync(
+				owner,
 				notification.Amount.Value,
 				notification.Currency,
 				notification.ReceivedAt,

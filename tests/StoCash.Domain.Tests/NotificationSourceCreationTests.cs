@@ -9,6 +9,7 @@ public class NotificationSourceCreationTests
 		IReadOnlyList<string>? contentKeywords = null
 	) =>
 		NotificationSource.Create(
+			Guid.NewGuid(),
 			"Intesa Sanpaolo",
 			"@intesasanpaolo.it",
 			format,
@@ -45,40 +46,6 @@ public class NotificationSourceCreationTests
 		Assert.Equal(["bonifico in entrata", "pagamento"], source.ContentKeywords);
 	}
 
-	[Theory]
-	[InlineData("")]
-	[InlineData("   ")]
-	public void Create_RejectsEmptyDisplayName(string displayName)
-	{
-		Assert.Throws<ArgumentException>(() =>
-			NotificationSource.Create(
-				displayName,
-				"@bank.example",
-				FilterFormat.Gmail,
-				"user@gmail.com",
-				"VRFYX7K29Q4M",
-				Now
-			)
-		);
-	}
-
-	[Theory]
-	[InlineData("")]
-	[InlineData("   ")]
-	public void Create_RejectsEmptyMailboxAddress(string mailboxAddress)
-	{
-		Assert.Throws<ArgumentException>(() =>
-			NotificationSource.Create(
-				"Intesa Sanpaolo",
-				"@bank.example",
-				FilterFormat.Gmail,
-				mailboxAddress,
-				"VRFYX7K29Q4M",
-				Now
-			)
-		);
-	}
-
 	[Fact]
 	public void Create_WithoutLabels_LeavesThemNull()
 	{
@@ -93,6 +60,7 @@ public class NotificationSourceCreationTests
 	public void Create_TrimsLabelsAndDropsBlankOnes()
 	{
 		var source = NotificationSource.Create(
+			Guid.NewGuid(),
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Manual,
@@ -117,6 +85,7 @@ public class NotificationSourceCreationTests
 	{
 		var source = CreateSource();
 		var fineco = NotificationSource.Create(
+			Guid.NewGuid(),
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Manual,

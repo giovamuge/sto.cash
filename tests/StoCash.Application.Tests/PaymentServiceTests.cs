@@ -4,6 +4,8 @@ namespace StoCash.Application.Tests;
 
 public class PaymentServiceTests : IDisposable
 {
+	private static readonly Guid Owner = Guid.NewGuid();
+
 	private readonly SqliteTestDatabase _database = new();
 	private readonly FakeTimeProvider _timeProvider = new(
 		new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
@@ -19,7 +21,7 @@ public class PaymentServiceTests : IDisposable
 	[Fact]
 	public async Task CreateAsync_PersistsPendingPaymentWithSecureToken()
 	{
-		var payment = await _sut.CreateAsync(25m, "EUR");
+		var payment = await _sut.CreateAsync(Owner, 25m, "EUR");
 
 		var stored = await _database.Context.Payments.FindAsync(payment.Id);
 		Assert.NotNull(stored);
@@ -36,7 +38,7 @@ public class PaymentServiceTests : IDisposable
 		var payments = new List<Payment>();
 		for (var i = 0; i < 25; i++)
 		{
-			payments.Add(await _sut.CreateAsync(10m, "EUR"));
+			payments.Add(await _sut.CreateAsync(Owner, 10m, "EUR"));
 		}
 
 		var distinctTokens = payments.Select(p => p.Token).ToHashSet();
@@ -46,7 +48,7 @@ public class PaymentServiceTests : IDisposable
 	[Fact]
 	public async Task CreateAsync_PersistsExpectedPayerIban()
 	{
-		var payment = await _sut.CreateAsync(25m, "EUR", "IT60X0542811101000000123456");
+		var payment = await _sut.CreateAsync(Owner, 25m, "EUR", "IT60X0542811101000000123456");
 
 		var stored = await _database.Context.Payments.FindAsync(payment.Id);
 		Assert.Equal("IT60X0542811101000000123456", stored!.ExpectedPayerIban);
@@ -55,12 +57,12 @@ public class PaymentServiceTests : IDisposable
 	[Fact]
 	public async Task ConfirmPaidAsync_OnNeedsReviewPayment_TransitionsToPaid()
 	{
-		var payment = await _sut.CreateAsync(25m, "EUR");
+		var payment = await _sut.CreateAsync(Owner, 25m, "EUR");
 		var stored = await _database.Context.Payments.FindAsync(payment.Id);
 		stored!.FlagForReview(_timeProvider.GetUtcNow());
 		await _database.Context.SaveChangesAsync();
 
-		var outcome = await _sut.ConfirmPaidAsync(payment.Id);
+		var outcome = await _sut.ConfirmPaidAsync(Owner, payment.Id);
 
 		Assert.Equal(PaymentReviewResult.Applied, outcome.Result);
 		Assert.Equal(PaymentStatus.Paid, outcome.Payment!.Status);
@@ -69,7 +71,7 @@ public class PaymentServiceTests : IDisposable
 	[Fact]
 	public async Task ConfirmPaidAsync_OnUnknownPayment_ReturnsNotFound()
 	{
-		var outcome = await _sut.ConfirmPaidAsync(Guid.NewGuid());
+		var outcome = await _sut.ConfirmPaidAsync(Owner, Guid.NewGuid());
 
 		Assert.Equal(PaymentReviewResult.NotFound, outcome.Result);
 		Assert.Null(outcome.Payment);
@@ -78,9 +80,9 @@ public class PaymentServiceTests : IDisposable
 	[Fact]
 	public async Task ConfirmPaidAsync_OnPendingPayment_ReportsNotAwaitingReview()
 	{
-		var payment = await _sut.CreateAsync(25m, "EUR");
+		var payment = await _sut.CreateAsync(Owner, 25m, "EUR");
 
-		var outcome = await _sut.ConfirmPaidAsync(payment.Id);
+		var outcome = await _sut.ConfirmPaidAsync(Owner, payment.Id);
 
 		Assert.Equal(PaymentReviewResult.NotAwaitingReview, outcome.Result);
 		Assert.Equal(PaymentStatus.Pending, outcome.Payment!.Status);
@@ -89,12 +91,12 @@ public class PaymentServiceTests : IDisposable
 	[Fact]
 	public async Task DismissReviewAsync_OnNeedsReviewPayment_TransitionsToPending()
 	{
-		var payment = await _sut.CreateAsync(25m, "EUR");
+		var payment = await _sut.CreateAsync(Owner, 25m, "EUR");
 		var stored = await _database.Context.Payments.FindAsync(payment.Id);
 		stored!.FlagForReview(_timeProvider.GetUtcNow());
 		await _database.Context.SaveChangesAsync();
 
-		var outcome = await _sut.DismissReviewAsync(payment.Id);
+		var outcome = await _sut.DismissReviewAsync(Owner, payment.Id);
 
 		Assert.Equal(PaymentReviewResult.Applied, outcome.Result);
 		Assert.Equal(PaymentStatus.Pending, outcome.Payment!.Status);

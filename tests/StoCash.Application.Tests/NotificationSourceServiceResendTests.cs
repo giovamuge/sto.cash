@@ -5,6 +5,8 @@ namespace StoCash.Application.Tests;
 
 public class NotificationSourceServiceResendTests : IDisposable
 {
+	private static readonly Guid Owner = Guid.NewGuid();
+
 	private readonly SqliteTestDatabase _database = new();
 	private readonly FakeTimeProvider _timeProvider = new(
 		new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
@@ -29,6 +31,7 @@ public class NotificationSourceServiceResendTests : IDisposable
 	public async Task ResendVerificationAsync_RegeneratesCodeAndSendsNewProbeToStoredMailbox()
 	{
 		var source = await _sut.CreateAsync(
+			Owner,
 			"PayPal",
 			"service@paypal.com",
 			FilterFormat.Sieve,
@@ -36,7 +39,7 @@ public class NotificationSourceServiceResendTests : IDisposable
 		);
 		var originalCode = source.VerificationCode;
 
-		var updated = await _sut.ResendVerificationAsync(source.Id);
+		var updated = await _sut.ResendVerificationAsync(Owner, source.Id);
 
 		Assert.NotNull(updated);
 		Assert.NotEqual(originalCode, updated.VerificationCode);
@@ -47,7 +50,7 @@ public class NotificationSourceServiceResendTests : IDisposable
 	[Fact]
 	public async Task ResendVerificationAsync_ReturnsNull_ForUnknownId()
 	{
-		var result = await _sut.ResendVerificationAsync(Guid.NewGuid());
+		var result = await _sut.ResendVerificationAsync(Owner, Guid.NewGuid());
 
 		Assert.Null(result);
 	}
@@ -57,6 +60,7 @@ public class NotificationSourceServiceResendTests : IDisposable
 	{
 		var sut = CreateService(DeploymentMode.SelfHosted);
 		var source = await sut.CreateAsync(
+			Owner,
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Manual,
@@ -64,7 +68,7 @@ public class NotificationSourceServiceResendTests : IDisposable
 		);
 		var originalCode = source.VerificationCode;
 
-		var result = await sut.ResendVerificationAsync(source.Id);
+		var result = await sut.ResendVerificationAsync(Owner, source.Id);
 
 		Assert.NotNull(result);
 		Assert.Equal(originalCode, result.VerificationCode);

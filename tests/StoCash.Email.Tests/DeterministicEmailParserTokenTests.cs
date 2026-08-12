@@ -90,6 +90,7 @@ public class DeterministicEmailParserTokenTests
 	public void Parse_UsesTemplateDerivedTokenLabel()
 	{
 		var source = NotificationSource.Create(
+			Guid.NewGuid(),
 			"N26",
 			"@n26.com",
 			FilterFormat.Manual,

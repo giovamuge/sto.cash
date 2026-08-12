@@ -12,7 +12,14 @@ namespace StoCash.Application.NotificationSources;
 /// </summary>
 public sealed class ExtractionTemplateService(StoCashDbContext dbContext, TimeProvider timeProvider)
 {
+	/// <summary>
+	/// The owner is part of every lookup: a template hangs off a notification
+	/// source, so reaching one means proving the source is yours. Otherwise a
+	/// source id would be enough to read or change another account's parsing
+	/// configuration.
+	/// </summary>
 	public async Task<ExtractionTemplate?> CreateAsync(
+		Guid ownerUserId,
 		Guid notificationSourceId,
 		string name,
 		string bodyText,
@@ -20,7 +27,7 @@ public sealed class ExtractionTemplateService(StoCashDbContext dbContext, TimePr
 	)
 	{
 		var sourceExists = await dbContext.NotificationSources.AnyAsync(
-			source => source.Id == notificationSourceId,
+			source => source.Id == notificationSourceId && source.OwnerUserId == ownerUserId,
 			cancellationToken
 		);
 
@@ -50,6 +57,7 @@ public sealed class ExtractionTemplateService(StoCashDbContext dbContext, TimePr
 	/// for range comparisons in PaymentCandidateResolver).
 	/// </summary>
 	public async Task<IReadOnlyList<ExtractionTemplate>> ListAsync(
+		Guid ownerUserId,
 		Guid notificationSourceId,
 		CancellationToken cancellationToken = default
 	)
@@ -57,6 +65,9 @@ public sealed class ExtractionTemplateService(StoCashDbContext dbContext, TimePr
 		var templates = await dbContext
 			.ExtractionTemplates.Where(template =>
 				template.NotificationSourceId == notificationSourceId
+				&& dbContext.NotificationSources.Any(source =>
+					source.Id == notificationSourceId && source.OwnerUserId == ownerUserId
+				)
 			)
 			.ToListAsync(cancellationToken);
 
@@ -65,12 +76,18 @@ public sealed class ExtractionTemplateService(StoCashDbContext dbContext, TimePr
 	}
 
 	public async Task<bool> DeleteAsync(
+		Guid ownerUserId,
 		Guid templateId,
 		CancellationToken cancellationToken = default
 	)
 	{
 		var deleted = await dbContext
-			.ExtractionTemplates.Where(template => template.Id == templateId)
+			.ExtractionTemplates.Where(template =>
+				template.Id == templateId
+				&& dbContext.NotificationSources.Any(source =>
+					source.Id == template.NotificationSourceId && source.OwnerUserId == ownerUserId
+				)
+			)
 			.ExecuteDeleteAsync(cancellationToken);
 
 		return deleted > 0;

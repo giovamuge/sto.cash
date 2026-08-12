@@ -9,6 +9,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Referenced directly, not just transitively through EF Core: the auth
+         schema is read and written through plain ADO.NET so that path stays
+         free of the reflection and expression trees a Native AOT build cannot
+         follow. See Persistence/Auth/. -->
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.*" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.*" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.*">
       <PrivateAssets>all</PrivateAssets>

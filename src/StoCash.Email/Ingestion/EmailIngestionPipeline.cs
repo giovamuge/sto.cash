@@ -47,7 +47,14 @@ public sealed class EmailIngestionPipeline(
 			return;
 		}
 
-		var result = await reconciliationService.ReconcileAsync(notification, cancellationToken);
+		// The matched source is what attributes a message to a customer: the
+		// ingestion mailbox is shared, so without it a tokenless notification
+		// cannot be tied to anyone, and reconciliation will refuse to guess.
+		var result = await reconciliationService.ReconcileAsync(
+			notification,
+			match.Source?.OwnerUserId,
+			cancellationToken
+		);
 		logger.LogInformation(
 			"Reconciled notification for token {Token}: {Outcome}",
 			notification.Token,

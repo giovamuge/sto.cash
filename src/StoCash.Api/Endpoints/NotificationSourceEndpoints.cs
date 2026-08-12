@@ -1,5 +1,7 @@
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.Abstractions;
 using StoCash.Application.NotificationSources;
@@ -15,7 +17,9 @@ public static class NotificationSourceEndpoints
 		this IEndpointRouteBuilder app
 	)
 	{
-		var group = app.MapGroup("/notification-sources").WithTags("Notification Sources");
+		var group = app.MapGroup("/notification-sources")
+			.WithTags("Notification Sources")
+			.RequireAuthorization();
 
 		group.MapPost("/", CreateAsync);
 		group.MapGet("/{id:guid}", GetAsync);
@@ -27,12 +31,14 @@ public static class NotificationSourceEndpoints
 
 	private static async Task<IResult> CreateAsync(
 		CreateNotificationSourceRequest request,
+		ClaimsPrincipal principal,
 		NotificationSourceService service
 	)
 	{
 		try
 		{
 			var source = await service.CreateAsync(
+				principal.RequireUserId(),
 				request.DisplayName,
 				request.SenderPattern,
 				request.FilterFormat,
@@ -54,10 +60,16 @@ public static class NotificationSourceEndpoints
 		}
 	}
 
-	private static async Task<IResult> GetAsync(Guid id, StoCashDbContext db)
+	private static async Task<IResult> GetAsync(
+		Guid id,
+		ClaimsPrincipal principal,
+		StoCashDbContext db
+	)
 	{
+		var ownerUserId = principal.RequireUserId();
+
 		var source = await db.NotificationSources.SingleOrDefaultAsync(candidate =>
-			candidate.Id == id
+			candidate.Id == id && candidate.OwnerUserId == ownerUserId
 		);
 
 		return source is null
@@ -72,13 +84,16 @@ public static class NotificationSourceEndpoints
 	/// </summary>
 	private static async Task<IResult> GetFilterAsync(
 		Guid id,
+		ClaimsPrincipal principal,
 		StoCashDbContext db,
 		MailFilterGeneratorRegistry generators,
 		IOptions<ImapReceiverOptions> imapOptions
 	)
 	{
+		var ownerUserId = principal.RequireUserId();
+
 		var source = await db.NotificationSources.SingleOrDefaultAsync(candidate =>
-			candidate.Id == id
+			candidate.Id == id && candidate.OwnerUserId == ownerUserId
 		);
 
 		if (source is null)
@@ -101,10 +116,11 @@ public static class NotificationSourceEndpoints
 
 	private static async Task<IResult> ResendVerificationAsync(
 		Guid id,
+		ClaimsPrincipal principal,
 		NotificationSourceService service
 	)
 	{
-		var source = await service.ResendVerificationAsync(id);
+		var source = await service.ResendVerificationAsync(principal.RequireUserId(), id);
 
 		return source is null
 			? TypedResults.NotFound()

@@ -11,6 +11,16 @@ namespace StoCash.Domain.Payments;
 public sealed partial class Payment
 {
 	public Guid Id { get; private set; }
+
+	/// <summary>
+	/// The account this payment belongs to. Required, and required to be
+	/// checked: the tokenless fallback tiers search by amount or IBAN, and
+	/// without narrowing that search to one owner a notification arriving for
+	/// one customer can confirm an identically-shaped payment belonging to
+	/// another.
+	/// </summary>
+	public Guid OwnerUserId { get; private set; }
+
 	public string Token { get; private set; } = string.Empty;
 	public decimal Amount { get; private set; }
 	public string Currency { get; private set; } = string.Empty;
@@ -23,6 +33,7 @@ public sealed partial class Payment
 	private Payment() { }
 
 	public static Payment Create(
+		Guid ownerUserId,
 		decimal amount,
 		string currency,
 		string token,
@@ -31,6 +42,11 @@ public sealed partial class Payment
 		string? expectedPayerIban = null
 	)
 	{
+		if (ownerUserId == Guid.Empty)
+		{
+			throw new ArgumentException("An owner is required.", nameof(ownerUserId));
+		}
+
 		if (amount <= 0)
 		{
 			throw new ArgumentOutOfRangeException(
@@ -52,6 +68,7 @@ public sealed partial class Payment
 		return new Payment
 		{
 			Id = Guid.NewGuid(),
+			OwnerUserId = ownerUserId,
 			Token = token,
 			Amount = amount,
 			Currency = currency.ToUpperInvariant(),

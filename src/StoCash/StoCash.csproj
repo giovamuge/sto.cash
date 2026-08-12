@@ -2,11 +2,11 @@
   <PropertyGroup>
     <RootNamespace>StoCash</RootNamespace>
     <AssemblyName>StoCash</AssemblyName>
-    <UserSecretsId>c1ec4fca-c112-44a0-a65b-cb12cf3c8912</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\StoCash.Api\StoCash.Api.csproj" />
+    <ProjectReference Include="..\StoCash.Identity\StoCash.Identity.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,0 +1,65 @@
+using StoCash.Domain.Identity;
+using StoCash.Infrastructure.Persistence.Auth;
+
+namespace StoCash.Application.Identity;
+
+/// <summary>
+/// Turns an address and a password into an account.
+///
+/// An address that already exists as a guest — someone was added to a shared
+/// expense before they ever signed up — is promoted in place rather than
+/// rejected or duplicated. That is the whole point of guests and registered
+/// users sharing a table: everything already owed to or by that address stays
+/// attached, because the id never changes.
+/// </summary>
+public sealed class UserRegistrationService(
+	UserStore users,
+	EmailVerificationService emailVerification,
+	TimeProvider timeProvider
+)
+{
+	/// <summary>
+	/// NIST's guidance: a length floor and nothing else. Composition rules
+	/// ("one uppercase, one digit") measurably push people toward weaker,
+	/// more predictable passwords.
+	/// </summary>
+	private const int MinimumPasswordLength = 8;
+
+	public async Task<RegistrationOutcome> RegisterAsync(
+		string email,
+		string password,
+		string? displayName,
+		CancellationToken cancellationToken = default
+	)
+	{
+		if (string.IsNullOrWhiteSpace(password) || password.Length < MinimumPasswordLength)
+		{
+			return RegistrationOutcome.PasswordTooWeak();
+		}
+
+		var normalizedEmail = EmailAddress.Normalize(email, nameof(email));
+		var now = timeProvider.GetUtcNow();
+		var passwordHash = PasswordHasher.Hash(password);
+
+		var existing = await users.FindByEmailAsync(normalizedEmail, cancellationToken);
+		User user;
+
+		if (existing is null)
+		{
+			user = User.Register(normalizedEmail, displayName, passwordHash, now);
+			await users.AddAsync(user, cancellationToken);
+		}
+		else if (existing.TryPromoteToRegistered(displayName, passwordHash, now))
+		{
+			user = existing;
+			await users.UpdateAsync(user, cancellationToken);
+		}
+		else
+		{
+			return RegistrationOutcome.AlreadyRegistered();
+		}
+
+		await emailVerification.IssueAsync(user, cancellationToken);
+		return RegistrationOutcome.Registered(user);
+	}
+}

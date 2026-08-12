@@ -13,6 +13,8 @@ public sealed class NotificationSourceConfiguration : IEntityTypeConfiguration<N
 	{
 		builder.HasKey(source => source.Id);
 
+		builder.HasIndex(source => source.OwnerUserId);
+
 		builder.Property(source => source.DisplayName).IsRequired().HasMaxLength(200);
 
 		builder.Property(source => source.SenderPattern).IsRequired().HasMaxLength(200);

@@ -4,6 +4,7 @@
     <Project Path="src/StoCash.Infrastructure/StoCash.Infrastructure.csproj" />
     <Project Path="src/StoCash.Application/StoCash.Application.csproj" />
     <Project Path="src/StoCash.Email/StoCash.Email.csproj" />
+    <Project Path="src/StoCash.Identity/StoCash.Identity.csproj" />
     <Project Path="src/StoCash.Api/StoCash.Api.csproj" />
     <Project Path="src/StoCash/StoCash.csproj" />
     <Project Path="src/StoCash.Worker/StoCash.Worker.csproj" />
@@ -14,6 +15,7 @@
     <Project Path="tests/StoCash.Infrastructure.Tests/StoCash.Infrastructure.Tests.csproj" />
     <Project Path="tests/StoCash.Application.Tests/StoCash.Application.Tests.csproj" />
     <Project Path="tests/StoCash.Email.Tests/StoCash.Email.Tests.csproj" />
+    <Project Path="tests/StoCash.Identity.Tests/StoCash.Identity.Tests.csproj" />
     <Project Path="tests/StoCash.Api.Tests/StoCash.Api.Tests.csproj" />
     <Project Path="tests/StoCash.Worker.Tests/StoCash.Worker.Tests.csproj" />
     <Project Path="tests/StoCash.Tests/StoCash.Tests.csproj" />

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using StoCash.Infrastructure.Persistence.Auth;
 
 namespace StoCash.Infrastructure.Persistence;
 
@@ -20,6 +21,7 @@ public static class StoCashDatabaseInitializer
 {
 	public static async Task InitializeAsync(
 		StoCashDbContext dbContext,
+		SqliteConnectionFactory connections,
 		CancellationToken cancellationToken = default
 	)
 	{
@@ -34,5 +36,10 @@ public static class StoCashDatabaseInitializer
 				cancellationToken
 			);
 		}
+
+		// The identity tables are not part of the EF model, so they migrate
+		// on their own. This runs second, once EF has created the file.
+		await using var connection = await connections.OpenAsync(cancellationToken);
+		await SqlSchemaMigrator.ApplyAsync(connection, AuthSchema.Migrations, cancellationToken);
 	}
 }

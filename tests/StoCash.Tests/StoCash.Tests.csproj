@@ -5,6 +5,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\StoCash\StoCash.csproj" />
+    <ProjectReference Include="..\StoCash.TestSupport\StoCash.TestSupport.csproj" />
   </ItemGroup>
 
   <ItemGroup>

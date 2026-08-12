@@ -15,9 +15,37 @@ namespace StoCash.Infrastructure.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.10");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.11");
 
-            modelBuilder.Entity("StoCash.Domain.ExtractionTemplate", b =>
+            modelBuilder.Entity("StoCash.Domain.Mailboxes.MailboxCheckpoint", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Folder")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<uint>("LastProcessedUid")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<uint>("UidValidity")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Folder")
+                        .IsUnique();
+
+                    b.ToTable("MailboxCheckpoints");
+                });
+
+            modelBuilder.Entity("StoCash.Domain.Notifications.ExtractionTemplate", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -46,35 +74,7 @@ namespace StoCash.Infrastructure.Migrations
                     b.ToTable("ExtractionTemplates");
                 });
 
-            modelBuilder.Entity("StoCash.Domain.MailboxCheckpoint", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Folder")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("TEXT");
-
-                    b.Property<uint>("LastProcessedUid")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<uint>("UidValidity")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Folder")
-                        .IsUnique();
-
-                    b.ToTable("MailboxCheckpoints");
-                });
-
-            modelBuilder.Entity("StoCash.Domain.NotificationSource", b =>
+            modelBuilder.Entity("StoCash.Domain.Notifications.NotificationSource", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -112,6 +112,9 @@ namespace StoCash.Infrastructure.Migrations
                         .HasMaxLength(320)
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("SenderPattern")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -130,13 +133,15 @@ namespace StoCash.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OwnerUserId");
+
                     b.HasIndex("VerificationCode")
                         .IsUnique();
 
                     b.ToTable("NotificationSources");
                 });
 
-            modelBuilder.Entity("StoCash.Domain.Payment", b =>
+            modelBuilder.Entity("StoCash.Domain.Payments.Payment", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -161,6 +166,9 @@ namespace StoCash.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("ExpiresAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTimeOffset?>("PaidAt")
                         .HasColumnType("TEXT");
 
@@ -176,6 +184,8 @@ namespace StoCash.Infrastructure.Migrations
 
                     b.HasIndex("Token")
                         .IsUnique();
+
+                    b.HasIndex("OwnerUserId", "Status");
 
                     b.ToTable("Payments");
                 });

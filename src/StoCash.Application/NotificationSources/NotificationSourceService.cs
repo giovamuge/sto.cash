@@ -23,6 +23,7 @@ public sealed class NotificationSourceService(
 	private const int MaxCodeGenerationAttempts = 5;
 
 	public async Task<NotificationSource> CreateAsync(
+		Guid ownerUserId,
 		string displayName,
 		string senderPattern,
 		FilterFormat filterFormat,
@@ -38,6 +39,7 @@ public sealed class NotificationSourceService(
 		var now = timeProvider.GetUtcNow();
 
 		var source = NotificationSource.Create(
+			ownerUserId,
 			displayName,
 			senderPattern,
 			filterFormat,
@@ -68,12 +70,13 @@ public sealed class NotificationSourceService(
 	}
 
 	public async Task<NotificationSource?> ResendVerificationAsync(
+		Guid ownerUserId,
 		Guid id,
 		CancellationToken cancellationToken = default
 	)
 	{
 		var source = await dbContext.NotificationSources.SingleOrDefaultAsync(
-			candidate => candidate.Id == id,
+			candidate => candidate.Id == id && candidate.OwnerUserId == ownerUserId,
 			cancellationToken
 		);
 

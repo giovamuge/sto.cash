@@ -4,6 +4,8 @@ namespace StoCash.Application.Tests;
 
 public class ReconciliationServiceAmountFallbackTests : IDisposable
 {
+	private static readonly Guid Owner = Guid.NewGuid();
+
 	private readonly SqliteTestDatabase _database = new();
 	private readonly FakeTimeProvider _timeProvider = new(
 		new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
@@ -33,7 +35,7 @@ public class ReconciliationServiceAmountFallbackTests : IDisposable
 	[Fact]
 	public async Task ReconcileAsync_WithUniqueAmountAndCurrencyMatch_TransitionsPendingToPaid()
 	{
-		var payment = await _paymentService.CreateAsync(42.50m, "EUR");
+		var payment = await _paymentService.CreateAsync(Owner, 42.50m, "EUR");
 
 		var notification = new PaymentNotification(
 			"TestBank",
@@ -44,7 +46,7 @@ public class ReconciliationServiceAmountFallbackTests : IDisposable
 			null,
 			_timeProvider.GetUtcNow()
 		);
-		var result = await _sut.ReconcileAsync(notification);
+		var result = await _sut.ReconcileAsync(notification, Owner);
 
 		Assert.Equal(ReconciliationOutcome.Matched, result.Outcome);
 		var stored = await _database.Context.Payments.FindAsync(payment.Id);
@@ -54,8 +56,8 @@ public class ReconciliationServiceAmountFallbackTests : IDisposable
 	[Fact]
 	public async Task ReconcileAsync_WithAmbiguousAmountMatch_FlagsAllCandidatesForReview()
 	{
-		var payment1 = await _paymentService.CreateAsync(42.50m, "EUR");
-		var payment2 = await _paymentService.CreateAsync(42.50m, "EUR");
+		var payment1 = await _paymentService.CreateAsync(Owner, 42.50m, "EUR");
+		var payment2 = await _paymentService.CreateAsync(Owner, 42.50m, "EUR");
 
 		var notification = new PaymentNotification(
 			"TestBank",
@@ -66,7 +68,7 @@ public class ReconciliationServiceAmountFallbackTests : IDisposable
 			null,
 			_timeProvider.GetUtcNow()
 		);
-		var result = await _sut.ReconcileAsync(notification);
+		var result = await _sut.ReconcileAsync(notification, Owner);
 
 		Assert.Equal(ReconciliationOutcome.Ambiguous, result.Outcome);
 		Assert.Equal(
@@ -92,7 +94,7 @@ public class ReconciliationServiceAmountFallbackTests : IDisposable
 			_timeProvider.GetUtcNow()
 		);
 
-		var result = await _sut.ReconcileAsync(notification);
+		var result = await _sut.ReconcileAsync(notification, Owner);
 
 		Assert.Equal(ReconciliationOutcome.NoCandidateFound, result.Outcome);
 	}
@@ -113,7 +115,7 @@ public class ReconciliationServiceAmountFallbackTests : IDisposable
 			new PaymentCandidateResolver(_database.Context, options),
 			_timeProvider
 		);
-		var payment = await paymentService.CreateAsync(42.50m, "EUR");
+		var payment = await paymentService.CreateAsync(Owner, 42.50m, "EUR");
 
 		_timeProvider.Advance(TimeSpan.FromHours(2));
 		var notification = new PaymentNotification(
@@ -125,7 +127,7 @@ public class ReconciliationServiceAmountFallbackTests : IDisposable
 			null,
 			_timeProvider.GetUtcNow()
 		);
-		var result = await sut.ReconcileAsync(notification);
+		var result = await sut.ReconcileAsync(notification, Owner);
 
 		Assert.Equal(ReconciliationOutcome.NoCandidateFound, result.Outcome);
 		var stored = await _database.Context.Payments.FindAsync(payment.Id);

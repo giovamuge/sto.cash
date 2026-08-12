@@ -1,0 +1,98 @@
+using StoCash.Api.Contracts;
+using StoCash.Application.Identity;
+
+namespace StoCash.Api.Endpoints;
+
+/// <summary>
+/// Sign-in through an external provider: hand the user off, then take them
+/// back.
+///
+/// Both routes are anonymous by necessity — the point of the flow is that the
+/// caller has no credential yet — and both refuse anything they cannot fully
+/// account for. A callback whose state is unknown, spent, expired, or issued
+/// for a different provider is rejected without distinguishing which, because
+/// all four are the shape of a forged or replayed callback.
+/// </summary>
+public static class ExternalAuthEndpoints
+{
+	public static IEndpointRouteBuilder MapExternalAuthEndpoints(this IEndpointRouteBuilder app)
+	{
+		var group = app.MapGroup("/auth").WithTags("Auth");
+
+		group.MapGet("/providers", ListProviders);
+		group.MapGet("/{provider}/start", StartAsync);
+		group.MapGet("/{provider}/callback", CallbackAsync);
+
+		return app;
+	}
+
+	/// <summary>
+	/// What this deployment actually offers, so a client can render only the
+	/// buttons that will work.
+	/// </summary>
+	private static IResult ListProviders(ExternalAuthProviderRegistry registry) =>
+		TypedResults.Ok(registry.Available.Select(AuthProviderSlug.For));
+
+	private static async Task<IResult> StartAsync(
+		string provider,
+		string? returnUrl,
+		OAuthFlowService flow
+	)
+	{
+		if (!AuthProviderSlug.TryParse(provider, out var parsed))
+		{
+			return TypedResults.NotFound();
+		}
+
+		var outcome = await flow.StartAsync(parsed.Value, returnUrl);
+
+		return outcome.AuthorizationUrl is { } url
+			? TypedResults.Redirect(url)
+			: TypedResults.NotFound();
+	}
+
+	private static async Task<IResult> CallbackAsync(
+		string provider,
+		string? code,
+		string? state,
+		string? error,
+		OAuthFlowService flow
+	)
+	{
+		if (!AuthProviderSlug.TryParse(provider, out var parsed))
+		{
+			return TypedResults.NotFound();
+		}
+
+		// The user declined consent, or the provider refused. Not an error on
+		// our side, and not worth a 500.
+		if (error is { Length: > 0 })
+		{
+			return TypedResults.BadRequest(new { error = "Authorization was not granted." });
+		}
+
+		if (code is not { Length: > 0 } || state is not { Length: > 0 })
+		{
+			return TypedResults.BadRequest(new { error = "Missing authorization code or state." });
+		}
+
+		var outcome = await flow.CompleteAsync(parsed.Value, code, state);
+
+		return outcome.Result switch
+		{
+			ExternalSignInResult.Success => TypedResults.Ok(
+				new SignInResponse(outcome.SessionToken!, UserResponse.FromDomain(outcome.User!))
+			),
+			ExternalSignInResult.ProviderUnavailable => TypedResults.NotFound(),
+			ExternalSignInResult.UnverifiedEmailCollision => TypedResults.Conflict(
+				new
+				{
+					error = "That email address already belongs to a StoCash account, and "
+						+ "the provider does not report it as verified. Sign in with your "
+						+ "password and link the provider from your account instead.",
+				}
+			),
+			_ => TypedResults.BadRequest(new { error = "Sign-in could not be completed." }),
+		};
+	}
+}

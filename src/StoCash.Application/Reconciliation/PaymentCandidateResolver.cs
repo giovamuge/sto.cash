@@ -11,6 +11,13 @@ namespace StoCash.Application.Reconciliation;
 /// from <see cref="ReconciliationService"/> so the "which payments could this
 /// be?" query rules and the "what do we do about it?" state rules stay
 /// independently readable and testable.
+///
+/// Both fallback tiers take an owner and filter on it. That is not a
+/// convenience: amount+currency and IBAN are shapes many customers' payments
+/// share, so an unscoped search lets a notification arriving for one account
+/// confirm — or flag for review — a payment belonging to someone else. The
+/// token lookup is deliberately not scoped, because a token is globally unique
+/// and is itself the proof.
 /// </summary>
 public sealed class PaymentCandidateResolver(
 	StoCashDbContext dbContext,
@@ -25,12 +32,15 @@ public sealed class PaymentCandidateResolver(
 		);
 
 	public async Task<IReadOnlyList<Payment>> FindByIbanAsync(
+		Guid ownerUserId,
 		string iban,
 		CancellationToken cancellationToken
 	) =>
 		await dbContext
 			.Payments.Where(payment =>
-				payment.Status == PaymentStatus.Pending && payment.ExpectedPayerIban == iban
+				payment.OwnerUserId == ownerUserId
+				&& payment.Status == PaymentStatus.Pending
+				&& payment.ExpectedPayerIban == iban
 			)
 			.ToListAsync(cancellationToken);
 
@@ -41,6 +51,7 @@ public sealed class PaymentCandidateResolver(
 	/// is small at MVP scale, so this is not a performance concern.
 	/// </summary>
 	public async Task<IReadOnlyList<Payment>> FindByAmountAsync(
+		Guid ownerUserId,
 		decimal amount,
 		string currency,
 		DateTimeOffset receivedAt,
@@ -52,7 +63,8 @@ public sealed class PaymentCandidateResolver(
 
 		var narrowed = await dbContext
 			.Payments.Where(payment =>
-				payment.Status == PaymentStatus.Pending
+				payment.OwnerUserId == ownerUserId
+				&& payment.Status == PaymentStatus.Pending
 				&& payment.Amount == amount
 				&& payment.Currency == normalizedCurrency
 			)

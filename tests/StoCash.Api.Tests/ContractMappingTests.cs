@@ -13,6 +13,7 @@ public class ContractMappingTests
 	public void PaymentResponse_CarriesEveryPersistedField()
 	{
 		var payment = Payment.Create(
+			Guid.NewGuid(),
 			42.50m,
 			"eur",
 			"PAYX7K29Q4M",
@@ -37,7 +38,14 @@ public class ContractMappingTests
 	[Fact]
 	public void PaymentResponse_ExposesPaidAt_OnceMarkedPaid()
 	{
-		var payment = Payment.Create(10m, "EUR", "PAYX7K29Q4M", Now, TimeSpan.FromHours(24));
+		var payment = Payment.Create(
+			Guid.NewGuid(),
+			10m,
+			"EUR",
+			"PAYX7K29Q4M",
+			Now,
+			TimeSpan.FromHours(24)
+		);
 		payment.TryMarkPaid(10m, "EUR", Now.AddMinutes(5), Now.AddMinutes(5));
 
 		var response = PaymentResponse.FromDomain(payment);
@@ -50,6 +58,7 @@ public class ContractMappingTests
 	public void NotificationSourceResponse_CarriesEveryExtractionLabel()
 	{
 		var source = NotificationSource.Create(
+			Guid.NewGuid(),
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Gmail,

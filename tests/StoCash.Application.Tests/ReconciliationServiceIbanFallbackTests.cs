@@ -4,6 +4,8 @@ namespace StoCash.Application.Tests;
 
 public class ReconciliationServiceIbanFallbackTests : IDisposable
 {
+	private static readonly Guid Owner = Guid.NewGuid();
+
 	private readonly SqliteTestDatabase _database = new();
 	private readonly FakeTimeProvider _timeProvider = new(
 		new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
@@ -34,7 +36,7 @@ public class ReconciliationServiceIbanFallbackTests : IDisposable
 	public async Task ReconcileAsync_WithIbanMatch_TransitionsPendingToPaid()
 	{
 		const string iban = "IT60X0542811101000000123456";
-		var payment = await _paymentService.CreateAsync(42.50m, "EUR", iban);
+		var payment = await _paymentService.CreateAsync(Owner, 42.50m, "EUR", iban);
 
 		var notification = new PaymentNotification(
 			"TestBank",
@@ -45,7 +47,7 @@ public class ReconciliationServiceIbanFallbackTests : IDisposable
 			null,
 			_timeProvider.GetUtcNow()
 		);
-		var result = await _sut.ReconcileAsync(notification);
+		var result = await _sut.ReconcileAsync(notification, Owner);
 
 		Assert.Equal(ReconciliationOutcome.Matched, result.Outcome);
 		var stored = await _database.Context.Payments.FindAsync(payment.Id);
@@ -56,8 +58,8 @@ public class ReconciliationServiceIbanFallbackTests : IDisposable
 	public async Task ReconcileAsync_WithAmbiguousIbanMatch_FlagsAllCandidatesForReview()
 	{
 		const string iban = "IT60X0542811101000000123456";
-		var payment1 = await _paymentService.CreateAsync(10m, "EUR", iban);
-		var payment2 = await _paymentService.CreateAsync(20m, "EUR", iban);
+		var payment1 = await _paymentService.CreateAsync(Owner, 10m, "EUR", iban);
+		var payment2 = await _paymentService.CreateAsync(Owner, 20m, "EUR", iban);
 
 		var notification = new PaymentNotification(
 			"TestBank",
@@ -68,7 +70,7 @@ public class ReconciliationServiceIbanFallbackTests : IDisposable
 			null,
 			_timeProvider.GetUtcNow()
 		);
-		var result = await _sut.ReconcileAsync(notification);
+		var result = await _sut.ReconcileAsync(notification, Owner);
 
 		Assert.Equal(ReconciliationOutcome.Ambiguous, result.Outcome);
 		Assert.Equal(

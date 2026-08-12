@@ -36,6 +36,7 @@ public sealed class PaymentService(
 	) => payment.DismissReview(now);
 
 	public async Task<Payment> CreateAsync(
+		Guid ownerUserId,
 		decimal amount,
 		string currency,
 		string? expectedPayerIban = null,
@@ -46,6 +47,7 @@ public sealed class PaymentService(
 		var now = timeProvider.GetUtcNow();
 
 		var payment = Payment.Create(
+			ownerUserId,
 			amount,
 			currency,
 			token,
@@ -62,27 +64,36 @@ public sealed class PaymentService(
 
 	/// <summary>Manually confirms a NeedsReview payment as Paid.</summary>
 	public Task<PaymentReviewOutcome> ConfirmPaidAsync(
+		Guid ownerUserId,
 		Guid id,
 		CancellationToken cancellationToken = default
-	) => ApplyReviewAsync(id, ConfirmTransition, cancellationToken);
+	) => ApplyReviewAsync(ownerUserId, id, ConfirmTransition, cancellationToken);
 
 	/// <summary>
 	/// Dismisses a NeedsReview payment back to Pending (or Expired, if past
 	/// its expiry by now).
 	/// </summary>
 	public Task<PaymentReviewOutcome> DismissReviewAsync(
+		Guid ownerUserId,
 		Guid id,
 		CancellationToken cancellationToken = default
-	) => ApplyReviewAsync(id, DismissTransition, cancellationToken);
+	) => ApplyReviewAsync(ownerUserId, id, DismissTransition, cancellationToken);
 
+	/// <summary>
+	/// The owner is part of the lookup rather than checked afterwards, so a
+	/// payment belonging to someone else is indistinguishable from one that
+	/// does not exist — confirming another account's payment is not something
+	/// an id alone may do.
+	/// </summary>
 	private async Task<PaymentReviewOutcome> ApplyReviewAsync(
+		Guid ownerUserId,
 		Guid id,
 		Func<Payment, DateTimeOffset, bool> transition,
 		CancellationToken cancellationToken
 	)
 	{
 		var payment = await dbContext.Payments.SingleOrDefaultAsync(
-			candidate => candidate.Id == id,
+			candidate => candidate.Id == id && candidate.OwnerUserId == ownerUserId,
 			cancellationToken
 		);
 

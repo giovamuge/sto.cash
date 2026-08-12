@@ -11,6 +11,15 @@ namespace StoCash.Domain.Notifications;
 public sealed class NotificationSource
 {
 	public Guid Id { get; private set; }
+
+	/// <summary>
+	/// The account that configured this source. It is what attributes an
+	/// incoming message to a customer: the operational mailbox is shared, so
+	/// the matched source is the only thing that says whose notification just
+	/// arrived. Tokenless reconciliation depends on it entirely.
+	/// </summary>
+	public Guid OwnerUserId { get; private set; }
+
 	public string DisplayName { get; private set; } = string.Empty;
 	public string SenderPattern { get; private set; } = string.Empty;
 	public IReadOnlyList<string> ContentKeywords { get; private set; } = [];
@@ -47,6 +56,7 @@ public sealed class NotificationSource
 	private NotificationSource() { }
 
 	public static NotificationSource Create(
+		Guid ownerUserId,
 		string displayName,
 		string senderPattern,
 		FilterFormat filterFormat,
@@ -59,6 +69,11 @@ public sealed class NotificationSource
 		string? debtorLabel = null
 	)
 	{
+		if (ownerUserId == Guid.Empty)
+		{
+			throw new ArgumentException("An owner is required.", nameof(ownerUserId));
+		}
+
 		if (string.IsNullOrWhiteSpace(displayName))
 		{
 			throw new ArgumentException("Display name is required.", nameof(displayName));
@@ -82,6 +97,7 @@ public sealed class NotificationSource
 		return new NotificationSource
 		{
 			Id = Guid.NewGuid(),
+			OwnerUserId = ownerUserId,
 			DisplayName = displayName,
 			SenderPattern = senderPattern,
 			ContentKeywords = TextNormalization.TrimAndDropBlanks(contentKeywords),

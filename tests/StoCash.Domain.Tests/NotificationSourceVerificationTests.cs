@@ -9,6 +9,7 @@ public class NotificationSourceVerificationTests
 		IReadOnlyList<string>? contentKeywords = null
 	) =>
 		NotificationSource.Create(
+			Guid.NewGuid(),
 			"Intesa Sanpaolo",
 			"@intesasanpaolo.it",
 			format,

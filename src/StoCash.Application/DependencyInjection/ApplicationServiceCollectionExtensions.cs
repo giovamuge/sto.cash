@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using StoCash.Application.Configuration;
+using StoCash.Application.Identity;
 using StoCash.Application.NotificationSources;
 using StoCash.Application.Payments;
 using StoCash.Application.Reconciliation;
@@ -28,6 +29,27 @@ public static class ApplicationServiceCollectionExtensions
 			.AddOptions<DeploymentOptions>()
 			.Bind(configuration.GetSection(DeploymentOptions.SectionName))
 			.ValidateOnStart();
+
+		services
+			.AddOptions<AuthOptions>()
+			.Bind(configuration.GetSection(AuthOptions.SectionName))
+			.ValidateOnStart();
+
+		services
+			.AddOptions<OAuthOptions>()
+			.Bind(configuration.GetSection(OAuthOptions.SectionName))
+			.ValidateOnStart();
+
+		services.AddSingleton<ExternalAuthProviderRegistry>();
+		services.AddScoped<ExternalSignInService>();
+		services.AddScoped<OAuthFlowService>();
+
+		services.AddScoped<VerificationLinkSender>();
+		services.AddScoped<EmailVerificationService>();
+		services.AddScoped<UserRegistrationService>();
+		services.AddScoped<UserSignInService>();
+		services.AddScoped<TokenAuthenticator>();
+		services.AddScoped<ApiKeyService>();
 
 		services.AddScoped<PaymentService>();
 		services.AddScoped<PaymentCandidateResolver>();

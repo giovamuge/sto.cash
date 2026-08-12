@@ -8,7 +8,15 @@ public class PaymentMarkPaidTests
 		decimal amount = 10m,
 		string currency = "EUR",
 		TimeSpan? expiration = null
-	) => Payment.Create(amount, currency, "PAYX7K29Q4M", Now, expiration ?? TimeSpan.FromHours(1));
+	) =>
+		Payment.Create(
+			Guid.NewGuid(),
+			amount,
+			currency,
+			"PAYX7K29Q4M",
+			Now,
+			expiration ?? TimeSpan.FromHours(1)
+		);
 
 	[Fact]
 	public void TryMarkPaid_WithMatchingTokenAndNoAmount_TransitionsToPaid()

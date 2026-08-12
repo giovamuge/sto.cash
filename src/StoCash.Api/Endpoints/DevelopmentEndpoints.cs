@@ -88,7 +88,10 @@ public static class DevelopmentEndpoints
 			);
 		}
 
-		var result = await reconciliation.ReconcileAsync(notification);
+		// Same attribution rule as the real ingestion path: the matched source
+		// says whose notification this is, and without one the tokenless
+		// fallbacks refuse to run.
+		var result = await reconciliation.ReconcileAsync(notification, match.Source?.OwnerUserId);
 		return TypedResults.Ok(ReconciliationResponse.FromResult(result));
 	}
 

@@ -9,6 +9,7 @@ public class DeterministicEmailParserSourceLabelTests
 	public void Parse_UsesSourceAmountLabel_WhenSet()
 	{
 		var source = NotificationSource.Create(
+			Guid.NewGuid(),
 			"N26",
 			"@n26.com",
 			FilterFormat.Manual,
@@ -37,6 +38,7 @@ public class DeterministicEmailParserSourceLabelTests
 	public void Parse_FallsBackToGenericAmount_WhenSourceLabelDoesNotMatch()
 	{
 		var source = NotificationSource.Create(
+			Guid.NewGuid(),
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Manual,
@@ -63,6 +65,7 @@ public class DeterministicEmailParserSourceLabelTests
 	public void Parse_UsesSourceIbanLabel_WhenSet()
 	{
 		var source = NotificationSource.Create(
+			Guid.NewGuid(),
 			"N26",
 			"@n26.com",
 			FilterFormat.Manual,
@@ -105,6 +108,7 @@ public class DeterministicEmailParserSourceLabelTests
 	public void Parse_UsesSourceDebtorLabel_WhenSet()
 	{
 		var source = NotificationSource.Create(
+			Guid.NewGuid(),
 			"N26",
 			"@n26.com",
 			FilterFormat.Manual,

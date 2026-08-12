@@ -5,6 +5,8 @@ namespace StoCash.Application.Tests;
 
 public class NotificationSourceServiceCreateTests : IDisposable
 {
+	private static readonly Guid Owner = Guid.NewGuid();
+
 	private readonly SqliteTestDatabase _database = new();
 	private readonly FakeTimeProvider _timeProvider = new(
 		new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
@@ -29,6 +31,7 @@ public class NotificationSourceServiceCreateTests : IDisposable
 	public async Task CreateAsync_PersistsPendingSourceAndSendsProbeEmail()
 	{
 		var source = await _sut.CreateAsync(
+			Owner,
 			"Intesa Sanpaolo",
 			"@intesasanpaolo.it",
 			FilterFormat.Gmail,
@@ -51,6 +54,7 @@ public class NotificationSourceServiceCreateTests : IDisposable
 	public async Task CreateAsync_PersistsContentKeywords()
 	{
 		var source = await _sut.CreateAsync(
+			Owner,
 			"Intesa Sanpaolo",
 			"@intesasanpaolo.it",
 			FilterFormat.Gmail,
@@ -66,6 +70,7 @@ public class NotificationSourceServiceCreateTests : IDisposable
 	public async Task CreateAsync_PersistsExtractionLabels()
 	{
 		var source = await _sut.CreateAsync(
+			Owner,
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Manual,
@@ -85,6 +90,7 @@ public class NotificationSourceServiceCreateTests : IDisposable
 		_emailSender.ShouldThrow = true;
 
 		var source = await _sut.CreateAsync(
+			Owner,
 			"Revolut",
 			"@revolut.com",
 			FilterFormat.Manual,
@@ -103,6 +109,7 @@ public class NotificationSourceServiceCreateTests : IDisposable
 		var sut = CreateService(DeploymentMode.SelfHosted);
 
 		var source = await sut.CreateAsync(
+			Owner,
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Manual,

@@ -4,6 +4,8 @@ namespace StoCash.Application.Tests;
 
 public class ReconciliationServiceTokenTests : IDisposable
 {
+	private static readonly Guid Owner = Guid.NewGuid();
+
 	private readonly SqliteTestDatabase _database = new();
 	private readonly FakeTimeProvider _timeProvider = new(
 		new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
@@ -33,9 +35,9 @@ public class ReconciliationServiceTokenTests : IDisposable
 	[Fact]
 	public async Task ReconcileAsync_WithMatchingToken_TransitionsPendingToPaid()
 	{
-		var payment = await _paymentService.CreateAsync(42.50m, "EUR");
+		var payment = await _paymentService.CreateAsync(Owner, 42.50m, "EUR");
 
-		var result = await _sut.ReconcileAsync(NotificationFor(payment, 42.50m, "EUR"));
+		var result = await _sut.ReconcileAsync(NotificationFor(payment, 42.50m, "EUR"), Owner);
 
 		Assert.Equal(ReconciliationOutcome.Matched, result.Outcome);
 		var stored = await _database.Context.Payments.FindAsync(payment.Id);
@@ -54,7 +56,8 @@ public class ReconciliationServiceTokenTests : IDisposable
 				null,
 				null,
 				_timeProvider.GetUtcNow()
-			)
+			),
+			Owner
 		);
 
 		Assert.Equal(ReconciliationOutcome.TokenNotFound, result.Outcome);
@@ -63,9 +66,9 @@ public class ReconciliationServiceTokenTests : IDisposable
 	[Fact]
 	public async Task ReconcileAsync_WithAmountMismatch_DoesNotChangePaymentStatus()
 	{
-		var payment = await _paymentService.CreateAsync(42.50m, "EUR");
+		var payment = await _paymentService.CreateAsync(Owner, 42.50m, "EUR");
 
-		var result = await _sut.ReconcileAsync(NotificationFor(payment, 10m, "EUR"));
+		var result = await _sut.ReconcileAsync(NotificationFor(payment, 10m, "EUR"), Owner);
 
 		Assert.Equal(ReconciliationOutcome.AmountMismatch, result.Outcome);
 		var stored = await _database.Context.Payments.FindAsync(payment.Id);
@@ -75,9 +78,9 @@ public class ReconciliationServiceTokenTests : IDisposable
 	[Fact]
 	public async Task ReconcileAsync_WithCurrencyMismatch_DoesNotChangePaymentStatus()
 	{
-		var payment = await _paymentService.CreateAsync(42.50m, "EUR");
+		var payment = await _paymentService.CreateAsync(Owner, 42.50m, "EUR");
 
-		var result = await _sut.ReconcileAsync(NotificationFor(payment, 42.50m, "USD"));
+		var result = await _sut.ReconcileAsync(NotificationFor(payment, 42.50m, "USD"), Owner);
 
 		Assert.Equal(ReconciliationOutcome.CurrencyMismatch, result.Outcome);
 		var stored = await _database.Context.Payments.FindAsync(payment.Id);
@@ -87,14 +90,14 @@ public class ReconciliationServiceTokenTests : IDisposable
 	[Fact]
 	public async Task ReconcileAsync_ProcessingSameNotificationTwice_IsIdempotent()
 	{
-		var payment = await _paymentService.CreateAsync(42.50m, "EUR");
+		var payment = await _paymentService.CreateAsync(Owner, 42.50m, "EUR");
 		var notification = NotificationFor(payment, 42.50m, "EUR");
 
-		var first = await _sut.ReconcileAsync(notification);
+		var first = await _sut.ReconcileAsync(notification, Owner);
 		var paidAtAfterFirst = (await _database.Context.Payments.FindAsync(payment.Id))!.PaidAt;
 
 		_timeProvider.Advance(TimeSpan.FromMinutes(5));
-		var second = await _sut.ReconcileAsync(notification);
+		var second = await _sut.ReconcileAsync(notification, Owner);
 		var paidAtAfterSecond = (await _database.Context.Payments.FindAsync(payment.Id))!.PaidAt;
 
 		Assert.Equal(ReconciliationOutcome.Matched, first.Outcome);
@@ -110,10 +113,10 @@ public class ReconciliationServiceTokenTests : IDisposable
 	{
 		var options = Options.Create(new PaymentOptions { Expiration = TimeSpan.FromMinutes(10) });
 		var paymentService = new PaymentService(_database.Context, _timeProvider, options);
-		var payment = await paymentService.CreateAsync(42.50m, "EUR");
+		var payment = await paymentService.CreateAsync(Owner, 42.50m, "EUR");
 
 		_timeProvider.Advance(TimeSpan.FromMinutes(15));
-		var result = await _sut.ReconcileAsync(NotificationFor(payment, 42.50m, "EUR"));
+		var result = await _sut.ReconcileAsync(NotificationFor(payment, 42.50m, "EUR"), Owner);
 
 		Assert.Equal(ReconciliationOutcome.Expired, result.Outcome);
 		var stored = await _database.Context.Payments.FindAsync(payment.Id);

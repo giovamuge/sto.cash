@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>StoCash.Identity.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\StoCash.Identity\StoCash.Identity.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="StoCash.Application.Configuration" />
+    <Using Include="StoCash.Domain.Identity" />
+    <Using Include="StoCash.Identity.GitHub" />
+    <Using Include="StoCash.Identity.Google" />
+  </ItemGroup>
+</Project>
