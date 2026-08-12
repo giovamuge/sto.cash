@@ -1,0 +1,105 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build",
+      "command": "dotnet",
+      "type": "process",
+      "args": ["build", "${workspaceFolder}/StoCash.slnx"],
+      "problemMatcher": "$msCompile",
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "test",
+      "command": "dotnet",
+      "type": "process",
+      "args": ["test", "${workspaceFolder}/StoCash.slnx"],
+      "problemMatcher": "$msCompile",
+      "group": { "kind": "test", "isDefault": true }
+    },
+    {
+      "label": "format",
+      "detail": "Rewrite sources with CSharpier (reads .editorconfig).",
+      "command": "dotnet",
+      "type": "process",
+      "args": ["csharpier", "format", "."],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "format: check",
+      "detail": "Verify formatting without rewriting — what CI runs.",
+      "command": "dotnet",
+      "type": "process",
+      "args": ["csharpier", "check", "."],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      // StoCash.Domain sets IsAotCompatible, so the trim/AOT analyzers run on
+      // every ordinary build of it and any regression is already a warning.
+      // This task just makes that check explicit and runnable on its own.
+      "label": "aot: verify Domain stays clean",
+      "detail": "Build StoCash.Domain with the trim/AOT analyzers; must report 0 warnings.",
+      "command": "dotnet",
+      "type": "process",
+      "args": [
+        "build",
+        "${workspaceFolder}/src/StoCash.Domain/StoCash.Domain.csproj",
+        "--no-incremental",
+        "-warnaserror"
+      ],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      // Diagnostic, not a gate: the API cannot publish AOT today because EF
+      // Core, MailKit and Swashbuckle are not trim-safe. Running this prints
+      // exactly which dependencies still block it, which is the checklist for
+      // the migration. Expect warnings — that is the point.
+      "label": "aot: report what still blocks the API",
+      "detail": "Diagnostic AOT publish. Expected to warn; lists the remaining blockers.",
+      "command": "dotnet",
+      "type": "shell",
+      "args": [
+        "publish",
+        "${workspaceFolder}/src/StoCash/StoCash.csproj",
+        "-c",
+        "Release",
+        "-p:PublishAot=true",
+        "-p:TrimmerSingleWarn=false"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "ef: check for pending model changes",
+      "detail": "Fails if the EF model drifted from the last migration.",
+      "command": "dotnet",
+      "type": "process",
+      "args": [
+        "ef",
+        "migrations",
+        "has-pending-model-changes",
+        "--project",
+        "${workspaceFolder}/src/StoCash.Infrastructure",
+        "--startup-project",
+        "${workspaceFolder}/src/StoCash"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "postman: run collection",
+      "detail": "End-to-end run against a locally running API (start 'API' first).",
+      "command": "npx",
+      "type": "shell",
+      "args": [
+        "--yes",
+        "newman",
+        "run",
+        "${workspaceFolder}/postman/StoCash.postman_collection.json",
+        "--env-var",
+        "baseUrl=http://localhost:5145"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}
