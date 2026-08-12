@@ -1,35 +1,76 @@
 # sto.cash
 
-**Know when you've been paid, without giving anyone access to your inbox or
-your bank.**
+**Reconcile bank transfers from the notification emails you already receive.**
 
-StoCash watches for the notification emails your bank and payment providers
-already send you, extracts only what it needs to match a payment, and marks it
-as paid. Self-hostable, SQLite-backed, no third-party payment processor in the
-middle.
+StoCash reads the "you have received a payment" message your bank sends,
+extracts only what it needs to identify which payment it settles, and marks it
+paid. No payment processor taking a cut, no Open Banking contract, no bank
+credentials anywhere.
+
+Run it yourself against your own mailbox — SQLite, one container, a systemd
+timer — or use the hosted version and never hand over mailbox access at all.
 
 > **Status: experimental MVP.** The reconciliation core is built and tested,
 > but this is not yet production software. See [Project status](#project-status).
 
 ---
 
-## How it works
+## What it does
+
+Getting paid by bank transfer leaves you with a reconciliation problem: money
+lands in your account, and something has to decide *which* invoice, order or
+share of the rent it was for. The usual answers are a payment processor taking
+a cut, an Open Banking contract, or somebody reading statements by hand.
+
+StoCash uses the notification email your bank already sends you. That message
+names the amount, and — when the payer used the reference you gave them — the
+payment it belongs to. Parsing it deterministically turns "money arrived" into
+"invoice 412 is paid", with no provider API, no banking licence and no
+credentials shared with anyone.
 
 ```
-payment provider  →  your mailbox  →  your own filter  →  StoCash mailbox
-                                                              ↓
-                                                     parse → reconcile
-                                                              ↓
-                                                    Pending → Paid
+payment provider  →  notification email  →  parse  →  match  →  Pending → Paid
 ```
 
 1. You create a payment. StoCash generates a short, opaque token — `PAYX7K29Q4M`.
 2. The payer puts that token in the transfer reference (*causale*).
-3. Your bank emails you a notification. A filter you import forwards **only**
-   those messages to StoCash.
+3. Your bank emails the notification.
 4. StoCash reads the token and marks the payment paid.
 
-No provider API keys, no Open Banking contract, no screen scraping.
+The token is the whole trick. It is plain alphanumeric with no punctuation
+precisely so it survives a bank's reference field, which routinely strips
+special characters. It encodes nothing — no user id, no payment id, no personal
+data — so it is safe to hand to a payer.
+
+> StoCash treats this as an **indirect** signal. A notification says the bank
+> sent you an email, not that a provider confirmed a settlement, and the code
+> never pretends otherwise.
+
+### Two ways the email reaches it
+
+**Your own mailbox — the self-hosted default.** You run StoCash, you own the
+mailbox, you give it the IMAP credentials. Notifications arrive where they
+always did and StoCash reads them in place. No forwarding, no filter, no third
+party: nothing leaves your machine.
+
+```
+bank  →  your mailbox  ──IMAP──►  your StoCash
+```
+
+**A StoCash-operated mailbox — the hosted product.** You keep your mailbox to
+yourself and import a filter that forwards *only* the matching notifications to
+an address StoCash owns. StoCash never receives your mailbox credentials and
+never sees anything you did not forward.
+
+```
+bank  →  your mailbox  →  your filter  ──forwards──►  StoCash's mailbox
+```
+
+Both paths end at the same parser; which one you use is
+[`Deployment__Mode`](#core). The filter is generated for you — **Gmail**
+(importable XML) and **Sieve** (Dovecot, Fastmail, …), plus plain-text
+instructions for anything else — chosen deliberately because none of them
+require OAuth against your account.
 
 If you are integrating StoCash from another service, register a callback URL
 when you create the payment and StoCash will call it the moment the payment is
@@ -41,6 +82,9 @@ Plenty of banks never echo the reference back. StoCash handles that:
 
 - **PDF receipts** — the text layer of an attached *contabile* is searched too
   (deterministic extraction, no OCR).
+- **Per-bank templates** — paste one anonymized notification at onboarding,
+  mark where the amount and IBAN appear, and StoCash learns that bank's wording.
+  The same bank can have several formats; each field is matched independently.
 - **IBAN fallback** — if you recorded an expected payer IBAN, a tokenless
   notification can still match it.
 - **Amount + time window fallback** — as a last resort, within a configurable
@@ -52,19 +96,22 @@ only within one account. More than one, and every candidate is flagged
 from a sender no configured source claims is never matched against anyone's
 payments at all.
 
+Reconciliation is idempotent throughout: the same notification processed twice
+never double-pays, never duplicates, and never fires a callback twice.
+
 ---
 
 ## Privacy model
 
-This is the part that shapes everything else.
+One invariant, and everything else follows from it:
 
-**StoCash never touches your personal mailbox.** No Gmail OAuth, no Outlook
-OAuth, no mailbox password, no IMAP into your account. Instead you import a
-filter into your own mail provider that forwards the specific messages you
-choose, and nothing else.
+> **StoCash only ever reads a mailbox its operator owns.**
 
-StoCash operates *its own* mailbox to receive them. Connecting to that one over
-IMAP is a transport detail, not an exception to the rule.
+Self-hosting, the operator is you: it is your mailbox, your credentials, your
+disk. Hosted, the operator is StoCash — and it therefore has no access to your
+mailbox at all, only to the messages your own filter chose to forward. There is
+no Gmail OAuth, no Outlook OAuth, no "connect your inbox" button, in either
+direction.
 
 What is stored:
 
@@ -75,9 +122,55 @@ What is stored:
 | Payer IBAN (only if you opt in) | Message contents beyond the extracted fields |
 | Last-processed mailbox UID | A per-message log |
 
-Filters are generated for **Gmail** (importable XML) and **Sieve** (Dovecot,
-Fastmail, …), plus plain-text instructions for anything else — deliberately,
-because none of those need OAuth against your account.
+The mailbox is never modified: messages are not marked `\Seen`, not moved and
+not deleted. StoCash records a single number per folder — the last UID it
+processed — which is also what makes a re-run safe rather than duplicating work.
+
+---
+
+## Performance
+
+The design target is a service that costs almost nothing to leave running on a
+small VPS, so the work is bounded by *what arrived*, not by how much history
+exists.
+
+**Polling is proportional to new mail.** Each cycle issues a UID-range search
+above the stored checkpoint, so a mailbox with 200 000 messages costs the same
+as an empty one. The first time a folder is seen the checkpoint starts at its
+current tip — connecting an established mailbox begins watching from now
+instead of replaying years of history.
+
+**Bodies are downloaded only when they might matter.** Envelope headers are
+fetched first and checked against the configured senders; messages that do not
+match advance the checkpoint and are skipped before any body or PDF is
+transferred. PDF text extraction — by far the most expensive step — runs only
+on messages that got that far.
+
+**One connection, not one per cycle.** The IMAP client is a singleton holding a
+persistent authenticated session, reconnecting only when the connection is
+genuinely unusable. A whole cycle is bounded by `Email__Imap__CycleTimeout`, so
+a stalled server cannot hold the process open.
+
+**Nothing is resident between runs.** Ingestion is a one-shot process started
+by a systemd timer: it runs, exits, and the container is removed. Between ticks
+there is no .NET process at all. The API stays up to answer HTTP but sits at
+**0% CPU** while idle — it is blocked in the kernel, not spinning.
+
+**Authentication is one indexed lookup.** Credentials are opaque random tokens
+verified by a single SHA-256 and a unique-index hit, not a slow KDF — the same
+reason Stripe and GitHub can afford to check a long-lived key on every request.
+Session and API-key prefixes route the lookup to one table instead of probing
+both. Last-used tracking is deliberately coarse so a busy client does not turn
+every request into a write.
+
+**SQLite in WAL mode**, so the API serving a request and the worker writing a
+reconciliation do not contend for the file.
+
+Allocation discipline is applied where it is measurable and skipped where it is
+not: token generation builds into a stack buffer, strategy registries are
+`FrozenDictionary`, regexes are `[GeneratedRegex]` compiled at build time. There
+is no attempt at zero-allocation code elsewhere — see
+[CLAUDE.md](CLAUDE.md#performance) for the rule.
 
 ---
 
@@ -133,16 +226,22 @@ Nested keys use a double underscore: `Email:Imap:Password` →
 | `Payments__Expiration` | `1.00:00:00` | How long a payment stays matchable. |
 | `Payments__FallbackMatchWindow` | `48:00:00` | Window for the amount fallback. |
 
-**Deployment modes.** In `SelfHosted` you own the ingestion mailbox, so a
-notification source is trusted immediately. In `Cloud` — one StoCash operating
-on behalf of many customers — the forwarding hop is untrusted, so a source
-stays `Pending` until an OTP probe round-trips through the filter and proves it
-works.
+**Deployment modes.** `SelfHosted` is the mode for running your own instance
+against your own mailbox: your IMAP credentials already prove you can read it,
+so a notification source is trusted the moment you add it and no probe is sent.
+`Cloud` is the hosted shape, where one StoCash serves many customers who forward
+to it — there the forwarding filter is an untrusted hop, so a source stays
+`Pending` until an OTP probe round-trips through it and proves it works.
+
+The mode also decides how strictly callback destinations are checked; see
+[Callbacks](#callbacks).
 
 ### Mail
 
-StoCash needs a mailbox it owns: IMAP to receive forwarded notifications, SMTP
-to send verification links and probes. Both are generic — any provider works.
+IMAP is how notifications are read — your own mailbox when self-hosting, the
+StoCash-operated one when hosted — and SMTP is how verification links and
+probes are sent. Both are generic: any provider works, and nothing here is
+Gmail-specific beyond the defaults.
 
 | Key | Default |
 |---|---|
@@ -381,6 +480,23 @@ dotnet tool restore
 dotnet csharpier format .   # rewrite
 dotnet csharpier check .    # verify only, for CI
 ```
+
+### Dependencies
+
+Package versions float (`10.*`), and every project carries a committed
+`packages.lock.json`. The lock file does not stop the graph from moving — it
+makes the move **reviewable**: restores keep resolving the same packages until
+something actually changes, and when it does you get a diff to look at instead
+of a silent difference between two builds of the same commit.
+
+```bash
+dotnet restore                              # updates the lock file if the graph moved
+dotnet restore -p:RestoreLockedMode=true    # fails instead — what CI should run
+dotnet restore --force-evaluate             # deliberately re-resolve and take the update
+```
+
+Commit the lock files. A restore that rewrites one is telling you a dependency
+changed; read the diff before pushing it.
 
 ### Migrations
 
