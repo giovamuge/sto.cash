@@ -10,6 +10,22 @@
          naming) are enforced by the compiler, not just the IDE. -->
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <AnalysisLevel>latest</AnalysisLevel>
+
+    <!--
+      Every package version in this repo floats (10.*), which is how the fix
+      for CVE-2025-6965 arrived without anyone doing anything. The cost is that
+      two builds of the same commit can resolve different packages.
+
+      A lock file does not stop that — it makes it *reviewable*. Restores keep
+      producing the same graph until something actually changes, and when it
+      does, the change shows up as a diff in packages.lock.json instead of
+      silently entering a build. The lock files are committed on purpose.
+
+      CI should restore in locked mode (RestoreLockedMode=true) so an
+      unreviewed drift fails the build instead of being written into the lock
+      file.
+    -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
 
   <!--
