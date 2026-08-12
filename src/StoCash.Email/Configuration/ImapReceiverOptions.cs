@@ -23,13 +23,16 @@ public sealed class ImapReceiverOptions
 
 	public string Folder { get; set; } = "INBOX";
 
-	public TimeSpan PollingInterval { get; set; } = TimeSpan.FromMinutes(1);
-
 	/// <summary>
-	/// Upper bound on a single poll cycle (connect + search + fetch). Guards
-	/// against a stalled IMAP connection (e.g. server-side throttling) hanging
-	/// the whole background service indefinitely — the cycle is abandoned and
-	/// logged instead, and retried on the next tick.
+	/// Upper bound on a single ingestion run (connect + search + fetch).
+	/// Guards against a stalled IMAP connection (e.g. server-side throttling)
+	/// holding the worker process open indefinitely — the run is abandoned and
+	/// logged instead, and the next scheduled run resumes from the same
+	/// checkpoint.
+	///
+	/// How often a run happens is deliberately not configured here: that is
+	/// the systemd timer's job (see deploy/), so the schedule can change
+	/// without rebuilding the application.
 	/// </summary>
 	public TimeSpan CycleTimeout { get; set; } = TimeSpan.FromMinutes(2);
 }

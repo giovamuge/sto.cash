@@ -27,10 +27,12 @@ builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
+// The API owns the schema: the worker never migrates, so a scheduled run can
+// never race a deployment.
 using (var scope = app.Services.CreateScope())
 {
 	var db = scope.ServiceProvider.GetRequiredService<StoCashDbContext>();
-	db.Database.Migrate();
+	await StoCashDatabaseInitializer.InitializeAsync(db);
 }
 
 app.MapPaymentEndpoints();

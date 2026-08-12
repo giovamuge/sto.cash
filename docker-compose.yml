@@ -1,0 +1,37 @@
+# The resident half of the deployment: the API only.
+#
+# The worker is deliberately NOT a service here. It is started by a systemd
+# timer as `docker run --rm` and exits when the job is done — declaring it in
+# compose would either keep a container around or invite `restart:` policies
+# that turn a one-shot job back into a resident process.
+#
+#   docker compose up -d --build
+#
+# Secrets come from a .env file that is never committed (see .env.example).
+
+services:
+  api:
+    build:
+      context: .
+      target: api
+    image: stocash:latest
+    container_name: stocash-api
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - stocash-data:/data
+    environment:
+      ConnectionStrings__Default: "Data Source=/data/stocash.db"
+    env_file:
+      - .env
+    healthcheck:
+      test: ["CMD", "dotnet", "--info"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  stocash-data:
+    name: stocash-data

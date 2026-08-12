@@ -43,8 +43,11 @@ public static class EmailServiceCollectionExtensions
 		services.AddSingleton<IMailboxEmailReceiver, ImapEmailReceiver>();
 		services.AddScoped<MailboxCheckpointStore>();
 
+		// Ingestion is a job, not a resident service: nothing here starts a
+		// timer or a background loop. The worker process (or, later, a push
+		// endpoint) calls EmailIngestionRunner once and exits.
 		services.AddScoped<EmailIngestionPipeline>();
-		services.AddHostedService<EmailIngestionHostedService>();
+		services.AddScoped<EmailIngestionRunner>();
 
 		services.AddSingleton<IMailFilterGenerator, GmailFilterGenerator>();
 		services.AddSingleton<IMailFilterGenerator, SieveFilterGenerator>();

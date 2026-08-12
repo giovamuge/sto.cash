@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>StoCash.Worker.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\StoCash.Worker\StoCash.Worker.csproj" />
+    <ProjectReference Include="..\StoCash.TestSupport\StoCash.TestSupport.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Options" Version="10.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="StoCash.Application.Abstractions" />
+    <Using Include="StoCash.Application.Messaging" />
+    <Using Include="StoCash.Email.Configuration" />
+    <Using Include="StoCash.Email.Ingestion" />
+    <Using Include="StoCash.TestSupport" />
+    <Using Include="StoCash.Worker" />
+  </ItemGroup>
+</Project>

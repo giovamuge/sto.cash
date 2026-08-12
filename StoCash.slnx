@@ -6,6 +6,7 @@
     <Project Path="src/StoCash.Email/StoCash.Email.csproj" />
     <Project Path="src/StoCash.Api/StoCash.Api.csproj" />
     <Project Path="src/StoCash/StoCash.csproj" />
+    <Project Path="src/StoCash.Worker/StoCash.Worker.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/StoCash.TestSupport/StoCash.TestSupport.csproj" />
@@ -14,6 +15,7 @@
     <Project Path="tests/StoCash.Application.Tests/StoCash.Application.Tests.csproj" />
     <Project Path="tests/StoCash.Email.Tests/StoCash.Email.Tests.csproj" />
     <Project Path="tests/StoCash.Api.Tests/StoCash.Api.Tests.csproj" />
+    <Project Path="tests/StoCash.Worker.Tests/StoCash.Worker.Tests.csproj" />
     <Project Path="tests/StoCash.Tests/StoCash.Tests.csproj" />
   </Folder>
 </Solution>

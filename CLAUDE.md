@@ -373,7 +373,7 @@ already tries for everyone) — set at creation, per source, so each person
 configures their own bank's wording without a code change. Left unset for
 providers the built-in generic extraction already covers (the intent of
 "except for specific services... handled by the service itself"). The
-caller (EmailIngestionHostedService, and the dev /email/simulate endpoint)
+caller (EmailIngestionPipeline, and the dev /email/simulate endpoint)
 resolves which source a message's sender matches
 (NotificationSource.MatchesSender — the same substring rule used to build
 its Gmail/Sieve filter), fetches that source's ExtractionTemplates, and
@@ -437,7 +437,7 @@ Verification is an active OTP self-test, not a wait for real traffic — in
 Cloud mode (see Deployment modes above). create sends a random code as a
 probe email (marker + code) to the provided MailboxAddress; if the filter
 works, it round-trips back to StoCash's own IMAP mailbox;
-EmailIngestionHostedService checks every incoming message for a pending
+EmailIngestionPipeline checks every incoming message for a pending
 code before payment parsing runs, and flips the source to Connected on
 match. Gmail only executes forwardTo for a destination address already
 verified via Gmail's own native forwarding flow — filter import alone is
@@ -745,9 +745,18 @@ Swagger UI (Swashbuckle) is available at /swagger in Development only.
 
 The application must be containerizable.
 
-Docker image:
+Two images are produced from one Dockerfile via build targets, so they cannot
+drift apart in dependency versions:
 
-stocash
+- `stocash` (target `api`) — the resident HTTP service, on the aspnet base
+  image;
+- `stocash-worker` (target `worker`) — the one-shot ingestion job, on the
+  smaller runtime base image (it serves no HTTP and is started on every tick).
+
+```bash
+docker build --target api    -t stocash:latest        .
+docker build --target worker -t stocash-worker:latest .
+```
 
 Persistent data:
 
@@ -760,6 +769,52 @@ SQLite:
 Docker volume:
 
 stocash-data
+
+Both containers mount the same volume. The API owns the schema — it is the
+only one that migrates, and it sets `journal_mode=WAL` so a worker run and an
+HTTP request do not contend for the whole file.
+
+---
+
+# Scheduled work
+
+Scheduling belongs to the operating system, never to the application.
+
+Do not introduce:
+
+- `BackgroundService` or `IHostedService` whose only job is to wake up
+  periodically;
+- `PeriodicTimer`, `Timer`, or `while (true) { await Task.Delay(...); }`;
+- an in-process scheduler (Quartz, Hangfire) for periodic work.
+
+A recurring job is an ordinary class with one method that does the work once
+and returns. `EmailIngestionRunner.RunOnceAsync` is the reference shape: it
+knows nothing about when or why it runs.
+
+The trigger lives outside:
+
+- today, `StoCash.Worker` — a console process started by a systemd timer as
+  `docker run --rm`, which exits when the job is done;
+- later, potentially an HTTP endpoint fed by Gmail → Pub/Sub, calling the
+  same processing code with a pushed message.
+
+Keeping the job trigger-agnostic is what makes that migration a change of
+caller rather than a rewrite. Processing code must never reach for the reason
+it was invoked.
+
+The worker must:
+
+- do the work exactly once and exit;
+- let failures propagate so the exit code is honest
+  (0 success, non-zero failure — see WorkerExitCode);
+- never retry in-process: the schedule is the retry, and an in-process retry
+  widens the window in which two runs overlap.
+
+Overlap is prevented by systemd (a unit cannot run twice) plus a fixed
+`--name` on `docker run`. Do not add an application-level lock; it would
+introduce a stale-lock failure mode neither of those has.
+
+Deployment units, install script and operational notes live in `deploy/`.
 
 ---
 

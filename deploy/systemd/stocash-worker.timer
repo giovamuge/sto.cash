@@ -1,0 +1,26 @@
+[Unit]
+Description=Run the sto.cash email ingestion worker periodically
+Documentation=https://github.com/giovamuge/sto.cash
+
+[Timer]
+Unit=stocash-worker.service
+
+# First run shortly after boot, then every 5 minutes since the last run
+# *finished* (OnUnitActiveSec, not OnCalendar): a slow run pushes the next one
+# back instead of stacking on top of it.
+OnBootSec=2min
+OnUnitActiveSec=5min
+
+# Spread the load so a VPS hosting several timers does not fire them together.
+RandomizedDelaySec=30s
+
+# Let systemd batch this with other wakeups instead of waking the CPU on its
+# own schedule — the single biggest idle-power win for a periodic timer.
+AccuracySec=30s
+
+# After downtime, run once on the next boot rather than replaying every tick
+# that was missed.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

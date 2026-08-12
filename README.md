@@ -20,6 +20,7 @@ dependencies flowing in a single direction.
 ```
 src/
   StoCash                 entry point — Program.cs, Properties, appsettings
+  StoCash.Worker          one-shot ingestion job (systemd timer → docker run --rm)
   StoCash.Api             minimal API endpoints + request/response contracts
   StoCash.Email           IMAP / SMTP / parsing / mailbox-filter adapters
   StoCash.Application     use cases, ports (Abstractions/), messaging contracts
@@ -28,18 +29,43 @@ src/
 
 tests/                    mirrors src/ one-to-one
   StoCash.Tests           host smoke tests (WebApplicationFactory)
+  StoCash.Worker.Tests    exit-code contract
   StoCash.Api.Tests       contract mapping
   StoCash.Email.Tests
   StoCash.Application.Tests
   StoCash.Infrastructure.Tests
   StoCash.Domain.Tests
   StoCash.TestSupport     shared fakes and helpers (not a test project)
+
+deploy/                   systemd units, install script, operations guide
 ```
 
 `StoCash → StoCash.Api → StoCash.Email → StoCash.Application →
 StoCash.Infrastructure → StoCash.Domain`. Nothing may reference back up the
 chain. Ports live in `StoCash.Application/Abstractions/`; their adapters live
 in `StoCash.Email`, so interfaces and implementations never share a folder.
+`StoCash.Worker` is a second entry point over the same `StoCash.Email` layer.
+
+## Deployment model
+
+Two things run on the VPS, shaped differently on purpose:
+
+| Component | Lifetime | Started by |
+|---|---|---|
+| `stocash` (API) | resident | `docker compose up -d` |
+| `stocash-worker` | one run, then exits | systemd timer → `docker run --rm` |
+
+Email ingestion is a **job, not a service**: no `BackgroundService`, no timer
+and no delay loop inside .NET. `EmailIngestionRunner.RunOnceAsync` does one
+pass and returns; the worker process exits with a meaningful code and the
+container is removed. Between runs nothing .NET is resident.
+
+Scheduling is systemd's job, so the interval changes without rebuilding — and
+switching from polling to an event-driven trigger (Gmail → Pub/Sub → HTTP)
+means changing the caller, not the processing code.
+
+See **[deploy/README.md](deploy/README.md)** for build, install, verification,
+exit codes, concurrency and failure behaviour.
 
 ## Development
 

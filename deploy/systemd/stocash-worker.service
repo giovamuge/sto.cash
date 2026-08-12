@@ -1,0 +1,51 @@
+[Unit]
+Description=sto.cash email ingestion worker (one-shot)
+Documentation=https://github.com/giovamuge/sto.cash
+# Ordering only, deliberately not Requires=: the API container owns the schema
+# and creates the database, but a run that happens while the API is down is
+# harmless — it fails, the mailbox checkpoint does not move, and the next tick
+# repeats the same work. Requires= would instead disable the timer entirely.
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+
+# Clear a container left behind by a hard kill, so a stale name cannot block
+# this tick. `-` means "ignore failure when there is nothing to remove".
+ExecStartPre=-/usr/bin/docker rm -f stocash-worker
+
+# --rm         the container is removed the moment the job exits
+# --name       a second run cannot start while this one holds the name;
+#              defence in depth on top of systemd's own serialisation
+# --env-file   secrets, read from a root-only file outside the repo and image
+# -v           the same volume the API container uses for the SQLite file
+#
+# ConnectionStrings__Default is already baked into the image as
+# "Data Source=/data/stocash.db", so it does not need repeating here.
+ExecStart=/usr/bin/docker run --rm \
+    --name stocash-worker \
+    --env-file /etc/stocash/worker.env \
+    -v stocash-data:/data \
+    stocash-worker:latest
+
+# A run that hangs past this is killed and the unit is marked failed; the next
+# tick retries from the same checkpoint. Keep this comfortably above
+# Email__Imap__CycleTimeout so the application's own timeout fires first and
+# can log a precise reason.
+TimeoutStartSec=300
+
+# Docker forwards SIGTERM to the worker, which cancels the run without
+# advancing the checkpoint.
+KillSignal=SIGTERM
+
+# Never restart automatically: the timer is the retry mechanism. A restart
+# loop is exactly the aggressive retry that risks processing a mailbox twice.
+Restart=no
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=stocash-worker
+
+[Install]
+WantedBy=multi-user.target
