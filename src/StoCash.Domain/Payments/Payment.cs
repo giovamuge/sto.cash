@@ -43,6 +43,13 @@ public sealed partial class Payment
 
 	/// <summary>When the callback last succeeded. Null if never delivered.</summary>
 	public DateTimeOffset? CallbackNotifiedAt { get; private set; }
+
+	/// <summary>
+	/// Which payout account the payer should send money to. Null means the
+	/// owner's default is used — so somebody with one account never has to
+	/// choose, and somebody invoicing from two can.
+	/// </summary>
+	public Guid? PayoutAccountId { get; private set; }
 	public PaymentStatus Status { get; private set; }
 	public DateTimeOffset CreatedAt { get; private set; }
 	public DateTimeOffset ExpiresAt { get; private set; }
@@ -58,7 +65,8 @@ public sealed partial class Payment
 		DateTimeOffset now,
 		TimeSpan expiration,
 		string? expectedPayerIban = null,
-		string? callbackUrl = null
+		string? callbackUrl = null,
+		Guid? payoutAccountId = null
 	)
 	{
 		if (ownerUserId == Guid.Empty)
@@ -98,6 +106,7 @@ public sealed partial class Payment
 			CallbackUrl = string.IsNullOrWhiteSpace(callbackUrl)
 				? null
 				: WebhookUrl.Normalize(callbackUrl, nameof(callbackUrl)),
+			PayoutAccountId = payoutAccountId,
 			Status = PaymentStatus.Pending,
 			CreatedAt = now,
 			ExpiresAt = now + expiration,

@@ -70,7 +70,7 @@ docker build --target worker -t stocash-worker:latest .
 The worker uses the `runtime` base image, not `aspnet`: it serves no HTTP, and
 the image is pulled and started on every tick.
 
-## 2. Start the API
+## 2. Start the API and the web service
 
 ```bash
 cp .env.example .env      # fill in real values; .env is gitignored
@@ -84,7 +84,40 @@ deployment.
 > **Start the API at least once before enabling the timer.** Until it has, the
 > database does not exist and worker runs will fail (visibly, in `journalctl`).
 
-## 3. Install the timer
+## 3. Put a proxy in front
+
+Both containers bind to `127.0.0.1` and neither is reachable from the internet.
+One proxy terminates TLS and forwards to the web service:
+
+```bash
+cp deploy/Caddyfile.example /etc/caddy/Caddyfile
+# replace stocash.example with the real domain
+systemctl reload caddy
+```
+
+Caddy is suggested because it obtains and renews the certificate itself, which
+on a small VPS removes a certbot timer, a renewal hook and a class of expiry
+incident. Anything else works — the only requirement is that it forwards to
+`127.0.0.1:3000`.
+
+**The API is deliberately not proxied.** The browser never calls it: the web
+service holds the session token server-side and makes every API call itself.
+Publishing the API would add a second entry point for no gain, and is what
+would force CORS configuration that is currently unnecessary.
+
+For external sign-in, the API and the web service must agree on the public
+origin:
+
+```
+OAuth__RedirectBaseUrl=https://stocash.example    # on the api service
+PUBLIC_URL=https://stocash.example                # on the web service
+```
+
+The provider redirects the browser to the web service, which forwards the code
+to the API. Both sides rebuild the same redirect URI; a mismatch is refused by
+the provider.
+
+## 4. Install the timer
 
 ```bash
 sudo ./deploy/install-worker.sh                      # every 5 minutes
@@ -115,7 +148,7 @@ systemd cannot read `OnUnitActiveSec` from an environment variable at runtime,
 which is why the interval lives in a drop-in rather than in `worker.env`. The
 install script writes that drop-in for you from `STOCASH_WORKER_INTERVAL`.
 
-## 4. Verify
+## 5. Verify
 
 ```bash
 systemctl list-timers stocash-worker.timer     # next and last run
@@ -132,7 +165,7 @@ Confirm nothing is left behind between runs — this should print nothing:
 docker ps -a --filter name=stocash-worker
 ```
 
-## 5. Run it manually
+## 6. Run it manually
 
 Through systemd (identical to what the timer does, and logged the same way):
 

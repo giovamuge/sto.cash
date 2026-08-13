@@ -1,4 +1,5 @@
 using StoCash.Domain.Internal;
+using StoCash.Domain.Webhooks;
 
 namespace StoCash.Domain.Identity;
 
@@ -51,6 +52,23 @@ public sealed partial class User
 
 	public void Rename(string? displayName) =>
 		DisplayName = TextNormalization.TrimToNull(displayName);
+
+	/// <summary>
+	/// Sets, replaces or clears the callback URL new payments inherit. Passing
+	/// null or blank clears it, which is the only way to stop callbacks without
+	/// deleting the account.
+	///
+	/// Syntax is validated here so a malformed URL is refused at the point it is
+	/// entered rather than at the first payment that tries to use it. Whether
+	/// the host is one StoCash will actually call remains the application
+	/// layer's decision, since that depends on the deployment.
+	/// </summary>
+	public void SetDefaultCallbackUrl(string? url)
+	{
+		var trimmed = TextNormalization.TrimToNull(url);
+
+		DefaultCallbackUrl = trimmed is null ? null : WebhookUrl.Normalize(trimmed, nameof(url));
+	}
 
 	/// <summary>
 	/// Records that possession of an address was proven.

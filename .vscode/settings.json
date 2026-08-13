@@ -1,1 +1,37 @@
-{}
+{
+	"files.exclude": {
+		"**/bin": true,
+		"**/obj": true,
+		"web/.next": true,
+		"web/node_modules": true
+	},
+	"search.exclude": {
+		"**/bin": true,
+		"**/obj": true,
+		"web/.next": true,
+		"web/node_modules": true,
+		"**/package-lock.json": true,
+		"**/packages.lock.json": true
+	},
+
+	"editor.formatOnSave": true,
+
+	"[csharp]": {
+		"editor.defaultFormatter": "csharpier.csharpier-vscode"
+	},
+
+	"[typescript][typescriptreact][javascript][json][jsonc][css][markdown]": {
+		"editor.defaultFormatter": "esbenp.prettier-vscode"
+	},
+
+	"prettier.configPath": "web/.prettierrc",
+	"prettier.prettierPath": "web/node_modules/prettier",
+
+	"typescript.tsdk": "web/node_modules/typescript/lib",
+	"typescript.enablePromptUseWorkspaceTsdk": true,
+
+	"tailwindCSS.experimental.configFile": "web/tailwind.config.ts",
+
+	"omnisharp.enableEditorConfigSupport": true,
+	"dotnet.defaultSolution": "StoCash.slnx"
+}

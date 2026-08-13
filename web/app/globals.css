@@ -1,0 +1,105 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+	body {
+		@apply bg-golden-bell-50 text-black antialiased;
+	}
+
+	/* Payment tokens and IBANs are read character by character and often
+	   copied by hand, so they get a monospace face wherever they appear. */
+	.font-token {
+		@apply font-mono tracking-wider;
+	}
+}
+
+@layer components {
+	/* Neobrutalism: a hard offset shadow instead of a blur, so edges stay
+	   crisp at any zoom and the UI reads the same on a cheap display. */
+	.shadow-nbrtlsm {
+		@apply shadow-[4px_4px_0px_0px_rgba(0,0,0,1)];
+	}
+
+	.shadow-nbrtlsm-sm {
+		@apply shadow-[2px_2px_0px_0px_rgba(0,0,0,1)];
+	}
+
+	/* Press feedback without JavaScript: the element slides into its own
+	   shadow. Cheaper than an animation library and works with reduced
+	   motion, since it only fires on :active. */
+	.tap-nbrtlsm {
+		@apply shadow-nbrtlsm transition-all hover:opacity-80 active:translate-x-[4px] active:translate-y-[4px] active:shadow-none;
+	}
+
+	.card-nbrtlsm {
+		@apply border-2 border-black bg-white shadow-nbrtlsm;
+	}
+
+	/*
+	 * Entrance animation, in CSS rather than through an animation library.
+	 *
+	 * The reference design does this with framer-motion, which is ~50KB of
+	 * client JavaScript to move things a few pixels once. These are one-shot
+	 * entrances with no gesture, no spring and no interruption, which is
+	 * exactly the case CSS already covers — and it runs on the compositor
+	 * without waiting for hydration, so the animation is not delayed by the
+	 * bundle it would otherwise need.
+	 */
+	.enter-nbrtlsm {
+		animation: enter-nbrtlsm 220ms cubic-bezier(0.2, 0.8, 0.3, 1)
+			both;
+	}
+
+	/*
+	 * Staggers a list by declaring the delay per position. Six is enough for
+	 * the lists here; anything past it simply starts with the last delay,
+	 * which reads as one group rather than as a bug.
+	 */
+	.stagger-nbrtlsm > * {
+		animation: enter-nbrtlsm 220ms cubic-bezier(0.2, 0.8, 0.3, 1)
+			both;
+	}
+
+	.stagger-nbrtlsm > *:nth-child(1) {
+		animation-delay: 0ms;
+	}
+	.stagger-nbrtlsm > *:nth-child(2) {
+		animation-delay: 45ms;
+	}
+	.stagger-nbrtlsm > *:nth-child(3) {
+		animation-delay: 90ms;
+	}
+	.stagger-nbrtlsm > *:nth-child(4) {
+		animation-delay: 135ms;
+	}
+	.stagger-nbrtlsm > *:nth-child(5) {
+		animation-delay: 180ms;
+	}
+	.stagger-nbrtlsm > *:nth-child(n + 6) {
+		animation-delay: 225ms;
+	}
+}
+
+@keyframes enter-nbrtlsm {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/*
+ * Someone who asked the OS for less motion gets none of it. The elements still
+ * need their final state, so the animation is replaced rather than removed —
+ * dropping it entirely would leave anything relying on `both` invisible.
+ */
+@media (prefers-reduced-motion: reduce) {
+	.enter-nbrtlsm,
+	.stagger-nbrtlsm > * {
+		animation: none;
+	}
+}

@@ -22,6 +22,7 @@ public static class NotificationSourceEndpoints
 			.RequireAuthorization();
 
 		group.MapPost("/", CreateAsync);
+		group.MapGet("/", ListAsync);
 		group.MapGet("/{id:guid}", GetAsync);
 		group.MapGet("/{id:guid}/filter", GetFilterAsync);
 		group.MapPost("/{id:guid}/resend-verification", ResendVerificationAsync);
@@ -58,6 +59,24 @@ public static class NotificationSourceEndpoints
 		{
 			return TypedResults.BadRequest(new { error = ex.Message });
 		}
+	}
+
+	/// <summary>
+	/// Every source the caller owns. Ordered client-side: SQLite/EF Core
+	/// cannot translate ORDER BY on a DateTimeOffset column, the same
+	/// limitation worked around in PaymentCandidateResolver.
+	/// </summary>
+	private static async Task<IResult> ListAsync(ClaimsPrincipal principal, StoCashDbContext db)
+	{
+		var ownerUserId = principal.RequireUserId();
+
+		var sources = await db
+			.NotificationSources.Where(source => source.OwnerUserId == ownerUserId)
+			.ToListAsync();
+
+		sources.Sort(static (left, right) => left.CreatedAt.CompareTo(right.CreatedAt));
+
+		return TypedResults.Ok(sources.Select(NotificationSourceResponse.FromDomain));
 	}
 
 	private static async Task<IResult> GetAsync(

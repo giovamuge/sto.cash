@@ -1,2818 +1,3638 @@
 {
-  "info": {
-    "_postman_id": "9a6f7e2e-6b6b-4a3a-8b3a-2a6c0f3e7a01",
-    "name": "StoCash API",
-    "description": "End-to-end test suite for the StoCash API. Run the whole collection top-to-bottom in the Runner for a closed loop: it signs up and signs in, creates a payment and reconciles it through a simulated bank notification, registers Gmail and Sieve notification sources and verifies one via a simulated probe, exercises extraction templates, then mints an API key, uses it as a credential and revokes it.\n\nEvery request inherits a bearer token from the collection, filled in by Auth > Sign in. Requests that must be anonymous \u2014 sign-up, sign-in, the OAuth entry points and the deliberate 401 cases \u2014 override that with no auth.\n\nThe dev-only folders require the app to run with ASPNETCORE_ENVIRONMENT=Development.",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
-  },
-  "variable": [
-    {
-      "key": "baseUrl",
-      "value": "http://localhost:5145",
-      "type": "string"
-    },
-    {
-      "key": "payment_id",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "payment_token",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "notification_source_gmail_id",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "notification_source_sieve_id",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "extraction_template_id",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "verification_code",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "user_email",
-      "value": ""
-    },
-    {
-      "key": "user_password",
-      "value": "postman collection password"
-    },
-    {
-      "key": "user_id",
-      "value": ""
-    },
-    {
-      "key": "session_token",
-      "value": ""
-    },
-    {
-      "key": "api_key",
-      "value": ""
-    },
-    {
-      "key": "api_key_id",
-      "value": ""
-    },
-    {
-      "key": "api_key_preview",
-      "value": ""
-    },
-    {
-      "key": "oauth_configured",
-      "value": "false"
-    },
-    {
-      "key": "throwaway_email",
-      "value": ""
-    },
-    {
-      "key": "throwaway_session",
-      "value": ""
-    },
-    {
-      "key": "source_initial_state",
-      "value": ""
-    },
-    {
-      "key": "callback_payment_id",
-      "value": ""
-    },
-    {
-      "key": "callback_payment_token",
-      "value": ""
-    }
-  ],
-  "item": [
-    {
-      "name": "Auth",
-      "description": "Sign-up, sign-in and email verification. This folder must run first: it stores the session token every protected request below depends on.",
-      "item": [
-        {
-          "name": "Register",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/auth/register",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "register"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"{{user_email}}\",\n  \"password\": \"{{user_password}}\",\n  \"displayName\": \"Postman\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "// A fresh address per run keeps the collection re-runnable",
-                  "// against the same database.",
-                  "const unique = `${Date.now()}-${Math.floor(Math.random() * 100000)}`;",
-                  "pm.collectionVariables.set('user_email', `postman-${unique}@example.com`);"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 201', function () {",
-                  "    pm.response.to.have.status(201);",
-                  "});",
-                  "",
-                  "const json = pm.response.json();",
-                  "",
-                  "pm.test('Account starts unverified', function () {",
-                  "    pm.expect(json.id).to.be.a('string');",
-                  "    pm.expect(json.email).to.eql(pm.collectionVariables.get('user_email'));",
-                  "    pm.expect(json.emailVerified).to.eql(false);",
-                  "    pm.expect(json.canSignInWithPassword).to.eql(true);",
-                  "});",
-                  "",
-                  "pm.test('No password material is ever echoed back', function () {",
-                  "    pm.expect(json).to.not.have.property('passwordHash');",
-                  "    pm.expect(json).to.not.have.property('password');",
-                  "});",
-                  "",
-                  "pm.collectionVariables.set('user_id', json.id);"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Register - address already taken (409)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/auth/register",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "register"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"{{user_email}}\",\n  \"password\": \"{{user_password}}\",\n  \"displayName\": \"Impostor\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 409', function () {",
-                  "    pm.response.to.have.status(409);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Register - password too short (400)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/auth/register",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "register"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"short-password@example.com\",\n  \"password\": \"short\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 400', function () {",
-                  "    pm.response.to.have.status(400);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Sign in",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/auth/sign-in",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "sign-in"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"{{user_email}}\",\n  \"password\": \"{{user_password}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "const json = pm.response.json();",
-                  "",
-                  "pm.test('Returns an opaque session token', function () {",
-                  "    pm.expect(json.token).to.match(/^st_[0-9A-HJKMNPQRSTVWXYZ]{26}$/);",
-                  "    pm.expect(json.user.email).to.eql(",
-                  "        pm.collectionVariables.get('user_email'));",
-                  "});",
-                  "",
-                  "// Every protected request below authenticates with this.",
-                  "pm.collectionVariables.set('session_token', json.token);"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Sign in - wrong password (401)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/auth/sign-in",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "sign-in"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"{{user_email}}\",\n  \"password\": \"not the password\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 401', function () {",
-                  "    pm.response.to.have.status(401);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Sign in - unknown address (401, indistinguishable)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/auth/sign-in",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "sign-in"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"nobody-here@example.com\",\n  \"password\": \"{{user_password}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 401', function () {",
-                  "    pm.response.to.have.status(401);",
-                  "});",
-                  "",
-                  "// An unknown address must fail exactly like a wrong password:",
-                  "// anything else would let an attacker enumerate accounts."
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Me",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/auth/me",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "me"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "pm.test('Reports the signed-in account', function () {",
-                  "    const json = pm.response.json();",
-                  "    pm.expect(json.id).to.eql(pm.collectionVariables.get('user_id'));",
-                  "    pm.expect(json.emailVerified).to.eql(false);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Me - no credential (401)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/auth/me",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "me"
-              ]
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 401', function () {",
-                  "    pm.response.to.have.status(401);",
-                  "});",
-                  "",
-                  "pm.test('Challenges with Bearer', function () {",
-                  "    pm.expect(pm.response.headers.get('WWW-Authenticate'))",
-                  "        .to.include('Bearer');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Me - bogus credential (401)",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": ""
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/auth/me",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "me"
-              ]
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 401', function () {",
-                  "    pm.response.to.have.status(401);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Resend verification (always 202)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/auth/resend-verification",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "resend-verification"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"{{user_email}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 202', function () {",
-                  "    pm.response.to.have.status(202);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Resend verification - unknown address (still 202)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/auth/resend-verification",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "resend-verification"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"definitely-not-registered@example.com\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 202', function () {",
-                  "    pm.response.to.have.status(202);",
-                  "});",
-                  "",
-                  "// Answering differently for a known address would turn this",
-                  "// endpoint into an account-enumeration oracle."
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Verify email - invalid token (400)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/auth/verify-email?token=ev_NOTAREALTOKENAAAAAAAAAAA",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "verify-email"
-              ],
-              "query": [
-                {
-                  "key": "token",
-                  "value": "ev_NOTAREALTOKENAAAAAAAAAAA"
-                }
-              ]
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 400', function () {",
-                  "    pm.response.to.have.status(400);",
-                  "});",
-                  "",
-                  "// The real link arrives by email. With SMTP disabled there is",
-                  "// nothing to click, so only the refusal path is asserted here."
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Payments",
-      "item": [
-        {
-          "name": "Create Payment",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 201', function () {",
-                  "    pm.response.to.have.status(201);",
-                  "});",
-                  "",
-                  "const json = pm.response.json();",
-                  "",
-                  "pm.test('Response has id, token, Pending status', function () {",
-                  "    pm.expect(json.id).to.be.a('string');",
-                  "    pm.expect(json.token).to.match(/^PAY[0-9A-HJKMNPQRSTVWXYZ]{8}$/);",
-                  "    pm.expect(json.status).to.eql('Pending');",
-                  "    pm.expect(json.amount).to.eql(42.5);",
-                  "    pm.expect(json.currency).to.eql('EUR');",
-                  "});",
-                  "",
-                  "pm.collectionVariables.set('payment_id', json.id);",
-                  "pm.collectionVariables.set('payment_token', json.token);"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"amount\": 42.50,\n  \"currency\": \"eur\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/payments/",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "payments",
-                ""
-              ]
-            }
-          }
-        },
-        {
-          "name": "Create Payment - invalid amount (400)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 400', function () {",
-                  "    pm.response.to.have.status(400);",
-                  "});",
-                  "",
-                  "pm.test('Response has an error message', function () {",
-                  "    pm.expect(pm.response.json()).to.have.property('error');",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"amount\": -10,\n  \"currency\": \"EUR\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/payments/",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "payments",
-                ""
-              ]
-            }
-          }
-        },
-        {
-          "name": "Get Payment (Pending)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "pm.test('Payment is Pending and matches the created one', function () {",
-                  "    const json = pm.response.json();",
-                  "    pm.expect(json.id).to.eql(pm.collectionVariables.get('payment_id'));",
-                  "    pm.expect(json.status).to.eql('Pending');",
-                  "    pm.expect(json.paidAt).to.be.null;",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/payments/{{payment_id}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "payments",
-                "{{payment_id}}"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Get Payment - unknown id (404)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 404', function () {",
-                  "    pm.response.to.have.status(404);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/payments/00000000-0000-0000-0000-000000000000",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "payments",
-                "00000000-0000-0000-0000-000000000000"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Create Payment with a callback URL",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/payments/",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "payments"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"amount\": 19.99,\n  \"currency\": \"EUR\",\n  \"callbackUrl\": \"{{baseUrl}}/auth/providers?token={token}&amount={amount}&secret=s3cr3t\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 201', function () {",
-                  "    pm.response.to.have.status(201);",
-                  "});",
-                  "",
-                  "const json = pm.response.json();",
-                  "",
-                  "pm.test('Echoes the callback URL with placeholders unexpanded',",
-                  "    function () {",
-                  "        pm.expect(json.callbackUrl).to.include('{token}');",
-                  "        pm.expect(json.callbackNotifiedAt).to.eql(null);",
-                  "    });",
-                  "",
-                  "pm.collectionVariables.set('callback_payment_id', json.id);",
-                  "pm.collectionVariables.set('callback_payment_token', json.token);"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Create Payment - callback URL must be absolute http(s) (400)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/payments/",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "payments"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"amount\": 5.0,\n  \"currency\": \"EUR\",\n  \"callbackUrl\": \"not-a-url\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 400', function () {",
-                  "    pm.response.to.have.status(400);",
-                  "});",
-                  "",
-                  "// A relative path, or an ftp:// or file:// scheme, is refused the",
-                  "// same way \u2014 StoCash only ever makes http(s) calls."
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Notification Sources",
-      "item": [
-        {
-          "name": "Create Notification Source (Gmail)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 201', function () {",
-                  "    pm.response.to.have.status(201);",
-                  "});",
-                  "",
-                  "const json = pm.response.json();",
-                  "",
-                  "pm.test('Response has id, a valid initial state, Gmail format, mailbox and keywords', function () {",
-                  "    pm.expect(json.id).to.be.a('string');",
-                  "    // Whether a source starts Pending or Connected is a deployment-mode",
-                  "    // decision, not a bug: in Cloud mode the forwarding hop is untrusted and",
-                  "    // must be proven by an OTP probe, while in SelfHosted mode the operator's",
-                  "    // own IMAP credentials already establish mailbox access. The collection",
-                  "    // records the mode it observed and stays consistent with it afterwards.",
-                  "    const state = json.state;",
-                  "    pm.expect(['Pending', 'Connected']).to.include(state);",
-                  "    pm.collectionVariables.set('source_initial_state', state);",
-                  "    pm.expect(json.filterFormat).to.eql('Gmail');",
-                  "    pm.expect(json.mailboxAddress).to.eql('you@example.com');",
-                  "    pm.expect(json.contentKeywords).to.eql(['bonifico in entrata', 'pagamento ricevuto']);",
-                  "    if (state === 'Pending') {",
-                  "        pm.expect(json.verifiedAt).to.be.null;",
-                  "    }",
-                  "});",
-                  "",
-                  "pm.collectionVariables.set('notification_source_gmail_id', json.id);"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"displayName\": \"Intesa Sanpaolo\",\n  \"senderPattern\": \"@intesasanpaolo.it\",\n  \"contentKeywords\": [\"bonifico in entrata\", \"pagamento ricevuto\"],\n  \"filterFormat\": \"Gmail\",\n  \"mailboxAddress\": \"you@example.com\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/notification-sources/",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "notification-sources",
-                ""
-              ]
-            }
-          }
-        },
-        {
-          "name": "Create Notification Source (Sieve)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 201', function () {",
-                  "    pm.response.to.have.status(201);",
-                  "});",
-                  "",
-                  "const json = pm.response.json();",
-                  "",
-                  "pm.test('Response has id, Sieve format, no keywords', function () {",
-                  "    pm.expect(json.id).to.be.a('string');",
-                  "    pm.expect(['Pending', 'Connected']).to.include(json.state);",
-                  "    pm.expect(json.filterFormat).to.eql('Sieve');",
-                  "    pm.expect(json.mailboxAddress).to.eql('you@example.com');",
-                  "    pm.expect(json.contentKeywords).to.eql([]);",
-                  "});",
-                  "",
-                  "pm.collectionVariables.set('notification_source_sieve_id', json.id);"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"displayName\": \"Fastmail Test\",\n  \"senderPattern\": \"@fastmail.com\",\n  \"filterFormat\": \"Sieve\",\n  \"mailboxAddress\": \"you@example.com\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/notification-sources/",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "notification-sources",
-                ""
-              ]
-            }
-          }
-        },
-        {
-          "name": "Create Notification Source - empty display name (400)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 400', function () {",
-                  "    pm.response.to.have.status(400);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"displayName\": \"\",\n  \"senderPattern\": \"@bank.example\",\n  \"filterFormat\": \"Manual\",\n  \"mailboxAddress\": \"you@example.com\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/notification-sources/",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "notification-sources",
-                ""
-              ]
-            }
-          }
-        },
-        {
-          "name": "Get Notification Source",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "pm.test('State matches what creation reported', function () {",
-                  "    pm.expect(pm.response.json().state).to.eql(",
-                  "        pm.collectionVariables.get('source_initial_state'));",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "notification-sources",
-                "{{notification_source_gmail_id}}"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Get Notification Source - unknown id (404)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 404', function () {",
-                  "    pm.response.to.have.status(404);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/notification-sources/00000000-0000-0000-0000-000000000000",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "notification-sources",
-                "00000000-0000-0000-0000-000000000000"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Get Filter (Gmail XML)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "pm.test('Content-Type is application/xml', function () {",
-                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/xml');",
-                  "});",
-                  "",
-                  "pm.test('Contains sender pattern, keywords, forwardTo action, and verify marker', function () {",
-                  "    const body = pm.response.text();",
-                  "    pm.expect(body).to.include('@intesasanpaolo.it');",
-                  "    pm.expect(body).to.include('bonifico in entrata');",
-                  "    pm.expect(body).to.include('pagamento ricevuto');",
-                  "    pm.expect(body).to.include('forwardTo');",
-                  "    pm.expect(body).to.include('[StoCash-Verify]');",
-                  "});",
-                  "",
-                  "pm.test('Contains the required Atom elements (id, updated, author)', function () {",
-                  "    const body = pm.response.text();",
-                  "    pm.expect(body).to.include('<id>');",
-                  "    pm.expect(body).to.include('<updated>');",
-                  "    pm.expect(body).to.include('<author>');",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}/filter",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "notification-sources",
-                "{{notification_source_gmail_id}}",
-                "filter"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Get Filter (Sieve)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "pm.test('Contains sender pattern and redirect :copy action', function () {",
-                  "    const body = pm.response.text();",
-                  "    pm.expect(body).to.include('@fastmail.com');",
-                  "    pm.expect(body).to.include('redirect :copy');",
-                  "    pm.expect(body).to.include('[StoCash-Verify]');",
-                  "});",
-                  "",
-                  "pm.test('No keywords set, so no body-extension clause', function () {",
-                  "    const body = pm.response.text();",
-                  "    pm.expect(body).to.not.include('body :contains');",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/notification-sources/{{notification_source_sieve_id}}/filter",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "notification-sources",
-                "{{notification_source_sieve_id}}",
-                "filter"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Resend Verification",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "pm.test('Resending never changes the state', function () {",
-                  "    pm.expect(pm.response.json().state).to.eql(",
-                  "        pm.collectionVariables.get('source_initial_state'));",
-                  "});",
-                  "",
-                  "// In SelfHosted mode this is a documented no-op: there is no",
-                  "// untrusted forwarding hop left to prove."
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/notification-sources/{{notification_source_sieve_id}}/resend-verification",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "notification-sources",
-                "{{notification_source_sieve_id}}",
-                "resend-verification"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Resend Verification - unknown id (404)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 404', function () {",
-                  "    pm.response.to.have.status(404);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/notification-sources/00000000-0000-0000-0000-000000000000/resend-verification",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "notification-sources",
-                "00000000-0000-0000-0000-000000000000",
-                "resend-verification"
-              ]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "Extraction Templates",
-      "description": "ExtractionTemplate lets a NotificationSource cover more than one real notification variant (e.g. \"bonifico istantaneo\" vs \"bonifico SEPA\"): paste a real, self-anonymized example with {{amount}}/{{iban}}/{{token}} placeholders and NotificationTemplateCompiler derives a label for each from the text preceding it. Depends on notification_source_gmail_id from the Notification Sources folder above.",
-      "item": [
-        {
-          "name": "Create Extraction Template",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 201', function () {",
-                  "    pm.response.to.have.status(201);",
-                  "});",
-                  "",
-                  "const json = pm.response.json();",
-                  "",
-                  "pm.test('Response has id, name, bodyText and notificationSourceId', function () {",
-                  "    pm.expect(json.id).to.be.a('string');",
-                  "    pm.expect(json.notificationSourceId).to.eql(pm.collectionVariables.get('notification_source_gmail_id'));",
-                  "    pm.expect(json.name).to.eql('Bonifico istantaneo');",
-                  "    pm.expect(json.bodyText).to.include('{{amount}}');",
-                  "});",
-                  "",
-                  "pm.collectionVariables.set('extraction_template_id', json.id);"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Bonifico istantaneo\",\n  \"bodyText\": \"Importo: {{amount}}\\nIBAN mittente: {{iban}}\\nCausale: {{token}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}/templates",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "notification-sources",
-                "{{notification_source_gmail_id}}",
-                "templates"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Create Extraction Template - unrecognized placeholder (400)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 400', function () {",
-                  "    pm.response.to.have.status(400);",
-                  "});",
-                  "",
-                  "pm.test('Response has an error message', function () {",
-                  "    pm.expect(pm.response.json()).to.have.property('error');",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Bad template\",\n  \"bodyText\": \"Nome: {{name}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}/templates",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "notification-sources",
-                "{{notification_source_gmail_id}}",
-                "templates"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Create Extraction Template - no recognized placeholders (400)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 400', function () {",
-                  "    pm.response.to.have.status(400);",
-                  "});",
-                  "",
-                  "pm.test('Response has an error message', function () {",
-                  "    pm.expect(pm.response.json()).to.have.property('error');",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Bad template\",\n  \"bodyText\": \"Nessun placeholder qui.\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}/templates",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "notification-sources",
-                "{{notification_source_gmail_id}}",
-                "templates"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Create Extraction Template - unknown source (404)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 404', function () {",
-                  "    pm.response.to.have.status(404);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Bonifico\",\n  \"bodyText\": \"Importo: {{amount}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/notification-sources/00000000-0000-0000-0000-000000000000/templates",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "notification-sources",
-                "00000000-0000-0000-0000-000000000000",
-                "templates"
-              ]
-            }
-          }
-        },
-        {
-          "name": "List Extraction Templates",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "pm.test('Contains the created template', function () {",
-                  "    const json = pm.response.json();",
-                  "    const ids = json.map((t) => t.id);",
-                  "    pm.expect(ids).to.include(pm.collectionVariables.get('extraction_template_id'));",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}/templates",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "notification-sources",
-                "{{notification_source_gmail_id}}",
-                "templates"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Delete Extraction Template",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 204', function () {",
-                  "    pm.response.to.have.status(204);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}/templates/{{extraction_template_id}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "notification-sources",
-                "{{notification_source_gmail_id}}",
-                "templates",
-                "{{extraction_template_id}}"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Delete Extraction Template - unknown id (404)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 404', function () {",
-                  "    pm.response.to.have.status(404);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}/templates/00000000-0000-0000-0000-000000000000",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "notification-sources",
-                "{{notification_source_gmail_id}}",
-                "templates",
-                "00000000-0000-0000-0000-000000000000"
-              ]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "API Keys",
-      "description": "Long-lived keys for scripts and third-party services, following the Stripe/GitHub model: the secret is shown once, scoped, revocable, and authenticates exactly like a session.",
-      "item": [
-        {
-          "name": "Create API key",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api-keys/",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api-keys"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman collection\",\n  \"scopes\": [\n    \"payments:read\",\n    \"payments:write\"\n  ],\n  \"expiresAt\": null\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 201', function () {",
-                  "    pm.response.to.have.status(201);",
-                  "});",
-                  "",
-                  "const json = pm.response.json();",
-                  "",
-                  "pm.test('Returns the secret exactly once', function () {",
-                  "    pm.expect(json.secret).to.match(",
-                  "        /^sk_[0-9A-HJKMNPQRSTVWXYZ]{26}$/);",
-                  "    pm.expect(json.secret).to.include(json.key.keyPreview);",
-                  "});",
-                  "",
-                  "pm.test('Metadata carries scopes but never the secret', function () {",
-                  "    pm.expect(json.key.scopes).to.eql(",
-                  "        ['payments:read', 'payments:write']);",
-                  "    pm.expect(json.key).to.not.have.property('secret');",
-                  "    pm.expect(json.key).to.not.have.property('secretHash');",
-                  "});",
-                  "",
-                  "pm.collectionVariables.set('api_key', json.secret);",
-                  "pm.collectionVariables.set('api_key_id', json.key.id);",
-                  "pm.collectionVariables.set('api_key_preview', json.key.keyPreview);"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Use the API key as a credential",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{api_key}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/auth/me",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "me"
-              ]
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "pm.test('Resolves to the owning account', function () {",
-                  "    pm.expect(pm.response.json().id).to.eql(",
-                  "        pm.collectionVariables.get('user_id'));",
-                  "});",
-                  "",
-                  "// A key authenticates exactly like a session: same header,",
-                  "// same principal. Only the prefix differs."
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "List API keys",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api-keys/",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api-keys"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "const keys = pm.response.json();",
-                  "const mine = keys.find(k =>",
-                  "    k.id === pm.collectionVariables.get('api_key_id'));",
-                  "",
-                  "pm.test('Lists the key by preview, never by secret', function () {",
-                  "    pm.expect(mine).to.be.an('object');",
-                  "    pm.expect(mine.keyPreview).to.eql(",
-                  "        pm.collectionVariables.get('api_key_preview'));",
-                  "    pm.expect(mine).to.not.have.property('secret');",
-                  "    pm.expect(mine.revokedAt).to.eql(null);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Revoke API key",
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api-keys/{{api_key_id}}/revoke",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api-keys",
-                "{{api_key_id}}",
-                "revoke"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 204', function () {",
-                  "    pm.response.to.have.status(204);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Revoked key stops working (401)",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{api_key}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/auth/me",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "me"
-              ]
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 401', function () {",
-                  "    pm.response.to.have.status(401);",
-                  "});",
-                  "",
-                  "// Revocation takes effect on the very next request, which is",
-                  "// the whole reason tokens are opaque and looked up rather",
-                  "// than self-describing."
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Revoke unknown key (404)",
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api-keys/00000000-0000-0000-0000-000000000000/revoke",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api-keys",
-                "00000000-0000-0000-0000-000000000000",
-                "revoke"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 404', function () {",
-                  "    pm.response.to.have.status(404);",
-                  "});",
-                  "",
-                  "// A key belonging to someone else answers the same way: an id",
-                  "// alone never selects a key."
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "External sign-in",
-      "description": "Google and GitHub, over a hand-rolled authorization-code + PKCE flow. With no OAuth credentials configured, a provider is simply absent \u2014 which is what these requests assert out of the box.",
-      "item": [
-        {
-          "name": "List available providers",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/auth/providers",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "providers"
-              ]
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "const providers = pm.response.json();",
-                  "pm.collectionVariables.set('oauth_configured',",
-                  "    providers.length > 0 ? 'true' : 'false');",
-                  "",
-                  "pm.test('Reports only the providers this deployment offers',",
-                  "    function () {",
-                  "        pm.expect(providers).to.be.an('array');",
-                  "        providers.forEach(p =>",
-                  "            pm.expect(['google', 'github', 'apple']).to.include(p));",
-                  "    });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Start Google sign-in",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/auth/google/start",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "google",
-                "start"
-              ]
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const configured =",
-                  "    pm.collectionVariables.get('oauth_configured') === 'true';",
-                  "",
-                  "pm.test('Redirects when configured, 404 when not', function () {",
-                  "    pm.expect(pm.response.code).to.eql(configured ? 302 : 404);",
-                  "});",
-                  "",
-                  "if (configured) {",
-                  "    pm.test('Redirect carries state and a PKCE challenge',",
-                  "        function () {",
-                  "            const location = pm.response.headers.get('Location');",
-                  "            pm.expect(location).to.include('accounts.google.com');",
-                  "            pm.expect(location).to.include('state=oa_');",
-                  "            pm.expect(location).to.include('code_challenge_method=S256');",
-                  "        });",
-                  "}"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Unknown provider (404)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/auth/notaprovider/start",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "notaprovider",
-                "start"
-              ]
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 404', function () {",
-                  "    pm.response.to.have.status(404);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Callback with a forged state (400)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/auth/google/callback?code=fake-code&state=oa_FORGEDSTATEAAAAAAAAAAAAAA",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "google",
-                "callback"
-              ],
-              "query": [
-                {
-                  "key": "code",
-                  "value": "fake-code"
-                },
-                {
-                  "key": "state",
-                  "value": "oa_FORGEDSTATEAAAAAAAAAAAAAA"
-                }
-              ]
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Rejected', function () {",
-                  "    pm.expect([400, 404]).to.include(pm.response.code);",
-                  "});",
-                  "",
-                  "// Unknown, spent, expired or issued for another provider all",
-                  "// look the same on purpose: they are the shape of a forged or",
-                  "// replayed callback."
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Dev - Email simulation",
-      "description": "Only mapped when ASPNETCORE_ENVIRONMENT=Development.",
-      "item": [
-        {
-          "name": "Simulate Payment Notification (match)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "pm.test('Outcome is Matched for the created payment', function () {",
-                  "    const json = pm.response.json();",
-                  "    pm.expect(json.outcome).to.eql('Matched');",
-                  "    pm.expect(json.paymentId).to.eql(pm.collectionVariables.get('payment_id'));",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 42.50 EUR\\nToken: {{payment_token}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/dev/email/simulate",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dev",
-                "email",
-                "simulate"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Simulate Payment Notification (duplicate replay)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "pm.test('Replay is idempotent: AlreadyPaid', function () {",
-                  "    pm.expect(pm.response.json().outcome).to.eql('AlreadyPaid');",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 42.50 EUR\\nToken: {{payment_token}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/dev/email/simulate",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dev",
-                "email",
-                "simulate"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Simulate Payment Notification - unknown token",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "pm.test('Outcome is TokenNotFound', function () {",
-                  "    const json = pm.response.json();",
-                  "    pm.expect(json.outcome).to.eql('TokenNotFound');",
-                  "    pm.expect(json.paymentId).to.be.null;",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 1.00 EUR\\nToken: PAY00000000\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/dev/email/simulate",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dev",
-                "email",
-                "simulate"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Simulate Payment Notification - no token found (400)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 400', function () {",
-                  "    pm.response.to.have.status(400);",
-                  "});",
-                  "",
-                  "pm.test('Response has an error message', function () {",
-                  "    pm.expect(pm.response.json()).to.have.property('error');",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"from\": \"someone@example.com\",\n  \"subject\": \"Hi\",\n  \"body\": \"No token in here at all.\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/dev/email/simulate",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dev",
-                "email",
-                "simulate"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Send Test Email",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "// Requires Email:Smtp to be enabled and configured (real credentials) to actually succeed;",
-                  "// with no SMTP configured this legitimately returns a 500 from MailKit, which is expected",
-                  "// in an environment without outbound SMTP set up. Not asserted strictly for that reason.",
-                  "pm.test('Responds (200 if SMTP is configured, otherwise a send failure)', function () {",
-                  "    pm.expect([200, 500]).to.include(pm.response.code);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"to\": \"you@example.com\",\n  \"subject\": \"Test\",\n  \"body\": \"Hello from StoCash\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/dev/email/send-test",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dev",
-                "email",
-                "send-test"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Simulate notification for the callback payment",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/dev/email/simulate",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dev",
-                "email",
-                "simulate"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 19.99 EUR\\nToken: {{callback_payment_token}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "pm.test('Outcome is Matched', function () {",
-                  "    pm.expect(pm.response.json().outcome).to.eql('Matched');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Callback outcome, and the payment is Paid regardless",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/payments/{{callback_payment_id}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "payments",
-                "{{callback_payment_id}}"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "const json = pm.response.json();",
-                  "",
-                  "// The invariant that actually matters: the money arriving does not",
-                  "// depend on the integrator's server answering, so a callback that",
-                  "// never landed must still leave the payment Paid.",
-                  "pm.test('Payment is Paid whatever the callback did', function () {",
-                  "    pm.expect(json.status).to.eql('Paid');",
-                  "});",
-                  "",
-                  "// Whether it was delivered is deployment-dependent: this callback",
-                  "// points at loopback, which SelfHosted permits and Cloud refuses by",
-                  "// design (CallbackUrlPolicy, the SSRF guard). Both are correct.",
-                  "pm.test('Delivery is recorded as a timestamp or not at all',",
-                  "    function () {",
-                  "        pm.expect(json.callbackNotifiedAt === null",
-                  "            || typeof json.callbackNotifiedAt === 'string').to.be.true;",
-                  "    });"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Dev - Notification sources",
-      "description": "Only mapped when ASPNETCORE_ENVIRONMENT=Development. Exposes the verification code so the OTP round-trip below can be tested without a real mailbox/filter.",
-      "item": [
-        {
-          "name": "Get Verification Code (Gmail source)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "const json = pm.response.json();",
-                  "",
-                  "pm.test('Verification code has the expected format', function () {",
-                  "    pm.expect(json.verificationCode).to.match(/^VRFY[0-9A-HJKMNPQRSTVWXYZ]{8}$/);",
-                  "});",
-                  "",
-                  "pm.collectionVariables.set('verification_code', json.verificationCode);"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/dev/notification-sources/{{notification_source_gmail_id}}/verification-code",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dev",
-                "notification-sources",
-                "{{notification_source_gmail_id}}",
-                "verification-code"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Simulate Verification Probe",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "pm.test('Recognized as a verification probe', function () {",
-                  "    pm.expect(pm.response.json().handled).to.eql('verification-probe');",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"from\": \"you@example.com\",\n  \"subject\": \"[StoCash-Verify] Codice di verifica: {{verification_code}}\",\n  \"body\": \"probe\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/dev/email/simulate",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dev",
-                "email",
-                "simulate"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Get Notification Source (now Connected)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "pm.test('Source is Connected with a verifiedAt timestamp', function () {",
-                  "    const json = pm.response.json();",
-                  "    pm.expect(json.state).to.eql('Connected');",
-                  "    pm.expect(json.verifiedAt).to.not.be.null;",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "notification-sources",
-                "{{notification_source_gmail_id}}"
-              ]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "Session lifecycle",
-      "description": "Sign-out, on a throwaway account so the collection's own session survives. Runs last for the same reason.",
-      "item": [
-        {
-          "name": "Register a throwaway account",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/auth/register",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "register"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"{{throwaway_email}}\",\n  \"password\": \"{{user_password}}\",\n  \"displayName\": \"Throwaway\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const unique = `${Date.now()}-${Math.floor(Math.random() * 100000)}`;",
-                  "pm.collectionVariables.set('throwaway_email',",
-                  "    `postman-bye-${unique}@example.com`);"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 201', function () {",
-                  "    pm.response.to.have.status(201);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Sign in on two devices",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/auth/sign-in",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "sign-in"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"{{throwaway_email}}\",\n  \"password\": \"{{user_password}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "pm.collectionVariables.set('throwaway_session',",
-                  "    pm.response.json().token);"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Sign out",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{throwaway_session}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/auth/sign-out",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "sign-out"
-              ]
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 204', function () {",
-                  "    pm.response.to.have.status(204);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "The signed-out session is dead (401)",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{throwaway_session}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/auth/me",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "me"
-              ]
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 401', function () {",
-                  "    pm.response.to.have.status(401);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "The collection's own session still works",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/auth/me",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "me"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "// Signing one session out must never touch the others."
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    }
-  ],
-  "auth": {
-    "type": "bearer",
-    "bearer": [
-      {
-        "key": "token",
-        "value": "{{session_token}}",
-        "type": "string"
-      }
-    ]
-  }
+	"info": {
+		"_postman_id": "9a6f7e2e-6b6b-4a3a-8b3a-2a6c0f3e7a01",
+		"name": "StoCash API",
+		"description": "End-to-end test suite for the StoCash API. Run the whole collection top-to-bottom in the Runner for a closed loop: it signs up and signs in, creates a payment and reconciles it through a simulated bank notification, registers Gmail and Sieve notification sources and verifies one via a simulated probe, exercises extraction templates, then mints an API key, uses it as a credential and revokes it.\n\nEvery request inherits a bearer token from the collection, filled in by Auth > Sign in. Requests that must be anonymous — sign-up, sign-in, the OAuth entry points and the deliberate 401 cases — override that with no auth.\n\nThe dev-only folders require the app to run with ASPNETCORE_ENVIRONMENT=Development.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:5145",
+			"type": "string"
+		},
+		{
+			"key": "payment_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "payment_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "notification_source_gmail_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "notification_source_sieve_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "extraction_template_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "verification_code",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "user_email",
+			"value": ""
+		},
+		{
+			"key": "user_password",
+			"value": "postman collection password"
+		},
+		{
+			"key": "user_id",
+			"value": ""
+		},
+		{
+			"key": "session_token",
+			"value": ""
+		},
+		{
+			"key": "api_key",
+			"value": ""
+		},
+		{
+			"key": "api_key_id",
+			"value": ""
+		},
+		{
+			"key": "api_key_preview",
+			"value": ""
+		},
+		{
+			"key": "oauth_configured",
+			"value": "false"
+		},
+		{
+			"key": "throwaway_email",
+			"value": ""
+		},
+		{
+			"key": "throwaway_session",
+			"value": ""
+		},
+		{
+			"key": "source_initial_state",
+			"value": ""
+		},
+		{
+			"key": "callback_payment_id",
+			"value": ""
+		},
+		{
+			"key": "callback_payment_token",
+			"value": ""
+		},
+		{
+			"key": "payment_token_dashed",
+			"value": ""
+		},
+		{
+			"key": "payout_account_id",
+			"value": ""
+		},
+		{
+			"key": "status_before_events",
+			"value": ""
+		}
+	],
+	"item": [
+		{
+			"name": "Auth",
+			"description": "Sign-up, sign-in and email verification. This folder must run first: it stores the session token every protected request below depends on.",
+			"item": [
+				{
+					"name": "Register",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/register",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"register"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{user_email}}\",\n  \"password\": \"{{user_password}}\",\n  \"displayName\": \"Postman\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// A fresh address per run keeps the collection re-runnable",
+									"// against the same database.",
+									"const unique = `${Date.now()}-${Math.floor(Math.random() * 100000)}`;",
+									"pm.collectionVariables.set('user_email', `postman-${unique}@example.com`);"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test('Account starts unverified', function () {",
+									"    pm.expect(json.id).to.be.a('string');",
+									"    pm.expect(json.email).to.eql(pm.collectionVariables.get('user_email'));",
+									"    pm.expect(json.emailVerified).to.eql(false);",
+									"    pm.expect(json.canSignInWithPassword).to.eql(true);",
+									"});",
+									"",
+									"pm.test('No password material is ever echoed back', function () {",
+									"    pm.expect(json).to.not.have.property('passwordHash');",
+									"    pm.expect(json).to.not.have.property('password');",
+									"});",
+									"",
+									"pm.collectionVariables.set('user_id', json.id);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Register - address already taken (409)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/register",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"register"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{user_email}}\",\n  \"password\": \"{{user_password}}\",\n  \"displayName\": \"Impostor\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 409', function () {",
+									"    pm.response.to.have.status(409);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Register - password too short (400)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/register",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"register"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"short-password@example.com\",\n  \"password\": \"short\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Sign in",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/sign-in",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"sign-in"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{user_email}}\",\n  \"password\": \"{{user_password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test('Returns an opaque session token', function () {",
+									"    pm.expect(json.token).to.match(/^st_[0-9A-HJKMNPQRSTVWXYZ]{26}$/);",
+									"    pm.expect(json.user.email).to.eql(",
+									"        pm.collectionVariables.get('user_email'));",
+									"});",
+									"",
+									"// Every protected request below authenticates with this.",
+									"pm.collectionVariables.set('session_token', json.token);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Sign in - wrong password (401)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/sign-in",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"sign-in"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{user_email}}\",\n  \"password\": \"not the password\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Sign in - unknown address (401, indistinguishable)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/sign-in",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"sign-in"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"nobody-here@example.com\",\n  \"password\": \"{{user_password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"",
+									"// An unknown address must fail exactly like a wrong password:",
+									"// anything else would let an attacker enumerate accounts."
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Me",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/auth/me",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"me"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Reports the signed-in account', function () {",
+									"    const json = pm.response.json();",
+									"    pm.expect(json.id).to.eql(pm.collectionVariables.get('user_id'));",
+									"    pm.expect(json.emailVerified).to.eql(false);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Update profile - set display name and callback",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/me",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"me"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"displayName\": \"Anna Updated\",\n  \"defaultCallbackUrl\": \"https://example.com/hook?token={token}\"\n}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('200 OK', () => pm.response.to.have.status(200));",
+									"const body = pm.response.json();",
+									"pm.test('display name is applied', () => pm.expect(body.displayName).to.eql('Anna Updated'));",
+									"pm.test('callback is applied', () =>",
+									"    pm.expect(body.defaultCallbackUrl).to.eql('https://example.com/hook?token={token}'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Update profile - GET /auth/me reports the stored callback",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/auth/me",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"me"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('200 OK', () => pm.response.to.have.status(200));",
+									"const body = pm.response.json();",
+									"// Re-reading is what proves the update was stored, not just echoed.",
+									"pm.test('the callback survived the round trip', () =>",
+									"    pm.expect(body.defaultCallbackUrl).to.eql('https://example.com/hook?token={token}'));",
+									"pm.test('the display name survived too', () =>",
+									"    pm.expect(body.displayName).to.eql('Anna Updated'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Update profile - a malformed callback URL is refused (400)",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/me",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"me"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"displayName\": \"Anna Updated\",\n  \"defaultCallbackUrl\": \"not-a-url\"\n}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Update profile - blank clears the callback",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/me",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"me"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"displayName\": \"Anna Updated\",\n  \"defaultCallbackUrl\": null\n}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('200 OK', () => pm.response.to.have.status(200));",
+									"pm.test('the callback is cleared', () =>",
+									"    pm.expect(pm.response.json().defaultCallbackUrl).to.be.null);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Me - no credential (401)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/auth/me",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"me"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"",
+									"pm.test('Challenges with Bearer', function () {",
+									"    pm.expect(pm.response.headers.get('WWW-Authenticate'))",
+									"        .to.include('Bearer');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Me - bogus credential (401)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": ""
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/me",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"me"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Resend verification (always 202)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/resend-verification",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"resend-verification"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{user_email}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 202', function () {",
+									"    pm.response.to.have.status(202);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Resend verification - unknown address (still 202)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/resend-verification",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"resend-verification"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"definitely-not-registered@example.com\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 202', function () {",
+									"    pm.response.to.have.status(202);",
+									"});",
+									"",
+									"// Answering differently for a known address would turn this",
+									"// endpoint into an account-enumeration oracle."
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Verify email - invalid token (400)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/auth/verify-email?token=ev_NOTAREALTOKENAAAAAAAAAAA",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"verify-email"
+							],
+							"query": [
+								{
+									"key": "token",
+									"value": "ev_NOTAREALTOKENAAAAAAAAAAA"
+								}
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"// The real link arrives by email. With SMTP disabled there is",
+									"// nothing to click, so only the refusal path is asserted here."
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Payments",
+			"item": [
+				{
+					"name": "Create Payment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test('Response has id, token, Pending status', function () {",
+									"    pm.expect(json.id).to.be.a('string');",
+									"    pm.expect(json.token).to.match(/^PAY[0-9A-HJKMNPQRSTVWXYZ]{8}$/);",
+									"    pm.expect(json.status).to.eql('Pending');",
+									"    pm.expect(json.amount).to.eql(42.5);",
+									"    pm.expect(json.currency).to.eql('EUR');",
+									"});",
+									"",
+									"pm.collectionVariables.set('payment_id', json.id);",
+									"pm.collectionVariables.set('payment_token', json.token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 42.50,\n  \"currency\": \"eur\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/payments/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								""
+							]
+						}
+					}
+				},
+				{
+					"name": "Create Payment - invalid amount (400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test('Response has an error message', function () {",
+									"    pm.expect(pm.response.json()).to.have.property('error');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": -10,\n  \"currency\": \"EUR\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/payments/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								""
+							]
+						}
+					}
+				},
+				{
+					"name": "Get Payment (Pending)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Payment is Pending and matches the created one', function () {",
+									"    const json = pm.response.json();",
+									"    pm.expect(json.id).to.eql(pm.collectionVariables.get('payment_id'));",
+									"    pm.expect(json.status).to.eql('Pending');",
+									"    pm.expect(json.paidAt).to.be.null;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payments/{{payment_id}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								"{{payment_id}}"
+							]
+						}
+					}
+				},
+				{
+					"name": "Get Payment - unknown id (404)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payments/00000000-0000-0000-0000-000000000000",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								"00000000-0000-0000-0000-000000000000"
+							]
+						}
+					}
+				},
+				{
+					"name": "Create Payment with a callback URL",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payments/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 19.99,\n  \"currency\": \"EUR\",\n  \"callbackUrl\": \"{{baseUrl}}/auth/providers?token={token}&amount={amount}&secret=s3cr3t\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test('Echoes the callback URL with placeholders unexpanded',",
+									"    function () {",
+									"        pm.expect(json.callbackUrl).to.include('{token}');",
+									"        pm.expect(json.callbackNotifiedAt).to.eql(null);",
+									"    });",
+									"",
+									"pm.collectionVariables.set('callback_payment_id', json.id);",
+									"pm.collectionVariables.set('callback_payment_token', json.token);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Create Payment - callback URL must be absolute http(s) (400)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payments/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 5.0,\n  \"currency\": \"EUR\",\n  \"callbackUrl\": \"not-a-url\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"// A relative path, or an ftp:// or file:// scheme, is refused the",
+									"// same way — StoCash only ever makes http(s) calls."
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Link activity, as the owner reads it",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payments/{{payment_id}}/activity",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								"{{payment_id}}",
+								"activity"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const events = pm.response.json();",
+									"",
+									"pm.test('Returns the events the payer generated', function () {",
+									"    pm.expect(events).to.be.an('array');",
+									"    events.forEach(e => {",
+									"        pm.expect(['Opened','MethodSelected','TokenCopied'])",
+									"            .to.include(e.kind);",
+									"        pm.expect(e.occurredAt).to.be.a('string');",
+									"    });",
+									"});",
+									"",
+									"// Nothing identifying the payer is recorded, so nothing can be returned.",
+									"pm.test('Carries no payer identity', function () {",
+									"    events.forEach(e => {",
+									"        pm.expect(e).to.not.have.property('ipAddress');",
+									"        pm.expect(e).to.not.have.property('userAgent');",
+									"    });",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Notification Sources",
+			"item": [
+				{
+					"name": "Create Notification Source (Gmail)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test('Response has id, a valid initial state, Gmail format, mailbox and keywords', function () {",
+									"    pm.expect(json.id).to.be.a('string');",
+									"    // Whether a source starts Pending or Connected is a deployment-mode",
+									"    // decision, not a bug: in Cloud mode the forwarding hop is untrusted and",
+									"    // must be proven by an OTP probe, while in SelfHosted mode the operator's",
+									"    // own IMAP credentials already establish mailbox access. The collection",
+									"    // records the mode it observed and stays consistent with it afterwards.",
+									"    const state = json.state;",
+									"    pm.expect(['Pending', 'Connected']).to.include(state);",
+									"    pm.collectionVariables.set('source_initial_state', state);",
+									"    pm.expect(json.filterFormat).to.eql('Gmail');",
+									"    pm.expect(json.mailboxAddress).to.eql('you@example.com');",
+									"    pm.expect(json.contentKeywords).to.eql(['bonifico in entrata', 'pagamento ricevuto']);",
+									"    if (state === 'Pending') {",
+									"        pm.expect(json.verifiedAt).to.be.null;",
+									"    }",
+									"});",
+									"",
+									"pm.collectionVariables.set('notification_source_gmail_id', json.id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"displayName\": \"Intesa Sanpaolo\",\n  \"senderPattern\": \"@intesasanpaolo.it\",\n  \"contentKeywords\": [\"bonifico in entrata\", \"pagamento ricevuto\"],\n  \"filterFormat\": \"Gmail\",\n  \"mailboxAddress\": \"you@example.com\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/notification-sources/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"notification-sources",
+								""
+							]
+						}
+					}
+				},
+				{
+					"name": "Create Notification Source (Sieve)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test('Response has id, Sieve format, no keywords', function () {",
+									"    pm.expect(json.id).to.be.a('string');",
+									"    pm.expect(['Pending', 'Connected']).to.include(json.state);",
+									"    pm.expect(json.filterFormat).to.eql('Sieve');",
+									"    pm.expect(json.mailboxAddress).to.eql('you@example.com');",
+									"    pm.expect(json.contentKeywords).to.eql([]);",
+									"});",
+									"",
+									"pm.collectionVariables.set('notification_source_sieve_id', json.id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"displayName\": \"Fastmail Test\",\n  \"senderPattern\": \"@fastmail.com\",\n  \"filterFormat\": \"Sieve\",\n  \"mailboxAddress\": \"you@example.com\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/notification-sources/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"notification-sources",
+								""
+							]
+						}
+					}
+				},
+				{
+					"name": "Create Notification Source - empty display name (400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"displayName\": \"\",\n  \"senderPattern\": \"@bank.example\",\n  \"filterFormat\": \"Manual\",\n  \"mailboxAddress\": \"you@example.com\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/notification-sources/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"notification-sources",
+								""
+							]
+						}
+					}
+				},
+				{
+					"name": "List Notification Sources",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/notification-sources",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"notification-sources"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const sources = pm.response.json();",
+									"",
+									"pm.test('Lists the sources this account owns', function () {",
+									"    pm.expect(sources).to.be.an('array');",
+									"    const ids = sources.map(s => s.id);",
+									"    pm.expect(ids).to.include(",
+									"        pm.collectionVariables.get('notification_source_gmail_id'));",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Get Notification Source",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('State matches what creation reported', function () {",
+									"    pm.expect(pm.response.json().state).to.eql(",
+									"        pm.collectionVariables.get('source_initial_state'));",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"notification-sources",
+								"{{notification_source_gmail_id}}"
+							]
+						}
+					}
+				},
+				{
+					"name": "Get Notification Source - unknown id (404)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/notification-sources/00000000-0000-0000-0000-000000000000",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"notification-sources",
+								"00000000-0000-0000-0000-000000000000"
+							]
+						}
+					}
+				},
+				{
+					"name": "Get Filter (Gmail XML)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Content-Type is application/xml', function () {",
+									"    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/xml');",
+									"});",
+									"",
+									"pm.test('Contains sender pattern, keywords, forwardTo action, and verify marker', function () {",
+									"    const body = pm.response.text();",
+									"    pm.expect(body).to.include('@intesasanpaolo.it');",
+									"    pm.expect(body).to.include('bonifico in entrata');",
+									"    pm.expect(body).to.include('pagamento ricevuto');",
+									"    pm.expect(body).to.include('forwardTo');",
+									"    pm.expect(body).to.include('[StoCash-Verify]');",
+									"});",
+									"",
+									"pm.test('Contains the required Atom elements (id, updated, author)', function () {",
+									"    const body = pm.response.text();",
+									"    pm.expect(body).to.include('<id>');",
+									"    pm.expect(body).to.include('<updated>');",
+									"    pm.expect(body).to.include('<author>');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}/filter",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"notification-sources",
+								"{{notification_source_gmail_id}}",
+								"filter"
+							]
+						}
+					}
+				},
+				{
+					"name": "Get Filter (Sieve)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Contains sender pattern and redirect :copy action', function () {",
+									"    const body = pm.response.text();",
+									"    pm.expect(body).to.include('@fastmail.com');",
+									"    pm.expect(body).to.include('redirect :copy');",
+									"    pm.expect(body).to.include('[StoCash-Verify]');",
+									"});",
+									"",
+									"pm.test('No keywords set, so no body-extension clause', function () {",
+									"    const body = pm.response.text();",
+									"    pm.expect(body).to.not.include('body :contains');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/notification-sources/{{notification_source_sieve_id}}/filter",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"notification-sources",
+								"{{notification_source_sieve_id}}",
+								"filter"
+							]
+						}
+					}
+				},
+				{
+					"name": "Resend Verification",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Resending never changes the state', function () {",
+									"    pm.expect(pm.response.json().state).to.eql(",
+									"        pm.collectionVariables.get('source_initial_state'));",
+									"});",
+									"",
+									"// In SelfHosted mode this is a documented no-op: there is no",
+									"// untrusted forwarding hop left to prove."
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/notification-sources/{{notification_source_sieve_id}}/resend-verification",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"notification-sources",
+								"{{notification_source_sieve_id}}",
+								"resend-verification"
+							]
+						}
+					}
+				},
+				{
+					"name": "Resend Verification - unknown id (404)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/notification-sources/00000000-0000-0000-0000-000000000000/resend-verification",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"notification-sources",
+								"00000000-0000-0000-0000-000000000000",
+								"resend-verification"
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Extraction Templates",
+			"description": "ExtractionTemplate lets a NotificationSource cover more than one real notification variant (e.g. \"bonifico istantaneo\" vs \"bonifico SEPA\"): paste a real, self-anonymized example with {{amount}}/{{iban}}/{{token}} placeholders and NotificationTemplateCompiler derives a label for each from the text preceding it. Depends on notification_source_gmail_id from the Notification Sources folder above.",
+			"item": [
+				{
+					"name": "Create Extraction Template",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test('Response has id, name, bodyText and notificationSourceId', function () {",
+									"    pm.expect(json.id).to.be.a('string');",
+									"    pm.expect(json.notificationSourceId).to.eql(pm.collectionVariables.get('notification_source_gmail_id'));",
+									"    pm.expect(json.name).to.eql('Bonifico istantaneo');",
+									"    pm.expect(json.bodyText).to.include('{{amount}}');",
+									"});",
+									"",
+									"pm.collectionVariables.set('extraction_template_id', json.id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Bonifico istantaneo\",\n  \"bodyText\": \"Importo: {{amount}}\\nIBAN mittente: {{iban}}\\nCausale: {{token}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}/templates",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"notification-sources",
+								"{{notification_source_gmail_id}}",
+								"templates"
+							]
+						}
+					}
+				},
+				{
+					"name": "Create Extraction Template - unrecognized placeholder (400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test('Response has an error message', function () {",
+									"    pm.expect(pm.response.json()).to.have.property('error');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Bad template\",\n  \"bodyText\": \"Nome: {{name}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}/templates",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"notification-sources",
+								"{{notification_source_gmail_id}}",
+								"templates"
+							]
+						}
+					}
+				},
+				{
+					"name": "Create Extraction Template - no recognized placeholders (400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test('Response has an error message', function () {",
+									"    pm.expect(pm.response.json()).to.have.property('error');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Bad template\",\n  \"bodyText\": \"Nessun placeholder qui.\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}/templates",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"notification-sources",
+								"{{notification_source_gmail_id}}",
+								"templates"
+							]
+						}
+					}
+				},
+				{
+					"name": "Create Extraction Template - unknown source (404)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Bonifico\",\n  \"bodyText\": \"Importo: {{amount}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/notification-sources/00000000-0000-0000-0000-000000000000/templates",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"notification-sources",
+								"00000000-0000-0000-0000-000000000000",
+								"templates"
+							]
+						}
+					}
+				},
+				{
+					"name": "List Extraction Templates",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Contains the created template', function () {",
+									"    const json = pm.response.json();",
+									"    const ids = json.map((t) => t.id);",
+									"    pm.expect(ids).to.include(pm.collectionVariables.get('extraction_template_id'));",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}/templates",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"notification-sources",
+								"{{notification_source_gmail_id}}",
+								"templates"
+							]
+						}
+					}
+				},
+				{
+					"name": "Delete Extraction Template",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}/templates/{{extraction_template_id}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"notification-sources",
+								"{{notification_source_gmail_id}}",
+								"templates",
+								"{{extraction_template_id}}"
+							]
+						}
+					}
+				},
+				{
+					"name": "Delete Extraction Template - unknown id (404)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}/templates/00000000-0000-0000-0000-000000000000",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"notification-sources",
+								"{{notification_source_gmail_id}}",
+								"templates",
+								"00000000-0000-0000-0000-000000000000"
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Payout accounts",
+			"description": "Where the owner's money arrives — and therefore what a payer is shown.",
+			"item": [
+				{
+					"name": "Create payout account",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payout-accounts/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payout-accounts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"displayName\": \"Conto principale\",\n  \"iban\": \"IT60X0542811101000000123456\",\n  \"holderName\": \"Anna Rossi\",\n  \"payPalHandle\": \"https://paypal.me/annarossi\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const account = pm.response.json();",
+									"",
+									"pm.test('The first account becomes the default', function () {",
+									"    pm.expect(account.isDefault).to.eql(true);",
+									"});",
+									"",
+									"pm.test('Ready to produce a SEPA QR', function () {",
+									"    pm.expect(account.supportsSepaQr).to.eql(true);",
+									"});",
+									"",
+									"pm.test('A pasted paypal.me URL is reduced to the handle',",
+									"    function () {",
+									"        pm.expect(account.payPalHandle).to.eql('annarossi');",
+									"    });",
+									"",
+									"pm.collectionVariables.set('payout_account_id', account.id);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Create payout account - no way to be paid (400)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payout-accounts/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payout-accounts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"displayName\": \"Empty\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"// An account offering no method is a form with no purpose."
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Create payout account - IBAN without holder (400)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payout-accounts/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payout-accounts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"displayName\": \"No holder\",\n  \"iban\": \"IT60X0542811101000000123456\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"// EPC069-12 makes the beneficiary name mandatory, so this could",
+									"// never produce a QR code."
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "List payout accounts",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payout-accounts/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payout-accounts"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Exactly one account is the default', function () {",
+									"    const defaults = pm.response.json().filter(a => a.isDefault);",
+									"    pm.expect(defaults).to.have.lengthOf(1);",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "API Keys",
+			"description": "Long-lived keys for scripts and third-party services, following the Stripe/GitHub model: the secret is shown once, scoped, revocable, and authenticates exactly like a session.",
+			"item": [
+				{
+					"name": "Create API key",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api-keys/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api-keys"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Postman collection\",\n  \"scopes\": [\n    \"payments:read\",\n    \"payments:write\"\n  ],\n  \"expiresAt\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test('Returns the secret exactly once', function () {",
+									"    pm.expect(json.secret).to.match(",
+									"        /^sk_[0-9A-HJKMNPQRSTVWXYZ]{26}$/);",
+									"    pm.expect(json.secret).to.include(json.key.keyPreview);",
+									"});",
+									"",
+									"pm.test('Metadata carries scopes but never the secret', function () {",
+									"    pm.expect(json.key.scopes).to.eql(",
+									"        ['payments:read', 'payments:write']);",
+									"    pm.expect(json.key).to.not.have.property('secret');",
+									"    pm.expect(json.key).to.not.have.property('secretHash');",
+									"});",
+									"",
+									"pm.collectionVariables.set('api_key', json.secret);",
+									"pm.collectionVariables.set('api_key_id', json.key.id);",
+									"pm.collectionVariables.set('api_key_preview', json.key.keyPreview);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Use the API key as a credential",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{api_key}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/me",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"me"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Resolves to the owning account', function () {",
+									"    pm.expect(pm.response.json().id).to.eql(",
+									"        pm.collectionVariables.get('user_id'));",
+									"});",
+									"",
+									"// A key authenticates exactly like a session: same header,",
+									"// same principal. Only the prefix differs."
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "List API keys",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api-keys/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api-keys"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const keys = pm.response.json();",
+									"const mine = keys.find(k =>",
+									"    k.id === pm.collectionVariables.get('api_key_id'));",
+									"",
+									"pm.test('Lists the key by preview, never by secret', function () {",
+									"    pm.expect(mine).to.be.an('object');",
+									"    pm.expect(mine.keyPreview).to.eql(",
+									"        pm.collectionVariables.get('api_key_preview'));",
+									"    pm.expect(mine).to.not.have.property('secret');",
+									"    pm.expect(mine.revokedAt).to.eql(null);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Revoke API key",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api-keys/{{api_key_id}}/revoke",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api-keys",
+								"{{api_key_id}}",
+								"revoke"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Revoked key stops working (401)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{api_key}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/me",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"me"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"",
+									"// Revocation takes effect on the very next request, which is",
+									"// the whole reason tokens are opaque and looked up rather",
+									"// than self-describing."
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Revoke unknown key (404)",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api-keys/00000000-0000-0000-0000-000000000000/revoke",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api-keys",
+								"00000000-0000-0000-0000-000000000000",
+								"revoke"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"",
+									"// A key belonging to someone else answers the same way: an id",
+									"// alone never selects a key."
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "External sign-in",
+			"description": "Google and GitHub, over a hand-rolled authorization-code + PKCE flow. With no OAuth credentials configured, a provider is simply absent — which is what these requests assert out of the box.",
+			"item": [
+				{
+					"name": "List available providers",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/auth/providers",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"providers"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const providers = pm.response.json();",
+									"pm.collectionVariables.set('oauth_configured',",
+									"    providers.length > 0 ? 'true' : 'false');",
+									"",
+									"pm.test('Reports only the providers this deployment offers',",
+									"    function () {",
+									"        pm.expect(providers).to.be.an('array');",
+									"        providers.forEach(p =>",
+									"            pm.expect(['google', 'github', 'apple']).to.include(p));",
+									"    });"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Start Google sign-in",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/auth/google/start",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"google",
+								"start"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const configured =",
+									"    pm.collectionVariables.get('oauth_configured') === 'true';",
+									"",
+									"pm.test('Redirects when configured, 404 when not', function () {",
+									"    pm.expect(pm.response.code).to.eql(configured ? 302 : 404);",
+									"});",
+									"",
+									"if (configured) {",
+									"    pm.test('Redirect carries state and a PKCE challenge',",
+									"        function () {",
+									"            const location = pm.response.headers.get('Location');",
+									"            pm.expect(location).to.include('accounts.google.com');",
+									"            pm.expect(location).to.include('state=oa_');",
+									"            pm.expect(location).to.include('code_challenge_method=S256');",
+									"        });",
+									"}"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Unknown provider (404)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/auth/notaprovider/start",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"notaprovider",
+								"start"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Callback with a forged state (400)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/auth/google/callback?code=fake-code&state=oa_FORGEDSTATEAAAAAAAAAAAAAA",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"google",
+								"callback"
+							],
+							"query": [
+								{
+									"key": "code",
+									"value": "fake-code"
+								},
+								{
+									"key": "state",
+									"value": "oa_FORGEDSTATEAAAAAAAAAAAAAA"
+								}
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Rejected', function () {",
+									"    pm.expect([400, 404]).to.include(pm.response.code);",
+									"});",
+									"",
+									"// Unknown, spent, expired or issued for another provider all",
+									"// look the same on purpose: they are the shape of a forged or",
+									"// replayed callback."
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Dev - Email simulation",
+			"description": "Only mapped when ASPNETCORE_ENVIRONMENT=Development.",
+			"item": [
+				{
+					"name": "Simulate Payment Notification (match)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Outcome is Matched for the created payment', function () {",
+									"    const json = pm.response.json();",
+									"    pm.expect(json.outcome).to.eql('Matched');",
+									"    pm.expect(json.paymentId).to.eql(pm.collectionVariables.get('payment_id'));",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 42.50 EUR\\nToken: {{payment_token}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/dev/email/simulate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"dev",
+								"email",
+								"simulate"
+							]
+						}
+					}
+				},
+				{
+					"name": "Simulate Payment Notification (duplicate replay)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Replay is idempotent: AlreadyPaid', function () {",
+									"    pm.expect(pm.response.json().outcome).to.eql('AlreadyPaid');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 42.50 EUR\\nToken: {{payment_token}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/dev/email/simulate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"dev",
+								"email",
+								"simulate"
+							]
+						}
+					}
+				},
+				{
+					"name": "Simulate Payment Notification - unknown token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Outcome is TokenNotFound', function () {",
+									"    const json = pm.response.json();",
+									"    pm.expect(json.outcome).to.eql('TokenNotFound');",
+									"    pm.expect(json.paymentId).to.be.null;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 1.00 EUR\\nToken: PAY00000000\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/dev/email/simulate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"dev",
+								"email",
+								"simulate"
+							]
+						}
+					}
+				},
+				{
+					"name": "Simulate Payment Notification - no token found (400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test('Response has an error message', function () {",
+									"    pm.expect(pm.response.json()).to.have.property('error');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"from\": \"someone@example.com\",\n  \"subject\": \"Hi\",\n  \"body\": \"No token in here at all.\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/dev/email/simulate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"dev",
+								"email",
+								"simulate"
+							]
+						}
+					}
+				},
+				{
+					"name": "Send Test Email",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Requires Email:Smtp to be enabled and configured (real credentials) to actually succeed;",
+									"// with no SMTP configured this legitimately returns a 500 from MailKit, which is expected",
+									"// in an environment without outbound SMTP set up. Not asserted strictly for that reason.",
+									"pm.test('Responds (200 if SMTP is configured, otherwise a send failure)', function () {",
+									"    pm.expect([200, 500]).to.include(pm.response.code);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"to\": \"you@example.com\",\n  \"subject\": \"Test\",\n  \"body\": \"Hello from StoCash\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/dev/email/send-test",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"dev",
+								"email",
+								"send-test"
+							]
+						}
+					}
+				},
+				{
+					"name": "Simulate notification for the callback payment",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/dev/email/simulate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"dev",
+								"email",
+								"simulate"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 19.99 EUR\\nToken: {{callback_payment_token}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Outcome is Matched', function () {",
+									"    pm.expect(pm.response.json().outcome).to.eql('Matched');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Callback outcome, and the payment is Paid regardless",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payments/{{callback_payment_id}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								"{{callback_payment_id}}"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"// The invariant that actually matters: the money arriving does not",
+									"// depend on the integrator's server answering, so a callback that",
+									"// never landed must still leave the payment Paid.",
+									"pm.test('Payment is Paid whatever the callback did', function () {",
+									"    pm.expect(json.status).to.eql('Paid');",
+									"});",
+									"",
+									"// Whether it was delivered is deployment-dependent: this callback",
+									"// points at loopback, which SelfHosted permits and Cloud refuses by",
+									"// design (CallbackUrlPolicy, the SSRF guard). Both are correct.",
+									"pm.test('Delivery is recorded as a timestamp or not at all',",
+									"    function () {",
+									"        pm.expect(json.callbackNotifiedAt === null",
+									"            || typeof json.callbackNotifiedAt === 'string').to.be.true;",
+									"    });"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Dev - Notification sources",
+			"description": "Only mapped when ASPNETCORE_ENVIRONMENT=Development. Exposes the verification code so the OTP round-trip below can be tested without a real mailbox/filter.",
+			"item": [
+				{
+					"name": "Get Verification Code (Gmail source)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test('Verification code has the expected format', function () {",
+									"    pm.expect(json.verificationCode).to.match(/^VRFY[0-9A-HJKMNPQRSTVWXYZ]{8}$/);",
+									"});",
+									"",
+									"pm.collectionVariables.set('verification_code', json.verificationCode);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/dev/notification-sources/{{notification_source_gmail_id}}/verification-code",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"dev",
+								"notification-sources",
+								"{{notification_source_gmail_id}}",
+								"verification-code"
+							]
+						}
+					}
+				},
+				{
+					"name": "Simulate Verification Probe",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Recognized as a verification probe', function () {",
+									"    pm.expect(pm.response.json().handled).to.eql('verification-probe');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"from\": \"you@example.com\",\n  \"subject\": \"[StoCash-Verify] Codice di verifica: {{verification_code}}\",\n  \"body\": \"probe\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/dev/email/simulate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"dev",
+								"email",
+								"simulate"
+							]
+						}
+					}
+				},
+				{
+					"name": "Get Notification Source (now Connected)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Source is Connected with a verifiedAt timestamp', function () {",
+									"    const json = pm.response.json();",
+									"    pm.expect(json.state).to.eql('Connected');",
+									"    pm.expect(json.verifiedAt).to.not.be.null;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/notification-sources/{{notification_source_gmail_id}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"notification-sources",
+								"{{notification_source_gmail_id}}"
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Public — payer view",
+			"description": "The only route reachable without an account. What it does NOT return matters as much as what it does.",
+			"item": [
+				{
+					"name": "Payer view by token",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/pay/{{payment_token}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"pay",
+								"{{payment_token}}"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const view = pm.response.json();",
+									"",
+									"pm.test('Shows what is owed', function () {",
+									"    pm.expect(view.token).to.eql(",
+									"        pm.collectionVariables.get('payment_token'));",
+									"    pm.expect(view.amount).to.be.a('number');",
+									"    pm.expect(view.currency).to.be.a('string');",
+									"});",
+									"",
+									"// The projection is built by hand precisely so a field added to the",
+									"// payment cannot leak into a public response by default.",
+									"pm.test('Carries none of the owner-only fields', function () {",
+									"    pm.expect(view).to.not.have.property('expectedPayerIban');",
+									"    pm.expect(view).to.not.have.property('callbackUrl');",
+									"    pm.expect(view).to.not.have.property('ownerUserId');",
+									"    pm.expect(view).to.not.have.property('id');",
+									"});",
+									"",
+									"// Captured so the activity requests below can prove they",
+									"// changed nothing — the status at this point depends on what",
+									"// earlier folders did, so it cannot be hard-coded.",
+									"pm.collectionVariables.set('status_before_events',",
+									"    pm.response.json().status);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Payer view carries the payee details",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/pay/{{payment_token}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"pay",
+								"{{payment_token}}"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const payee = pm.response.json().payee;",
+									"",
+									"pm.test('Shows how to pay', function () {",
+									"    pm.expect(payee.iban).to.be.a('string');",
+									"    pm.expect(payee.holderName).to.eql('Anna Rossi');",
+									"});",
+									"",
+									"// The payee block is what the payer needs; the owner's own bookkeeping",
+									"// is not part of it.",
+									"pm.test('Carries no owner bookkeeping', function () {",
+									"    pm.expect(payee).to.not.have.property('displayName');",
+									"    pm.expect(payee).to.not.have.property('isDefault');",
+									"    pm.expect(payee).to.not.have.property('id');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Payer view accepts the dashed display form",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/pay/{{payment_token_dashed}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"pay",
+								"{{payment_token_dashed}}"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Tokens are shown as PAY-X7K29Q4M and retyped by hand.",
+									"const token = pm.collectionVariables.get('payment_token');",
+									"pm.collectionVariables.set('payment_token_dashed',",
+									"    `${token.slice(0, 3)}-${token.slice(3)}`);"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Payer view of an unknown token (404)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/pay/PAY00000000",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"pay",
+								"PAY00000000"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Payer records an opened event",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/pay/{{payment_token}}/events",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"pay",
+								"{{payment_token}}",
+								"events"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"kind\": \"Opened\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', function () {",
+									"    pm.response.to.have.status(204);",
+									"});",
+									"",
+									"// Anonymous write — the only one in the API. It lands in its own table",
+									"// and is structurally incapable of touching payment state."
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Payer records a method selection",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/pay/{{payment_token}}/events",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"pay",
+								"{{payment_token}}",
+								"events"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"kind\": \"MethodSelected\",\n  \"method\": \"SepaTransfer\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "A selection naming no method is refused (400)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/pay/{{payment_token}}/events",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"pay",
+								"{{payment_token}}",
+								"events"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"kind\": \"MethodSelected\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Recording activity never changes the payment",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/pay/{{payment_token}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"pay",
+								"{{payment_token}}"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"// The write lands in its own table and is structurally",
+									"// incapable of touching payment state: an 'opened' event must",
+									"// never be able to look like a reconciliation.",
+									"pm.test('Status is exactly what it was before the events',",
+									"    function () {",
+									"        pm.expect(pm.response.json().status).to.eql(",
+									"            pm.collectionVariables.get('status_before_events'));",
+									"    });"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Session lifecycle",
+			"description": "Sign-out, on a throwaway account so the collection's own session survives. Runs last for the same reason.",
+			"item": [
+				{
+					"name": "Register a throwaway account",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/register",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"register"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{throwaway_email}}\",\n  \"password\": \"{{user_password}}\",\n  \"displayName\": \"Throwaway\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const unique = `${Date.now()}-${Math.floor(Math.random() * 100000)}`;",
+									"pm.collectionVariables.set('throwaway_email',",
+									"    `postman-bye-${unique}@example.com`);"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Sign in on two devices",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/sign-in",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"sign-in"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{throwaway_email}}\",\n  \"password\": \"{{user_password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.collectionVariables.set('throwaway_session',",
+									"    pm.response.json().token);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Sign out",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{throwaway_session}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/sign-out",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"sign-out"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "The signed-out session is dead (401)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{throwaway_session}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/me",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"me"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "The collection's own session still works",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/auth/me",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"me"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"// Signing one session out must never touch the others."
+								]
+							}
+						}
+					]
+				}
+			]
+		}
+	],
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{session_token}}",
+				"type": "string"
+			}
+		]
+	}
 }

@@ -20,6 +20,7 @@ public static class AuthEndpoints
 		group.MapPost("/sign-out", SignOutAsync).RequireAuthorization();
 		group.MapPost("/sign-out-everywhere", SignOutEverywhereAsync).RequireAuthorization();
 		group.MapGet("/me", MeAsync).RequireAuthorization();
+		group.MapPut("/me", UpdateProfileAsync).RequireAuthorization();
 
 		return app;
 	}
@@ -140,5 +141,45 @@ public static class AuthEndpoints
 		return user is null
 			? TypedResults.NotFound()
 			: TypedResults.Ok(UserResponse.FromDomain(user));
+	}
+
+	/// <summary>
+	/// Only ever acts on the caller's own id, taken from the authenticated
+	/// principal — there is no id in the route or body to tamper with, so one
+	/// user cannot edit another's profile.
+	/// </summary>
+	private static async Task<IResult> UpdateProfileAsync(
+		UpdateProfileRequest request,
+		ClaimsPrincipal principal,
+		UserStore users
+	)
+	{
+		var user = await users.FindByIdAsync(principal.RequireUserId());
+
+		if (user is null)
+		{
+			return TypedResults.NotFound();
+		}
+
+		user.Rename(request.DisplayName);
+
+		// A malformed URL is the user's typo, not a fault: report it as a bad
+		// request rather than letting it surface as a 500.
+		try
+		{
+			user.SetDefaultCallbackUrl(request.DefaultCallbackUrl);
+		}
+		catch (ArgumentException ex)
+		{
+			return TypedResults.ValidationProblem(
+				new Dictionary<string, string[]>
+				{
+					[nameof(request.DefaultCallbackUrl)] = [ex.Message],
+				}
+			);
+		}
+
+		await users.UpdateAsync(user);
+		return TypedResults.Ok(UserResponse.FromDomain(user));
 	}
 }

@@ -313,12 +313,22 @@ through a provider that already verified the address skips it.
 | `POST /api-keys` · `GET /api-keys` · `POST /api-keys/{id}/revoke` | API keys |
 | `POST /payments` · `GET /payments` · `/payments/{id}` | Payments (accepts `callbackUrl`) |
 | `POST /payments/{id}/confirm-paid` · `/dismiss-review` | Manual review |
-| `POST /notification-sources` · `GET /{id}` · `/{id}/filter` | Bank onboarding |
+| `POST /notification-sources` · `GET` · `/{id}` · `/{id}/filter` | Bank onboarding |
 | `POST /notification-sources/{id}/templates` · `GET` · `DELETE` | Extraction templates |
+| `POST /payout-accounts` · `GET` · `/{id}/default` · `DELETE /{id}` | Where money arrives |
+| `GET /payments/{id}/activity` | What happened on the payment's link |
+| `GET /pay/{token}` · `POST /pay/{token}/events` | **Public** — the payer's view and their activity, rate limited |
 | `POST /dev/email/simulate` · `/dev/email/send-test` | **Development only** |
 
-Everything except sign-up, sign-in and the OAuth entry points requires a bearer
-credential, and every response is scoped to the calling account.
+Everything except sign-up, sign-in, the OAuth entry points and the payer view
+requires a bearer credential, and every response is scoped to the calling
+account.
+
+`GET /pay/{token}` is the one route an anonymous caller can read from. It
+returns a hand-built minimal projection — amount, currency, status, expiry —
+and never the owner's fields, so a field added to the payment cannot leak into
+it by default. It is rate limited because a token is 40 bits: enough that
+enumeration is impractical, but only while the request rate is capped.
 
 ### Postman
 
@@ -326,7 +336,8 @@ credential, and every response is scoped to the calling account.
 suite, not a list of examples. Run it top to bottom and it signs up, signs in,
 creates a payment, reconciles it through a simulated bank notification,
 registers Gmail and Sieve sources, verifies one, exercises extraction
-templates, checks a payment callback fires, then mints an API key,
+templates, checks a payment callback fires, configures a payout account and
+walks the payer's own view and activity, then mints an API key,
 authenticates with it and revokes it.
 
 ```bash
@@ -334,7 +345,7 @@ npx newman run postman/StoCash.postman_collection.json \
   --env-var baseUrl=http://localhost:5145
 ```
 
-59 requests, 96 assertions. The dev-only folders need
+77 requests, 131 assertions. The dev-only folders need
 `ASPNETCORE_ENVIRONMENT=Development`.
 
 ---
@@ -517,6 +528,60 @@ which is the only component allowed to change the schema.
 
 ---
 
+## The payment link
+
+`POST /payments` returns a token; `/pay/{token}` is where you send whoever owes
+you. They need no account, and they pick whichever method suits them.
+
+**SEPA QR code** — [EPC069-12](https://www.europeanpaymentscouncil.eu/document-library/guidance-documents/quick-response-code-guidelines-enable-data-capture-initiation),
+the format European banking apps read to pre-fill a transfer. The payload is
+built and rendered to SVG **on the server**, so no QR library reaches the
+browser. The payment token goes in the unstructured *Remittance Information*
+field — the same field the bank later echoes into its notification email, which
+is what closes the loop back to automatic reconciliation.
+
+The standard's constraints are enforced rather than assumed: 331 bytes counted
+as UTF-8, 70 characters of beneficiary name, 140 of remittance, amount between
+0.01 and 999999999.99, and structured reference and unstructured information
+never both present. A payload that violates one is not rejected by a banking
+app — it is scanned into a wrong transfer, which is why the builder refuses to
+emit one.
+
+**PayPal and Satispay** — a link carrying the amount. Neither has a reference
+field a QR could populate, so the token is shown alongside with an instruction
+to paste it into the message.
+
+### Where the money arrives
+
+`POST /payout-accounts` — IBAN, account holder, PayPal and Satispay handles.
+This is the opposite end of `Payment.ExpectedPayerIban`, which records where
+money is expected to come *from* so a tokenless notification can still be
+matched; confusing the two would show a payer the wrong IBAN, so they live on
+different entities.
+
+One account is always the default, and a payment may name another with
+`payoutAccountId` — so somebody invoicing from two accounts can choose, and
+everybody else never sees the question. An account holding no method at all is
+refused, as is an IBAN with no holder name, because neither could produce a
+page a payer can act on.
+
+### Link activity
+
+`POST /pay/{token}/events` records that the link was opened, that a method was
+chosen, that the reference was copied. The owner reads it back at
+`GET /payments/{id}/activity`, on the same page where they check status.
+
+**The payer is not a user and agreed to nothing**, so an event carries only its
+kind and a timestamp — no IP address, no user agent, nothing identifying a
+device. That is a deliberate ceiling, not a gap to fill later.
+
+It is also the only write in the API an unauthenticated caller can make, which
+shapes it: it is rate limited like the read beside it, and it lands in its own
+table with its own vocabulary so an "opened" event is structurally incapable of
+looking like a reconciliation.
+
+---
+
 ## Project status
 
 **Working:** payment creation and tokens · deterministic parsing (body,
@@ -536,3 +601,10 @@ ready for it.
 
 Recurring payments split between people (rent, bills, shared subscriptions) and
 pooled payments are designed and next up.
+
+## Frontend
+
+A separate service under [`web/`](web/README.md) — Next.js, its own container,
+its own lifecycle. The browser never holds the session token and never contacts
+the API directly; see that README for why, and for the one API shape the
+frontend has to adapt around.

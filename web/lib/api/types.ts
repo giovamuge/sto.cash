@@ -1,0 +1,102 @@
+/**
+ * Mirrors the contracts in src/StoCash.Api/Contracts.
+ *
+ * Hand-written rather than generated: the surface is small, and a type that
+ * drifts from the API fails loudly at the one place that parses the response
+ * instead of silently somewhere deep in a page.
+ */
+
+export type PaymentStatus =
+	"Pending" | "Paid" | "Failed" | "Expired" | "NeedsReview"
+
+export type Payment = {
+	id: string
+	token: string
+	amount: number
+	currency: string
+	expectedPayerIban: string | null
+	status: PaymentStatus
+	createdAt: string
+	expiresAt: string
+	paidAt: string | null
+	callbackUrl: string | null
+	callbackNotifiedAt: string | null
+}
+
+export type CreatePaymentInput = {
+	amount: number
+	currency: string
+	expectedPayerIban?: string | null
+	callbackUrl?: string | null
+}
+
+export type User = {
+	id: string
+	email: string
+	displayName: string | null
+	emailVerified: boolean
+	canSignInWithPassword: boolean
+	/** Inherited by new payments that do not carry their own. */
+	defaultCallbackUrl: string | null
+}
+
+export type SignInResponse = {
+	token: string
+	user: User
+}
+
+export type EmailConnectionState =
+	"Pending" | "Connected" | "Disconnected"
+
+export type FilterFormat = "Gmail" | "Sieve" | "Manual"
+
+export type NotificationSource = {
+	id: string
+	displayName: string
+	senderPattern: string
+	contentKeywords: string[]
+	filterFormat: FilterFormat
+	mailboxAddress: string
+	state: EmailConnectionState
+	amountLabel: string | null
+	ibanLabel: string | null
+	debtorLabel: string | null
+	createdAt: string
+	verifiedAt: string | null
+}
+
+export type CreateNotificationSourceInput = {
+	displayName: string
+	senderPattern: string
+	filterFormat: FilterFormat
+	mailboxAddress: string
+	contentKeywords?: string[] | null
+	amountLabel?: string | null
+	ibanLabel?: string | null
+	debtorLabel?: string | null
+}
+
+export type ExtractionTemplate = {
+	id: string
+	notificationSourceId: string
+	name: string
+	bodyText: string
+	createdAt: string
+}
+
+export type ApiKey = {
+	id: string
+	name: string
+	keyPreview: string
+	scopes: string[]
+	createdAt: string
+	expiresAt: string | null
+	lastUsedAt: string | null
+	revokedAt: string | null
+}
+
+/** The create call is the only response that ever carries the secret. */
+export type IssuedApiKey = {
+	key: ApiKey
+	secret: string
+}

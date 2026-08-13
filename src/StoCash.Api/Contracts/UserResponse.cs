@@ -11,7 +11,8 @@ public sealed record UserResponse(
 	string Email,
 	string? DisplayName,
 	bool EmailVerified,
-	bool CanSignInWithPassword
+	bool CanSignInWithPassword,
+	string? DefaultCallbackUrl
 )
 {
 	public static UserResponse FromDomain(User user) =>
@@ -20,6 +21,7 @@ public sealed record UserResponse(
 			user.Email,
 			user.DisplayName,
 			user.IsEmailVerified,
-			user.CanSignInWithPassword
+			user.CanSignInWithPassword,
+			user.DefaultCallbackUrl
 		);
 }

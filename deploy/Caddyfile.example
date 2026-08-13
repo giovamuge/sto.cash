@@ -1,0 +1,32 @@
+# Reverse proxy for a sto.cash VPS.
+#
+# Copy to /etc/caddy/Caddyfile, replace the domain, and `systemctl reload
+# caddy`. Caddy obtains and renews the certificate itself, which is the whole
+# reason it is suggested here: on a small VPS it removes a certbot timer, a
+# renewal hook and a class of expiry incident.
+#
+# Only this proxy listens publicly. Both containers bind to 127.0.0.1, so the
+# API is not reachable from the internet at all — it is contacted by the web
+# service over the compose network, and by nothing else.
+
+stocash.example {
+	encode zstd gzip
+
+	# The whole application is the web service. The API is deliberately NOT
+	# proxied: exposing it would create a second, unauthenticated-by-default
+	# entry point for no gain, since the browser never calls it directly.
+	reverse_proxy 127.0.0.1:3000
+
+	header {
+		# The app is same-origin only and loads no third-party script, so the
+		# policy can be strict enough to be worth having.
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
+
+# The payment page a payer opens is public and carries a token in the URL.
+# Nothing else about it is special — it is served by the same web service.

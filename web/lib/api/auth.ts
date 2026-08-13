@@ -1,0 +1,73 @@
+import "server-only"
+
+import { apiFetch } from "@/lib/api/client"
+import type { SignInResponse, User } from "@/lib/api/types"
+
+export function register(input: {
+	email: string
+	password: string
+	displayName?: string | null
+}) {
+	return apiFetch<User>("/auth/register", {
+		method: "POST",
+		body: input,
+		anonymous: true,
+	})
+}
+
+export function signIn(input: { email: string; password: string }) {
+	return apiFetch<SignInResponse>("/auth/sign-in", {
+		method: "POST",
+		body: input,
+		anonymous: true,
+	})
+}
+
+export function signOut() {
+	return apiFetch<void>("/auth/sign-out", { method: "POST" })
+}
+
+export function signOutEverywhere() {
+	return apiFetch<{ revoked: number }>(
+		"/auth/sign-out-everywhere",
+		{
+			method: "POST",
+		},
+	)
+}
+
+export function me() {
+	return apiFetch<User>("/auth/me")
+}
+
+export function updateProfile(input: {
+	displayName: string | null
+	defaultCallbackUrl: string | null
+}) {
+	return apiFetch<User>("/auth/me", { method: "PUT", body: input })
+}
+
+/**
+ * Always accepted, whether or not the address exists — the API refuses to
+ * confirm which addresses are registered, and the UI must not undo that by
+ * showing a different message.
+ */
+export function resendVerification(email: string) {
+	return apiFetch<void>("/auth/resend-verification", {
+		method: "POST",
+		body: { email },
+		anonymous: true,
+	})
+}
+
+export function verifyEmail(token: string) {
+	return apiFetch<{ status: string; message: string }>(
+		`/auth/verify-email?token=${encodeURIComponent(token)}`,
+		{ anonymous: true },
+	)
+}
+
+/** Which external providers this deployment actually offers. */
+export function availableProviders() {
+	return apiFetch<string[]>("/auth/providers", { anonymous: true })
+}

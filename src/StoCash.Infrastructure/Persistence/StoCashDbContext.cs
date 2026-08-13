@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using StoCash.Domain.Mailboxes;
 using StoCash.Domain.Notifications;
 using StoCash.Domain.Payments;
+using StoCash.Domain.Payouts;
 using StoCash.Infrastructure.Persistence.Configurations;
 
 namespace StoCash.Infrastructure.Persistence;
@@ -23,6 +24,8 @@ public sealed class StoCashDbContext(DbContextOptions<StoCashDbContext> options)
 	public DbSet<NotificationSource> NotificationSources => Set<NotificationSource>();
 	public DbSet<MailboxCheckpoint> MailboxCheckpoints => Set<MailboxCheckpoint>();
 	public DbSet<ExtractionTemplate> ExtractionTemplates => Set<ExtractionTemplate>();
+	public DbSet<PayoutAccount> PayoutAccounts => Set<PayoutAccount>();
+	public DbSet<PaymentLinkEvent> PaymentLinkEvents => Set<PaymentLinkEvent>();
 
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
 	{
@@ -30,5 +33,7 @@ public sealed class StoCashDbContext(DbContextOptions<StoCashDbContext> options)
 		modelBuilder.ApplyConfiguration(new NotificationSourceConfiguration());
 		modelBuilder.ApplyConfiguration(new MailboxCheckpointConfiguration());
 		modelBuilder.ApplyConfiguration(new ExtractionTemplateConfiguration());
+		modelBuilder.ApplyConfiguration(new PayoutAccountConfiguration());
+		modelBuilder.ApplyConfiguration(new PaymentLinkEventConfiguration());
 	}
 }

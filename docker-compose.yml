@@ -32,6 +32,24 @@ services:
       retries: 3
       start_period: 20s
 
+  # A separate service, not a second process in the same container: the two
+  # scale, restart and are rebuilt independently, and only this one is
+  # published. The API is reachable on the compose network alone, which is why
+  # it needs no CORS configuration — no browser ever contacts it.
+  web:
+    build:
+      context: ./web
+    image: stocash-web:latest
+    container_name: stocash-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      STOCASH_API_URL: "http://api:8080"
+      PUBLIC_URL: "${PUBLIC_URL:-http://localhost:3000}"
+
 volumes:
   stocash-data:
     name: stocash-data

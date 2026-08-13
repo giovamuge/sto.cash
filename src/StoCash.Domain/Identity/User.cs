@@ -46,6 +46,17 @@ public sealed partial class User
 	/// </summary>
 	public DateTimeOffset? EmailVerifiedAt { get; private set; }
 
+	/// <summary>
+	/// Where to call when any of this user's payments is reconciled, unless the
+	/// payment overrides it.
+	///
+	/// It lives on the user rather than being asked for again on every payment
+	/// because it is a property of the integration, not of the transaction: the
+	/// endpoint receiving the callback is the same one each time, and retyping
+	/// it per payment is an invitation to typo one of them.
+	/// </summary>
+	public string? DefaultCallbackUrl { get; private set; }
+
 	public bool IsGuest => RegisteredAt is null;
 
 	public bool CanSignInWithPassword => PasswordHash is not null;
@@ -113,7 +124,8 @@ public sealed partial class User
 		string? passwordHash,
 		DateTimeOffset createdAt,
 		DateTimeOffset? registeredAt,
-		DateTimeOffset? emailVerifiedAt
+		DateTimeOffset? emailVerifiedAt,
+		string? defaultCallbackUrl
 	) =>
 		new()
 		{
@@ -124,6 +136,7 @@ public sealed partial class User
 			CreatedAt = createdAt,
 			RegisteredAt = registeredAt,
 			EmailVerifiedAt = emailVerifiedAt,
+			DefaultCallbackUrl = defaultCallbackUrl,
 		};
 
 	private static User CreateRegistered(string email, string? displayName, DateTimeOffset now)

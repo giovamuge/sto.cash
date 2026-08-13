@@ -15,7 +15,18 @@ public static class AuthSchema
 	[
 		new SqlMigration("20260812_0001_CreateIdentity", CreateIdentity),
 		new SqlMigration("20260812_0002_CreateOAuthStates", CreateOAuthStates),
+		new SqlMigration("20260812_0003_AddDefaultCallbackUrl", AddDefaultCallbackUrl),
 	];
+
+	/// <summary>
+	/// The callback URL moved from being asked per payment to being configured
+	/// once per user. Added as a nullable column so every existing row is
+	/// already valid: no callback configured is the correct state for anyone who
+	/// never set one.
+	/// </summary>
+	private const string AddDefaultCallbackUrl = """
+		ALTER TABLE Users ADD COLUMN DefaultCallbackUrl TEXT NULL;
+		""";
 
 	/// <summary>
 	/// In-flight external sign-ins. Deliberately holds no foreign key to

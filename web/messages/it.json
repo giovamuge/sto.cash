@@ -1,0 +1,288 @@
+{
+	"app": {
+		"name": "sto.cash",
+		"tagline": "Riconcilia i bonifici dalle email che ricevi già."
+	},
+	"nav": {
+		"dashboard": "Dashboard",
+		"payments": "Pagamenti",
+		"settings": "Impostazioni",
+		"signOut": "Esci",
+		"payoutMethods": "Metodi di incasso"
+	},
+	"common": {
+		"save": "Salva",
+		"cancel": "Annulla",
+		"create": "Crea",
+		"back": "Indietro",
+		"copy": "Copia",
+		"copied": "Copiato",
+		"loading": "Caricamento…",
+		"none": "Nessuno",
+		"optional": "facoltativo",
+		"required": "obbligatorio",
+		"genericError": "Qualcosa è andato storto. Riprova.",
+		"language": "Lingua"
+	},
+	"auth": {
+		"signIn": {
+			"title": "Accedi",
+			"email": "Email",
+			"password": "Password",
+			"submit": "Accedi",
+			"noAccount": "Non hai un account?",
+			"signUpLink": "Registrati",
+			"failed": "Email o password non corretti."
+		},
+		"signUp": {
+			"title": "Crea un account",
+			"email": "Email",
+			"password": "Password",
+			"passwordHint": "Almeno 8 caratteri.",
+			"displayName": "Nome",
+			"submit": "Crea account",
+			"hasAccount": "Hai già un account?",
+			"signInLink": "Accedi",
+			"emailTaken": "Questa email è già registrata.",
+			"passwordTooWeak": "La password deve avere almeno 8 caratteri."
+		},
+		"providers": {
+			"divider": "oppure",
+			"continueWith": "Continua con {provider}"
+		},
+		"verifyEmail": {
+			"title": "Conferma la tua email",
+			"pending": "Ti abbiamo inviato un link. Aprilo per confermare l'indirizzo.",
+			"verified": "Indirizzo confermato.",
+			"invalid": "Il link non è valido, è già stato usato o è scaduto.",
+			"resend": "Invia di nuovo",
+			"resent": "Se l'indirizzo è registrato, riceverai un nuovo link.",
+			"banner": "Conferma la tua email per usare tutte le funzioni."
+		}
+	},
+	"dashboard": {
+		"title": "Dashboard",
+		"pendingPayments": "In attesa",
+		"paidPayments": "Incassati",
+		"needsReview": "Da verificare",
+		"connectedBanks": "Banche collegate",
+		"noBanks": "Nessuna banca collegata. Aggiungine una per iniziare a riconciliare.",
+		"addBank": "Aggiungi banca",
+		"newPayment": "Nuovo pagamento"
+	},
+	"payments": {
+		"title": "Pagamenti",
+		"new": "Nuovo pagamento",
+		"empty": "Nessun pagamento. Creane uno per ottenere un token da dare a chi paga.",
+		"amount": "Importo",
+		"currency": "Valuta",
+		"token": "Token",
+		"status": "Stato",
+		"created": "Creato",
+		"expires": "Scade",
+		"paidAt": "Incassato",
+		"expectedIban": "IBAN del pagante",
+		"expectedIbanHint": "Se lo indichi, una notifica senza token può comunque essere abbinata.",
+		"callbackUrl": "URL di callback",
+		"callbackUrlHint": "Chiamato quando il pagamento viene riconciliato. Puoi usare i segnaposto {placeholders}.",
+		"callbackDelivered": "Callback consegnato",
+		"callbackNotDelivered": "Callback non consegnato",
+		"create": "Crea pagamento",
+		"amountPositive": "L'importo deve essere maggiore di zero.",
+		"tokenInstructions": "Chiedi a chi paga di inserire questo token nella causale del bonifico.",
+		"filter": {
+			"all": "Tutti",
+			"Pending": "In attesa",
+			"Paid": "Incassati",
+			"NeedsReview": "Da verificare",
+			"Expired": "Scaduti"
+		},
+		"statusLabel": {
+			"Pending": "In attesa",
+			"Paid": "Incassato",
+			"Failed": "Fallito",
+			"Expired": "Scaduto",
+			"NeedsReview": "Da verificare"
+		},
+		"review": {
+			"explain": "Più pagamenti corrispondevano a questa notifica, quindi non è stato scelto automaticamente.",
+			"confirm": "Conferma incassato",
+			"dismiss": "Rimetti in attesa"
+		},
+		"methods": "Come si può pagare",
+		"methodsHint": "Tutti i metodi che hai configurato sono attivi. Togli la spunta a quelli che non vuoi offrire per questo pagamento.",
+		"noMethods": "Non hai ancora un metodo di incasso. Aggiungine uno per poter essere pagato."
+	},
+	"banks": {
+		"title": "Banche",
+		"add": "Aggiungi banca",
+		"empty": "Nessuna banca collegata.",
+		"pick": "Scegli la tua banca",
+		"pickHint": "I dati sono un punto di partenza: controllali su una notifica vera prima di salvare.",
+		"custom": "Altra banca",
+		"displayName": "Nome",
+		"senderPattern": "Mittente",
+		"senderPatternHint": "Parte dell'indirizzo da cui arrivano le notifiche, ad esempio @banca.it.",
+		"contentKeywords": "Parole chiave",
+		"contentKeywordsHint": "Facoltative: restringono il filtro alle sole email di pagamento. Una per riga.",
+		"mailboxAddress": "La tua email",
+		"mailboxAddressHint": "L'indirizzo su cui ricevi le notifiche della banca.",
+		"filterFormat": "Formato filtro",
+		"advanced": "Etichette avanzate",
+		"advancedHint": "Solo se la tua banca usa parole diverse da Importo/IBAN.",
+		"amountLabel": "Etichetta importo",
+		"ibanLabel": "Etichetta IBAN",
+		"debtorLabel": "Etichetta ordinante",
+		"state": {
+			"Pending": "In attesa di verifica",
+			"Connected": "Collegata",
+			"Disconnected": "Scollegata"
+		},
+		"filter": {
+			"title": "Filtro da importare",
+			"download": "Scarica",
+			"gmailHelp": "Gmail: Impostazioni → Filtri → Importa filtri.",
+			"sieveHelp": "Incolla lo script nel tuo gestore Sieve.",
+			"manualHelp": "Crea il filtro a mano con questi criteri.",
+			"forwardingNote": "Gmail inoltra solo verso indirizzi già verificati nelle sue impostazioni."
+		},
+		"templates": {
+			"title": "Formati di notifica",
+			"hint": "Incolla una notifica vera, già anonimizzata, e segna dove compaiono i valori con {amount}, {iban} e {token}.",
+			"name": "Nome",
+			"bodyText": "Testo della notifica",
+			"add": "Aggiungi formato",
+			"empty": "Nessun formato configurato. Servono solo se l'estrazione automatica non basta.",
+			"delete": "Elimina",
+			"noPlaceholder": "Il testo deve contenere almeno un segnaposto."
+		},
+		"list": "Le tue banche",
+		"openBank": "Apri"
+	},
+	"settings": {
+		"title": "Impostazioni",
+		"email": "Email",
+		"displayName": "Nome",
+		"emailVerified": "Email confermata",
+		"emailNotVerified": "Email non confermata",
+		"signOutEverywhere": "Esci da tutti i dispositivi",
+		"signedOutEverywhere": "Sessioni chiuse: {count}",
+		"apiKeys": {
+			"title": "Chiavi API",
+			"hint": "Per script e servizi esterni. La chiave viene mostrata una sola volta.",
+			"name": "Nome",
+			"create": "Crea chiave",
+			"empty": "Nessuna chiave.",
+			"created": "Creata",
+			"lastUsed": "Ultimo utilizzo",
+			"never": "mai",
+			"revoke": "Revoca",
+			"revoked": "Revocata",
+			"secretOnce": "Copiala ora: non potrai più rivederla.",
+			"scopes": "Ambiti"
+		},
+		"profile": "Profilo",
+		"displayNameHint": "Il nome che vedrà chi paga.",
+		"callbackUrl": "URL di callback",
+		"callbackUrlHint": "Lo chiamiamo quando un pagamento viene riconciliato. Vale per tutti i tuoi pagamenti: lo imposti una volta sola.",
+		"callbackPlaceholders": "Segnaposto disponibili:",
+		"callbackUrlInvalid": "L'URL non è valido. Deve iniziare con http:// o https://.",
+		"saved": "Modifiche salvate.",
+		"preview": {
+			"title": "Anteprima per chi paga",
+			"hint": "Come appariranno i tuoi metodi di incasso, su un pagamento di esempio da {amount} €. Prova a scansionare il QR con la tua app bancaria per verificare che sia corretto.",
+			"reference": "Causale",
+			"qrUnavailable": "QR non disponibile: manca l'intestatario del conto."
+		}
+	},
+	"pay": {
+		"amountDue": "Importo da pagare",
+		"reference": "Causale del bonifico",
+		"instructions": "Inserisci esattamente questa causale nel bonifico: è ciò che permette di riconoscere il tuo pagamento.",
+		"alreadyPaid": "Questo pagamento risulta già incassato.",
+		"expires": "Valido fino al {date}.",
+		"noAccountNeeded": "Non serve alcun account per pagare.",
+		"payWith": "Come vuoi pagare?",
+		"scanQr": "Inquadra il QR con l'app della tua banca",
+		"qrUnavailable": "QR non disponibile per questo pagamento.",
+		"iban": "IBAN",
+		"holder": "Intestatario",
+		"openPayPal": "Paga con PayPal",
+		"openSatispay": "Paga con Satispay",
+		"pasteToken": "Ricordati di incollare la causale nel messaggio: PayPal e Satispay non hanno un campo apposito.",
+		"noMethods": "Chi ti ha inviato il link non ha ancora configurato un conto di incasso."
+	},
+	"payouts": {
+		"title": "Dove ricevi i pagamenti",
+		"hint": "Questi dati vengono mostrati a chi deve pagarti, e servono a generare il QR del bonifico.",
+		"empty": "Nessun conto configurato. Senza, la pagina di pagamento mostra solo importo e causale.",
+		"displayName": "Nome",
+		"displayNamePlaceholder": "Conto principale",
+		"iban": "IBAN",
+		"ibanHint": "Il conto su cui vuoi ricevere i soldi.",
+		"holderName": "Intestatario",
+		"holderNameHint": "Obbligatorio se indichi un IBAN: lo standard QR lo richiede.",
+		"add": "Aggiungi conto",
+		"default": "Predefinito",
+		"makeDefault": "Rendi predefinito",
+		"qrReady": "QR disponibile",
+		"delete": "Elimina",
+		"invalid": "Serve almeno un metodo di pagamento, e un IBAN richiede l'intestatario."
+	},
+	"activity": {
+		"title": "Attività del link",
+		"empty": "Il link non è ancora stato aperto.",
+		"hint": "Nessun dato identificativo di chi paga viene registrato: solo cosa è successo e quando.",
+		"Opened": "Link aperto",
+		"MethodSelected": "Metodo scelto",
+		"TokenCopied": "Causale copiata",
+		"SepaTransfer": "Bonifico",
+		"PayPal": "PayPal",
+		"Satispay": "Satispay"
+	},
+	"payoutMethods": {
+		"title": "Metodi di incasso",
+		"subtitle": "Dove vuoi ricevere i pagamenti. Puoi averne più di uno: chi paga sceglie tra quelli che abiliti.",
+		"empty": "Non hai ancora un metodo di incasso. Aggiungine uno per poter creare pagamenti.",
+		"default": "Predefinito",
+		"makeDefault": "Rendi predefinito",
+		"remove": "Rimuovi",
+		"displayName": "Nome",
+		"displayNameHint": "Solo per te, per distinguerlo dagli altri. Se lo lasci vuoto usiamo il nome della banca.",
+		"iban": "IBAN",
+		"ibanHint": "Riconosciamo la banca dall'IBAN: non devi cercarla in un elenco.",
+		"recognised": "Banca riconosciuta: {bank}",
+		"holderName": "Intestatario",
+		"bic": "BIC / SWIFT",
+		"bicHint": "Serve solo per i bonifici dall'estero. Lascialo vuoto se non lo conosci.",
+		"payPalHandle": "PayPal",
+		"payPalHandleHint": "Il tuo link paypal.me o solo il nome utente.",
+		"satispayHandle": "Satispay",
+		"satispayHandleHint": "Il tuo nome utente Satispay o il link del profilo.",
+		"qrReady": "Chi paga vedrà un QR code per precompilare il bonifico, con il token già nella causale.",
+		"qrUnavailable": "Aggiungi l'intestatario per generare il QR code del bonifico.",
+		"kind": {
+			"iban": "Conto bancario",
+			"paypal": "PayPal",
+			"satispay": "Satispay"
+		},
+		"add": {
+			"title": "Aggiungi un metodo",
+			"iban": "Nuovo conto bancario",
+			"paypal": "Nuovo PayPal",
+			"satispay": "Nuovo Satispay"
+		},
+		"reconciliation": {
+			"title": "Riconciliazione automatica",
+			"notConfigured": "Riconciliazione automatica non attiva",
+			"prefilled": "Configurando il filtro per {bank} i pagamenti su questo conto passeranno da Pending a Paid da soli.",
+			"manual": "Non riconosciamo questa banca dall'IBAN: dovrai indicare a mano il dominio da cui arrivano le notifiche.",
+			"configure": "Configura",
+			"state": {
+				"Pending": "In attesa",
+				"Connected": "Collegata",
+				"Disconnected": "Scollegata"
+			}
+		}
+	}
+}

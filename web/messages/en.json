@@ -1,0 +1,288 @@
+{
+	"app": {
+		"name": "sto.cash",
+		"tagline": "Reconcile bank transfers from the emails you already receive."
+	},
+	"nav": {
+		"dashboard": "Dashboard",
+		"payments": "Payments",
+		"settings": "Settings",
+		"signOut": "Sign out",
+		"payoutMethods": "Payout methods"
+	},
+	"common": {
+		"save": "Save",
+		"cancel": "Cancel",
+		"create": "Create",
+		"back": "Back",
+		"copy": "Copy",
+		"copied": "Copied",
+		"loading": "Loading…",
+		"none": "None",
+		"optional": "optional",
+		"required": "required",
+		"genericError": "Something went wrong. Try again.",
+		"language": "Language"
+	},
+	"auth": {
+		"signIn": {
+			"title": "Sign in",
+			"email": "Email",
+			"password": "Password",
+			"submit": "Sign in",
+			"noAccount": "No account yet?",
+			"signUpLink": "Create one",
+			"failed": "Wrong email or password."
+		},
+		"signUp": {
+			"title": "Create an account",
+			"email": "Email",
+			"password": "Password",
+			"passwordHint": "At least 8 characters.",
+			"displayName": "Name",
+			"submit": "Create account",
+			"hasAccount": "Already have an account?",
+			"signInLink": "Sign in",
+			"emailTaken": "That email is already registered.",
+			"passwordTooWeak": "Password must be at least 8 characters."
+		},
+		"providers": {
+			"divider": "or",
+			"continueWith": "Continue with {provider}"
+		},
+		"verifyEmail": {
+			"title": "Confirm your email",
+			"pending": "We sent you a link. Open it to confirm the address.",
+			"verified": "Address confirmed.",
+			"invalid": "This link is invalid, already used, or expired.",
+			"resend": "Send again",
+			"resent": "If the address is registered, a new link is on its way.",
+			"banner": "Confirm your email to use every feature."
+		}
+	},
+	"dashboard": {
+		"title": "Dashboard",
+		"pendingPayments": "Pending",
+		"paidPayments": "Paid",
+		"needsReview": "Needs review",
+		"connectedBanks": "Connected banks",
+		"noBanks": "No bank connected yet. Add one to start reconciling.",
+		"addBank": "Add bank",
+		"newPayment": "New payment"
+	},
+	"payments": {
+		"title": "Payments",
+		"new": "New payment",
+		"empty": "No payments yet. Create one to get a token to hand to the payer.",
+		"amount": "Amount",
+		"currency": "Currency",
+		"token": "Token",
+		"status": "Status",
+		"created": "Created",
+		"expires": "Expires",
+		"paidAt": "Paid",
+		"expectedIban": "Payer IBAN",
+		"expectedIbanHint": "Recording it lets a notification with no token still match.",
+		"callbackUrl": "Callback URL",
+		"callbackUrlHint": "Called once the payment is reconciled. You can use the {placeholders} placeholders.",
+		"callbackDelivered": "Callback delivered",
+		"callbackNotDelivered": "Callback not delivered",
+		"create": "Create payment",
+		"amountPositive": "Amount must be greater than zero.",
+		"tokenInstructions": "Ask the payer to put this token in the transfer reference.",
+		"filter": {
+			"all": "All",
+			"Pending": "Pending",
+			"Paid": "Paid",
+			"NeedsReview": "Needs review",
+			"Expired": "Expired"
+		},
+		"statusLabel": {
+			"Pending": "Pending",
+			"Paid": "Paid",
+			"Failed": "Failed",
+			"Expired": "Expired",
+			"NeedsReview": "Needs review"
+		},
+		"review": {
+			"explain": "More than one payment matched this notification, so none was chosen automatically.",
+			"confirm": "Confirm as paid",
+			"dismiss": "Put back to pending"
+		},
+		"methods": "How they can pay",
+		"methodsHint": "Every method you configured is enabled. Uncheck the ones you do not want to offer for this payment.",
+		"noMethods": "You have no payout method yet. Add one to be able to get paid."
+	},
+	"banks": {
+		"title": "Banks",
+		"add": "Add bank",
+		"empty": "No bank connected.",
+		"pick": "Pick your bank",
+		"pickHint": "These values are a starting point: check them against a real notification before saving.",
+		"custom": "Another bank",
+		"displayName": "Name",
+		"senderPattern": "Sender",
+		"senderPatternHint": "Part of the address notifications come from, e.g. @bank.com.",
+		"contentKeywords": "Keywords",
+		"contentKeywordsHint": "Optional: narrows the filter to payment mail only. One per line.",
+		"mailboxAddress": "Your email",
+		"mailboxAddressHint": "The address where your bank's notifications arrive.",
+		"filterFormat": "Filter format",
+		"advanced": "Advanced labels",
+		"advancedHint": "Only if your bank words things differently from Amount/IBAN.",
+		"amountLabel": "Amount label",
+		"ibanLabel": "IBAN label",
+		"debtorLabel": "Sender label",
+		"state": {
+			"Pending": "Awaiting verification",
+			"Connected": "Connected",
+			"Disconnected": "Disconnected"
+		},
+		"filter": {
+			"title": "Filter to import",
+			"download": "Download",
+			"gmailHelp": "Gmail: Settings → Filters → Import filters.",
+			"sieveHelp": "Paste the script into your Sieve manager.",
+			"manualHelp": "Create the filter by hand with these criteria.",
+			"forwardingNote": "Gmail only forwards to addresses already verified in its own settings."
+		},
+		"templates": {
+			"title": "Notification formats",
+			"hint": "Paste a real notification, already anonymized, and mark where the values appear with {amount}, {iban} and {token}.",
+			"name": "Name",
+			"bodyText": "Notification text",
+			"add": "Add format",
+			"empty": "No format configured. These are only needed when automatic extraction is not enough.",
+			"delete": "Delete",
+			"noPlaceholder": "The text must contain at least one placeholder."
+		},
+		"list": "Your banks",
+		"openBank": "Open"
+	},
+	"settings": {
+		"title": "Settings",
+		"email": "Email",
+		"displayName": "Name",
+		"emailVerified": "Email confirmed",
+		"emailNotVerified": "Email not confirmed",
+		"signOutEverywhere": "Sign out everywhere",
+		"signedOutEverywhere": "Sessions ended: {count}",
+		"apiKeys": {
+			"title": "API keys",
+			"hint": "For scripts and external services. The key is shown once.",
+			"name": "Name",
+			"create": "Create key",
+			"empty": "No keys.",
+			"created": "Created",
+			"lastUsed": "Last used",
+			"never": "never",
+			"revoke": "Revoke",
+			"revoked": "Revoked",
+			"secretOnce": "Copy it now: you will not see it again.",
+			"scopes": "Scopes"
+		},
+		"profile": "Profile",
+		"displayNameHint": "The name payers will see.",
+		"callbackUrl": "Callback URL",
+		"callbackUrlHint": "We call it when a payment is reconciled. It applies to all your payments — set it once.",
+		"callbackPlaceholders": "Available placeholders:",
+		"callbackUrlInvalid": "That URL is not valid. It must start with http:// or https://.",
+		"saved": "Changes saved.",
+		"preview": {
+			"title": "Payer preview",
+			"hint": "How your payout methods will look, on a sample €{amount} payment. Scan the QR with your own banking app to check it is right.",
+			"reference": "Reference",
+			"qrUnavailable": "QR unavailable: the account holder is missing."
+		}
+	},
+	"pay": {
+		"amountDue": "Amount due",
+		"reference": "Transfer reference",
+		"instructions": "Put exactly this reference on the transfer: it is what identifies your payment.",
+		"alreadyPaid": "This payment is already settled.",
+		"expires": "Valid until {date}.",
+		"noAccountNeeded": "No account is needed to pay.",
+		"payWith": "How would you like to pay?",
+		"scanQr": "Scan the QR with your banking app",
+		"qrUnavailable": "No QR available for this payment.",
+		"iban": "IBAN",
+		"holder": "Account holder",
+		"openPayPal": "Pay with PayPal",
+		"openSatispay": "Pay with Satispay",
+		"pasteToken": "Remember to paste the reference into the message: PayPal and Satispay have no dedicated field.",
+		"noMethods": "Whoever sent you this link has not configured a payout account yet."
+	},
+	"payouts": {
+		"title": "Where you get paid",
+		"hint": "These details are shown to whoever pays you, and are what the transfer QR code is built from.",
+		"empty": "No account configured. Without one, the payment page shows only the amount and reference.",
+		"displayName": "Name",
+		"displayNamePlaceholder": "Main account",
+		"iban": "IBAN",
+		"ibanHint": "The account you want the money to arrive in.",
+		"holderName": "Account holder",
+		"holderNameHint": "Required alongside an IBAN: the QR standard makes it mandatory.",
+		"add": "Add account",
+		"default": "Default",
+		"makeDefault": "Make default",
+		"qrReady": "QR ready",
+		"delete": "Delete",
+		"invalid": "At least one payment method is required, and an IBAN needs an account holder."
+	},
+	"activity": {
+		"title": "Link activity",
+		"empty": "The link has not been opened yet.",
+		"hint": "Nothing identifying the payer is recorded: only what happened, and when.",
+		"Opened": "Link opened",
+		"MethodSelected": "Method chosen",
+		"TokenCopied": "Reference copied",
+		"SepaTransfer": "Bank transfer",
+		"PayPal": "PayPal",
+		"Satispay": "Satispay"
+	},
+	"payoutMethods": {
+		"title": "Payout methods",
+		"subtitle": "Where you want to be paid. You can have more than one: the payer picks from those you enable.",
+		"empty": "You have no payout method yet. Add one to start creating payments.",
+		"default": "Default",
+		"makeDefault": "Make default",
+		"remove": "Remove",
+		"displayName": "Name",
+		"displayNameHint": "For your eyes only, to tell them apart. Left empty, we use the bank's name.",
+		"iban": "IBAN",
+		"ibanHint": "We identify the bank from the IBAN — no need to find it in a list.",
+		"recognised": "Bank identified: {bank}",
+		"holderName": "Account holder",
+		"bic": "BIC / SWIFT",
+		"bicHint": "Only needed for transfers from abroad. Leave empty if you don't know it.",
+		"payPalHandle": "PayPal",
+		"payPalHandleHint": "Your paypal.me link, or just the username.",
+		"satispayHandle": "Satispay",
+		"satispayHandleHint": "Your Satispay username or profile link.",
+		"qrReady": "Payers will see a QR code that pre-fills the transfer, token already in the reference.",
+		"qrUnavailable": "Add the account holder to generate the transfer QR code.",
+		"kind": {
+			"iban": "Bank account",
+			"paypal": "PayPal",
+			"satispay": "Satispay"
+		},
+		"add": {
+			"title": "Add a method",
+			"iban": "New bank account",
+			"paypal": "New PayPal",
+			"satispay": "New Satispay"
+		},
+		"reconciliation": {
+			"title": "Automatic reconciliation",
+			"notConfigured": "Automatic reconciliation is off",
+			"prefilled": "Set up the {bank} filter and payments to this account will go from Pending to Paid on their own.",
+			"manual": "We do not recognise this bank from the IBAN, so you will need to enter the notification sender domain yourself.",
+			"configure": "Set up",
+			"state": {
+				"Pending": "Pending",
+				"Connected": "Connected",
+				"Disconnected": "Disconnected"
+			}
+		}
+	}
+}

@@ -1,0 +1,27 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using StoCash.Domain.Payouts;
+
+namespace StoCash.Infrastructure.Persistence.Configurations;
+
+public sealed class PayoutAccountConfiguration : IEntityTypeConfiguration<PayoutAccount>
+{
+	public void Configure(EntityTypeBuilder<PayoutAccount> builder)
+	{
+		builder.HasKey(account => account.Id);
+
+		builder.HasIndex(account => account.OwnerUserId);
+
+		builder.Property(account => account.DisplayName).IsRequired().HasMaxLength(200);
+
+		builder.Property(account => account.Iban).HasMaxLength(34);
+
+		builder.Property(account => account.HolderName).HasMaxLength(70);
+
+		builder.Property(account => account.Bic).HasMaxLength(11);
+
+		builder.Property(account => account.PayPalHandle).HasMaxLength(100);
+
+		builder.Property(account => account.SatispayHandle).HasMaxLength(100);
+	}
+}

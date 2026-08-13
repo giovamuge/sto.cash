@@ -1,113 +1,121 @@
 {
-  // Debugging is unaffected by the Native AOT work. `PublishAot` only changes
-  // `dotnet publish`; running locally always uses JIT, so breakpoints, hot
-  // reload and stepping behave exactly as they would in any .NET project.
-  // Nothing here needs an AOT-specific variant — see tasks.json for the
-  // diagnostic publish that reports what still blocks AOT.
-  //
-  // Every configuration pins the database path explicitly. Without it each
-  // one resolves `stocash.db` relative to its own working directory, so the
-  // API and the worker would quietly end up on different databases.
-  "version": "0.2.0",
-  "configurations": [
-    {
-      // The resident HTTP service. Development enables Swagger and the
-      // /dev/email/* simulation endpoints.
-      //
-      // This is also what creates and migrates the schema: the API owns it, so
-      // that a scheduled worker run can never race a deployment. Run this at
-      // least once before the worker.
-      "name": "API",
-      "type": "coreclr",
-      "request": "launch",
-      "preLaunchTask": "build",
-      "program": "${workspaceFolder}/src/StoCash/bin/Debug/net10.0/StoCash.dll",
-      "cwd": "${workspaceFolder}/src/StoCash",
-      "console": "internalConsole",
-      "stopAtEntry": false,
-      "env": {
-        "ASPNETCORE_ENVIRONMENT": "Development",
-        "ASPNETCORE_URLS": "http://localhost:5145",
-        "ConnectionStrings__Default": "Data Source=${workspaceFolder}/stocash.db"
-      },
-      "serverReadyAction": {
-        "action": "openExternally",
-        "pattern": "\\bNow listening on:\\s+(https?://\\S+)",
-        "uriFormat": "%s/swagger"
-      }
-    },
-    {
-      // Same service on a throwaway database, so experiments never touch the
-      // working one. Delete scratch.db to start over.
-      "name": "API (scratch database)",
-      "type": "coreclr",
-      "request": "launch",
-      "preLaunchTask": "build",
-      "program": "${workspaceFolder}/src/StoCash/bin/Debug/net10.0/StoCash.dll",
-      "cwd": "${workspaceFolder}/src/StoCash",
-      "console": "internalConsole",
-      "env": {
-        "ASPNETCORE_ENVIRONMENT": "Development",
-        "ASPNETCORE_URLS": "http://localhost:5145",
-        "ConnectionStrings__Default": "Data Source=${workspaceFolder}/scratch.db"
-      }
-    },
-    {
-      // The ingestion job: one pass, then exit. It is not a service, so it
-      // ends on its own and the exit code is the result — 0 success,
-      // 1 failure, 2 mailbox timeout, 3 cancelled, 4 startup error
-      // (WorkerExitCode). Output goes to the integrated terminal because that
-      // is where an operator would read it.
-      //
-      // Requires the schema to exist already: the worker deliberately never
-      // migrates. Against a fresh database it fails with "no such table",
-      // which is the design working, not a bug — run the API once first.
-      //
-      // Note this connects to the real IMAP mailbox when Email__Imap__Enabled
-      // is true in .env.
-      "name": "Worker (single run)",
-      "type": "coreclr",
-      "request": "launch",
-      "preLaunchTask": "build",
-      "program": "${workspaceFolder}/src/StoCash.Worker/bin/Debug/net10.0/StoCash.Worker.dll",
-      "cwd": "${workspaceFolder}",
-      "console": "integratedTerminal",
-      "stopAtEntry": false,
-      "env": {
-        "DOTNET_ENVIRONMENT": "Development",
-        "ConnectionStrings__Default": "Data Source=${workspaceFolder}/stocash.db"
-      }
-    },
-    {
-      // The worker with the mailbox switched off: exercises startup, schema
-      // access and the exit-code path without touching a real inbox.
-      "name": "Worker (no mailbox)",
-      "type": "coreclr",
-      "request": "launch",
-      "preLaunchTask": "build",
-      "program": "${workspaceFolder}/src/StoCash.Worker/bin/Debug/net10.0/StoCash.Worker.dll",
-      "cwd": "${workspaceFolder}",
-      "console": "integratedTerminal",
-      "env": {
-        "DOTNET_ENVIRONMENT": "Development",
-        "ConnectionStrings__Default": "Data Source=${workspaceFolder}/stocash.db",
-        "Email__Imap__Enabled": "false"
-      }
-    },
-    {
-      "name": "Attach to process",
-      "type": "coreclr",
-      "request": "attach"
-    }
-  ],
-  "compounds": [
-    {
-      // The real deployment shape: a resident API plus a job that runs and
-      // exits. Useful for watching an ingestion cycle land while the API is
-      // serving. The API must already have created the schema.
-      "name": "API + Worker",
-      "configurations": ["API", "Worker (no mailbox)"],
-      "stopAll": true
-    }
-  ]
+	"version": "0.2.0",
+	"configurations": [
+		{
+			"name": "API",
+			"type": "coreclr",
+			"request": "launch",
+			"preLaunchTask": "build",
+			"program": "${workspaceFolder}/src/StoCash/bin/Debug/net10.0/StoCash.dll",
+			"cwd": "${workspaceFolder}/src/StoCash",
+			"console": "internalConsole",
+			"stopAtEntry": false,
+			"env": {
+				"ASPNETCORE_ENVIRONMENT": "Development",
+				"ASPNETCORE_URLS": "http://localhost:5145",
+				"ConnectionStrings__Default": "Data Source=${workspaceFolder}/stocash.db"
+			},
+			"serverReadyAction": {
+				"action": "openExternally",
+				"pattern": "\\bNow listening on:\\s+(https?://\\S+)",
+				"uriFormat": "%s/swagger"
+			}
+		},
+		{
+			"name": "API (scratch database)",
+			"type": "coreclr",
+			"request": "launch",
+			"preLaunchTask": "build",
+			"program": "${workspaceFolder}/src/StoCash/bin/Debug/net10.0/StoCash.dll",
+			"cwd": "${workspaceFolder}/src/StoCash",
+			"console": "internalConsole",
+			"env": {
+				"ASPNETCORE_ENVIRONMENT": "Development",
+				"ASPNETCORE_URLS": "http://localhost:5145",
+				"ConnectionStrings__Default": "Data Source=${workspaceFolder}/scratch.db"
+			}
+		},
+		{
+			"name": "Worker (single run)",
+			"type": "coreclr",
+			"request": "launch",
+			"preLaunchTask": "build",
+			"program": "${workspaceFolder}/src/StoCash.Worker/bin/Debug/net10.0/StoCash.Worker.dll",
+			"cwd": "${workspaceFolder}",
+			"console": "integratedTerminal",
+			"stopAtEntry": false,
+			"env": {
+				"DOTNET_ENVIRONMENT": "Development",
+				"ConnectionStrings__Default": "Data Source=${workspaceFolder}/stocash.db"
+			}
+		},
+		{
+			"name": "Worker (no mailbox)",
+			"type": "coreclr",
+			"request": "launch",
+			"preLaunchTask": "build",
+			"program": "${workspaceFolder}/src/StoCash.Worker/bin/Debug/net10.0/StoCash.Worker.dll",
+			"cwd": "${workspaceFolder}",
+			"console": "integratedTerminal",
+			"env": {
+				"DOTNET_ENVIRONMENT": "Development",
+				"ConnectionStrings__Default": "Data Source=${workspaceFolder}/stocash.db",
+				"Email__Imap__Enabled": "false"
+			}
+		},
+		{
+			"name": "Attach to process",
+			"type": "coreclr",
+			"request": "attach"
+		},
+		{
+			"name": "Web (dev)",
+			"type": "node",
+			"request": "launch",
+			"cwd": "${workspaceFolder}/web",
+			"runtimeExecutable": "npm",
+			"runtimeArgs": ["run", "dev"],
+			"console": "integratedTerminal",
+			"skipFiles": ["<node_internals>/**"],
+			"env": {
+				"STOCASH_API_URL": "http://localhost:5145",
+				"PUBLIC_URL": "http://localhost:3000"
+			},
+			"serverReadyAction": {
+				"action": "openExternally",
+				"pattern": "- Local:\\s+(https?://\\S+)"
+			}
+		},
+		{
+			"name": "Web (production build)",
+			"type": "node",
+			"request": "launch",
+			"cwd": "${workspaceFolder}/web",
+			"runtimeExecutable": "npm",
+			"runtimeArgs": ["run", "start"],
+			"console": "integratedTerminal",
+			"preLaunchTask": "web: build",
+			"skipFiles": ["<node_internals>/**"],
+			"env": {
+				"STOCASH_API_URL": "http://localhost:5145",
+				"PUBLIC_URL": "http://localhost:3000"
+			}
+		}
+	],
+	"compounds": [
+		{
+			"name": "API + Worker",
+			"configurations": ["API", "Worker (no mailbox)"],
+			"stopAll": true
+		},
+		{
+			"name": "Full stack (API + Web + Worker)",
+			"configurations": ["API", "Web (dev)"],
+			"stopAll": true,
+			"presentation": {
+				"group": "1-full",
+				"order": 1
+			}
+		}
+	]
 }

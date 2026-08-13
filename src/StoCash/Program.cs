@@ -1,4 +1,6 @@
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using StoCash.Api.Authentication;
 using StoCash.Api.Endpoints;
@@ -22,6 +24,28 @@ builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddStoCashAuthentication();
 
+// Only the public payment lookup is limited. It is the single route an
+// unauthenticated caller can read from, so it is the only one where a cap
+// changes what an attacker can attempt. Rate limiting is listed as Native
+// AOT-supported, so this adds no future blocker.
+builder.Services.AddRateLimiter(options =>
+{
+	options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+	options.AddPolicy(
+		PublicPaymentEndpoints.RateLimitPolicy,
+		context =>
+			RateLimitPartition.GetFixedWindowLimiter(
+				context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+				_ => new FixedWindowRateLimiterOptions
+				{
+					PermitLimit = 30,
+					Window = TimeSpan.FromMinutes(1),
+				}
+			)
+	);
+});
+
 // One call per layer: each assembly owns its own registrations.
 builder.Services.AddStoCashInfrastructure(builder.Configuration.GetConnectionString("Default"));
 builder.Services.AddStoCashApplication(builder.Configuration);
@@ -42,13 +66,17 @@ using (var scope = app.Services.CreateScope())
 	await StoCashDatabaseInitializer.InitializeAsync(db, connections);
 }
 
+app.UseRateLimiter();
+
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapPublicPaymentEndpoints();
 app.MapAuthEndpoints();
 app.MapExternalAuthEndpoints();
 app.MapApiKeyEndpoints();
 app.MapPaymentEndpoints();
+app.MapPayoutAccountEndpoints();
 app.MapNotificationSourceEndpoints();
 app.MapExtractionTemplateEndpoints();
 

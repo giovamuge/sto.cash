@@ -5,6 +5,7 @@ using StoCash.Api.Contracts;
 using StoCash.Application.Payments;
 using StoCash.Domain.Payments;
 using StoCash.Infrastructure.Persistence;
+using StoCash.Infrastructure.Persistence.Auth;
 
 namespace StoCash.Api.Endpoints;
 
@@ -13,7 +14,7 @@ namespace StoCash.Api.Endpoints;
 /// part of each query rather than a check bolted on afterwards: someone else's
 /// payment then reads as "not found", which is what it should look like.
 /// </summary>
-public static class PaymentEndpoints
+public static partial class PaymentEndpoints
 {
 	public static IEndpointRouteBuilder MapPaymentEndpoints(this IEndpointRouteBuilder app)
 	{
@@ -24,6 +25,7 @@ public static class PaymentEndpoints
 		group.MapGet("/{id:guid}", GetAsync);
 		group.MapPost("/{id:guid}/confirm-paid", ConfirmPaidAsync);
 		group.MapPost("/{id:guid}/dismiss-review", DismissReviewAsync);
+		group.MapGet("/{id:guid}/activity", ActivityAsync);
 
 		return app;
 	}
@@ -31,17 +33,32 @@ public static class PaymentEndpoints
 	private static async Task<IResult> CreateAsync(
 		CreatePaymentRequest request,
 		ClaimsPrincipal principal,
-		PaymentService paymentService
+		PaymentService paymentService,
+		UserStore users
 	)
 	{
+		var userId = principal.RequireUserId();
+
+		// The callback is configured once in settings and inherited from there.
+		// A per-payment URL still wins when one is sent, so an integration that
+		// needs to route a particular payment elsewhere is not forced through
+		// the account-wide setting.
+		var callbackUrl = request.CallbackUrl;
+
+		if (string.IsNullOrWhiteSpace(callbackUrl))
+		{
+			callbackUrl = (await users.FindByIdAsync(userId))?.DefaultCallbackUrl;
+		}
+
 		try
 		{
 			var payment = await paymentService.CreateAsync(
-				principal.RequireUserId(),
+				userId,
 				request.Amount,
 				request.Currency,
 				request.ExpectedPayerIban,
-				request.CallbackUrl
+				callbackUrl,
+				request.PayoutAccountId
 			);
 
 			return TypedResults.Created(

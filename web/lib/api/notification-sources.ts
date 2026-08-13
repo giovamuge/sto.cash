@@ -1,0 +1,64 @@
+import "server-only"
+
+import { apiFetch } from "@/lib/api/client"
+import type {
+	CreateNotificationSourceInput,
+	ExtractionTemplate,
+	NotificationSource,
+} from "@/lib/api/types"
+
+export function listNotificationSources() {
+	return apiFetch<NotificationSource[]>("/notification-sources")
+}
+
+export function getNotificationSource(id: string) {
+	return apiFetch<NotificationSource>(`/notification-sources/${id}`)
+}
+
+export function createNotificationSource(
+	input: CreateNotificationSourceInput,
+) {
+	return apiFetch<NotificationSource>("/notification-sources", {
+		method: "POST",
+		body: input,
+	})
+}
+
+export function resendSourceVerification(id: string) {
+	return apiFetch<NotificationSource>(
+		`/notification-sources/${id}/resend-verification`,
+		{ method: "POST" },
+	)
+}
+
+/**
+ * The importable mailbox rule for this source. It is served as text — Atom XML
+ * for Gmail, a Sieve script, or plain instructions — so it is fetched as a
+ * string rather than parsed.
+ */
+export async function getSourceFilter(id: string): Promise<string> {
+	return apiFetch<string>(`/notification-sources/${id}/filter`)
+}
+
+export function listTemplates(sourceId: string) {
+	return apiFetch<ExtractionTemplate[]>(
+		`/notification-sources/${sourceId}/templates`,
+	)
+}
+
+export function createTemplate(
+	sourceId: string,
+	input: { name: string; bodyText: string },
+) {
+	return apiFetch<ExtractionTemplate>(
+		`/notification-sources/${sourceId}/templates`,
+		{ method: "POST", body: input },
+	)
+}
+
+export function deleteTemplate(sourceId: string, templateId: string) {
+	return apiFetch<void>(
+		`/notification-sources/${sourceId}/templates/${templateId}`,
+		{ method: "DELETE" },
+	)
+}

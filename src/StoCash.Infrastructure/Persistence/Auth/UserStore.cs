@@ -14,7 +14,8 @@ namespace StoCash.Infrastructure.Persistence.Auth;
 public sealed class UserStore(SqliteConnectionFactory connections)
 {
 	private const string Columns =
-		"Id, Email, DisplayName, PasswordHash, CreatedAt, RegisteredAt, EmailVerifiedAt";
+		"Id, Email, DisplayName, PasswordHash, CreatedAt, RegisteredAt, EmailVerifiedAt, "
+		+ "DefaultCallbackUrl";
 
 	public Task<User?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
 		FindSingleAsync(
@@ -44,10 +45,11 @@ public sealed class UserStore(SqliteConnectionFactory connections)
 
 		command.CommandText = """
 			INSERT INTO Users
-				(Id, Email, DisplayName, PasswordHash, CreatedAt, RegisteredAt, EmailVerifiedAt)
+				(Id, Email, DisplayName, PasswordHash, CreatedAt, RegisteredAt,
+				 EmailVerifiedAt, DefaultCallbackUrl)
 			VALUES
 				($id, $email, $displayName, $passwordHash, $createdAt, $registeredAt,
-				 $emailVerifiedAt);
+				 $emailVerifiedAt, $defaultCallbackUrl);
 			""";
 
 		AddParameters(command, user);
@@ -65,7 +67,8 @@ public sealed class UserStore(SqliteConnectionFactory connections)
 				DisplayName = $displayName,
 				PasswordHash = $passwordHash,
 				RegisteredAt = $registeredAt,
-				EmailVerifiedAt = $emailVerifiedAt
+				EmailVerifiedAt = $emailVerifiedAt,
+				DefaultCallbackUrl = $defaultCallbackUrl
 			WHERE Id = $id;
 			""";
 
@@ -110,6 +113,10 @@ public sealed class UserStore(SqliteConnectionFactory connections)
 			"$emailVerifiedAt",
 			SqliteValues.FromOptionalTimestamp(user.EmailVerifiedAt)
 		);
+		command.Parameters.AddWithValue(
+			"$defaultCallbackUrl",
+			SqliteValues.FromOptionalString(user.DefaultCallbackUrl)
+		);
 	}
 
 	private static User Map(SqliteDataReader reader) =>
@@ -120,6 +127,7 @@ public sealed class UserStore(SqliteConnectionFactory connections)
 			SqliteValues.GetOptionalString(reader, 3),
 			SqliteValues.GetTimestamp(reader, 4),
 			SqliteValues.GetOptionalTimestamp(reader, 5),
-			SqliteValues.GetOptionalTimestamp(reader, 6)
+			SqliteValues.GetOptionalTimestamp(reader, 6),
+			SqliteValues.GetOptionalString(reader, 7)
 		);
 }

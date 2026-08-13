@@ -4,6 +4,7 @@ using StoCash.Application.Configuration;
 using StoCash.Application.Identity;
 using StoCash.Application.NotificationSources;
 using StoCash.Application.Payments;
+using StoCash.Application.Payouts;
 using StoCash.Application.Reconciliation;
 using StoCash.Application.Webhooks;
 
@@ -67,6 +68,7 @@ public static class ApplicationServiceCollectionExtensions
 			);
 
 		services.AddScoped<PaymentService>();
+		services.AddScoped<PayoutAccountService>();
 		services.AddScoped<PaymentCandidateResolver>();
 		services.AddScoped<ReconciliationService>();
 		services.AddScoped<VerificationProbeSender>();

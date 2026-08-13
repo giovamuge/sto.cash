@@ -41,6 +41,7 @@ public sealed class PaymentService(
 		string currency,
 		string? expectedPayerIban = null,
 		string? callbackUrl = null,
+		Guid? payoutAccountId = null,
 		CancellationToken cancellationToken = default
 	)
 	{
@@ -55,7 +56,8 @@ public sealed class PaymentService(
 			now,
 			options.Value.Expiration,
 			expectedPayerIban,
-			callbackUrl
+			callbackUrl,
+			payoutAccountId
 		);
 
 		dbContext.Payments.Add(payment);

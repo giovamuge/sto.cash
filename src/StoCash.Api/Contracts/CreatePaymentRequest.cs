@@ -12,9 +12,14 @@ namespace StoCash.Api.Contracts;
 /// else in the URL is passed through untouched, so a secret placed in the
 /// query string arrives as written.
 /// </param>
+/// <param name="PayoutAccountId">
+/// Optional. Which account the payer should send money to; omit to use the
+/// owner's default.
+/// </param>
 public sealed record CreatePaymentRequest(
 	decimal Amount,
 	string Currency,
 	string? ExpectedPayerIban = null,
-	string? CallbackUrl = null
+	string? CallbackUrl = null,
+	Guid? PayoutAccountId = null
 );
