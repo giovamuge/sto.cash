@@ -1,0 +1,31 @@
+import { getTranslations } from "next-intl/server"
+
+import { PollIndicator } from "@/components/ui/page-header"
+import { formatAge } from "@/lib/age"
+import { getIngestionStatus } from "@/lib/api/ingestion"
+
+/**
+ * "Is mail still arriving?", answered on every page.
+ *
+ * It reads the mailbox checkpoint, which only advances when a message was
+ * actually processed — so this goes stale exactly when ingestion stalls, which
+ * is the failure it exists to surface. A payment stuck on Pending looks
+ * identical to one nobody has paid; this is the difference.
+ */
+export async function PollStatus() {
+	const t = await getTranslations("nav")
+	const { lastIngestedAt } = await getIngestionStatus()
+
+	return (
+		<PollIndicator
+			live={lastIngestedAt !== null}
+			label={
+				lastIngestedAt
+					? t("lastMail", {
+							age: formatAge(lastIngestedAt),
+						})
+					: t("noMailYet")
+			}
+		/>
+	)
+}

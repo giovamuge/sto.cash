@@ -4,84 +4,168 @@
 
 @layer base {
 	body {
-		@apply bg-golden-bell-50 text-black antialiased;
+		@apply bg-paper-100 text-ink antialiased;
+		font-size: 13px;
+		line-height: 1.5;
 	}
 
-	/* Payment tokens and IBANs are read character by character and often
-	   copied by hand, so they get a monospace face wherever they appear. */
+	a {
+		@apply text-ink underline decoration-2 underline-offset-2;
+	}
+
+	a:hover {
+		@apply text-ember;
+	}
+
+	::placeholder {
+		@apply text-paper-600;
+	}
+
+	/* Payment tokens, IBANs and codes are read character by character and
+	   often copied by hand, so they get the monospace face wherever they
+	   appear. */
 	.font-token {
-		@apply font-mono tracking-wider;
+		@apply font-mono tracking-wide;
 	}
 }
 
 @layer components {
-	/* Neobrutalism: a hard offset shadow instead of a blur, so edges stay
-	   crisp at any zoom and the UI reads the same on a cheap display. */
-	.shadow-nbrtlsm {
-		@apply shadow-[4px_4px_0px_0px_rgba(0,0,0,1)];
+	/*
+	 * A section: the console's one container. 3px rule, 20px radius, and a
+	 * header strip that names the operation it performs — the design treats a
+	 * panel as an endpoint, not as decoration.
+	 */
+	.section-shell {
+		@apply overflow-hidden rounded-section border-3 border-ink bg-paper-50;
 	}
 
-	.shadow-nbrtlsm-sm {
-		@apply shadow-[2px_2px_0px_0px_rgba(0,0,0,1)];
+	.section-strip {
+		@apply border-b-2 border-ink px-4 py-2.5 font-mono text-[11px] font-bold tracking-[0.08em];
 	}
 
-	/* Press feedback without JavaScript: the element slides into its own
-	   shadow. Cheaper than an animation library and works with reduced
-	   motion, since it only fires on :active. */
-	.tap-nbrtlsm {
-		@apply shadow-nbrtlsm transition-all hover:opacity-80 active:translate-x-[4px] active:translate-y-[4px] active:shadow-none;
-	}
-
-	.card-nbrtlsm {
-		@apply border-2 border-black bg-white shadow-nbrtlsm;
+	/* Uppercase micro-label above every field. */
+	.micro-label {
+		@apply text-[10px] uppercase tracking-[0.08em] text-ink-600;
 	}
 
 	/*
-	 * Entrance animation, in CSS rather than through an animation library.
-	 *
-	 * The reference design does this with framer-motion, which is ~50KB of
-	 * client JavaScript to move things a few pixels once. These are one-shot
-	 * entrances with no gesture, no spring and no interruption, which is
-	 * exactly the case CSS already covers — and it runs on the compositor
-	 * without waiting for hydration, so the animation is not delayed by the
-	 * bundle it would otherwise need.
+	 * Press feedback in CSS alone: the button dips into its own shadow. No
+	 * animation library, nothing to hydrate, and it only fires on :active so a
+	 * reduced-motion preference has nothing to suppress.
 	 */
-	.enter-nbrtlsm {
-		animation: enter-nbrtlsm 220ms cubic-bezier(0.2, 0.8, 0.3, 1)
-			both;
+	.press {
+		@apply transition-transform duration-100 ease-out active:scale-[0.96];
+	}
+
+	.press-sm {
+		@apply transition-transform duration-100 ease-out active:scale-[0.94];
 	}
 
 	/*
-	 * Staggers a list by declaring the delay per position. Six is enough for
-	 * the lists here; anything past it simply starts with the last delay,
-	 * which reads as one group rather than as a bug.
+	 * The primary call to action. Hover swaps the fill and the shadow — ink on
+	 * ember becomes ember on ink — so the colour trades places rather than just
+	 * lightening, and the press flattens the shadow entirely.
 	 */
-	.stagger-nbrtlsm > * {
-		animation: enter-nbrtlsm 220ms cubic-bezier(0.2, 0.8, 0.3, 1)
-			both;
+	.cta {
+		@apply border-3 border-ink bg-ink text-paper-100 transition-all duration-100 ease-out;
+		box-shadow: 3px 3px 0 theme(colors.ember.DEFAULT);
 	}
 
-	.stagger-nbrtlsm > *:nth-child(1) {
+	.cta:hover {
+		@apply bg-ember text-white;
+		box-shadow: 3px 3px 0 theme(colors.ink.DEFAULT);
+	}
+
+	.cta:active {
+		@apply scale-[0.96];
+		box-shadow: 0 0 0 theme(colors.ink.DEFAULT);
+	}
+
+	/* The inverse: ember fill, ink shadow. Used for share, which is an
+	   outbound action rather than a create. */
+	.cta-ember {
+		@apply border-3 border-ink bg-ember text-white transition-all duration-100 ease-out;
+		box-shadow: 3px 3px 0 theme(colors.ink.DEFAULT);
+	}
+
+	.cta-ember:hover {
+		@apply bg-ink text-paper-100;
+	}
+
+	.cta-ember:active {
+		@apply scale-[0.96];
+		box-shadow: 0 0 0 theme(colors.ink.DEFAULT);
+	}
+
+	/* Dark output panels (share link, generated filter) carry a coloured drop
+	   so they read as produced by the console rather than part of it. */
+	.drop-honey {
+		box-shadow: 6px 6px 0 theme(colors.honey);
+	}
+
+	.drop-ember {
+		box-shadow: 6px 6px 0 theme(colors.ember.600);
+	}
+
+	/*
+	 * Entrances, in CSS rather than through an animation library: these are
+	 * one-shot, with no gesture and nothing to interrupt, which is exactly the
+	 * case CSS already covers — and they run without waiting for hydration.
+	 */
+	.anim-enter {
+		animation: enter 240ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+	}
+
+	/* For content that appears in place after an action: a token panel, a
+	   generated filter. Scales up rather than sliding, so the eye lands on it. */
+	.anim-pop {
+		animation: pop 220ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+	}
+
+	/* Disclosure panels: height and opacity together, so the surrounding
+	   layout moves with the reveal instead of jumping ahead of it. */
+	.anim-reveal {
+		animation: reveal 200ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+	}
+
+	/* Staggers a list by position. Six covers the lists here; anything past it
+	   starts on the last delay, which reads as one group rather than a bug. */
+	.anim-stagger > * {
+		animation: enter 240ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+	}
+
+	.anim-stagger > *:nth-child(1) {
 		animation-delay: 0ms;
 	}
-	.stagger-nbrtlsm > *:nth-child(2) {
+	.anim-stagger > *:nth-child(2) {
 		animation-delay: 45ms;
 	}
-	.stagger-nbrtlsm > *:nth-child(3) {
+	.anim-stagger > *:nth-child(3) {
 		animation-delay: 90ms;
 	}
-	.stagger-nbrtlsm > *:nth-child(4) {
+	.anim-stagger > *:nth-child(4) {
 		animation-delay: 135ms;
 	}
-	.stagger-nbrtlsm > *:nth-child(5) {
+	.anim-stagger > *:nth-child(5) {
 		animation-delay: 180ms;
 	}
-	.stagger-nbrtlsm > *:nth-child(n + 6) {
+	.anim-stagger > *:nth-child(n + 6) {
 		animation-delay: 225ms;
+	}
+
+	/* The live indicator in the header. steps(1) keeps it a blink rather than
+	   a fade, which reads as a signal instead of a decoration. */
+	.anim-blink {
+		animation: blink 1.6s steps(1) infinite;
+	}
+
+	/* While a form action is in flight. */
+	.anim-busy {
+		animation: busy 900ms ease-in-out infinite;
 	}
 }
 
-@keyframes enter-nbrtlsm {
+@keyframes enter {
 	from {
 		opacity: 0;
 		transform: translateY(8px);
@@ -92,14 +176,70 @@
 	}
 }
 
+@keyframes pop {
+	from {
+		opacity: 0;
+		transform: scale(0.96);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+@keyframes reveal {
+	from {
+		opacity: 0;
+		transform: translateY(-6px);
+		max-height: 0;
+	}
+	to {
+		opacity: 1;
+		transform: none;
+		max-height: 40rem;
+	}
+}
+
+@keyframes blink {
+	0%,
+	55% {
+		opacity: 1;
+	}
+	56%,
+	100% {
+		opacity: 0.15;
+	}
+}
+
+@keyframes busy {
+	0%,
+	100% {
+		opacity: 1;
+	}
+	50% {
+		opacity: 0.55;
+	}
+}
+
 /*
  * Someone who asked the OS for less motion gets none of it. The elements still
  * need their final state, so the animation is replaced rather than removed —
  * dropping it entirely would leave anything relying on `both` invisible.
  */
 @media (prefers-reduced-motion: reduce) {
-	.enter-nbrtlsm,
-	.stagger-nbrtlsm > * {
+	.anim-enter,
+	.anim-pop,
+	.anim-reveal,
+	.anim-blink,
+	.anim-busy,
+	.anim-stagger > * {
 		animation: none;
+	}
+
+	.press,
+	.press-sm,
+	.cta,
+	.cta-ember {
+		transition: none;
 	}
 }

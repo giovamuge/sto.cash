@@ -16,10 +16,15 @@ namespace StoCash.Api.Contracts;
 /// Optional. Which account the payer should send money to; omit to use the
 /// owner's default.
 /// </param>
+/// <param name="PayerName">
+/// Optional label naming who owes this, for the owner's own ledger. Never
+/// matched on and never shown to the payer.
+/// </param>
 public sealed record CreatePaymentRequest(
 	decimal Amount,
 	string Currency,
 	string? ExpectedPayerIban = null,
 	string? CallbackUrl = null,
-	Guid? PayoutAccountId = null
+	Guid? PayoutAccountId = null,
+	string? PayerName = null
 );

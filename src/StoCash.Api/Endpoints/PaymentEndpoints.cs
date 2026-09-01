@@ -58,7 +58,8 @@ public static partial class PaymentEndpoints
 				request.Currency,
 				request.ExpectedPayerIban,
 				callbackUrl,
-				request.PayoutAccountId
+				request.PayoutAccountId,
+				request.PayerName
 			);
 
 			return TypedResults.Created(

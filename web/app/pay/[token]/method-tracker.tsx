@@ -43,8 +43,8 @@ export function MethodTracker({
 	}
 
 	if (!href) {
-		// The bank-transfer block is already on screen; there is nothing to
-		// click, so selection is reported when the payer copies the IBAN.
+		// The bank-transfer panel is already on screen; there is nothing to
+		// click, so selection is reported when the payer reaches for it.
 		return (
 			<span
 				onPointerDown={report}
@@ -60,7 +60,7 @@ export function MethodTracker({
 			target="_blank"
 			rel="noopener noreferrer"
 			onClick={report}
-			className="tap-nbrtlsm flex h-11 w-full items-center justify-center border-2 border-black bg-golden-bell-300 text-sm font-bold"
+			className="cta flex h-11 w-full items-center justify-center rounded-full text-xs font-bold tracking-[0.04em] no-underline"
 		>
 			{label}
 		</a>

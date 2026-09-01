@@ -25,8 +25,8 @@ export async function LanguageSwitcher() {
 					}
 					className={
 						locale === current
-							? "border-2 border-black bg-golden-bell-300 px-2 py-0.5 text-xs font-bold uppercase"
-							: "border-2 border-transparent px-2 py-0.5 text-xs font-bold uppercase text-neutral-600 hover:border-black"
+							? "rounded-full border-2 border-ink bg-honey px-2 py-0.5 text-xs font-bold uppercase"
+							: "rounded-full border-2 border-transparent px-2 py-0.5 text-xs font-bold uppercase text-ink-600 hover:border-ink"
 					}
 				>
 					{locale}

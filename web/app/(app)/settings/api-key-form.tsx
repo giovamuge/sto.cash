@@ -21,15 +21,19 @@ export function ApiKeyForm() {
 	)
 
 	return (
-		<div className="space-y-3 border-t-2 border-black pt-4">
+		<div className="flex flex-col gap-3 p-4">
+			{/* The secret exists on screen exactly once, so it is stated as
+			    loudly as the console states an issued token. */}
 			{state.secret ? (
-				<div className="space-y-2 border-2 border-black bg-golden-bell-100 p-3">
-					<p className="text-sm font-bold">
-						{t("secretOnce")}
-					</p>
-					<code className="font-token block break-all text-sm">
-						{state.secret}
-					</code>
+				<div className="anim-pop flex flex-wrap items-center gap-3 rounded-[14px] border-2 border-ink bg-honey p-3">
+					<div className="min-w-0 flex-1">
+						<p className="text-[11px] font-bold uppercase tracking-[0.08em]">
+							{t("secretOnce")}
+						</p>
+						<code className="mt-1 block break-all font-mono text-xs font-bold">
+							{state.secret}
+						</code>
+					</div>
 					<CopyButton
 						value={state.secret}
 						label={common("copy")}
@@ -42,17 +46,19 @@ export function ApiKeyForm() {
 				action={action}
 				className="flex flex-wrap items-end gap-3"
 			>
-				<div className="min-w-[12rem] flex-1">
-					<Field label={t("name")} htmlFor="key-name">
-						<Input
-							id="key-name"
-							name="name"
-							placeholder="Deploy script"
-							required
-						/>
-					</Field>
-				</div>
-				<Submit label={t("create")} />
+				<Field
+					label={t("name")}
+					htmlFor="key-name"
+					className="min-w-[12rem] flex-1"
+				>
+					<Input
+						id="key-name"
+						name="name"
+						placeholder="Deploy script"
+						required
+					/>
+				</Field>
+				<Submit label={`+ ${t("create")}`} />
 			</form>
 
 			<FormError
@@ -68,7 +74,12 @@ function Submit({ label }: { label: string }) {
 	const { pending } = useFormStatus()
 
 	return (
-		<Button type="submit" variant="outline" disabled={pending}>
+		<Button
+			type="submit"
+			variant="outline"
+			disabled={pending}
+			className={pending ? "anim-busy" : undefined}
+		>
 			{label}
 		</Button>
 	)

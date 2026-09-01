@@ -47,7 +47,8 @@ public static class NotificationSourceEndpoints
 				request.ContentKeywords,
 				request.AmountLabel,
 				request.IbanLabel,
-				request.DebtorLabel
+				request.DebtorLabel,
+				request.PayoutAccountId
 			);
 
 			return TypedResults.Created(

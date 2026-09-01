@@ -5,9 +5,11 @@ import { revokeApiKeyAction } from "@/app/(app)/settings/actions"
 import { ApiKeyForm } from "@/app/(app)/settings/api-key-form"
 import { PayoutPreview } from "@/app/(app)/settings/payout-preview"
 import { ProfileForm } from "@/app/(app)/settings/profile-form"
+import { PollStatus } from "@/components/poll-status"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardTitle } from "@/components/ui/card"
+import { PageBody, PageHeader } from "@/components/ui/page-header"
+import { Section } from "@/components/ui/section"
 import { listApiKeys } from "@/lib/api/api-keys"
 import { listPayoutAccounts } from "@/lib/api/payouts"
 import { me } from "@/lib/api/auth"
@@ -23,78 +25,105 @@ export default async function SettingsPage() {
 	])
 
 	return (
-		<div className="stagger-nbrtlsm mx-auto max-w-2xl space-y-6">
-			<h1 className="text-2xl font-extrabold">{t("title")}</h1>
+		<>
+			<PageHeader
+				title={t("title")}
+				subtitle={t("subtitle")}
+				aside={<PollStatus />}
+			/>
 
-			<Card className="space-y-4">
-				<CardTitle>{t("profile")}</CardTitle>
-				<Badge
-					className={
-						user.emailVerified
-							? "bg-green-300"
-							: "bg-orange-300"
+			<PageBody>
+				<Section
+					title="PROFILE"
+					tone="action"
+					aside={
+						<Badge
+							className={
+								user.emailVerified
+									? "bg-moss text-paper-50"
+									: "bg-paper-50 text-ink"
+							}
+						>
+							{user.emailVerified
+								? t("emailVerified").toUpperCase()
+								: t("emailNotVerified").toUpperCase()}
+						</Badge>
 					}
 				>
-					{user.emailVerified
-						? t("emailVerified")
-						: t("emailNotVerified")}
-				</Badge>
+					<ProfileForm user={user} />
 
-				<ProfileForm user={user} />
-
-				<form
-					action={signOutEverywhereAction}
-					className="border-t-2 border-black pt-4"
-				>
-					<Button type="submit" variant="danger" size="sm">
-						{t("signOutEverywhere")}
-					</Button>
-				</form>
-			</Card>
-
-			<PayoutPreview accounts={payoutAccounts} />
-
-			<Card className="space-y-4">
-				<CardTitle>{t("apiKeys.title")}</CardTitle>
-				<p className="text-sm text-neutral-700">
-					{t("apiKeys.hint")}
-				</p>
-
-				{keys.length === 0 ? (
-					<p className="text-sm text-neutral-600">
-						{t("apiKeys.empty")}
-					</p>
-				) : (
-					<ul className="space-y-2">
-						{keys.map((key) => (
-							<li
-								key={key.id}
-								className="flex flex-wrap items-center gap-x-4 gap-y-1 border-2 border-black bg-golden-bell-50 px-3 py-2"
+					<div className="border-t-2 border-dashed border-paper-400 bg-paper-200 p-4">
+						<form action={signOutEverywhereAction}>
+							<Button
+								type="submit"
+								variant="danger"
+								size="sm"
 							>
-								<span className="text-sm font-semibold">
-									{key.name}
-								</span>
-								<code className="font-token text-xs">
-									{key.keyPreview}…
-								</code>
-								<span className="text-xs text-neutral-600">
-									{t("apiKeys.lastUsed")}:{" "}
-									{key.lastUsedAt
-										? format.dateTime(
-												new Date(
-													key.lastUsedAt,
-												),
-												{
-													dateStyle:
-														"medium",
-												},
-											)
-										: t("apiKeys.never")}
-								</span>
-								<span className="ml-auto">
+								{t("signOutEverywhere")}
+							</Button>
+						</form>
+					</div>
+				</Section>
+
+				<PayoutPreview accounts={payoutAccounts} />
+
+				<Section
+					title="API KEYS"
+					aside={
+						<span className="font-medium text-ink-600">
+							{keys.length}
+						</span>
+					}
+				>
+					<p className="border-b border-paper-300 px-4 py-3 text-[11px] text-ink-700">
+						{t("apiKeys.hint")}
+					</p>
+
+					{keys.length === 0 ? (
+						<p className="border-b border-paper-300 px-4 py-6 text-center text-[11px] text-ink-600">
+							{t("apiKeys.empty")}
+						</p>
+					) : (
+						<ul>
+							{keys.map((key) => (
+								<li
+									key={key.id}
+									className="grid items-center gap-4 border-b border-paper-300 px-4 py-3 text-xs sm:grid-cols-[1fr_130px_130px_100px]"
+								>
+									<span>
+										<span className="font-bold">
+											{key.name}
+										</span>
+										<code className="ml-2 font-mono text-[11px] text-ink-600">
+											{key.keyPreview}…
+										</code>
+									</span>
+									<span className="text-[11px] text-ink-600">
+										{t("apiKeys.created")}{" "}
+										{format.dateTime(
+											new Date(key.createdAt),
+											{ dateStyle: "medium" },
+										)}
+									</span>
+									<span className="text-[11px] text-ink-600">
+										{t("apiKeys.lastUsed")}{" "}
+										{key.lastUsedAt
+											? format.dateTime(
+													new Date(
+														key.lastUsedAt,
+													),
+													{
+														dateStyle:
+															"medium",
+													},
+												)
+											: t("apiKeys.never")}
+									</span>
 									{key.revokedAt ? (
-										<Badge className="bg-neutral-200">
-											{t("apiKeys.revoked")}
+										<Badge className="bg-ink text-paper-100">
+											{t(
+												"apiKeys.revoked",
+											).toUpperCase()}
 										</Badge>
 									) : (
 										<form
@@ -109,21 +138,22 @@ export default async function SettingsPage() {
 											/>
 											<Button
 												type="submit"
-												variant="ghost"
-												size="sm"
+												variant="outline"
+												size="xs"
+												className="hover:border-ember-600 hover:bg-ember-600 hover:text-paper-50"
 											>
 												{t("apiKeys.revoke")}
 											</Button>
 										</form>
 									)}
-								</span>
-							</li>
-						))}
-					</ul>
-				)}
+								</li>
+							))}
+						</ul>
+					)}
 
-				<ApiKeyForm />
-			</Card>
-		</div>
+					<ApiKeyForm />
+				</Section>
+			</PageBody>
+		</>
 	)
 }

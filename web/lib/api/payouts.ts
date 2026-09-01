@@ -1,5 +1,7 @@
 import "server-only"
 
+import { cache } from "react"
+
 import { apiFetch } from "@/lib/api/client"
 
 export type PayoutAccount = {
@@ -24,9 +26,10 @@ export type CreatePayoutAccountInput = {
 	satispayHandle?: string | null
 }
 
-export function listPayoutAccounts() {
-	return apiFetch<PayoutAccount[]>("/payout-accounts")
-}
+/** Deduplicated per request — see the note on `listPayments`. */
+export const listPayoutAccounts = cache(() =>
+	apiFetch<PayoutAccount[]>("/payout-accounts"),
+)
 
 export function createPayoutAccount(input: CreatePayoutAccountInput) {
 	return apiFetch<PayoutAccount>("/payout-accounts", {
