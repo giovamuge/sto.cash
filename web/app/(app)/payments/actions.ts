@@ -7,8 +7,9 @@ import * as payments from "@/lib/api/payments"
 import { parseAmount } from "@/lib/money"
 
 /**
- * Error keys are scoped to the `payments` namespace so the form can translate
- * them without knowing where they came from.
+ * Error keys are absolute paths into the message catalogue, so FormError can
+ * resolve any of them without the form knowing which namespace a given failure
+ * came from.
  *
  * Creation stays on the same page rather than redirecting to a detail view:
  * `created` carries just enough to show the token where the form was, beside
@@ -55,7 +56,7 @@ export async function createPaymentAction(
 		)
 		return {
 			error: badAmount
-				? "amountPositive"
+				? "payments.amountPositive"
 				: "common.genericError",
 		}
 	}

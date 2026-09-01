@@ -119,6 +119,17 @@ Vitest, over the logic that is worth testing without a browser:
   interpolation placeholders between Italian and English. A missing key does
   not fail the build: next-intl renders the key itself, so the first sign would
   otherwise be a user reading `banks.templates.hint` on a page.
+- **`messages/usage.test.ts`** — every literal `t("…")` in `app/` and
+  `components/`, resolved through the namespace its file scoped itself to, and
+  checked against the arguments the message declares. Parity alone cannot catch
+  either failure: a key missing from _both_ languages passes it, and so does a
+  message quoting `{{amount}}` as documentation, which ICU reads as an argument
+  nobody supplies — and next-intl answers by rendering the key path.
+- **`messages/action-errors.test.ts`** — every error key a Server Action can
+  return, read out of the action sources rather than a hand-kept list, resolved
+  against both catalogues. This is the half `usage.test.ts` cannot see: the key
+  arrives in a variable, so nothing static connects `{ error: "…" }` to the
+  `FormError` that renders it.
 - **`lib/banks/catalog.test.ts`** — unique ids, required fields, and that every
   sender pattern is anchored on a domain rather than a bare word the API would
   match far too widely.
@@ -158,7 +169,15 @@ gains a list the day the endpoint exists, and nothing else changes.
 
 ## i18n
 
-Italian and English, `messages/*.json`, key parity enforced by review. The
+Italian and English, `messages/*.json`, key parity enforced by test. The
 locale is a cookie rather than a URL segment, so a shared link opens in the
 reader's language, not the sharer's. Server Actions return message _keys_, not
 sentences, so translation happens where the locale is known.
+
+Those keys are **absolute paths into the catalogue** — `payments.amountPositive`,
+`common.genericError` — and `FormError` is the single component that resolves
+them, from the root. That is the whole rule, and it exists because the obvious
+alternative silently breaks: a form translating `state.error` with its own
+namespaced `t` turns `common.genericError` into `payments.common.genericError`,
+which next-intl renders verbatim. The user reads a key, and nothing anywhere
+reports an error.

@@ -28,6 +28,16 @@ public static class ApplicationServiceCollectionExtensions
 			.ValidateOnStart();
 
 		services
+			.AddOptions<SemanticParsingOptions>()
+			.Bind(configuration.GetSection(SemanticParsingOptions.SectionName))
+			.ValidateOnStart();
+
+		services
+			.AddOptions<ReconciliationOptions>()
+			.Bind(configuration.GetSection(ReconciliationOptions.SectionName))
+			.ValidateOnStart();
+
+		services
 			.AddOptions<DeploymentOptions>()
 			.Bind(configuration.GetSection(DeploymentOptions.SectionName))
 			.ValidateOnStart();

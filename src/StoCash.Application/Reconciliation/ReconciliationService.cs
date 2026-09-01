@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+using StoCash.Application.Configuration;
 using StoCash.Application.Messaging;
 using StoCash.Application.Webhooks;
 using StoCash.Domain.Payments;
@@ -13,25 +15,30 @@ namespace StoCash.Application.Reconciliation;
 /// payments or corrupts state.
 ///
 /// The token is the primary match: an exact lookup, unconditional. When a
-/// notification carries no token (some providers never echo the causale), two
-/// fallback tiers are tried instead, in order: an IBAN match, then a
-/// uniqueness-gated amount+currency+time-window match. Either tier
-/// auto-confirms only when it finds exactly one pending candidate; more than
-/// one flags every candidate NeedsReview rather than guessing.
+/// notification carries no token (some providers never echo the causale), the
+/// pending payments that could explain it are ranked on everything else it
+/// carries — amount, currency, IBAN, counterparty, date, a degraded reference
+/// — and the winner settles it only if it is clearly ahead. Otherwise every
+/// candidate is flagged NeedsReview rather than guessed.
+///
+/// Running across all of that is the interpretation gate: what the message
+/// says it is. An amount that matches perfectly still cannot settle a payment
+/// when the sentence around it says the transfer was rejected.
 /// </summary>
 public sealed partial class ReconciliationService(
 	StoCashDbContext dbContext,
 	PaymentCandidateResolver candidateResolver,
 	PaymentCallbackNotifier callbackNotifier,
-	TimeProvider timeProvider
+	TimeProvider timeProvider,
+	IOptions<ReconciliationOptions> options
 )
 {
 	/// <summary>
 	/// <paramref name="ownerUserId"/> is the account the message was
 	/// attributed to, normally from the notification source whose sender
 	/// pattern matched. The token path ignores it — a token is globally unique
-	/// and is itself the proof of which payment is meant. The fallback tiers
-	/// require it, and refuse to run without it.
+	/// and is itself the proof of which payment is meant. The tokenless path
+	/// requires it, and refuses to run without it.
 	/// </summary>
 	public async Task<ReconciliationResult> ReconcileAsync(
 		PaymentNotification notification,
@@ -39,6 +46,8 @@ public sealed partial class ReconciliationService(
 		CancellationToken cancellationToken = default
 	)
 	{
+		var gate = TransactionGate.Evaluate(notification, options.Value);
+
 		if (notification.Token is not null)
 		{
 			var payment = await candidateResolver.FindByTokenAsync(
@@ -46,9 +55,16 @@ public sealed partial class ReconciliationService(
 				cancellationToken
 			);
 
+			// A message naming a specific payment is never dropped: the most a
+			// kind classification may do to a token match is ask a human.
 			return payment is null
 				? new ReconciliationResult(ReconciliationOutcome.TokenNotFound, null)
-				: await TryMatchAsync(payment, notification, cancellationToken);
+				: await TryMatchAsync(payment, notification, Soften(gate), cancellationToken);
+		}
+
+		if (gate == ConfirmationGate.Ignore)
+		{
+			return new ReconciliationResult(ReconciliationOutcome.NotATransaction, null);
 		}
 
 		// No token and no owner: there is nothing that says whose payment this
@@ -59,44 +75,33 @@ public sealed partial class ReconciliationService(
 			return new ReconciliationResult(ReconciliationOutcome.SenderNotAttributable, null);
 		}
 
-		if (notification.Iban is not null)
-		{
-			var candidates = await candidateResolver.FindByIbanAsync(
-				owner,
-				notification.Iban,
-				cancellationToken
-			);
+		var candidates = await candidateResolver.FindCandidatesAsync(
+			owner,
+			notification,
+			cancellationToken
+		);
 
-			if (candidates.Count > 0)
-			{
-				return await ResolveFallbackAsync(candidates, notification, cancellationToken);
-			}
-		}
-
-		if (notification.Amount is not null && notification.Currency is not null)
-		{
-			var candidates = await candidateResolver.FindByAmountAsync(
-				owner,
-				notification.Amount.Value,
-				notification.Currency,
-				notification.ReceivedAt,
-				cancellationToken
-			);
-
-			return candidates.Count == 0
-				? new ReconciliationResult(ReconciliationOutcome.NoCandidateFound, null)
-				: await ResolveFallbackAsync(candidates, notification, cancellationToken);
-		}
-
-		return new ReconciliationResult(ReconciliationOutcome.NoCandidateFound, null);
+		return candidates.Count == 0
+			? new ReconciliationResult(ReconciliationOutcome.NoCandidateFound, null)
+			: await ResolveFallbackAsync(candidates, notification, gate, cancellationToken);
 	}
+
+	private static ConfirmationGate Soften(ConfirmationGate gate) =>
+		gate == ConfirmationGate.Ignore ? ConfirmationGate.Review : gate;
 
 	private async Task<ReconciliationResult> TryMatchAsync(
 		Payment payment,
 		PaymentNotification notification,
+		ConfirmationGate gate,
 		CancellationToken cancellationToken
 	)
 	{
+		if (gate == ConfirmationGate.Review && payment.FlagForReview(timeProvider.GetUtcNow()))
+		{
+			await dbContext.SaveChangesAsync(cancellationToken);
+			return new ReconciliationResult(ReconciliationOutcome.ReviewRequired, payment.Id);
+		}
+
 		var matchResult = payment.TryMarkPaid(
 			notification.Amount,
 			notification.Currency,

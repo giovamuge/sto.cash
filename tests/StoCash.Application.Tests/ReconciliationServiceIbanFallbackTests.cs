@@ -23,7 +23,8 @@ public class ReconciliationServiceIbanFallbackTests : IDisposable
 			_database.Context,
 			new PaymentCandidateResolver(_database.Context, options),
 			TestCallbackNotifier.Unused(),
-			_timeProvider
+			_timeProvider,
+			TestOptions.Reconciliation()
 		);
 	}
 
@@ -55,19 +56,54 @@ public class ReconciliationServiceIbanFallbackTests : IDisposable
 		Assert.Equal(PaymentStatus.Paid, stored!.Status);
 	}
 
+	/// <summary>
+	/// Two payments share the IBAN but only one shares the amount. Before the
+	/// signals were ranked together the IBAN tier answered first and both were
+	/// sent to manual review — including one the amount already ruled out.
+	/// </summary>
 	[Fact]
-	public async Task ReconcileAsync_WithAmbiguousIbanMatch_FlagsAllCandidatesForReview()
+	public async Task ReconcileAsync_WithSharedIbanAndOneMatchingAmount_SettlesThatPayment()
 	{
-		const string iban = "IT60X0542811101000000123456";
-		var payment1 = await _paymentService.CreateAsync(Owner, 10m, "EUR", iban);
-		var payment2 = await _paymentService.CreateAsync(Owner, 20m, "EUR", iban);
+		const string Iban = "IT60X0542811101000000123456";
+		var wanted = await _paymentService.CreateAsync(Owner, 10m, "EUR", Iban);
+		var other = await _paymentService.CreateAsync(Owner, 20m, "EUR", Iban);
 
 		var notification = new PaymentNotification(
 			"TestBank",
 			null,
 			10m,
 			"EUR",
-			iban,
+			Iban,
+			null,
+			_timeProvider.GetUtcNow()
+		);
+		var result = await _sut.ReconcileAsync(notification, Owner);
+
+		Assert.Equal(ReconciliationOutcome.Matched, result.Outcome);
+		Assert.Equal(wanted.Id, result.PaymentId);
+		Assert.Equal(
+			PaymentStatus.Pending,
+			(await _database.Context.Payments.FindAsync(other.Id))!.Status
+		);
+	}
+
+	/// <summary>
+	/// Nothing separates these two, so nothing is confirmed. This is the
+	/// guarantee the ranking must not erode: a tie is a question for a person.
+	/// </summary>
+	[Fact]
+	public async Task ReconcileAsync_WithIndistinguishableIbanMatches_FlagsAllCandidatesForReview()
+	{
+		const string Iban = "IT60X0542811101000000123456";
+		var first = await _paymentService.CreateAsync(Owner, 10m, "EUR", Iban);
+		var second = await _paymentService.CreateAsync(Owner, 10m, "EUR", Iban);
+
+		var notification = new PaymentNotification(
+			"TestBank",
+			null,
+			10m,
+			"EUR",
+			Iban,
 			null,
 			_timeProvider.GetUtcNow()
 		);
@@ -76,11 +112,11 @@ public class ReconciliationServiceIbanFallbackTests : IDisposable
 		Assert.Equal(ReconciliationOutcome.Ambiguous, result.Outcome);
 		Assert.Equal(
 			PaymentStatus.NeedsReview,
-			(await _database.Context.Payments.FindAsync(payment1.Id))!.Status
+			(await _database.Context.Payments.FindAsync(first.Id))!.Status
 		);
 		Assert.Equal(
 			PaymentStatus.NeedsReview,
-			(await _database.Context.Payments.FindAsync(payment2.Id))!.Status
+			(await _database.Context.Payments.FindAsync(second.Id))!.Status
 		);
 	}
 

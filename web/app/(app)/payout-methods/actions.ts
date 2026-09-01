@@ -51,13 +51,13 @@ export async function createPayoutMethodAction(
 	})
 
 	if (!parsed.success) {
-		return { error: "invalid" }
+		return { error: "payoutMethods.invalid" }
 	}
 
 	try {
 		await payouts.createPayoutAccount(parsed.data)
 	} catch {
-		return { error: "invalid" }
+		return { error: "payoutMethods.invalid" }
 	}
 
 	revalidatePath("/payout-methods")

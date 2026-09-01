@@ -49,9 +49,7 @@ export function TemplateForm({ sourceId }: { sourceId: string }) {
 				/>
 			</Field>
 
-			<FormError
-				message={state.error ? t("noPlaceholder") : undefined}
-			/>
+			<FormError messageKey={state.error} />
 			<Submit label={t("add")} />
 		</form>
 	)

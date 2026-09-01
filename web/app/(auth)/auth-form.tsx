@@ -2,7 +2,6 @@
 
 import { useActionState } from "react"
 import { useFormStatus } from "react-dom"
-import { useTranslations } from "next-intl"
 
 import type { AuthState } from "@/app/(auth)/actions"
 import { Button } from "@/components/ui/button"
@@ -31,14 +30,11 @@ export function AuthForm({
 		action,
 		{},
 	)
-	const t = useTranslations()
 
 	return (
 		<form action={formAction} className="space-y-4">
 			{children}
-			<FormError
-				message={state.error ? t(state.error) : undefined}
-			/>
+			<FormError messageKey={state.error} />
 			<SubmitButton label={submitLabel} />
 		</form>
 	)
