@@ -1,4 +1,5 @@
 import * as React from "react"
+import { useTranslations } from "next-intl"
 
 import { cn } from "@/lib/cn"
 
@@ -84,8 +85,24 @@ export function Field({
 	)
 }
 
-export function FormError({ message }: { message?: string | null }) {
-	if (!message) {
+/**
+ * The one place an action's error becomes a sentence.
+ *
+ * It takes a message *key*, not text, and resolves it from the root of the
+ * catalogue. That is what makes "an action error is an absolute key" a rule
+ * with one enforcement point rather than a convention each form re-implements:
+ * a form translating with its own namespaced `t` turns `common.genericError`
+ * into `payments.common.genericError`, which next-intl renders verbatim — the
+ * user reads the key instead of the message, and nothing fails loudly.
+ */
+export function FormError({
+	messageKey,
+}: {
+	messageKey?: string | null
+}) {
+	const t = useTranslations()
+
+	if (!messageKey) {
 		return null
 	}
 
@@ -94,7 +111,7 @@ export function FormError({ message }: { message?: string | null }) {
 			role="alert"
 			className="anim-pop rounded-xl border-2 border-ember-600 bg-ember-600/10 px-3 py-2 text-xs font-bold text-ember-600"
 		>
-			{message}
+			{t(messageKey)}
 		</p>
 	)
 }

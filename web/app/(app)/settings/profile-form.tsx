@@ -88,9 +88,7 @@ export function ProfileForm({ user }: { user: User }) {
 				</code>
 			</p>
 
-			<FormError
-				message={state.error ? t(state.error) : undefined}
-			/>
+			<FormError messageKey={state.error} />
 			<FormSuccess
 				message={state.saved ? t("saved") : undefined}
 			/>

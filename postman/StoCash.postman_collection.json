@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "9a6f7e2e-6b6b-4a3a-8b3a-2a6c0f3e7a01",
 		"name": "StoCash API",
-		"description": "End-to-end test suite for the StoCash API. Run the whole collection top-to-bottom in the Runner for a closed loop: it signs up and signs in, creates a payment and reconciles it through a simulated bank notification, registers Gmail and Sieve notification sources and verifies one via a simulated probe, exercises extraction templates, then mints an API key, uses it as a credential and revokes it.\n\nEvery request inherits a bearer token from the collection, filled in by Auth > Sign in. Requests that must be anonymous — sign-up, sign-in, the OAuth entry points and the deliberate 401 cases — override that with no auth.\n\nThe dev-only folders require the app to run with ASPNETCORE_ENVIRONMENT=Development.",
+		"description": "End-to-end test suite for the StoCash API. Run the whole collection top-to-bottom in the Runner for a closed loop: it signs up and signs in, creates a payment and reconciles it through a simulated bank notification — by token, and again from a plain-language notification carrying no token at all — registers Gmail and Sieve notification sources and verifies one via a simulated probe, exercises extraction templates, then mints an API key, uses it as a credential and revokes it.\n\nEvery request inherits a bearer token from the collection, filled in by Auth > Sign in. Requests that must be anonymous — sign-up, sign-in, the OAuth entry points and the deliberate 401 cases — override that with no auth.\n\nThe dev-only folders require the app to run with ASPNETCORE_ENVIRONMENT=Development.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"variable": [
@@ -103,6 +103,18 @@
 		},
 		{
 			"key": "status_before_events",
+			"value": ""
+		},
+		{
+			"key": "plain_payment_id",
+			"value": ""
+		},
+		{
+			"key": "rejected_payment_id",
+			"value": ""
+		},
+		{
+			"key": "plain_sender_domain",
 			"value": ""
 		}
 	],
@@ -2890,6 +2902,298 @@
 							}
 						}
 					]
+				},
+				{
+					"name": "Create a notification source for the tokenless flow",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// A tokenless notification is attributed to an account by the sender its",
+									"// notification source claims, so this run needs a sender no earlier run",
+									"// already claimed — the same reason Register mints a fresh address.",
+									"const unique = `${Date.now()}-${Math.floor(Math.random() * 100000)}`;",
+									"pm.collectionVariables.set('plain_sender_domain', `@banca-${unique}.example`);"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"displayName\": \"Banca Esempio\",\n  \"senderPattern\": \"{{plain_sender_domain}}\",\n  \"filterFormat\": \"Manual\",\n  \"mailboxAddress\": \"you@example.com\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/notification-sources/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"notification-sources",
+								""
+							]
+						}
+					}
+				},
+				{
+					"name": "Create a payment for the plain-language match",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.collectionVariables.set('plain_payment_id', pm.response.json().id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 137.40,\n  \"currency\": \"eur\",\n  \"payerName\": \"Mario Rossi\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/payments/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								""
+							]
+						}
+					}
+				},
+				{
+					"name": "Simulate a plain-language notification (no token, no labels)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"// No token, no 'Importo:' label, and an unrelated balance in the same",
+									"// mail. The amount is read from the sentence that qualifies it, the",
+									"// balance is recognised as a balance, and the candidate is scored rather",
+									"// than guessed at.",
+									"pm.test('The plain-language notification settles the payment', function () {",
+									"    const json = pm.response.json();",
+									"    pm.expect(json.outcome).to.eql('Matched');",
+									"    pm.expect(json.paymentId).to.eql(",
+									"        pm.collectionVariables.get('plain_payment_id'));",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"from\": \"avvisi{{plain_sender_domain}}\",\n  \"subject\": \"Bonifico in entrata\",\n  \"body\": \"Gentile cliente,\\n\\nHai ricevuto un bonifico di 137,40 EUR da Mario Rossi.\\nSaldo disponibile: 2.480,00 EUR\\n\\nQuesto messaggio \\u00e8 generato automaticamente.\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/dev/email/simulate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"dev",
+								"email",
+								"simulate"
+							]
+						}
+					}
+				},
+				{
+					"name": "Create a payment the bank will refuse",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.collectionVariables.set('rejected_payment_id', pm.response.json().id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 88.10,\n  \"currency\": \"eur\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/payments/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								""
+							]
+						}
+					}
+				},
+				{
+					"name": "Simulate a refused transfer (matching amount, not settled)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"// The amount matches the pending payment exactly. Nothing in the numbers",
+									"// says this is a refusal — only the words do, and they are what stops it",
+									"// from being settled.",
+									"pm.test('A refusal asks instead of settling', function () {",
+									"    pm.expect(pm.response.json().outcome).to.eql('ReviewRequired');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"from\": \"avvisi{{plain_sender_domain}}\",\n  \"subject\": \"Bonifico non eseguito\",\n  \"body\": \"Il bonifico di 88,10 EUR \\u00e8 stato respinto per saldo insufficiente.\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/dev/email/simulate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"dev",
+								"email",
+								"simulate"
+							]
+						}
+					}
+				},
+				{
+					"name": "The refused payment is NeedsReview, not Paid",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('The refused payment waits for a person, it is not Paid',",
+									"    function () {",
+									"        pm.expect(pm.response.json().status).to.eql('NeedsReview');",
+									"    });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payments/{{rejected_payment_id}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								"{{rejected_payment_id}}"
+							]
+						}
+					}
 				}
 			]
 		},

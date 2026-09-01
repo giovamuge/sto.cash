@@ -85,12 +85,25 @@ public sealed class DeterministicEmailParser : IEmailParser
 		decimal? amount = null;
 		string? currency = null;
 		var amountMatch = EmailFieldMatcher.MatchAmount(primaryText, labels.AmountLabels);
-		if (amountMatch.Success)
-		{
-			amount = decimal.Parse(
+
+		// TryParse, not Parse: the pattern bounds the shape of what it captures
+		// but not its length, so a message carrying a long enough run of digits
+		// after an amount label overflows a decimal. Throwing here would fail
+		// the whole ingestion cycle, and since the mailbox checkpoint only
+		// advances past a message that was handled, that one message would be
+		// re-read and re-thrown on every run from then on — one malformed mail
+		// stopping every later one. An unreadable amount is simply no amount.
+		if (
+			amountMatch.Success
+			&& decimal.TryParse(
 				amountMatch.Groups["amount"].Value.Replace(',', '.'),
-				CultureInfo.InvariantCulture
-			);
+				NumberStyles.AllowDecimalPoint,
+				CultureInfo.InvariantCulture,
+				out var parsed
+			)
+		)
+		{
+			amount = parsed;
 			currency = amountMatch.Groups["currency"].Value.ToUpperInvariant();
 		}
 

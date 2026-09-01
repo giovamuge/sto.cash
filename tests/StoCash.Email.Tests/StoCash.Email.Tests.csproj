@@ -14,6 +14,7 @@
     <Using Include="StoCash.Application.Messaging" />
     <Using Include="StoCash.Email.Configuration" />
     <Using Include="StoCash.Email.Filters" />
+    <Using Include="StoCash.Application.Configuration" />
     <Using Include="StoCash.Email.Parsing" />
     <Using Include="StoCash.Email.Security" />
     <Using Include="StoCash.TestSupport" />

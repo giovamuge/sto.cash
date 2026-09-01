@@ -34,7 +34,11 @@ public static class EmailServiceCollectionExtensions
 
 		services.AddScoped<IEmailReceiver, TestEmailReceiver>();
 		services.AddScoped<IEmailSender, SmtpEmailSender>();
-		services.AddScoped<IEmailParser, DeterministicEmailParser>();
+		// The interpreter trains its classifiers once at construction, so it is
+		// a singleton; the parser it backs stays scoped like every other port.
+		services.AddSingleton<TransactionInterpreter>();
+		services.AddScoped<DeterministicEmailParser>();
+		services.AddScoped<IEmailParser, SemanticEmailParser>();
 
 		// The IMAP connection is deliberately long-lived and shared; the
 		// checkpoint store is scoped because it touches the DbContext.

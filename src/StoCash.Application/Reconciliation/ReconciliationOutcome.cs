@@ -28,4 +28,18 @@ public enum ReconciliationOutcome
 	/// missing or its sender pattern is wrong.
 	/// </summary>
 	SenderNotAttributable,
+
+	/// <summary>
+	/// A payment matched, but the message was not something that may settle it
+	/// on its own — a rejection, a debit, a fee, or an interpretation too weak
+	/// to act on. It was flagged NeedsReview for manual confirmation instead of
+	/// being paid or discarded.
+	/// </summary>
+	ReviewRequired,
+
+	/// <summary>
+	/// The message was confidently not a payment event at all (a balance
+	/// notice, a service mail), so nothing was searched and nothing touched.
+	/// </summary>
+	NotATransaction,
 }
