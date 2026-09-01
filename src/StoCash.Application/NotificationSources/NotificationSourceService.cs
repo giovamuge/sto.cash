@@ -32,11 +32,21 @@ public sealed class NotificationSourceService(
 		string? amountLabel = null,
 		string? ibanLabel = null,
 		string? debtorLabel = null,
+		Guid? payoutAccountId = null,
 		CancellationToken cancellationToken = default
 	)
 	{
 		var code = await GenerateUniqueCodeAsync(cancellationToken);
 		var now = timeProvider.GetUtcNow();
+
+		// A link to an account the caller does not own would let one customer
+		// annotate another's account, so an unowned id is dropped rather than
+		// stored — the source itself is still perfectly usable without it.
+		var linkedAccountId = await ResolveOwnedAccountAsync(
+			ownerUserId,
+			payoutAccountId,
+			cancellationToken
+		);
 
 		var source = NotificationSource.Create(
 			ownerUserId,
@@ -49,7 +59,8 @@ public sealed class NotificationSourceService(
 			contentKeywords,
 			amountLabel,
 			ibanLabel,
-			debtorLabel
+			debtorLabel,
+			linkedAccountId
 		);
 
 		var selfHosted = deploymentOptions.Value.Mode == DeploymentMode.SelfHosted;
@@ -97,6 +108,25 @@ public sealed class NotificationSourceService(
 		await probeSender.SendAsync(source.MailboxAddress, code, cancellationToken);
 
 		return source;
+	}
+
+	private async Task<Guid?> ResolveOwnedAccountAsync(
+		Guid ownerUserId,
+		Guid? payoutAccountId,
+		CancellationToken cancellationToken
+	)
+	{
+		if (payoutAccountId is not { } id || id == Guid.Empty)
+		{
+			return null;
+		}
+
+		var owned = await dbContext.PayoutAccounts.AnyAsync(
+			account => account.Id == id && account.OwnerUserId == ownerUserId,
+			cancellationToken
+		);
+
+		return owned ? id : null;
 	}
 
 	private async Task<string> GenerateUniqueCodeAsync(CancellationToken cancellationToken)

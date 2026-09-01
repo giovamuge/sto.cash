@@ -7,8 +7,12 @@ namespace StoCash.Domain.Notifications;
 /// ingest: how to recognize its messages (sender pattern, content keywords),
 /// which filter format the user's mailbox needs, and optional per-provider
 /// labels telling the parser where the interesting fields live.
+///
+/// Verification and sender matching live in
+/// <c>NotificationSource.Verification.cs</c>; this file is the state and how
+/// it is created.
 /// </summary>
-public sealed class NotificationSource
+public sealed partial class NotificationSource
 {
 	public Guid Id { get; private set; }
 
@@ -19,6 +23,19 @@ public sealed class NotificationSource
 	/// arrived. Tokenless reconciliation depends on it entirely.
 	/// </summary>
 	public Guid OwnerUserId { get; private set; }
+
+	/// <summary>
+	/// Which payout account this sender reports on — the bank whose
+	/// notifications these are, tied to the IBAN the money actually lands in.
+	///
+	/// Nullable because the two are configured independently: a source may be
+	/// registered before any account exists, and one registered earlier has no
+	/// link at all. Nothing in reconciliation reads it — matching is still by
+	/// <see cref="SenderPattern"/> and owner — so an absent link costs
+	/// correctness nothing. It exists so the owner can see, per account,
+	/// whether the mail that confirms it is actually being watched.
+	/// </summary>
+	public Guid? PayoutAccountId { get; private set; }
 
 	public string DisplayName { get; private set; } = string.Empty;
 	public string SenderPattern { get; private set; } = string.Empty;
@@ -66,7 +83,8 @@ public sealed class NotificationSource
 		IReadOnlyList<string>? contentKeywords = null,
 		string? amountLabel = null,
 		string? ibanLabel = null,
-		string? debtorLabel = null
+		string? debtorLabel = null,
+		Guid? payoutAccountId = null
 	)
 	{
 		if (ownerUserId == Guid.Empty)
@@ -98,6 +116,7 @@ public sealed class NotificationSource
 		{
 			Id = Guid.NewGuid(),
 			OwnerUserId = ownerUserId,
+			PayoutAccountId = payoutAccountId == Guid.Empty ? null : payoutAccountId,
 			DisplayName = displayName,
 			SenderPattern = senderPattern,
 			ContentKeywords = TextNormalization.TrimAndDropBlanks(contentKeywords),
@@ -110,40 +129,5 @@ public sealed class NotificationSource
 			IbanLabel = TextNormalization.TrimToNull(ibanLabel),
 			DebtorLabel = TextNormalization.TrimToNull(debtorLabel),
 		};
-	}
-
-	/// <summary>
-	/// Whether a message's From address is traffic from this source — the
-	/// same substring match used to build its Gmail/Sieve filter.
-	/// </summary>
-	public bool MatchesSender(string fromAddress) =>
-		!string.IsNullOrEmpty(fromAddress)
-		&& fromAddress.Contains(SenderPattern, StringComparison.OrdinalIgnoreCase);
-
-	public bool TryVerify(string code, DateTimeOffset now)
-	{
-		if (State == EmailConnectionState.Connected)
-		{
-			return true;
-		}
-
-		if (!string.Equals(VerificationCode, code, StringComparison.Ordinal))
-		{
-			return false;
-		}
-
-		State = EmailConnectionState.Connected;
-		VerifiedAt = now;
-		return true;
-	}
-
-	public void RegenerateVerificationCode(string verificationCode)
-	{
-		if (string.IsNullOrWhiteSpace(verificationCode))
-		{
-			throw new ArgumentException("Verification code is required.", nameof(verificationCode));
-		}
-
-		VerificationCode = verificationCode;
 	}
 }

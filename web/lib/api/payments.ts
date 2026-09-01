@@ -1,5 +1,7 @@
 import "server-only"
 
+import { cache } from "react"
+
 import { apiFetch } from "@/lib/api/client"
 import type {
 	CreatePaymentInput,
@@ -7,10 +9,15 @@ import type {
 	PaymentStatus,
 } from "@/lib/api/types"
 
-export function listPayments(status?: PaymentStatus) {
+/**
+ * Deduplicated per request: the sidebar counts payments and the page below it
+ * lists them, and those are the same read. `cache` collapses them into one call
+ * without either side knowing about the other.
+ */
+export const listPayments = cache((status?: PaymentStatus) => {
 	const query = status ? `?status=${status}` : ""
 	return apiFetch<Payment[]>(`/payments${query}`)
-}
+})
 
 export function getPayment(id: string) {
 	return apiFetch<Payment>(`/payments/${id}`)

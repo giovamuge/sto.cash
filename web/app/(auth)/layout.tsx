@@ -15,7 +15,7 @@ export default async function AuthLayout({
 				<h1 className="text-3xl font-extrabold">
 					{t("name")}
 				</h1>
-				<p className="mt-2 text-sm text-neutral-700">
+				<p className="mt-2 text-sm text-ink-700">
 					{t("tagline")}
 				</p>
 			</header>

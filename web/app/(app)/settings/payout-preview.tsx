@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server"
 
-import { Card, CardTitle } from "@/components/ui/card"
+import { Section } from "@/components/ui/section"
 import type { PayoutAccount } from "@/lib/api/payouts"
 import { formatIban } from "@/lib/banks/from-iban"
 import { payPalLink, satispayLink } from "@/lib/pay/epc"
@@ -31,17 +31,13 @@ export async function PayoutPreview({
 	}
 
 	return (
-		<Card className="space-y-4">
-			<div className="space-y-1">
-				<CardTitle>{t("preview.title")}</CardTitle>
-				<p className="text-sm text-neutral-700">
-					{t("preview.hint", {
-						amount: SAMPLE_AMOUNT.toFixed(2),
-					})}
-				</p>
-			</div>
-
-			<div className="stagger-nbrtlsm space-y-4">
+		<Section title={t("preview.title").toUpperCase()}>
+			<p className="border-b border-paper-300 px-4 py-3 text-[11px] text-ink-700">
+				{t("preview.hint", {
+					amount: SAMPLE_AMOUNT.toFixed(2),
+				})}
+			</p>
+			<div className="flex flex-col gap-3 p-4">
 				{accounts.map((account) => (
 					<AccountPreview
 						key={account.id}
@@ -49,7 +45,7 @@ export async function PayoutPreview({
 					/>
 				))}
 			</div>
-		</Card>
+		</Section>
 	)
 }
 
@@ -72,8 +68,8 @@ async function AccountPreview({
 			: null
 
 	return (
-		<div className="border-2 border-black bg-golden-bell-50 p-3">
-			<h3 className="text-sm font-extrabold">
+		<div className="rounded-[14px] border-2 border-ink bg-paper-100 p-3">
+			<h3 className="text-xs font-bold">
 				{account.displayName}
 			</h3>
 
@@ -84,25 +80,25 @@ async function AccountPreview({
 						// from values this user entered — no third-party
 						// string reaches this.
 						<div
-							className="shrink-0 border-2 border-black bg-white p-1 [&>svg]:block [&>svg]:h-32 [&>svg]:w-32"
+							className="shrink-0 rounded-xl border-2 border-ink bg-paper-50 p-1 [&>svg]:block [&>svg]:h-28 [&>svg]:w-28"
 							dangerouslySetInnerHTML={{ __html: qr }}
 						/>
 					) : null}
-					<div className="min-w-0 space-y-1 text-xs">
-						<code className="block font-token break-all">
+					<div className="min-w-0 space-y-1 text-[11px]">
+						<code className="block break-all font-mono">
 							{formatIban(account.iban)}
 						</code>
-						<p className="text-neutral-600">
+						<p className="text-ink-600">
 							{account.holderName}
 						</p>
-						<p className="text-neutral-600">
+						<p className="text-ink-600">
 							{t("preview.reference")}:{" "}
-							<code className="font-token">
+							<code className="font-mono">
 								{SAMPLE_TOKEN}
 							</code>
 						</p>
 						{qr ? null : (
-							<p className="font-semibold">
+							<p className="font-bold">
 								{t("preview.qrUnavailable")}
 							</p>
 						)}
@@ -110,7 +106,7 @@ async function AccountPreview({
 				</div>
 			) : null}
 
-			<div className="mt-2 flex flex-wrap gap-3 text-xs">
+			<div className="mt-2 flex flex-wrap gap-2 text-[11px]">
 				{account.payPalHandle ? (
 					<TestLink
 						label="PayPal"
@@ -137,7 +133,7 @@ function TestLink({ label, href }: { label: string; href: string }) {
 			href={href}
 			target="_blank"
 			rel="noopener noreferrer"
-			className="border-2 border-black bg-white px-2 py-1 font-semibold underline underline-offset-2 hover:bg-golden-bell-100"
+			className="press rounded-full border-2 border-ink bg-paper-50 px-2.5 py-1 font-bold no-underline hover:bg-honey"
 		>
 			{label} ↗
 		</a>

@@ -1,3 +1,4 @@
+using StoCash.Domain.Internal;
 using StoCash.Domain.Webhooks;
 
 namespace StoCash.Domain.Payments;
@@ -27,6 +28,16 @@ public sealed partial class Payment
 	public decimal Amount { get; private set; }
 	public string Currency { get; private set; } = string.Empty;
 	public string? ExpectedPayerIban { get; private set; }
+
+	/// <summary>
+	/// Who this payment is owed by, as the owner wants to read it back — a
+	/// label, not an identity: nothing matches on it and the payer never sees
+	/// it. It exists because a ledger of opaque tokens and amounts is
+	/// unreadable to the person who created the rows, and the alternative they
+	/// reach for otherwise is encoding a name into the token, which the token
+	/// rules forbid.
+	/// </summary>
+	public string? PayerName { get; private set; }
 
 	/// <summary>
 	/// Optional URL called once this payment is reconciled, so an integrating
@@ -66,7 +77,8 @@ public sealed partial class Payment
 		TimeSpan expiration,
 		string? expectedPayerIban = null,
 		string? callbackUrl = null,
-		Guid? payoutAccountId = null
+		Guid? payoutAccountId = null,
+		string? payerName = null
 	)
 	{
 		if (ownerUserId == Guid.Empty)
@@ -107,6 +119,7 @@ public sealed partial class Payment
 				? null
 				: WebhookUrl.Normalize(callbackUrl, nameof(callbackUrl)),
 			PayoutAccountId = payoutAccountId,
+			PayerName = TextNormalization.TrimToNull(payerName),
 			Status = PaymentStatus.Pending,
 			CreatedAt = now,
 			ExpiresAt = now + expiration,

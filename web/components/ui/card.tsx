@@ -2,13 +2,23 @@ import * as React from "react"
 
 import { cn } from "@/lib/cn"
 
+/**
+ * A plain bordered panel, for surfaces outside the console — the sign-in and
+ * sign-up pages, which are a single centred form rather than an operation.
+ *
+ * The console itself uses `Section`, which names the endpoint it drives; using
+ * that here would give an unlabelled strip above a password field.
+ */
 export function Card({
 	className,
 	...props
 }: React.HTMLAttributes<HTMLDivElement>) {
 	return (
 		<div
-			className={cn("card-nbrtlsm p-5", className)}
+			className={cn(
+				"rounded-section border-3 border-ink bg-paper-50 p-5",
+				className,
+			)}
 			{...props}
 		/>
 	)
@@ -20,38 +30,8 @@ export function CardTitle({
 }: React.HTMLAttributes<HTMLHeadingElement>) {
 	return (
 		<h2
-			className={cn("text-lg font-extrabold", className)}
+			className={cn("text-lg font-bold", className)}
 			{...props}
 		/>
-	)
-}
-
-/** A headline number with its label — the dashboard's whole vocabulary. */
-export function Stat({
-	label,
-	value,
-	href,
-}: {
-	label: string
-	value: number | string
-	href?: string
-}) {
-	const body = (
-		<>
-			<div className="text-3xl font-extrabold tabular-nums">
-				{value}
-			</div>
-			<div className="mt-1 text-sm font-semibold text-neutral-700">
-				{label}
-			</div>
-		</>
-	)
-
-	return href ? (
-		<a href={href} className="card-nbrtlsm block p-5 tap-nbrtlsm">
-			{body}
-		</a>
-	) : (
-		<div className="card-nbrtlsm p-5">{body}</div>
 	)
 }

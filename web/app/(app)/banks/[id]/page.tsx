@@ -1,18 +1,21 @@
 import { notFound } from "next/navigation"
-import { getFormatter, getTranslations } from "next-intl/server"
+import { getTranslations } from "next-intl/server"
 
 import { resendSourceVerificationAction } from "@/app/(app)/banks/actions"
 import { TemplateSection } from "@/app/(app)/banks/[id]/template-section"
 import { CopyButton } from "@/components/copy-button"
+import { PollStatus } from "@/components/poll-status"
 import { ConnectionStateBadge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Card, CardTitle } from "@/components/ui/card"
+import { Button, ButtonLink } from "@/components/ui/button"
+import { PageBody, PageHeader } from "@/components/ui/page-header"
+import { OutputSection, Section } from "@/components/ui/section"
 import { ApiError } from "@/lib/api/client"
 import {
 	getNotificationSource,
 	getSourceFilter,
 	listTemplates,
 } from "@/lib/api/notification-sources"
+import { listPayoutAccounts } from "@/lib/api/payouts"
 
 const FILTER_HELP = {
 	Gmail: "gmailHelp",
@@ -27,7 +30,6 @@ export default async function BankPage({
 }) {
 	const t = await getTranslations("banks")
 	const common = await getTranslations("common")
-	const format = await getFormatter()
 	const { id } = await params
 
 	const source = await getNotificationSource(id).catch((error) => {
@@ -37,100 +39,140 @@ export default async function BankPage({
 		throw error
 	})
 
-	// The filter and templates are independent of each other; fetching them
-	// together costs one round trip instead of two sequential ones.
-	const [filter, templates] = await Promise.all([
+	// Independent of each other; fetched together so the page costs one round
+	// trip rather than three sequential ones.
+	const [filter, templates, accounts] = await Promise.all([
 		getSourceFilter(id).catch(() => null),
 		listTemplates(id).catch(() => []),
+		listPayoutAccounts().catch(() => []),
 	])
 
+	const linked = accounts.find(
+		(account) => account.id === source.payoutAccountId,
+	)
+
 	return (
-		<div className="mx-auto max-w-2xl space-y-6">
-			<Card className="space-y-3">
-				<div className="flex flex-wrap items-center justify-between gap-3">
-					<CardTitle>{source.displayName}</CardTitle>
-					<ConnectionStateBadge
-						state={source.state}
-						label={t(`state.${source.state}`)}
-					/>
+		<>
+			<PageHeader
+				title={source.displayName}
+				subtitle={t("detailSubtitle")}
+				aside={<PollStatus />}
+			/>
+
+			<PageBody>
+				<div>
+					<ButtonLink
+						href="/banks"
+						variant="outline"
+						size="sm"
+					>
+						← {t("backToSources")}
+					</ButtonLink>
 				</div>
 
-				<dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-					<div>
-						<dt className="font-semibold">
-							{t("senderPattern")}
-						</dt>
-						<dd className="font-token break-all">
-							{source.senderPattern}
-						</dd>
-					</div>
-					<div>
-						<dt className="font-semibold">
-							{t("mailboxAddress")}
-						</dt>
-						<dd className="break-all">
-							{source.mailboxAddress}
-						</dd>
-					</div>
-				</dl>
-
-				{source.state === "Pending" ? (
-					<form action={resendSourceVerificationAction}>
-						<input
-							type="hidden"
-							name="id"
-							value={source.id}
+				<Section
+					title={t("senderStrip").toUpperCase()}
+					aside={
+						<ConnectionStateBadge
+							state={source.state}
+							label={t(`state.${source.state}`)}
 						/>
-						<Button
-							type="submit"
-							variant="outline"
-							size="sm"
-						>
-							{t("filter.download")}
-						</Button>
-					</form>
-				) : (
-					<p className="text-xs text-neutral-600">
-						{source.verifiedAt
-							? format.dateTime(
-									new Date(source.verifiedAt),
-									{
-										dateStyle: "medium",
-									},
-								)
-							: null}
-					</p>
-				)}
-			</Card>
+					}
+				>
+					<dl className="grid gap-x-6 gap-y-3 p-4 sm:grid-cols-3">
+						<Detail label={t("senderPattern")} mono>
+							{source.senderPattern}
+						</Detail>
+						<Detail label={t("mailboxAddress")}>
+							{source.mailboxAddress}
+						</Detail>
+						<Detail label={t("linkedAccount")}>
+							{linked?.displayName ??
+								t("noLinkedAccount")}
+						</Detail>
+					</dl>
 
-			{filter ? (
-				<Card className="space-y-3">
-					<CardTitle>{t("filter.title")}</CardTitle>
-					<p className="text-sm">
-						{t(
-							`filter.${FILTER_HELP[source.filterFormat]}`,
-						)}
-					</p>
-					{source.filterFormat === "Gmail" ? (
-						<p className="border-2 border-black bg-golden-bell-100 p-2 text-xs font-semibold">
-							{t("filter.forwardingNote")}
-						</p>
+					{source.state === "Pending" ? (
+						<div className="flex flex-wrap items-center gap-3 border-t-2 border-dashed border-paper-400 bg-paper-200 p-4">
+							<p className="flex-1 text-[11px] text-ink-700">
+								{t("awaitingProbeHint")}
+							</p>
+							<form
+								action={
+									resendSourceVerificationAction
+								}
+							>
+								<input
+									type="hidden"
+									name="id"
+									value={source.id}
+								/>
+								<Button
+									type="submit"
+									variant="honey"
+									size="sm"
+								>
+									{t("resendProbe")}
+								</Button>
+							</form>
+						</div>
 					) : null}
-					<pre className="max-h-72 overflow-auto border-2 border-black bg-neutral-50 p-3 text-xs">
-						{filter}
-					</pre>
-					<CopyButton
-						value={filter}
-						label={common("copy")}
-						copiedLabel={common("copied")}
-					/>
-				</Card>
-			) : null}
+				</Section>
 
-			<TemplateSection
-				sourceId={source.id}
-				templates={templates}
-			/>
+				{filter ? (
+					<OutputSection
+						title={`${t("filter.title").toUpperCase()} — ${source.filterFormat}`}
+						aside={
+							<span className="flex items-center gap-3 text-honey">
+								{t(
+									`filter.${FILTER_HELP[source.filterFormat]}`,
+								)}
+								<CopyButton
+									value={filter}
+									label={common("copy")}
+									copiedLabel={common("copied")}
+									variant="honey"
+									size="xs"
+								/>
+							</span>
+						}
+					>
+						<pre className="overflow-x-auto p-4 font-mono text-[11px] leading-relaxed text-paper-300">
+							{filter}
+						</pre>
+					</OutputSection>
+				) : null}
+
+				<TemplateSection
+					sourceId={source.id}
+					templates={templates}
+				/>
+			</PageBody>
+		</>
+	)
+}
+
+function Detail({
+	label,
+	mono,
+	children,
+}: {
+	label: string
+	mono?: boolean
+	children: React.ReactNode
+}) {
+	return (
+		<div>
+			<dt className="micro-label">{label}</dt>
+			<dd
+				className={
+					mono
+						? "mt-1 break-all font-mono text-xs"
+						: "mt-1 break-words text-xs"
+				}
+			>
+				{children}
+			</dd>
 		</div>
 	)
 }

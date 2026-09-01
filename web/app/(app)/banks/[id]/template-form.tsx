@@ -24,10 +24,7 @@ export function TemplateForm({ sourceId }: { sourceId: string }) {
 	)
 
 	return (
-		<form
-			action={action}
-			className="space-y-3 border-t-2 border-black pt-4"
-		>
+		<form action={action} className="space-y-3 p-4">
 			<input type="hidden" name="sourceId" value={sourceId} />
 
 			<Field label={t("name")} htmlFor="template-name">
@@ -64,7 +61,13 @@ function Submit({ label }: { label: string }) {
 	const { pending } = useFormStatus()
 
 	return (
-		<Button type="submit" variant="outline" disabled={pending}>
+		<Button
+			type="submit"
+			variant="outline"
+			size="sm"
+			disabled={pending}
+			className={pending ? "anim-busy" : undefined}
+		>
 			{label}
 		</Button>
 	)

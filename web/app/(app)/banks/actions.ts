@@ -17,6 +17,7 @@ const createSchema = z.object({
 	amountLabel: z.string().trim().min(1).optional(),
 	ibanLabel: z.string().trim().min(1).optional(),
 	debtorLabel: z.string().trim().min(1).optional(),
+	payoutAccountId: z.string().trim().min(1).optional(),
 })
 
 function optional(value: FormDataEntryValue | null) {
@@ -48,6 +49,7 @@ export async function createBankAction(
 		amountLabel: optional(formData.get("amountLabel")),
 		ibanLabel: optional(formData.get("ibanLabel")),
 		debtorLabel: optional(formData.get("debtorLabel")),
+		payoutAccountId: optional(formData.get("payoutAccountId")),
 	})
 
 	if (!parsed.success) {
@@ -61,6 +63,9 @@ export async function createBankAction(
 		return { error: "common.genericError" }
 	}
 
+	// The account page shows which senders watch each account, so it is stale
+	// the moment one is registered against it.
+	revalidatePath("/payout-methods")
 	redirect(`/banks/${created.id}`)
 }
 

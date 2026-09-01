@@ -115,6 +115,9 @@ namespace StoCash.Infrastructure.Migrations
                     b.Property<Guid>("OwnerUserId")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("PayoutAccountId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("SenderPattern")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -134,6 +137,8 @@ namespace StoCash.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("OwnerUserId");
+
+                    b.HasIndex("PayoutAccountId");
 
                     b.HasIndex("VerificationCode")
                         .IsUnique();
@@ -177,6 +182,10 @@ namespace StoCash.Infrastructure.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<DateTimeOffset?>("PaidAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PayerName")
+                        .HasMaxLength(120)
                         .HasColumnType("TEXT");
 
                     b.Property<Guid?>("PayoutAccountId")

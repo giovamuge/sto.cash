@@ -1,6 +1,6 @@
 import { getFormatter, getTranslations } from "next-intl/server"
 
-import { Card, CardTitle } from "@/components/ui/card"
+import { Section } from "@/components/ui/section"
 import { getPaymentActivity } from "@/lib/api/payments"
 
 /**
@@ -18,21 +18,26 @@ export async function PaymentActivity({ id }: { id: string }) {
 	const events = await getPaymentActivity(id).catch(() => [])
 
 	return (
-		<Card className="space-y-3">
-			<CardTitle>{t("title")}</CardTitle>
-
+		<Section
+			title={t("title").toUpperCase()}
+			aside={
+				<span className="font-medium text-ink-600">
+					{events.length}
+				</span>
+			}
+		>
 			{events.length === 0 ? (
-				<p className="text-sm text-neutral-600">
+				<p className="px-4 py-6 text-center text-[11px] text-ink-600">
 					{t("empty")}
 				</p>
 			) : (
-				<ol className="space-y-2">
+				<ol>
 					{events.map((event, index) => (
 						<li
 							key={`${event.occurredAt}-${index}`}
-							className="flex flex-wrap items-baseline gap-x-3 border-l-4 border-black pl-3 text-sm"
+							className="flex flex-wrap items-baseline gap-x-3 border-b border-paper-300 px-4 py-2.5 text-xs last:border-b-0"
 						>
-							<span className="font-semibold">
+							<span className="font-bold">
 								{t(event.kind)}
 								{event.method
 									? ` — ${t(event.method)}`
@@ -40,7 +45,7 @@ export async function PaymentActivity({ id }: { id: string }) {
 							</span>
 							<time
 								dateTime={event.occurredAt}
-								className="text-xs text-neutral-600"
+								className="font-mono text-[11px] text-ink-600"
 							>
 								{format.dateTime(
 									new Date(event.occurredAt),
@@ -55,7 +60,9 @@ export async function PaymentActivity({ id }: { id: string }) {
 				</ol>
 			)}
 
-			<p className="text-xs text-neutral-500">{t("hint")}</p>
-		</Card>
+			<p className="border-t-2 border-dashed border-paper-400 px-4 py-2.5 text-[10px] text-ink-600">
+				{t("hint")}
+			</p>
+		</Section>
 	)
 }
