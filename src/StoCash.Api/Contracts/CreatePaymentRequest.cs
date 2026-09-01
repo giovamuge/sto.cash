@@ -18,7 +18,9 @@ namespace StoCash.Api.Contracts;
 /// </param>
 /// <param name="PayerName">
 /// Optional label naming who owes this, for the owner's own ledger. Never
-/// matched on and never shown to the payer.
+/// shown to the payer. Used at most to break a tie between candidates that
+/// already agree on amount or IBAN — never to identify or settle a payment on
+/// its own.
 /// </param>
 public sealed record CreatePaymentRequest(
 	decimal Amount,

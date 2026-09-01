@@ -31,11 +31,16 @@ public sealed partial class Payment
 
 	/// <summary>
 	/// Who this payment is owed by, as the owner wants to read it back — a
-	/// label, not an identity: nothing matches on it and the payer never sees
-	/// it. It exists because a ledger of opaque tokens and amounts is
-	/// unreadable to the person who created the rows, and the alternative they
-	/// reach for otherwise is encoding a name into the token, which the token
-	/// rules forbid.
+	/// label, not an identity, and one the payer never sees. It exists because
+	/// a ledger of opaque tokens and amounts is unreadable to the person who
+	/// created the rows, and the alternative they reach for otherwise is
+	/// encoding a name into the token, which the token rules forbid.
+	///
+	/// Reconciliation may compare it to a counterparty named in a notification,
+	/// but only to rank candidates that already agree on amount or IBAN. It can
+	/// break a tie; it can never find, identify or settle a payment on its own,
+	/// so nothing about a payment depends on the owner having filled it in or
+	/// on their having spelled it the way the bank does.
 	/// </summary>
 	public string? PayerName { get; private set; }
 

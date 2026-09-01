@@ -188,7 +188,7 @@
 		},
 		"templates": {
 			"title": "Formati di notifica",
-			"hint": "Incolla una notifica reale, già anonimizzata, e segna dove compaiono i valori con {amount}, {iban} e {token}.",
+			"hint": "Incolla una notifica reale, già anonimizzata, e segna dove compaiono i valori con '{{amount}}', '{{iban}}', '{{token}}' e '{{debtor}}'.",
 			"name": "nome",
 			"bodyText": "testo della notifica",
 			"add": "Aggiungi formato",

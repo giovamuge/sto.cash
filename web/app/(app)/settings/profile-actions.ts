@@ -30,7 +30,7 @@ export async function updateProfileAction(
 	} catch {
 		// The one rejection a correct client can provoke is a malformed
 		// callback URL, so it is the message worth naming.
-		return { error: "callbackUrlInvalid" }
+		return { error: "settings.callbackUrlInvalid" }
 	}
 
 	revalidatePath("/settings")

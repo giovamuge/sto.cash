@@ -29,7 +29,8 @@ public class ReconciliationServiceOwnerScopingTests : IDisposable
 			_database.Context,
 			new PaymentCandidateResolver(_database.Context, options),
 			TestCallbackNotifier.Unused(),
-			_timeProvider
+			_timeProvider,
+			TestOptions.Reconciliation()
 		);
 	}
 

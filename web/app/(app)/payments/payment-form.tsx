@@ -169,9 +169,7 @@ export function PaymentForm({
 					/>
 				)}
 
-				<FormError
-					message={state.error ? t(state.error) : undefined}
-				/>
+				<FormError messageKey={state.error} />
 
 				<div className="flex justify-end">
 					<Submit label={t("create")} />

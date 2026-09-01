@@ -85,21 +85,88 @@ Plenty of banks never echo the reference back. StoCash handles that:
 - **Per-bank templates** — paste one anonymized notification at onboarding,
   mark where the amount and IBAN appear, and StoCash learns that bank's wording.
   The same bank can have several formats; each field is matched independently.
+- **Reading the message** — a small local language model (no API, no GPU, no
+  model download) works out what the mail *says*: whether it is an incoming
+  transfer, a debit, a refund, a fee, a rejection or just a balance notice,
+  and which of the numbers in it is the transaction rather than the balance or
+  the commission. It generalizes across wording, so "Hai ricevuto un bonifico
+  di 25,00 EUR", "Accredito ricevuto: EUR 25,00" and "Bonifico in entrata:
+  25,00 EUR" are one event and no bank needs a pattern of its own. See
+  [Reading notifications](#reading-notifications).
 - **IBAN fallback** — if you recorded an expected payer IBAN, a tokenless
   notification can still match it.
-- **Amount + time window fallback** — as a last resort, within a configurable
-  window.
+- **Amount, date, counterparty and a mistyped reference** — within a
+  configurable window, every signal the notification carries is scored together
+  and the best candidate wins only if it is clearly ahead.
 
-Both fallbacks auto-confirm **only** when exactly one candidate matches, and
-only within one account. More than one, and every candidate is flagged
-`NeedsReview` for you to confirm by hand rather than guessed at. A notification
-from a sender no configured source claims is never matched against anyone's
-payments at all.
+A tokenless notification auto-confirms **only** when one candidate is clearly
+ahead of the rest, and only within one account. Otherwise every candidate is
+flagged `NeedsReview` for you to confirm by hand rather than guessed at. A
+notification from a sender no configured source claims is never matched against
+anyone's payments at all, and a message the parser reads as a rejection, a
+debit or a fee never settles a payment however well its amount fits.
 
 Reconciliation is idempotent throughout: the same notification processed twice
 never double-pays, never duplicates, and never fires a callback twice.
 
 ---
+
+## Reading notifications
+
+Regexes find things that have a shape — amounts, IBANs, dates, tokens. They
+cannot tell you *which* of four amounts in a mail is the transfer, or that
+"disposto" this time means money arriving. StoCash splits the two jobs:
+
+| Deterministic | Interpreted |
+|---|---|
+| Where the amounts, dates, IBANs and identifiers are | Which amount is the transaction, and which is the balance or the fee |
+| Both number conventions (`1.250,00` / `1,250.00`), symbols and ISO codes | Whether the mail is a credit, debit, refund, fee, rejection or balance notice |
+| Configured per-bank labels and extraction templates | Whether a labelled field landed on the wrong number after all |
+| The counterparty cue (`Ordinante:`, `disposto da`) | Which side of the movement that counterparty is on |
+
+The interpretation is a **nearest-prototype classifier over character and word
+n-grams**, fitted at start-up on a corpus of real Italian and English phrasings
+that lives in the repository. Adding a bank's wording is adding a line to a
+list — it improves every source at once, instead of adding another per-bank
+pattern.
+
+**Why not MiniLM / E5-small / BGE-small.** They were the obvious candidates and
+they lose here on the numbers that matter for this deployment. A quantised
+`e5-small` is ~33 MB of weights plus ONNX Runtime's native library, ~150–250 MB
+resident, and 10–40 ms per inference on a shared vCPU — and the ingestion
+worker is a `docker run --rm` per systemd tick, so it pays the model load on
+*every* run and never amortises it. The classification here is a closed set of
+a dozen intents over banking vocabulary in two languages, which is exactly
+where lexical features are strong. What actually delivers the context
+sensitivity is not the encoder but *where* it is applied: each number is
+classified from a window bounded by the sentence and by its neighbouring
+amounts, so `Commissione di 2 EUR sul bonifico di 50 EUR` gives each amount
+only the words that qualify it.
+
+The encoder sits behind its own seam (`NGramVectorizer` → `SparseVector` →
+`PrototypeClassifier`). Swapping in an ONNX sentence encoder later is one
+class, and changes nothing above it.
+
+No model file, no download, no native dependency, no network. It runs anywhere
+the rest of the application runs, and the model itself is ~230 KB resident. What
+it costs per message is measured rather than asserted — see
+[Benchmarks](#benchmarks).
+
+**Confidence and what it gates.** Every parse reports an overall confidence and
+per-field confidences. Reconciliation reads them to choose between settling the
+payment, flagging it `NeedsReview` for a person, and doing nothing at all. All
+thresholds are configuration ([`Reconciliation`](#core) and
+`Parsing:Semantic`), and every failure mode is arranged to cost a manual
+confirmation rather than a wrong one: a kind has to be *confidently* wrong
+before it may block a match, and a message naming a specific payment by token
+is never silently dropped.
+
+**What it still can't do.** It generalises across phrasing and morphology, not
+across vocabulary it has never seen — a bank inventing a word for "accredito"
+needs that word added to the corpus. An amount with no currency marker anywhere
+near it is not recognised as an amount. Scanned PDF receipts have no text layer
+and are not read (no OCR). And an ambiguous notification is still a question
+for a human, by design.
 
 ## Privacy model
 
@@ -172,6 +239,82 @@ not: token generation builds into a stack buffer, strategy registries are
 is no attempt at zero-allocation code elsewhere — see
 [CLAUDE.md](CLAUDE.md#performance) for the rule.
 
+### Benchmarks
+
+`bench/StoCash.Benchmarks` (BenchmarkDotNet) measures the reconciliation path.
+
+```bash
+# the branches each benchmark claims to measure are the branches it reaches
+dotnet run -c Release --project bench/StoCash.Benchmarks -- --check
+
+dotnet run -c Release --project bench/StoCash.Benchmarks -- --filter '*'
+dotnet run -c Release --project bench/StoCash.Benchmarks -- --cold
+```
+
+Figures below: Apple M5, .NET 10.0.9, Release, single thread, SQLite in
+memory. They are machine-specific — what carries over is the shape, not the
+absolute times — and they are expected to be re-run and updated here whenever
+the reconciliation path changes.
+
+**Reading one notification.** The deterministic parser is the baseline, so the
+ratio is the price of understanding the message rather than pattern-matching
+it.
+
+| | Mean | Allocated | vs deterministic |
+|---|---:|---:|---:|
+| deterministic only, realistic body | 1.5 µs | 3.4 KB | 1.0× |
+| hybrid, one-line body | 18.5 µs | 17.0 KB | 12.5× |
+| hybrid, HTML body | 41.0 µs | 27.9 KB | 27.7× |
+| hybrid, realistic body (~1 KB, mostly boilerplate) | 232 µs | 103.0 KB | 157× |
+| hybrid, body + PDF contabile text | 267 µs | 128.1 KB | 181× |
+
+Two orders of magnitude, on an operation that runs a handful of times per poll
+cycle. The absolute number is what matters here, and 232 µs is not a budget
+anyone has to plan around.
+
+**Matching one notification**, against SQLite, by how many pending payments of
+that account share the notification's amount:
+
+| Pending | token match | tokenless, ranked | tokenless, ambiguous |
+|---:|---:|---:|---:|
+| 1 | ~0.23 ms · 21.1 KB | ~0.31 ms · 33.8 KB | ~0.25 ms · 33.8 KB |
+| 10 | ~0.24 ms · 21.1 KB | ~0.38 ms · 64.1 KB | ~0.70 ms · 120.8 KB |
+| 100 | ~0.30 ms · 21.1 KB | ~1.5 ms · 363.8 KB | ~3.9 ms · 980.0 KB |
+
+Timings are rounded to what the measurement supports — they move ~20–30%
+between runs, for the reason under the table. The allocation figures are
+reproducible to the byte and are the ones to reason about.
+
+The token path is flat in both time and allocation — it is an indexed lookup of
+a globally unique value, and 21.1 KB at one pending payment and at a hundred is
+the evidence. The tokenless path grows with the candidates it has to rank,
+which is the cost of working without a token; ambiguity is the expensive
+corner, because every candidate is then written back as `NeedsReview`.
+
+End to end, one message that reconciles is parse + match ≈ **0.5 ms**.
+
+**What a worker tick pays.** The worker is `docker run --rm` from a systemd
+timer, so it amortises nothing across runs:
+
+| | Steady state | Cold process |
+|---|---:|---:|
+| train the classifiers | 222 µs | 8.9 ms |
+| train + first notification | 540 µs | 30.3 ms |
+
+The gap is JIT, not model building — which is why both are reported. Steady
+state comes from BenchmarkDotNet; the cold column is the median of 12 fresh
+processes (`-- --cold`), because a harness that warms up cannot measure a
+process that never gets to.
+
+Caveats worth knowing before quoting any of this. Settling a payment is not
+repeatable — the second call takes the `AlreadyPaid` path — so the matching
+benchmarks run one invocation per iteration and rebuild their fixture between
+them. That is the correct measurement and a noisy one: standard deviation runs
+20–30% of the mean, which is why the table above is rounded rather than
+precise. Allocations have no such
+problem and are the sturdier signal. The database is SQLite in memory; a
+file-backed one on a real VPS adds its own I/O.
+
 ---
 
 ## Quick start
@@ -224,7 +367,17 @@ Nested keys use a double underscore: `Email:Imap:Password` →
 | `ConnectionStrings__Default` | `Data Source=stocash.db` | SQLite file. `/data/stocash.db` in Docker. |
 | `Deployment__Mode` | `SelfHosted` in `appsettings.json` | `SelfHosted` or `Cloud`. See below. |
 | `Payments__Expiration` | `1.00:00:00` | How long a payment stays matchable. |
-| `Payments__FallbackMatchWindow` | `48:00:00` | Window for the amount fallback. |
+| `Payments__FallbackMatchWindow` | `48:00:00` | How far back a payment stays a tokenless candidate. |
+| `Reconciliation__MinimumScore` | `0.55` | Weighted agreement a candidate needs before it can be confirmed. |
+| `Reconciliation__MinimumMargin` | `0.15` | How far ahead of the runner-up the winner must be. |
+| `Reconciliation__MinimumInterpretationConfidence` | `0.35` | Below this, a match is flagged for review instead of settled. |
+| `Reconciliation__KindBlockConfidence` | `0.45` | How sure the kind must be before it may block a confirmation. |
+| `Reconciliation__DateTolerance` | `3.00:00:00` | How far a transaction date may sit from a payment's creation. |
+| `Reconciliation__Weights__*` | `Iban 3` · `Amount 2.5` · `Reference 2` · `Counterparty 1.5` · `Date 1` · `Currency 0.5` | Relative weight of each matching signal. |
+| `Parsing__Semantic__Enabled` | `true` | Turns the interpretation off, leaving deterministic extraction alone. |
+| `Parsing__Semantic__MinimumRoleScore` | `0.22` | Similarity below which an amount or date gets no role. |
+| `Parsing__Semantic__MinimumKindScore` | `0.22` | Similarity below which a message gets no transaction kind. |
+| `Parsing__Semantic__ContextWindow` | `90` | Characters of context read around a candidate. |
 
 **Deployment modes.** `SelfHosted` is the mode for running your own instance
 against your own mailbox: your IMAP credentials already prove you can read it,
@@ -425,6 +578,7 @@ src/
   StoCash.Domain          entities and invariants — no dependencies at all
 
 tests/                    mirrors src/ one-to-one
+bench/                    BenchmarkDotNet, over the reconciliation path
 deploy/                   systemd units, install script, operations guide
 ```
 
@@ -585,19 +739,22 @@ looking like a reconciliation.
 ## Project status
 
 **Working:** payment creation and tokens · deterministic parsing (body,
-subject, PDF attachments) · token, IBAN and amount reconciliation · manual
-review · per-account scoping · IMAP ingestion with checkpointing · Gmail and
-Sieve filter generation · notification-source onboarding and OTP verification ·
+subject, HTML, PDF attachments) · local semantic reading of notifications with
+per-field confidence · token reconciliation · multi-signal tokenless matching
+(IBAN, amount, date, counterparty, degraded reference) · manual review ·
+per-account scoping · IMAP ingestion with checkpointing · Gmail and Sieve
+filter generation · notification-source onboarding and OTP verification ·
 sessions, API keys, email verification, Google and GitHub sign-in · Docker and
 systemd deployment.
 
 **Not implemented:** real payment-provider integrations · Apple sign-in ·
-SPF/DKIM/DMARC checks · AI-assisted parsing · recurring and split payments ·
-payment pots.
+SPF/DKIM/DMARC checks · LLM-based parsing · OCR for scanned receipts ·
+recurring and split payments · payment pots.
 
 **Known limitations:** a tokenless notification that matches no pending payment
-is logged and dropped. Native AOT is not enabled — EF Core and MailKit are not
-ready for it.
+is logged and dropped. The classifier generalises across phrasing, not across
+unseen vocabulary. An amount written with no currency marker is not recognised.
+Native AOT is not enabled — EF Core and MailKit are not ready for it.
 
 Recurring payments split between people (rent, bills, shared subscriptions) and
 pooled payments are designed and next up.

@@ -61,11 +61,7 @@ export function ApiKeyForm() {
 				<Submit label={`+ ${t("create")}`} />
 			</form>
 
-			<FormError
-				message={
-					state.error ? common("genericError") : undefined
-				}
-			/>
+			<FormError messageKey={state.error} />
 		</div>
 	)
 }

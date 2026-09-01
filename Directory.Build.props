@@ -26,6 +26,20 @@
       file.
     -->
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+
+    <!--
+      Bind strongly-typed options through the source generator instead of the
+      reflection-based binder. Options binding was the one place ordinary
+      application code — not EF Core, not MailKit — still needed runtime code
+      generation, and it is the kind of dependency that is cheap to avoid now
+      and expensive to unpick later.
+
+      The generated binders are plain C#, so the AOT/trim analyzers stop
+      flagging every AddOptions().Bind() call and the remaining IL2026/IL3050
+      warnings are exactly the third-party ones CLAUDE.md documents as
+      out of scope.
+    -->
+    <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
   </PropertyGroup>
 
   <!--

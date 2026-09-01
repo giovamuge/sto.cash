@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>StoCash.Benchmarks</RootNamespace>
+    <AssemblyName>StoCash.Benchmarks</AssemblyName>
+    <IsPackable>false</IsPackable>
+
+    <!-- BenchmarkDotNet refuses to report numbers from a Debug build, and it
+         is right to: the figures in the README would be meaningless. -->
+    <Optimize Condition="'$(Configuration)' == 'Release'">true</Optimize>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\StoCash.Email\StoCash.Email.csproj" />
+    <!-- The same SQLite fixture and callback stub the tests use. Reconciliation
+         cannot be measured without a database, and a second copy of that setup
+         would be one more thing to keep in step with the real one. -->
+    <ProjectReference Include="..\..\tests\StoCash.TestSupport\StoCash.TestSupport.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" Version="0.15.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="StoCash.Application.Configuration" />
+    <Using Include="StoCash.Application.Messaging" />
+    <Using Include="StoCash.Application.Reconciliation" />
+    <Using Include="StoCash.Domain.Payments" />
+    <Using Include="StoCash.Email.Parsing" />
+    <Using Include="StoCash.TestSupport" />
+  </ItemGroup>
+</Project>

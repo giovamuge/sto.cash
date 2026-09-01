@@ -55,9 +55,15 @@ public sealed class EmailIngestionPipeline(
 			match.Source?.OwnerUserId,
 			cancellationToken
 		);
+		// The kind and the confidence are logged because they are what decided
+		// the outcome for a tokenless message, and an operator asking "why was
+		// this only flagged?" has nothing else to look at.
 		logger.LogInformation(
-			"Reconciled notification for token {Token}: {Outcome}",
+			"Reconciled a {Kind} notification (token {Token}, confidence {Confidence:F2}): "
+				+ "{Outcome}",
+			notification.Kind,
 			notification.Token,
+			notification.Confidence.Overall,
 			result.Outcome
 		);
 	}
