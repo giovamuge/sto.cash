@@ -20,4 +20,7 @@
     <Project Path="tests/StoCash.Worker.Tests/StoCash.Worker.Tests.csproj" />
     <Project Path="tests/StoCash.Tests/StoCash.Tests.csproj" />
   </Folder>
+  <Folder Name="/bench/">
+    <Project Path="bench/StoCash.Benchmarks/StoCash.Benchmarks.csproj" />
+  </Folder>
 </Solution>

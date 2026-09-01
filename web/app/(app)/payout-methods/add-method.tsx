@@ -173,9 +173,7 @@ export function AddMethod() {
 				value={t(`kind.${kind}`)}
 			/>
 
-			<FormError
-				message={state.error ? t("invalid") : undefined}
-			/>
+			<FormError messageKey={state.error} />
 		</form>
 	)
 }

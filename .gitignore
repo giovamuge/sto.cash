@@ -15,5 +15,6 @@ obj/
 
 TestResults/
 coverage/
+BenchmarkDotNet.Artifacts/
 
 Dockerfile.local

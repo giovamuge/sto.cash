@@ -188,7 +188,7 @@
 		},
 		"templates": {
 			"title": "Notification formats",
-			"hint": "Paste a real notification, already anonymized, and mark where the values appear with {amount}, {iban} and {token}.",
+			"hint": "Paste a real notification, already anonymized, and mark where the values appear with '{{amount}}', '{{iban}}', '{{token}}' and '{{debtor}}'.",
 			"name": "name",
 			"bodyText": "notification text",
 			"add": "Add format",

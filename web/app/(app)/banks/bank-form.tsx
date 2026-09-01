@@ -240,11 +240,7 @@ export function BankForm({
 				<Submit label={t("register")} />
 			</div>
 
-			<FormError
-				message={
-					state.error ? common("genericError") : undefined
-				}
-			/>
+			<FormError messageKey={state.error} />
 
 			<p className="border-t-2 border-dashed border-paper-400 pt-3 text-[11px] text-ink-700 md:col-span-2">
 				{t("filter.forwardingNote")}

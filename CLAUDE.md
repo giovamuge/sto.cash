@@ -162,12 +162,15 @@ Payment states:
 - Failed
 - Expired
 - NeedsReview — a deliberate, explicitly-requested exception to "do not
-  introduce additional public states unless explicitly required" below: a
-  tokenless fallback reconciliation signal (IBAN or amount+currency, see
-  Reconciliation) matched more than one pending payment, so it was left for
-  manual confirmation (POST /payments/{id}/confirm-paid or
-  /dismiss-review) instead of guessed. It is not used by the primary
-  token-based match path, which is unconditional and unaffected.
+  introduce additional public states unless explicitly required" below: the
+  payment could not be settled automatically and was left for manual
+  confirmation (POST /payments/{id}/confirm-paid or /dismiss-review) instead
+  of guessed. Two things put a payment here, both in Reconciliation below:
+  a tokenless signal that could not pick one candidate over another, and the
+  interpretation gate — a message whose amount matches but which reads as a
+  rejection, a debit or a fee, or which was understood too weakly to act on.
+  The second applies to the token path too: a token makes the *lookup* exact,
+  it does not make a rejection notice a payment confirmation.
 
 Email connection states:
 
@@ -502,24 +505,55 @@ When amount and currency are available, validate them as well.
 ## Fallback reconciliation (no token)
 
 Some notifications never echo the causale/token anywhere (see Email
-architecture, Payment token). When DeterministicEmailParser finds no token
-but still extracts amount+currency (and optionally an IBAN), ReconciliationService
-tries two fallback tiers, in this order, before giving up:
+architecture, Payment token). When no token was found, PaymentCandidateResolver
+loads every pending payment of the attributed owner that either matches the
+notification's IBAN or matches its amount and currency exactly, and was created
+within PaymentOptions.FallbackMatchWindow and has not expired.
 
-1. IBAN match — Payment.ExpectedPayerIban is optional and opt-in, set at
-   payment creation (POST /payments). If the notification's IBAN matches
-   exactly one pending payment with that expected IBAN, it is confirmed the
-   same way a token match is (still subject to the amount/currency check).
-2. Unique amount+currency+time-window match — only if IBAN didn't resolve it.
-   Pending payments with the same amount, currency, and created within
-   PaymentOptions.FallbackMatchWindow of the notification are candidates.
+Those candidates are ranked together by CandidateScorer rather than resolved by
+ordered tiers. The score is the weighted share of the *notification's own*
+signals the payment agrees with — IBAN, amount, currency, counterparty name,
+transaction date, and a degraded token found in the causale. The denominator is
+fixed by the notification, not by the candidate, so every candidate is judged
+against the same evidence and the scores are directly comparable; a signal the
+notification does not carry is absent from both sides rather than counted
+against anyone. Weights live in ReconciliationOptions.Weights.
 
-Both tiers auto-confirm only when there is exactly one candidate. Zero
-candidates: the notification is logged and dropped (no payment exists to
-attach anything to — see Payment states, NeedsReview, for the known
-limitation this implies). More than one candidate: every candidate is
-flagged NeedsReview rather than guessed — this never happens on the primary
-token path, which is exact and unconditional.
+One candidate settles the notification directly. Several: the winner must clear
+both MinimumScore and MinimumMargin over the runner-up, otherwise every
+candidate is flagged NeedsReview rather than guessed. Zero candidates: the
+notification is logged and dropped (no payment exists to attach anything to —
+see Payment states, NeedsReview, for the known limitation this implies).
+
+Ranking rather than tiering is what lets an exact amount pick the right payment
+out of several sharing an IBAN — a case the old ordered tiers sent to manual
+review.
+
+The counterparty signal compares Payment.PayerName to the name a notification
+carries. It may only break a tie between candidates that already agree on
+amount or IBAN; it can never find, identify or settle a payment on its own, and
+nothing depends on the owner having filled it in.
+
+## The interpretation gate
+
+TransactionGate runs across all of the above and decides how far a notification
+may go, from the interpretation alone: Confirm, Review (match it, but flag it
+NeedsReview for a person), or Ignore (not a payment event; touch nothing).
+
+- A confident NotATransaction or BalanceUpdate is ignored.
+- A confident Debit, Fee, Rejected or Refund may match but never settles.
+- An overall confidence below MinimumInterpretationConfidence flags for review.
+
+"Confident" means the kind confidence reached KindBlockConfidence; under it the
+kind is treated as no opinion, so a misclassification costs at most a manual
+confirmation. TransactionKind.Unknown — what a purely deterministic parse
+produces — never blocks anything.
+
+The token path keeps its exact, unconditional *lookup*, and a message carrying
+a token is never Ignored: the strictest verdict available to it is Review. But
+it is no longer unconditional in what it may do — a notification saying the
+transfer was rejected must not settle the payment it names, however exact the
+token.
 
 Reconciliation must be idempotent.
 
@@ -552,14 +586,82 @@ participant should remain the primary mechanism.
 
 # Email parsing
 
-The initial parser must be deterministic.
+The parser must be deterministic. Do not use an LLM, and never let any parser
+decide by itself that a payment is Paid — a parser reports what it found and
+how sure it is; ReconciliationService decides.
 
-Do not use an LLM.
+Parsing is hybrid, split by what each half is actually good at. Both halves
+run on every message and are merged by NotificationMerge:
 
-Define an abstraction that allows a future AI parser to be introduced without
-changing the reconciliation layer.
+- Deterministic (StoCash.Email/Parsing/Text/) finds everything with a shape:
+  amounts in either convention (1.250,00 and 1,250.00) with a currency symbol
+  or ISO code on either side, dates (numeric, ISO, spelled-out, with optional
+  time), IBANs, transaction identifiers (TRN/CRO/...), the causale, the
+  counterparty cue, and the payment token. HTML is flattened to text first
+  (PlainTextExtractor) — block tags become newlines, because the line a number
+  sits on is what bounds its context.
+- Semantic (StoCash.Email/Parsing/Semantic/) decides what those values *mean*:
+  which amount is the transaction rather than the balance or the commission,
+  which date is the movement's, and what kind of event the message announces
+  (TransactionKind: Credit/Debit/Refund/Fee/Rejected/BalanceUpdate/
+  NotATransaction/Unknown).
 
-An LLM must never directly decide that a payment is Paid.
+DeterministicEmailParser is unchanged and still the authority on configured
+labels and ExtractionTemplates: an explicit label is a user stating where their
+bank puts things and nothing inferred may overrule it. The single exception is
+the one thing a label cannot check about itself — when the interpretation
+recognised the labelled number as a fee or a balance *and* identified a
+different number as the transaction, the interpretation wins ("Importo
+commissioni" matches an "Importo" label perfectly).
+
+## The semantic model
+
+Nearest-prototype classification over character 4-grams, word unigrams and word
+bigrams, TF-IDF weighted, cosine similarity, fitted at construction from
+corpora that live in the repository (IntentPrototypes, AmountRolePrototypes,
+DateRolePrototypes — Italian and English). Adding a bank's wording means adding
+a line to one of those lists, and it improves every source at once. That is the
+point: do not add a per-bank parser or a per-phrasing regex.
+
+Deliberately *not* a transformer (MiniLM / E5-small / BGE-small). Those need
+ONNX Runtime plus a downloaded model file, ~150-250 MB resident and 10-40 ms
+per inference; the ingestion worker is a `docker run --rm` per systemd tick, so
+it would pay the model load on every run and never amortise it. The task here
+is a closed set of intents over banking vocabulary in two languages, which is
+where lexical features are strong. What produces the context sensitivity is not
+the encoder but where it is applied: every candidate is classified from a
+window bounded by the sentence *and* by its neighbouring candidates, so
+"Commissione di 2 EUR sul bonifico di 50 EUR" gives each amount only the words
+that qualify it. Trailing context is weighted well below leading context.
+
+Measured (see Performance below): ~230 KB resident, 225 us to train the
+classifiers and 205 us to interpret a realistic notification in steady state,
+against 1.5 us for the deterministic parser alone. No model file, no download,
+no native dependency. Do not quote figures here — they belong in the benchmark
+results, which are the ones that get re-run.
+
+The encoder sits behind its own seam (NGramFeatures -> NGramVectorizer ->
+SparseVector -> PrototypeClassifier). Introducing an ONNX sentence encoder
+later is one class and changes nothing above it. Do not spread the encoder's
+representation beyond that seam.
+
+Out-of-vocabulary features are dropped rather than kept at a default weight:
+they can only contribute zero to a similarity, so keeping them would inflate
+the query's norm and depress every score in proportion to how much unrelated
+prose surrounded the candidate.
+
+## Confidence
+
+PaymentNotification carries a NotificationConfidence (overall plus per-field:
+kind, amount, counterparty, reference), all in [0, 1]. Its default is
+`Certain`, so a notification built the old way — and the token path — behaves
+exactly as before. Every threshold is configurable
+(SemanticParsingOptions, ReconciliationOptions); none is a literal at a call
+site.
+
+Every failure mode must cost a manual confirmation rather than a wrong one. A
+classification has to be confident before it may block a match, and a message
+naming a specific payment by token is never silently dropped.
 
 ---
 
@@ -623,6 +725,30 @@ Do not optimize without a reason.
 Do not introduce low-level optimizations merely because they are possible.
 
 Use profiling and benchmarks when optimization becomes necessary.
+
+bench/StoCash.Benchmarks (BenchmarkDotNet) covers the reconciliation path:
+parsing a notification, matching it against a SQLite database by candidate
+count, and the cost a worker tick pays before it does any work. It sits outside
+tests/ on purpose — tests/ mirrors src/ one-to-one, and a benchmark is not a
+test of anything.
+
+Two rules for it, both learned by getting them wrong:
+
+- `-- --check` asserts every benchmark reaches the branch its name claims. A
+  benchmark whose fixture stops producing an ambiguous match still reports a
+  clean timing, of the wrong code, and nothing else would notice.
+- The fixture clears the EF change tracker after seeding. Leaving it full made
+  the token path appear to scale with the number of pending payments, because
+  SaveChanges walks the tracker — a property of the fixture, not of the code.
+
+Reconciliation is not repeatable (settling a payment twice measures
+AlreadyPaid), so those benchmarks run one invocation per iteration and rebuild
+between them. That is noisy by construction: report medians, and treat the
+allocation figures — which are deterministic — as the sturdier signal.
+
+Results live in README.md under Performance -> Benchmarks, and are expected to
+be re-run and updated when that path changes. Do not restate them anywhere
+else; two copies of a number drift.
 
 ---
 
@@ -711,7 +837,36 @@ Keep the AOT-friendly habits everywhere regardless:
   (a pattern built from user configuration is the documented exception —
   see EmailFieldMatcher, which caches what it builds);
 - no reflection on the request path;
-- explicit DI and EF configuration registration over assembly scanning.
+- explicit DI and EF configuration registration over assembly scanning;
+- `EnableConfigurationBindingGenerator` is on repo-wide. Options binding was
+  the one place ordinary application code — not EF Core, not MailKit — still
+  asked for runtime codegen; the source-generated binders removed every
+  IL2026/IL3050 that `AddOptions().Bind()` used to raise.
+
+Generics are not the hazard here, and should not be avoided in the name of
+AOT: a generic instantiated over types known at compile time is exactly what
+ILC pre-generates. Reflection and runtime codegen are the hazard. Where a
+generic *is* worth avoiding it is for a different reason — see
+PrototypeClassifier, which reduces its labels to dense indices so classifying
+never reaches for `EqualityComparer<T>`, and halves its similarity work in the
+process.
+
+Verified rather than assumed. Enabling the trim/AOT analyzers on every project
+attributes each warning to a file:
+
+- Domain, and every file added for semantic parsing and reconciliation
+  scoring: zero;
+- Infrastructure/Application/Email/Identity/Worker: three, all EF Core
+  (`DbContext`, `MigrateAsync`);
+- Api and the entry point: the Minimal API route registrations, which need a
+  source-generated `JsonSerializerContext` to go away, plus
+  `JsonStringEnumConverter`.
+
+The parsing and scoring code is additionally proven by real ILC, not just the
+analyzer: it compiles and runs under `PublishAot=true` with
+`TreatWarningsAsErrors`, producing the same answers as the JIT tests. Nothing
+in it depends on being JIT-compiled, so the day EF Core and the API layer are
+ready, this half is already there.
 
 ---
 
@@ -854,7 +1009,36 @@ At minimum:
 - expired payment;
 - idempotent reconciliation;
 - fallback IBAN match (unique, ambiguous);
-- fallback amount+currency+window match (unique, ambiguous, no candidate).
+- fallback amount+currency+window match (unique, ambiguous, no candidate);
+- multi-signal ranking: counterparty, transaction date or a mistyped reference
+  each deciding between two otherwise identical candidates, and two truly
+  identical candidates still ending as Ambiguous;
+- the interpretation gate: a confident rejection/debit/fee/refund flags rather
+  than settles, a weakly-classified one does not block, a balance notice
+  touches nothing, and a token in a balance notice escalates rather than being
+  ignored;
+- parsing: several wordings of one event reading as the same event, in Italian
+  and English; balance and commission never taken for the transaction; a
+  configured label overridden when it landed on a balance; both number
+  conventions; HTML-only notifications; several dates; missing counterparty,
+  reference or date;
+- hostile input: a notification body is chosen by whoever can get mail into the
+  ingestion mailbox, so a message must never be able to end the process or the
+  cycle. A digit run longer than the thread stack, and a number too large for a
+  decimal, both parse to "no amount" and leave the rest of the message
+  readable.
+
+Never size a `stackalloc` from the length of anything that came out of a
+message. A stack overflow cannot be caught, and because the mailbox checkpoint
+only advances past a message that was handled, the message that killed the run
+is re-read on the next one — one mail stopping every later mail, for good. Both
+MoneyValue and ReferenceScanner cap the length before reserving the buffer, and
+the patterns that feed them are bounded as well so the guarantee does not rest
+on one check alone.
+
+The phrasing tests must also pin what DeterministicEmailParser alone extracts
+from those same messages (nothing), so the delta the semantic pass is
+responsible for stays visible rather than becoming folklore.
 
 Prefer unit tests for domain logic and integration tests for EF Core behavior.
 
