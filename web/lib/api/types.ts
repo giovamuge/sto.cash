@@ -21,6 +21,9 @@ export type Payment = {
 	paidAt: string | null
 	callbackUrl: string | null
 	callbackNotifiedAt: string | null
+	payoutAccountId: string | null
+	/** The owner's own label for who owes this. Never shown to the payer. */
+	payerName: string | null
 }
 
 export type CreatePaymentInput = {
@@ -28,6 +31,8 @@ export type CreatePaymentInput = {
 	currency: string
 	expectedPayerIban?: string | null
 	callbackUrl?: string | null
+	payoutAccountId?: string | null
+	payerName?: string | null
 }
 
 export type User = {
@@ -61,6 +66,8 @@ export type NotificationSource = {
 	amountLabel: string | null
 	ibanLabel: string | null
 	debtorLabel: string | null
+	/** Which payout account this sender reports on. Descriptive only. */
+	payoutAccountId: string | null
 	createdAt: string
 	verifiedAt: string | null
 }
@@ -74,6 +81,7 @@ export type CreateNotificationSourceInput = {
 	amountLabel?: string | null
 	ibanLabel?: string | null
 	debtorLabel?: string | null
+	payoutAccountId?: string | null
 }
 
 export type ExtractionTemplate = {

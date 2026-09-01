@@ -11,6 +11,7 @@
   <ItemGroup>
     <Using Include="StoCash.Domain.Payments" />
     <Using Include="StoCash.Domain.Notifications" />
+    <Using Include="StoCash.Domain.Payouts" />
     <Using Include="StoCash.Application.Abstractions" />
     <Using Include="StoCash.Application.Configuration" />
     <Using Include="StoCash.Application.Messaging" />

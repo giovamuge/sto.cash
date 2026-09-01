@@ -1,7 +1,6 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { redirect } from "next/navigation"
 import { z } from "zod"
 
 import * as payments from "@/lib/api/payments"
@@ -10,14 +9,22 @@ import { parseAmount } from "@/lib/money"
 /**
  * Error keys are scoped to the `payments` namespace so the form can translate
  * them without knowing where they came from.
+ *
+ * Creation stays on the same page rather than redirecting to a detail view:
+ * `created` carries just enough to show the token where the form was, beside
+ * the ledger row that `revalidatePath` brought in.
  */
-export type ActionState = { error?: string }
+export type ActionState = {
+	error?: string
+	created?: { id: string; token: string }
+}
 
 const createSchema = z.object({
 	amount: z.number().positive(),
 	currency: z.string().trim().length(3),
 	expectedPayerIban: z.string().trim().min(1).optional(),
 	payoutAccountId: z.string().trim().min(1).optional(),
+	payerName: z.string().trim().min(1).max(120).optional(),
 })
 
 function optional(value: FormDataEntryValue | null) {
@@ -39,6 +46,7 @@ export async function createPaymentAction(
 			formData.get("expectedPayerIban"),
 		),
 		payoutAccountId: optional(formData.get("payoutAccountId")),
+		payerName: optional(formData.get("payerName")),
 	})
 
 	if (!parsed.success) {
@@ -60,7 +68,7 @@ export async function createPaymentAction(
 	}
 
 	revalidatePath("/payments")
-	redirect(`/payments/${created.id}`)
+	return { created: { id: created.id, token: created.token } }
 }
 
 export async function confirmPaidAction(formData: FormData) {
@@ -72,6 +80,7 @@ export async function confirmPaidAction(formData: FormData) {
 	await payments.confirmPaid(id)
 	revalidatePath(`/payments/${id}`)
 	revalidatePath("/payments")
+	revalidatePath("/review")
 }
 
 export async function dismissReviewAction(formData: FormData) {
@@ -83,4 +92,5 @@ export async function dismissReviewAction(formData: FormData) {
 	await payments.dismissReview(id)
 	revalidatePath(`/payments/${id}`)
 	revalidatePath("/payments")
+	revalidatePath("/review")
 }

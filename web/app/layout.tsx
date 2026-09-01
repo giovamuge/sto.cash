@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { Inter } from "next/font/google"
+import { JetBrains_Mono, Space_Grotesk } from "next/font/google"
 import { getLocale } from "next-intl/server"
 
 import "./globals.css"
@@ -10,9 +10,17 @@ import "./globals.css"
 
 // Self-hosted by next/font: no request to Google at runtime, which keeps the
 // page working offline and removes a third party from every page load.
-const inter = Inter({
+const spaceGrotesk = Space_Grotesk({
 	subsets: ["latin"],
-	variable: "--font-inter",
+	weight: ["500", "600", "700"],
+	variable: "--font-space-grotesk",
+	display: "swap",
+})
+
+const jetBrainsMono = JetBrains_Mono({
+	subsets: ["latin"],
+	weight: ["400", "500", "700", "800"],
+	variable: "--font-jetbrains-mono",
 	display: "swap",
 })
 
@@ -30,7 +38,10 @@ export default async function RootLayout({
 	const locale = await getLocale()
 
 	return (
-		<html lang={locale} className={inter.variable}>
+		<html
+			lang={locale}
+			className={`${spaceGrotesk.variable} ${jetBrainsMono.variable}`}
+		>
 			<body className="min-h-dvh font-sans">{children}</body>
 		</html>
 	)

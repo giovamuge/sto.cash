@@ -34,3 +34,26 @@ export async function renderEpcQrSvg(
 		return null
 	}
 }
+
+/**
+ * The same treatment for a plain link — a PayPal or Satispay profile.
+ *
+ * There is no standard to satisfy here, only the practical case: the payer is
+ * reading the page on a laptop and wants to finish on the phone that has the
+ * app installed. Rendered identically so the two tabs look like one design
+ * rather than a QR and an afterthought.
+ */
+export async function renderLinkQrSvg(
+	url: string,
+): Promise<string | null> {
+	try {
+		return await QRCode.toString(url, {
+			type: "svg",
+			errorCorrectionLevel: "M",
+			margin: 1,
+			width: 240,
+		})
+	} catch {
+		return null
+	}
+}

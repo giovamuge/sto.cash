@@ -15,6 +15,11 @@ public sealed class NotificationSourceConfiguration : IEntityTypeConfiguration<N
 
 		builder.HasIndex(source => source.OwnerUserId);
 
+		// Read per account when the owner looks at what watches it. No FK: the
+		// link is descriptive, so deleting an account should orphan it rather
+		// than cascade into the source that still recognizes the sender.
+		builder.HasIndex(source => source.PayoutAccountId);
+
 		builder.Property(source => source.DisplayName).IsRequired().HasMaxLength(200);
 
 		builder.Property(source => source.SenderPattern).IsRequired().HasMaxLength(200);

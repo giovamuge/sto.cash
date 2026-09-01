@@ -2,11 +2,9 @@ import { notFound } from "next/navigation"
 import type { Metadata } from "next"
 import { getFormatter, getTranslations } from "next-intl/server"
 
-import { CopyButton } from "@/components/copy-button"
 import { OpenTracker } from "@/app/pay/[token]/open-tracker"
 import { PaymentMethods } from "@/app/pay/[token]/payment-methods"
 import { PaymentStatusBadge } from "@/components/ui/badge"
-import { Card } from "@/components/ui/card"
 import type { PublicPayment } from "@/lib/api/public"
 import { getPublicPayment } from "@/lib/api/public"
 
@@ -28,7 +26,6 @@ export default async function PayPage({
 }) {
 	const t = await getTranslations("pay")
 	const payments = await getTranslations("payments")
-	const common = await getTranslations("common")
 	const format = await getFormatter()
 	const { token } = await params
 
@@ -40,53 +37,66 @@ export default async function PayPage({
 	}
 
 	const settled = payment.status === "Paid"
+	const holder = payment.payee?.holderName
+	const initial = (holder?.trim().charAt(0) || "?").toUpperCase()
 
 	return (
-		<main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4 py-10">
-			<header className="text-center">
-				<h1 className="text-2xl font-extrabold">sto.cash</h1>
-			</header>
+		<main className="flex min-h-dvh items-center justify-center px-4 py-8">
+			<div className="anim-enter w-full max-w-[520px] overflow-hidden rounded-card border-3 border-ink bg-paper-50">
+				<header className="flex items-center justify-between gap-3 border-b-3 border-ink bg-paper-200 px-6 py-5">
+					<span className="text-lg font-bold">
+						sto<span className="text-ember">.cash</span>
+					</span>
+					<span className="text-[10px] uppercase tracking-[0.08em] text-ink-600">
+						{t("kicker")}
+					</span>
+				</header>
 
-			<Card className="space-y-6 text-center">
-				<div>
-					<p className="text-sm font-semibold text-neutral-700">
-						{t("amountDue")}
-					</p>
-					<p className="text-4xl font-extrabold tabular-nums">
+				<div className="flex flex-col items-center gap-2.5 px-6 pb-2 pt-6 text-center">
+					<span className="flex h-[72px] w-[72px] items-center justify-center rounded-full border-3 border-ink bg-ember text-2xl font-bold text-white">
+						{initial}
+					</span>
+
+					{holder ? (
+						<span className="text-[13px] font-bold">
+							{holder}
+						</span>
+					) : null}
+
+					<span className="text-[11px] uppercase tracking-[0.08em] text-ink-600">
+						{t("asksYouFor")}
+					</span>
+
+					<span className="font-mono text-[40px] font-extrabold leading-none tabular-nums">
 						{format.number(payment.amount, {
 							style: "currency",
 							currency: payment.currency,
 						})}
-					</p>
+					</span>
+
+					<span className="text-[11px] text-ink-600">
+						{t("ref")}{" "}
+						<strong className="font-mono">
+							{payment.token}
+						</strong>
+					</span>
+
+					<PaymentStatusBadge
+						status={payment.status}
+						label={payments(
+							`statusLabel.${payment.status}`,
+						)}
+					/>
 				</div>
 
-				<PaymentStatusBadge
-					status={payment.status}
-					label={payments(`statusLabel.${payment.status}`)}
-				/>
-
 				{settled ? (
-					<p className="text-sm">{t("alreadyPaid")}</p>
+					<p className="px-6 pb-7 pt-3 text-center text-[13px]">
+						{t("alreadyPaid")}
+					</p>
 				) : (
-					<div className="space-y-3 border-t-2 border-black pt-5">
-						<p className="text-sm font-semibold">
-							{t("reference")}
-						</p>
-						<code className="font-token block break-all border-2 border-black bg-golden-bell-100 px-3 py-2 text-xl font-bold">
-							{payment.token}
-						</code>
-						<div className="flex justify-center">
-							<CopyButton
-								value={payment.token}
-								label={common("copy")}
-								copiedLabel={common("copied")}
-							/>
-						</div>
-						<p className="text-sm text-neutral-700">
-							{t("instructions")}
-						</p>
+					<>
 						<PaymentMethods payment={payment} />
-						<p className="text-xs text-neutral-600">
+						<p className="px-6 pb-2 text-center text-[11px] text-ink-600">
 							{t("expires", {
 								date: format.dateTime(
 									new Date(payment.expiresAt),
@@ -94,13 +104,13 @@ export default async function PayPage({
 								),
 							})}
 						</p>
-					</div>
+					</>
 				)}
-			</Card>
 
-			<p className="text-center text-xs text-neutral-600">
-				{t("noAccountNeeded")}
-			</p>
+				<p className="border-t-2 border-dashed border-paper-400 px-6 py-3 text-center text-[10px] text-paper-600">
+					{t("indirectNotice")}
+				</p>
+			</div>
 
 			<OpenTracker token={payment.token} />
 		</main>

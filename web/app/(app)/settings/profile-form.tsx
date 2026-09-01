@@ -9,7 +9,12 @@ import {
 	type ProfileState,
 } from "@/app/(app)/settings/profile-actions"
 import { Button } from "@/components/ui/button"
-import { Field, FormError, Input } from "@/components/ui/field"
+import {
+	Field,
+	FormError,
+	FormSuccess,
+	Input,
+} from "@/components/ui/field"
 import type { User } from "@/lib/api/types"
 
 /**
@@ -28,30 +33,35 @@ export function ProfileForm({ user }: { user: User }) {
 	)
 
 	return (
-		<form action={action} className="space-y-4">
-			<Field label={t("email")} htmlFor="email">
-				<Input
-					id="email"
-					value={user.email}
-					readOnly
-					disabled
-					className="bg-neutral-100"
-				/>
-			</Field>
+		<form
+			action={action}
+			className="flex flex-col gap-3.5 px-4 py-[18px]"
+		>
+			<div className="grid gap-3.5 sm:grid-cols-2">
+				<Field
+					label={t("displayName")}
+					hint={t("displayNameHint")}
+					htmlFor="displayName"
+					optional={common("optional")}
+				>
+					<Input
+						id="displayName"
+						name="displayName"
+						defaultValue={user.displayName ?? ""}
+						autoComplete="name"
+					/>
+				</Field>
 
-			<Field
-				label={t("displayName")}
-				hint={t("displayNameHint")}
-				htmlFor="displayName"
-				optional={common("optional")}
-			>
-				<Input
-					id="displayName"
-					name="displayName"
-					defaultValue={user.displayName ?? ""}
-					autoComplete="name"
-				/>
-			</Field>
+				<Field label={t("email")} htmlFor="email">
+					<Input
+						id="email"
+						value={user.email}
+						readOnly
+						disabled
+						className="bg-paper-200"
+					/>
+				</Field>
+			</div>
 
 			<Field
 				label={t("callbackUrl")}
@@ -71,9 +81,9 @@ export function ProfileForm({ user }: { user: User }) {
 				/>
 			</Field>
 
-			<p className="border-l-4 border-black bg-golden-bell-50 px-3 py-2 text-xs">
+			<p className="rounded-[14px] border-2 border-dashed border-paper-400 bg-paper-100 px-3 py-2 text-[11px]">
 				{t("callbackPlaceholders")}{" "}
-				<code className="font-token">
+				<code className="font-mono">
 					{"{token} {amount} {status}"}
 				</code>
 			</p>
@@ -81,13 +91,13 @@ export function ProfileForm({ user }: { user: User }) {
 			<FormError
 				message={state.error ? t(state.error) : undefined}
 			/>
-			{state.saved ? (
-				<p className="border-2 border-black bg-green-200 px-3 py-2 text-sm font-semibold">
-					{t("saved")}
-				</p>
-			) : null}
+			<FormSuccess
+				message={state.saved ? t("saved") : undefined}
+			/>
 
-			<Submit label={common("save")} />
+			<div className="flex justify-end">
+				<Submit label={common("save")} />
+			</div>
 		</form>
 	)
 }
@@ -96,7 +106,11 @@ function Submit({ label }: { label: string }) {
 	const { pending } = useFormStatus()
 
 	return (
-		<Button type="submit" disabled={pending}>
+		<Button
+			type="submit"
+			disabled={pending}
+			className={pending ? "anim-busy" : undefined}
+		>
 			{label}
 		</Button>
 	)

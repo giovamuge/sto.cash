@@ -1,15 +1,15 @@
 import { getTranslations } from "next-intl/server"
 
+import { AccountRow } from "@/app/(app)/payout-methods/account-row"
 import { AddMethod } from "@/app/(app)/payout-methods/add-method"
-import { MethodCard } from "@/app/(app)/payout-methods/method-card"
-import { Card, CardTitle } from "@/components/ui/card"
+import { PollStatus } from "@/components/poll-status"
+import { PageBody, PageHeader } from "@/components/ui/page-header"
+import { Section } from "@/components/ui/section"
 import { listNotificationSources } from "@/lib/api/notification-sources"
 import { listPayoutAccounts } from "@/lib/api/payouts"
 
 /**
- * Where the money arrives. Previously "Banche", which described only one of
- * the three methods and framed the page around picking an institution from a
- * list — the thing that turned out to be the worst part of it.
+ * Where the money arrives, and what watches for it.
  */
 export default async function PayoutMethodsPage() {
 	const t = await getTranslations("payoutMethods")
@@ -20,37 +20,41 @@ export default async function PayoutMethodsPage() {
 	])
 
 	return (
-		<div className="enter-nbrtlsm mx-auto max-w-2xl space-y-6">
-			<div className="space-y-1">
-				<h1 className="text-2xl font-extrabold">
-					{t("title")}
-				</h1>
-				<p className="text-sm text-neutral-700">
-					{t("subtitle")}
-				</p>
-			</div>
+		<>
+			<PageHeader
+				title={t("title")}
+				subtitle={t("subtitle")}
+				aside={<PollStatus />}
+			/>
 
-			{accounts.length > 0 ? (
-				<div className="stagger-nbrtlsm space-y-3">
-					{accounts.map((account) => (
-						<MethodCard
-							key={account.id}
-							account={account}
-							sources={sources}
-						/>
-					))}
-				</div>
-			) : null}
+			<PageBody>
+				<Section
+					title={`+ ${t("add.title").toUpperCase()}`}
+					tone="action"
+				>
+					<AddMethod />
+				</Section>
 
-			<Card className="space-y-4">
-				<CardTitle>{t("add.title")}</CardTitle>
-				{accounts.length === 0 ? (
-					<p className="text-sm text-neutral-700">
-						{t("empty")}
-					</p>
-				) : null}
-				<AddMethod />
-			</Card>
-		</div>
+				<Section title={t("yourAccounts").toUpperCase()}>
+					{accounts.length === 0 ? (
+						<p className="px-4 py-10 text-center text-xs text-ink-600">
+							{t("empty")}
+						</p>
+					) : (
+						accounts.map((account) => (
+							<AccountRow
+								key={account.id}
+								account={account}
+								sources={sources.filter(
+									(source) =>
+										source.payoutAccountId ===
+										account.id,
+								)}
+							/>
+						))
+					)}
+				</Section>
+			</PageBody>
+		</>
 	)
 }

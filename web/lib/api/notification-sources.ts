@@ -1,5 +1,7 @@
 import "server-only"
 
+import { cache } from "react"
+
 import { apiFetch } from "@/lib/api/client"
 import type {
 	CreateNotificationSourceInput,
@@ -7,9 +9,10 @@ import type {
 	NotificationSource,
 } from "@/lib/api/types"
 
-export function listNotificationSources() {
-	return apiFetch<NotificationSource[]>("/notification-sources")
-}
+/** Deduplicated per request — see the note on `listPayments`. */
+export const listNotificationSources = cache(() =>
+	apiFetch<NotificationSource[]>("/notification-sources"),
+)
 
 export function getNotificationSource(id: string) {
 	return apiFetch<NotificationSource>(`/notification-sources/${id}`)

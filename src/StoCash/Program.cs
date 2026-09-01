@@ -79,6 +79,7 @@ app.MapPaymentEndpoints();
 app.MapPayoutAccountEndpoints();
 app.MapNotificationSourceEndpoints();
 app.MapExtractionTemplateEndpoints();
+app.MapIngestionStatusEndpoints();
 
 if (app.Environment.IsDevelopment())
 {
