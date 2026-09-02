@@ -46,7 +46,7 @@
     },
     {
       "label": "format: check",
-      "detail": "Verify formatting without rewriting \u2014 what CI runs.",
+      "detail": "Verify formatting without rewriting — what CI runs.",
       "command": "dotnet",
       "type": "process",
       "args": [
@@ -185,7 +185,7 @@
     },
     {
       "label": "web: test",
-      "detail": "Vitest \u2014 redirect guard, bank catalog, translation parity.",
+      "detail": "Vitest — redirect guard, bank catalog, translation parity.",
       "type": "process",
       "command": "npm",
       "args": [
@@ -221,6 +221,18 @@
         "web: test"
       ],
       "problemMatcher": []
+    },
+    {
+      "label": "web: free port",
+      "detail": "Stop whatever still listens on 3000. Runs after a web debug session.",
+      "type": "shell",
+      "command": "PIDS=$(lsof -ti tcp:3000); if [ -n \"$PIDS\" ]; then kill $PIDS; fi",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "silent",
+        "panel": "dedicated",
+        "close": true
+      }
     }
   ]
 }

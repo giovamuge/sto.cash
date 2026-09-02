@@ -25,7 +25,10 @@
 		"optional": "facoltativo",
 		"required": "obbligatorio",
 		"genericError": "Qualcosa è andato storto. Riprova.",
-		"language": "Lingua"
+		"language": "Lingua",
+		"unavailableTitle": "Servizio non raggiungibile",
+		"unavailableBody": "Non riusciamo a contattare sto.cash in questo momento. Riprova fra poco: nessun dato è andato perso.",
+		"retry": "Riprova"
 	},
 	"auth": {
 		"signIn": {

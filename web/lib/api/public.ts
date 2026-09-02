@@ -32,19 +32,43 @@ export type PublicPayment = {
 const BASE_URL =
 	process.env.STOCASH_API_URL ?? "http://localhost:5145"
 
+/**
+ * Three outcomes, not two.
+ *
+ * "Unknown token" and "the API is not answering" used to collapse into the
+ * same `null`, which told the payer their payment did not exist when in fact
+ * nobody could say — the worst possible answer to give someone holding a
+ * payment request. They stay separate here so the page can say which it was.
+ *
+ * A discriminated result rather than a thrown error keeps this module free of
+ * the authenticated client, which is the whole reason it fetches by hand.
+ */
+export type PublicPaymentResult =
+	| { kind: "found"; payment: PublicPayment }
+	| { kind: "notFound" }
+	| { kind: "unavailable" }
+
 export async function getPublicPayment(
 	token: string,
-): Promise<PublicPayment | null> {
-	const response = await fetch(
-		`${BASE_URL}/pay/${encodeURIComponent(token)}`,
-		{ cache: "no-store" },
-	)
+): Promise<PublicPaymentResult> {
+	let response: Response
+	try {
+		response = await fetch(
+			`${BASE_URL}/pay/${encodeURIComponent(token)}`,
+			{ cache: "no-store" },
+		)
+	} catch {
+		return { kind: "unavailable" }
+	}
 
 	// 404 for unknown, 429 when the API's rate limit kicks in. Neither is
 	// worth distinguishing to a payer who just wants to know what to pay.
 	if (!response.ok) {
-		return null
+		return { kind: "notFound" }
 	}
 
-	return (await response.json()) as PublicPayment
+	return {
+		kind: "found",
+		payment: (await response.json()) as PublicPayment,
+	}
 }
