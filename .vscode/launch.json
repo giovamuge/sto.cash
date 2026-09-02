@@ -74,9 +74,14 @@
 			"request": "launch",
 			"cwd": "${workspaceFolder}/web",
 			"runtimeExecutable": "npm",
-			"runtimeArgs": ["run", "dev"],
+			"runtimeArgs": [
+				"run",
+				"dev"
+			],
 			"console": "integratedTerminal",
-			"skipFiles": ["<node_internals>/**"],
+			"skipFiles": [
+				"<node_internals>/**"
+			],
 			"env": {
 				"STOCASH_API_URL": "http://localhost:5145",
 				"PUBLIC_URL": "http://localhost:3000"
@@ -84,7 +89,8 @@
 			"serverReadyAction": {
 				"action": "openExternally",
 				"pattern": "- Local:\\s+(https?://\\S+)"
-			}
+			},
+			"postDebugTask": "web: free port"
 		},
 		{
 			"name": "Web (production build)",
@@ -92,25 +98,37 @@
 			"request": "launch",
 			"cwd": "${workspaceFolder}/web",
 			"runtimeExecutable": "npm",
-			"runtimeArgs": ["run", "start"],
+			"runtimeArgs": [
+				"run",
+				"start"
+			],
 			"console": "integratedTerminal",
 			"preLaunchTask": "web: build",
-			"skipFiles": ["<node_internals>/**"],
+			"skipFiles": [
+				"<node_internals>/**"
+			],
 			"env": {
 				"STOCASH_API_URL": "http://localhost:5145",
 				"PUBLIC_URL": "http://localhost:3000"
-			}
+			},
+			"postDebugTask": "web: free port"
 		}
 	],
 	"compounds": [
 		{
 			"name": "API + Worker",
-			"configurations": ["API", "Worker (no mailbox)"],
+			"configurations": [
+				"API",
+				"Worker (no mailbox)"
+			],
 			"stopAll": true
 		},
 		{
 			"name": "Full stack (API + Web + Worker)",
-			"configurations": ["API", "Web (dev)"],
+			"configurations": [
+				"API",
+				"Web (dev)"
+			],
 			"stopAll": true,
 			"presentation": {
 				"group": "1-full",

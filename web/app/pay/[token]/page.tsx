@@ -7,6 +7,7 @@ import { PaymentMethods } from "@/app/pay/[token]/payment-methods"
 import { PaymentStatusBadge } from "@/components/ui/badge"
 import type { PublicPayment } from "@/lib/api/public"
 import { getPublicPayment } from "@/lib/api/public"
+import { PayerServiceUnavailable } from "@/app/pay/[token]/service-unavailable"
 
 /**
  * What the payer sees. No account, no session — they hold a token and nothing
@@ -29,12 +30,20 @@ export default async function PayPage({
 	const format = await getFormatter()
 	const { token } = await params
 
-	const payment: PublicPayment | null =
-		await getPublicPayment(token)
+	const result = await getPublicPayment(token)
 
-	if (!payment) {
+	// "We cannot reach the service" is not "this payment does not exist". A
+	// payer holding a valid link during an outage must not be told their
+	// payment is gone — they would stop trying.
+	if (result.kind === "unavailable") {
+		return <PayerServiceUnavailable />
+	}
+
+	if (result.kind === "notFound") {
 		notFound()
 	}
+
+	const payment: PublicPayment = result.payment
 
 	const settled = payment.status === "Paid"
 	const holder = payment.payee?.holderName

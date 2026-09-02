@@ -24,6 +24,29 @@ import { SESSION_COOKIE } from "@/lib/session"
 const BASE_URL =
 	process.env.STOCASH_API_URL ?? "http://localhost:5145"
 
+/**
+ * The API could not be reached at all — refused, unresolved, timed out.
+ *
+ * Distinct from ApiError on purpose: that one means the API answered and said
+ * no, which is information about the request. This one says nothing about the
+ * request and everything about the deployment, and the two must not be
+ * confused — a connection refused is not an expired session, and treating it
+ * as one would sign people out every time the API restarts.
+ *
+ * It exists mostly to carry a message worth reading. `fetch` reports this as a
+ * bare "TypeError: fetch failed", which in a server log is indistinguishable
+ * from every other cause and names neither the host nor the path.
+ */
+export class ApiUnavailableError extends Error {
+	constructor(
+		readonly url: string,
+		cause: unknown,
+	) {
+		super(`StoCash API unreachable at ${url}`, { cause })
+		this.name = "ApiUnavailableError"
+	}
+}
+
 export class ApiError extends Error {
 	constructor(
 		readonly status: number,
@@ -80,15 +103,22 @@ export async function apiFetch<T>(
 		}
 	}
 
-	const response = await fetch(`${BASE_URL}${path}`, {
-		method: options.method ?? "GET",
-		headers,
-		body:
-			options.body === undefined
-				? undefined
-				: JSON.stringify(options.body),
-		cache: options.cache ?? "no-store",
-	})
+	const url = `${BASE_URL}${path}`
+
+	let response: Response
+	try {
+		response = await fetch(url, {
+			method: options.method ?? "GET",
+			headers,
+			body:
+				options.body === undefined
+					? undefined
+					: JSON.stringify(options.body),
+			cache: options.cache ?? "no-store",
+		})
+	} catch (cause) {
+		throw new ApiUnavailableError(url, cause)
+	}
 
 	if (!response.ok) {
 		throw new ApiError(response.status, await readError(response))

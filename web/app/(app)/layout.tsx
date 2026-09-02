@@ -4,7 +4,8 @@ import { getTranslations } from "next-intl/server"
 
 import { Sidebar } from "@/app/(app)/sidebar"
 import { Messages } from "@/components/messages"
-import { ApiError } from "@/lib/api/client"
+import { ServiceUnavailable } from "@/app/(app)/service-unavailable"
+import { ApiError, ApiUnavailableError } from "@/lib/api/client"
 import { me } from "@/lib/api/auth"
 import { listPayments } from "@/lib/api/payments"
 import { listPayoutAccounts } from "@/lib/api/payouts"
@@ -26,6 +27,14 @@ export default async function AppLayout({
 		if (error instanceof ApiError && error.isUnauthorized) {
 			redirect("/signin")
 		}
+
+		// The API being unreachable is not the same as the session being
+		// rejected, and must not be treated as one — signing someone out
+		// every time the API restarts would be worse than the outage.
+		if (error instanceof ApiUnavailableError) {
+			return <ServiceUnavailable />
+		}
+
 		throw error
 	}
 
