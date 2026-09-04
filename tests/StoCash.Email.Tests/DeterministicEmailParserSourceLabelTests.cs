@@ -10,10 +10,10 @@ public class DeterministicEmailParserSourceLabelTests
 	{
 		var source = NotificationSource.Create(
 			Guid.NewGuid(),
+			Guid.NewGuid(),
 			"N26",
 			"@n26.com",
 			FilterFormat.Manual,
-			"user@example.com",
 			"VRFYX7K29Q4M",
 			ReceivedAt,
 			amountLabel: "Totale accreditato"
@@ -39,10 +39,10 @@ public class DeterministicEmailParserSourceLabelTests
 	{
 		var source = NotificationSource.Create(
 			Guid.NewGuid(),
+			Guid.NewGuid(),
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Manual,
-			"user@example.com",
 			"VRFYX7K29Q4M",
 			ReceivedAt,
 			amountLabel: "Totale accreditato"
@@ -66,10 +66,10 @@ public class DeterministicEmailParserSourceLabelTests
 	{
 		var source = NotificationSource.Create(
 			Guid.NewGuid(),
+			Guid.NewGuid(),
 			"N26",
 			"@n26.com",
 			FilterFormat.Manual,
-			"user@example.com",
 			"VRFYX7K29Q4M",
 			ReceivedAt,
 			ibanLabel: "IBAN mittente"
@@ -109,10 +109,10 @@ public class DeterministicEmailParserSourceLabelTests
 	{
 		var source = NotificationSource.Create(
 			Guid.NewGuid(),
+			Guid.NewGuid(),
 			"N26",
 			"@n26.com",
 			FilterFormat.Manual,
-			"user@example.com",
 			"VRFYX7K29Q4M",
 			ReceivedAt,
 			debtorLabel: "Mittente pagamento"

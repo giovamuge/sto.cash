@@ -1,17 +1,13 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
-using StoCash.Application.Abstractions;
 using StoCash.Application.NotificationSources;
-using StoCash.Email.Configuration;
-using StoCash.Email.Filters;
 using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Api.Endpoints;
 
-public static class NotificationSourceEndpoints
+public static partial class NotificationSourceEndpoints
 {
 	public static IEndpointRouteBuilder MapNotificationSourceEndpoints(
 		this IEndpointRouteBuilder app
@@ -40,10 +36,10 @@ public static class NotificationSourceEndpoints
 		{
 			var source = await service.CreateAsync(
 				principal.RequireUserId(),
+				request.ConnectedMailboxId,
 				request.DisplayName,
 				request.SenderPattern,
 				request.FilterFormat,
-				request.MailboxAddress,
 				request.ContentKeywords,
 				request.AmountLabel,
 				request.IbanLabel,
@@ -91,56 +87,6 @@ public static class NotificationSourceEndpoints
 		var source = await db.NotificationSources.SingleOrDefaultAsync(candidate =>
 			candidate.Id == id && candidate.OwnerUserId == ownerUserId
 		);
-
-		return source is null
-			? TypedResults.NotFound()
-			: TypedResults.Ok(NotificationSourceResponse.FromDomain(source));
-	}
-
-	/// <summary>
-	/// Serves the mailbox-side rule for this source. The generator is resolved
-	/// from the source's configured format, so this endpoint never switches on
-	/// <see cref="Domain.Notifications.FilterFormat"/> itself.
-	/// </summary>
-	private static async Task<IResult> GetFilterAsync(
-		Guid id,
-		ClaimsPrincipal principal,
-		StoCashDbContext db,
-		MailFilterGeneratorRegistry generators,
-		IOptions<ImapReceiverOptions> imapOptions
-	)
-	{
-		var ownerUserId = principal.RequireUserId();
-
-		var source = await db.NotificationSources.SingleOrDefaultAsync(candidate =>
-			candidate.Id == id && candidate.OwnerUserId == ownerUserId
-		);
-
-		if (source is null)
-		{
-			return TypedResults.NotFound();
-		}
-
-		var generator = generators.For(source.FilterFormat);
-		var request = new MailFilterRequest(
-			source.Id,
-			source.SenderPattern,
-			source.ContentKeywords,
-			imapOptions.Value.Username,
-			source.MailboxAddress,
-			source.CreatedAt
-		);
-
-		return TypedResults.Text(generator.Generate(request), generator.ContentType);
-	}
-
-	private static async Task<IResult> ResendVerificationAsync(
-		Guid id,
-		ClaimsPrincipal principal,
-		NotificationSourceService service
-	)
-	{
-		var source = await service.ResendVerificationAsync(principal.RequireUserId(), id);
 
 		return source is null
 			? TypedResults.NotFound()

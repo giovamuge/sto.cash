@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using StoCash.Api.Authentication;
 using StoCash.Api.Endpoints;
 using StoCash.Application.DependencyInjection;
+using StoCash.Application.Mailboxes;
 using StoCash.Email.DependencyInjection;
 using StoCash.Identity.DependencyInjection;
 using StoCash.Infrastructure.Configuration;
@@ -64,6 +65,10 @@ using (var scope = app.Services.CreateScope())
 	var db = scope.ServiceProvider.GetRequiredService<StoCashDbContext>();
 	var connections = scope.ServiceProvider.GetRequiredService<SqliteConnectionFactory>();
 	await StoCashDatabaseInitializer.InitializeAsync(db, connections);
+
+	// Mailboxes the migration built out of the old per-source MailboxAddress
+	// have no ingest address yet: SQL could not derive one. A no-op once done.
+	await scope.ServiceProvider.GetRequiredService<IngestAddressBackfill>().RunAsync();
 }
 
 app.UseRateLimiter();
@@ -77,6 +82,7 @@ app.MapExternalAuthEndpoints();
 app.MapApiKeyEndpoints();
 app.MapPaymentEndpoints();
 app.MapPayoutAccountEndpoints();
+app.MapConnectedMailboxEndpoints();
 app.MapNotificationSourceEndpoints();
 app.MapExtractionTemplateEndpoints();
 app.MapIngestionStatusEndpoints();

@@ -91,10 +91,10 @@ public class DeterministicEmailParserTokenTests
 	{
 		var source = NotificationSource.Create(
 			Guid.NewGuid(),
+			Guid.NewGuid(),
 			"N26",
 			"@n26.com",
 			FilterFormat.Manual,
-			"user@example.com",
 			"VRFYX7K29Q4M",
 			ReceivedAt
 		);

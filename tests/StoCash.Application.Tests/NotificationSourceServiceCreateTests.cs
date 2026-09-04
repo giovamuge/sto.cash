@@ -13,10 +13,12 @@ public class NotificationSourceServiceCreateTests : IDisposable
 	);
 	private readonly FakeEmailSender _emailSender = new();
 	private readonly NotificationSourceService _sut;
+	private readonly Guid _mailboxId;
 
 	public NotificationSourceServiceCreateTests()
 	{
 		_sut = CreateService(DeploymentMode.Cloud);
+		_mailboxId = TestMailboxes.AddAsync(_database.Context, Owner).GetAwaiter().GetResult().Id;
 	}
 
 	private NotificationSourceService CreateService(DeploymentMode mode) =>
@@ -24,6 +26,7 @@ public class NotificationSourceServiceCreateTests : IDisposable
 			_database.Context,
 			_timeProvider,
 			new VerificationProbeSender(_emailSender, NullLogger<VerificationProbeSender>.Instance),
+			TestMailboxes.Service(_database.Context, _timeProvider, mode),
 			Options.Create(new DeploymentOptions { Mode = mode })
 		);
 
@@ -32,16 +35,16 @@ public class NotificationSourceServiceCreateTests : IDisposable
 	{
 		var source = await _sut.CreateAsync(
 			Owner,
+			_mailboxId,
 			"Intesa Sanpaolo",
 			"@intesasanpaolo.it",
-			FilterFormat.Gmail,
-			"user@gmail.com"
+			FilterFormat.Gmail
 		);
 
 		var stored = await _database.Context.NotificationSources.FindAsync(source.Id);
 		Assert.NotNull(stored);
 		Assert.Equal(EmailConnectionState.Pending, stored.State);
-		Assert.Equal("user@gmail.com", stored.MailboxAddress);
+		Assert.Equal(_mailboxId, stored.ConnectedMailboxId);
 		Assert.StartsWith("VRFY", stored.VerificationCode);
 
 		var probe = Assert.Single(_emailSender.SentMessages);
@@ -55,10 +58,10 @@ public class NotificationSourceServiceCreateTests : IDisposable
 	{
 		var source = await _sut.CreateAsync(
 			Owner,
+			_mailboxId,
 			"Intesa Sanpaolo",
 			"@intesasanpaolo.it",
 			FilterFormat.Gmail,
-			"user@gmail.com",
 			["bonifico in entrata", "pagamento ricevuto"]
 		);
 
@@ -71,10 +74,10 @@ public class NotificationSourceServiceCreateTests : IDisposable
 	{
 		var source = await _sut.CreateAsync(
 			Owner,
+			_mailboxId,
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Manual,
-			"user@gmail.com",
 			amountLabel: "Importo",
 			ibanLabel: "IBAN mittente"
 		);
@@ -91,10 +94,10 @@ public class NotificationSourceServiceCreateTests : IDisposable
 
 		var source = await _sut.CreateAsync(
 			Owner,
+			_mailboxId,
 			"Revolut",
 			"@revolut.com",
-			FilterFormat.Manual,
-			"user@example.com"
+			FilterFormat.Manual
 		);
 
 		var stored = await _database.Context.NotificationSources.FindAsync(source.Id);
@@ -110,10 +113,10 @@ public class NotificationSourceServiceCreateTests : IDisposable
 
 		var source = await sut.CreateAsync(
 			Owner,
+			_mailboxId,
 			"Fineco",
 			"@finecobank.com",
-			FilterFormat.Manual,
-			"user@example.com"
+			FilterFormat.Manual
 		);
 
 		var stored = await _database.Context.NotificationSources.FindAsync(source.Id);

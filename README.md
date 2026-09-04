@@ -366,6 +366,8 @@ Nested keys use a double underscore: `Email:Imap:Password` →
 |---|---|---|
 | `ConnectionStrings__Default` | `Data Source=stocash.db` | SQLite file. `/data/stocash.db` in Docker. |
 | `Deployment__Mode` | `SelfHosted` in `appsettings.json` | `SelfHosted` or `Cloud`. See below. |
+| `Ingest__Domain` | — | Cloud only. Catch-all domain that receives forwarded notifications, e.g. `in.sto.cash`. |
+| `Ingest__ServerKey` | — | Cloud only, **secret**. Key every per-mailbox ingest address is derived from. |
 | `Payments__Expiration` | `1.00:00:00` | How long a payment stays matchable. |
 | `Payments__FallbackMatchWindow` | `48:00:00` | How far back a payment stays a tokenless candidate. |
 | `Reconciliation__MinimumScore` | `0.55` | Weighted agreement a candidate needs before it can be confirmed. |
@@ -388,6 +390,22 @@ to it — there the forwarding filter is an untrusted hop, so a source stays
 
 The mode also decides how strictly callback destinations are checked; see
 [Callbacks](#callbacks).
+
+**Ingest addresses.** In `Cloud` mode every connected mailbox gets its own
+forwarding destination, `v01<13 base32 chars>@$Ingest__Domain`, derived as a
+version prefix plus the first eight bytes of
+`HMACSHA256(Ingest__ServerKey, mailboxId)`. Nothing is provisioned per
+customer: point an MX at `Ingest__Domain`, put a catch-all behind it, and the
+address exists. It is what attributes an arriving message to an account — the
+`From` header is a check, never an identifier — so one shared destination, as
+earlier versions used, cannot tell two customers of the same bank apart.
+
+Rotating `Ingest__ServerKey` means bumping `IngestAddress.CurrentVersion` in
+the same change. Addresses issued under the old version stay recognisable as
+StoCash's and resolve as *retired* rather than unknown, so their owners can be
+told to redo the forwarding setup instead of having their mail silently
+dropped. `SelfHosted` leaves both keys blank and issues no addresses at all:
+the operator owns the mailbox, and there is no untrusted hop to attribute.
 
 ### Mail
 

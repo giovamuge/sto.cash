@@ -96,7 +96,7 @@ export default async function BanksPage({
 									<div className="mt-1.5 text-[10px] text-ink-600">
 										{source.state === "Pending"
 											? t("awaitingProbe")
-											: `${source.filterFormat} · ${source.mailboxAddress}`}
+											: source.filterFormat}
 									</div>
 								</div>
 

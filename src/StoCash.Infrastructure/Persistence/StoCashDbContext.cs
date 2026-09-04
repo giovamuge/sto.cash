@@ -22,6 +22,7 @@ public sealed class StoCashDbContext(DbContextOptions<StoCashDbContext> options)
 {
 	public DbSet<Payment> Payments => Set<Payment>();
 	public DbSet<NotificationSource> NotificationSources => Set<NotificationSource>();
+	public DbSet<ConnectedMailbox> ConnectedMailboxes => Set<ConnectedMailbox>();
 	public DbSet<MailboxCheckpoint> MailboxCheckpoints => Set<MailboxCheckpoint>();
 	public DbSet<ExtractionTemplate> ExtractionTemplates => Set<ExtractionTemplate>();
 	public DbSet<PayoutAccount> PayoutAccounts => Set<PayoutAccount>();
@@ -31,6 +32,7 @@ public sealed class StoCashDbContext(DbContextOptions<StoCashDbContext> options)
 	{
 		modelBuilder.ApplyConfiguration(new PaymentConfiguration());
 		modelBuilder.ApplyConfiguration(new NotificationSourceConfiguration());
+		modelBuilder.ApplyConfiguration(new ConnectedMailboxConfiguration());
 		modelBuilder.ApplyConfiguration(new MailboxCheckpointConfiguration());
 		modelBuilder.ApplyConfiguration(new ExtractionTemplateConfiguration());
 		modelBuilder.ApplyConfiguration(new PayoutAccountConfiguration());

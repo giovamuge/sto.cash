@@ -17,6 +17,51 @@ namespace StoCash.Infrastructure.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.11");
 
+            modelBuilder.Entity("StoCash.Domain.Mailboxes.ConnectedMailbox", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IngestLocalPart")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Provider")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("State")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset?>("VerifiedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IngestLocalPart")
+                        .IsUnique()
+                        .HasFilter("\"IngestLocalPart\" <> ''");
+
+                    b.HasIndex("OwnerUserId");
+
+                    b.HasIndex("OwnerUserId", "Address")
+                        .IsUnique();
+
+                    b.ToTable("ConnectedMailboxes");
+                });
+
             modelBuilder.Entity("StoCash.Domain.Mailboxes.MailboxCheckpoint", b =>
                 {
                     b.Property<Guid>("Id")
@@ -84,6 +129,9 @@ namespace StoCash.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid>("ConnectedMailboxId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ContentKeywords")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -105,11 +153,6 @@ namespace StoCash.Infrastructure.Migrations
 
                     b.Property<string>("IbanLabel")
                         .HasMaxLength(100)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("MailboxAddress")
-                        .IsRequired()
-                        .HasMaxLength(320)
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("OwnerUserId")
@@ -135,6 +178,8 @@ namespace StoCash.Infrastructure.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ConnectedMailboxId");
 
                     b.HasIndex("OwnerUserId");
 

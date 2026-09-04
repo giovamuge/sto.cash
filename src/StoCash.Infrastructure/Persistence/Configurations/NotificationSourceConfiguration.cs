@@ -15,6 +15,10 @@ public sealed class NotificationSourceConfiguration : IEntityTypeConfiguration<N
 
 		builder.HasIndex(source => source.OwnerUserId);
 
+		// Source matching is scoped to the mailbox a message was delivered to,
+		// so this is the index the ingestion path actually reads.
+		builder.HasIndex(source => source.ConnectedMailboxId);
+
 		// Read per account when the owner looks at what watches it. No FK: the
 		// link is descriptive, so deleting an account should orphan it rather
 		// than cascade into the source that still recognizes the sender.
@@ -23,8 +27,6 @@ public sealed class NotificationSourceConfiguration : IEntityTypeConfiguration<N
 		builder.Property(source => source.DisplayName).IsRequired().HasMaxLength(200);
 
 		builder.Property(source => source.SenderPattern).IsRequired().HasMaxLength(200);
-
-		builder.Property(source => source.MailboxAddress).IsRequired().HasMaxLength(320);
 
 		builder.Property(source => source.VerificationCode).IsRequired().HasMaxLength(16);
 

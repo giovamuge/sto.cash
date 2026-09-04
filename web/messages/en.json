@@ -160,6 +160,7 @@
 		"senderPatternHint": "Part of the address notifications come from.",
 		"contentKeywords": "content keywords (one per line, optional)",
 		"contentKeywordsHint": "Narrows the filter to payment mail only.",
+		"ingestAddress": "forward to this address",
 		"mailboxAddress": "your mailbox address (probe target)",
 		"mailboxAddressHint": "The address where this provider notifications arrive.",
 		"linkedAccount": "linked account",
