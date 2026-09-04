@@ -28,7 +28,8 @@ public class PaymentCallbackTests : IDisposable
 			new PaymentCandidateResolver(_database.Context, options),
 			_callbacks.Notifier,
 			_timeProvider,
-			TestOptions.Reconciliation()
+			TestOptions.Reconciliation(),
+			TestOptions.Deployment()
 		);
 	}
 
@@ -128,7 +129,8 @@ public class PaymentCallbackTests : IDisposable
 			new PaymentCandidateResolver(_database.Context, options),
 			failing.Notifier,
 			_timeProvider,
-			TestOptions.Reconciliation()
+			TestOptions.Reconciliation(),
+			TestOptions.Deployment()
 		);
 
 		var payment = await CreateAsync("https://example.com/paid");

@@ -335,6 +335,27 @@ IMAP mail to ImapEmailReceiver — no structural distinction between the two;
 which one a given NotificationSource uses is just how its SenderPattern
 traffic arrives, not a different code path.
 
+One mailbox, many customers, so which address inside it a message was
+delivered to is what says whose the message is. ConnectedMailbox (Domain)
+owns one derived ingest address per connected mailbox — a version prefix
+plus the first eight bytes of HMACSHA256(Ingest:ServerKey, mailboxId),
+base32-encoded on the Ingest:Domain catch-all. Nothing is provisioned; the
+address is a pure function of the mailbox id and the inbound direction is an
+indexed lookup on the stored local part, since an HMAC cannot be inverted.
+IngestAddress.Resolve distinguishes three outcomes and the middle one is
+the point: an address issued under a rotated key is Retired, not Unknown, so
+its owner can be told to redo the setup rather than have their mail silently
+dropped. ImapMessageReader reads the recipient from Delivered-To, then
+X-Original-To, then the envelope To — in that order, because the receiving
+MTA prepends its own Delivered-To and a forwarded message carries the
+customer's own inbox further down the chain.
+
+The unit is the mailbox, not the source: every Gmail forwarding destination
+costs a full Google verification round trip, so one address per source would
+charge a user three verifications for three banks. The address only has to
+answer whose message this is; which bank it is is resolved afterwards, among
+that account's own sources.
+
 Many bank notification emails never echo the transfer causale/reference back
 in the email body — some only attach a PDF receipt ("contabile") that does
 contain it. To handle this, ImapEmailReceiver extracts the text layer from
@@ -391,11 +412,22 @@ already tries for everyone) — set at creation, per source, so each person
 configures their own bank's wording without a code change. Left unset for
 providers the built-in generic extraction already covers (the intent of
 "except for specific services... handled by the service itself"). The
-caller (EmailIngestionPipeline, and the dev /email/simulate endpoint)
-resolves which source a message's sender matches
-(NotificationSource.MatchesSender — the same substring rule used to build
-its Gmail/Sieve filter), fetches that source's ExtractionTemplates, and
-passes both into IEmailParser.Parse; the parser itself stays DB-free.
+caller resolves which source a message's sender matches
+(NotificationSource.MatchesSender), fetches that source's
+ExtractionTemplates, and passes both into IEmailParser.Parse; the parser
+itself stays DB-free. The dev /email/simulate endpoint does not repeat any of
+that — it hands the message to EmailIngestionPipeline, the same code the
+poller runs, because a second copy of the attribution rules is how the two
+would come to disagree.
+
+Sender matching is anchored and scoped, and both halves matter. Anchored:
+MatchesSender compares the pattern against the From address's own domain as
+a whole label, or against the whole address when the pattern names one — an
+unanchored Contains made "@intesasanpaolo.com" match
+"noreply@intesasanpaolo.com.attacker.tld", a domain anybody can register.
+Scoped: only the sources belonging to the mailbox the message was delivered
+to are considered, so two customers of the same bank cannot collide. The
+From header is a check, never an identifier.
 
 A single AmountLabel/IbanLabel assumes one fixed notification structure per
 bank, which real bank notifications don't guarantee — the same bank sends
@@ -519,6 +551,14 @@ A parsed notification may contain:
 - received timestamp.
 
 A valid token must match an existing pending payment.
+
+In Cloud mode it must also belong to the account the message was delivered
+to. The token proves _which_ payment is meant, not that a payment happened,
+and it is not secret: it goes in the transfer reference and is rendered on
+/pay/{token}, so the payer holds it. A mismatch returns TokenOwnerMismatch
+rather than TokenNotFound — the distinction separates a typo from someone
+forging a notification for a payment they owe. SelfHosted skips the check:
+the operator owns the ingestion mailbox, so everything in it is theirs.
 
 When amount and currency are available, validate them as well.
 

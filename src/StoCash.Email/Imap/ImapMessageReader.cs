@@ -2,7 +2,7 @@ using MailKit;
 using Microsoft.Extensions.Logging;
 using MimeKit;
 using StoCash.Application.Messaging;
-using StoCash.Domain.Notifications;
+using StoCash.Application.NotificationSources;
 using StoCash.Email.Parsing;
 
 namespace StoCash.Email.Imap;
@@ -19,16 +19,32 @@ namespace StoCash.Email.Imap;
 /// side so unrelated mail reaching this mailbox is skipped before body/PDF
 /// parsing.
 ///
-/// Pulling text out of PDF attachments lives in
-/// <c>ImapMessageReader.Attachments.cs</c>.
+/// Which address a message was delivered to — the thing that decides whose it
+/// is — lives in <c>ImapMessageReader.Recipient.cs</c>, and pulling text out of
+/// PDF attachments in <c>ImapMessageReader.Attachments.cs</c>.
 /// </summary>
 public sealed partial class ImapMessageReader(ILogger<ImapMessageReader> logger)
 {
-	public static bool IsRelevant(Envelope? envelope, IReadOnlyList<NotificationSource> sources)
+	/// <summary>
+	/// Scoped the same way the pipeline is: the summary's own recipient picks
+	/// the account, and only that account's sources are then asked whether
+	/// they recognize the sender. A message on no live ingest address is not
+	/// relevant to anyone, so it is never fetched in full.
+	///
+	/// A null summary is fetched rather than skipped — no envelope means no
+	/// grounds to decide, and the pipeline will discard it properly.
+	/// </summary>
+	public static bool IsRelevant(IMessageSummary? summary, NotificationSourceScope scope)
 	{
-		if (envelope is null)
+		if (summary?.Envelope is not { } envelope)
 		{
 			return true;
+		}
+
+		var attribution = scope.Attribute(ResolveRecipient(summary));
+		if (!attribution.IsUsable)
+		{
+			return false;
 		}
 
 		var subject = envelope.Subject ?? string.Empty;
@@ -43,6 +59,7 @@ public sealed partial class ImapMessageReader(ILogger<ImapMessageReader> logger)
 			return false;
 		}
 
+		var sources = attribution.Sources;
 		for (var index = 0; index < sources.Count; index++)
 		{
 			if (sources[index].MatchesSender(from))
@@ -89,39 +106,5 @@ public sealed partial class ImapMessageReader(ILogger<ImapMessageReader> logger)
 			attachmentTexts,
 			ResolveRecipient(mime)
 		);
-	}
-
-	/// <summary>
-	/// Which address this message was delivered to, in the order the answer
-	/// gets less trustworthy.
-	///
-	/// <c>Delivered-To</c> first: the receiving MTA prepends it, so on a
-	/// forwarded message the topmost one is the address on our own catch-all,
-	/// not the customer's own inbox further down the chain. MimeKit's header
-	/// indexer returns the first occurrence in document order, which is
-	/// exactly that one. <c>X-Original-To</c> is the Postfix-family
-	/// equivalent for servers that do not write the first.
-	///
-	/// The envelope To is last and weakest: on a forward it is whatever the
-	/// original message said, so it names the customer's own address rather
-	/// than the ingest address. It is kept because a message reaching this
-	/// mailbox directly — not forwarded — has nothing else, and null here
-	/// means unattributable rather than trusted.
-	/// </summary>
-	public static string? ResolveRecipient(MimeMessage mime) =>
-		ParseAddress(mime.Headers["Delivered-To"])
-		?? ParseAddress(mime.Headers["X-Original-To"])
-		?? mime.To.Mailboxes.FirstOrDefault()?.Address;
-
-	private static string? ParseAddress(string? headerValue)
-	{
-		if (string.IsNullOrWhiteSpace(headerValue))
-		{
-			return null;
-		}
-
-		// The header may be a bare address or an angle-addr; both are common,
-		// and a value that is neither is not something to attribute on.
-		return MailboxAddress.TryParse(headerValue, out var mailbox) ? mailbox.Address : null;
 	}
 }

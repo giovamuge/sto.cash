@@ -1,0 +1,121 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using StoCash.Application.NotificationSources;
+using StoCash.Application.Reconciliation;
+using StoCash.Domain.Mailboxes;
+using StoCash.Email.Ingestion;
+
+namespace StoCash.Email.Tests;
+
+/// <summary>
+/// A real pipeline over a throwaway database, plus the helpers every
+/// attribution test needs: connect a mailbox with a source on it, then push a
+/// message at it and see where it lands.
+///
+/// Shared so those tests read as the rule they pin rather than as forty lines
+/// of wiring each.
+/// </summary>
+internal sealed class IngestionPipelineFixture : IDisposable
+{
+	internal const string Sender = "noreply@intesasanpaolo.com";
+
+	private readonly SqliteTestDatabase _database = new();
+	private readonly FakeTimeProvider _timeProvider = new(
+		new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
+	);
+
+	internal IngestionPipelineFixture()
+	{
+		Payments = new PaymentService(
+			_database.Context,
+			_timeProvider,
+			Options.Create(new PaymentOptions { Expiration = TimeSpan.FromHours(1) })
+		);
+	}
+
+	internal PaymentService Payments { get; }
+
+	internal TestCallbackNotifier Callbacks { get; } = new();
+
+	/// <summary>
+	/// A connected mailbox with one source on it, watching the same bank every
+	/// other account in these tests watches. Two customers sharing a sender
+	/// pattern is the normal case, not the edge case.
+	/// </summary>
+	internal async Task<ConnectedMailbox> ConnectAsync(Guid owner, string address)
+	{
+		var mailbox = await TestMailboxes.AddAsync(_database.Context, owner, address);
+
+		_database.Context.NotificationSources.Add(
+			NotificationSource.Create(
+				owner,
+				mailbox.Id,
+				"Intesa Sanpaolo",
+				"@intesasanpaolo.com",
+				FilterFormat.Manual,
+				VerificationCodeGenerator.Generate(),
+				_timeProvider.GetUtcNow()
+			)
+		);
+		await _database.Context.SaveChangesAsync();
+
+		return mailbox;
+	}
+
+	internal string IngestAddressOf(ConnectedMailbox mailbox) =>
+		TestMailboxes.Addresses.AddressFor(mailbox);
+
+	internal async Task<MessageIngestionResult> ProcessAsync(
+		string body,
+		string? deliveredTo,
+		DeploymentMode mode = DeploymentMode.Cloud
+	)
+	{
+		var resolver = Resolver(mode);
+		var message = new EmailMessage(
+			Sender,
+			"Bonifico ricevuto",
+			body,
+			_timeProvider.GetUtcNow(),
+			deliveredTo
+		);
+
+		return await Pipeline(mode, resolver)
+			.ProcessAsync(message, await resolver.LoadScopeAsync());
+	}
+
+	internal async Task<PaymentStatus> StatusOf(Guid id) =>
+		(await _database.Context.Payments.FindAsync(id))!.Status;
+
+	private NotificationSourceResolver Resolver(DeploymentMode mode) =>
+		new(_database.Context, TestMailboxes.Addresses, TestOptions.Deployment(mode));
+
+	private EmailIngestionPipeline Pipeline(
+		DeploymentMode mode,
+		NotificationSourceResolver resolver
+	)
+	{
+		var context = _database.Context;
+
+		return new EmailIngestionPipeline(
+			new DeterministicEmailParser(),
+			new ReconciliationService(
+				context,
+				new PaymentCandidateResolver(context, Options.Create(new PaymentOptions())),
+				Callbacks.Notifier,
+				_timeProvider,
+				TestOptions.Reconciliation(),
+				TestOptions.Deployment(mode)
+			),
+			new NotificationSourceVerificationService(
+				context,
+				_timeProvider,
+				NullLogger<NotificationSourceVerificationService>.Instance
+			),
+			resolver,
+			NullLogger<EmailIngestionPipeline>.Instance
+		);
+	}
+
+	public void Dispose() => _database.Dispose();
+}

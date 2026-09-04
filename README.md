@@ -760,7 +760,8 @@ looking like a reconciliation.
 subject, HTML, PDF attachments) · local semantic reading of notifications with
 per-field confidence · token reconciliation · multi-signal tokenless matching
 (IBAN, amount, date, counterparty, degraded reference) · manual review ·
-per-account scoping · IMAP ingestion with checkpointing · Gmail and Sieve
+per-account scoping · per-mailbox ingest addressing · IMAP ingestion with
+checkpointing · Gmail and Sieve
 filter generation · notification-source onboarding and OTP verification ·
 sessions, API keys, email verification, Google and GitHub sign-in · Docker and
 systemd deployment.
@@ -769,8 +770,15 @@ systemd deployment.
 SPF/DKIM/DMARC checks · LLM-based parsing · OCR for scanned receipts ·
 recurring and split payments · payment pots.
 
-**Known limitations:** a tokenless notification that matches no pending payment
-is logged and dropped. The classifier generalises across phrasing, not across
+**Known limitations:** a notification delivered to no live ingest address is
+discarded before it is parsed, so a customer whose forwarding filter points at
+the wrong destination sees nothing happen and no error. A tokenless
+notification that matches no pending payment is logged and dropped, and
+`PaymentCandidateResolver` only produces candidates where the payer IBAN
+matches, or the amount and currency match exactly — so a transfer that arrives
+a cent off, from a payer whose IBAN was never recorded, has no candidates at
+all. Recording the expected payer IBAN, or using a distinctive amount, is what
+makes the tokenless path work. The classifier generalises across phrasing, not across
 unseen vocabulary. An amount written with no currency marker is not recognised.
 Native AOT is not enabled — EF Core and MailKit are not ready for it.
 

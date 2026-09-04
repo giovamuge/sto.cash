@@ -34,7 +34,8 @@ internal sealed class ReconciliationFixture : IDisposable
 			new PaymentCandidateResolver(_database.Context, options),
 			TestCallbackNotifier.Unused(),
 			new FakeTimeProvider(SampleNotifications.ReceivedAt),
-			TestOptions.Reconciliation()
+			TestOptions.Reconciliation(),
+			TestOptions.Deployment()
 		);
 
 		for (var index = 0; index < pendingPayments; index++)
