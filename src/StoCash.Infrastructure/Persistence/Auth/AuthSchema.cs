@@ -16,7 +16,19 @@ public static class AuthSchema
 		new SqlMigration("20260812_0001_CreateIdentity", CreateIdentity),
 		new SqlMigration("20260812_0002_CreateOAuthStates", CreateOAuthStates),
 		new SqlMigration("20260812_0003_AddDefaultCallbackUrl", AddDefaultCallbackUrl),
+		new SqlMigration("20260904_0004_AddWebhookSecret", AddWebhookSecret),
 	];
+
+	/// <summary>
+	/// The per-account webhook signing key, replacing the payment token the
+	/// callback used to be signed with. Nullable, because an account that never
+	/// issues one simply gets unsigned deliveries — the same thing it got
+	/// before, minus a signature that proved nothing.
+	/// </summary>
+	private const string AddWebhookSecret = """
+		ALTER TABLE Users ADD COLUMN WebhookSecret TEXT NULL;
+		ALTER TABLE Users ADD COLUMN WebhookSecretIssuedAt TEXT NULL;
+		""";
 
 	/// <summary>
 	/// The callback URL moved from being asked per payment to being configured

@@ -15,7 +15,7 @@ public sealed class UserStore(SqliteConnectionFactory connections)
 {
 	private const string Columns =
 		"Id, Email, DisplayName, PasswordHash, CreatedAt, RegisteredAt, EmailVerifiedAt, "
-		+ "DefaultCallbackUrl";
+		+ "DefaultCallbackUrl, WebhookSecret, WebhookSecretIssuedAt";
 
 	public Task<User?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
 		FindSingleAsync(
@@ -46,10 +46,12 @@ public sealed class UserStore(SqliteConnectionFactory connections)
 		command.CommandText = """
 			INSERT INTO Users
 				(Id, Email, DisplayName, PasswordHash, CreatedAt, RegisteredAt,
-				 EmailVerifiedAt, DefaultCallbackUrl)
+				 EmailVerifiedAt, DefaultCallbackUrl, WebhookSecret,
+				 WebhookSecretIssuedAt)
 			VALUES
 				($id, $email, $displayName, $passwordHash, $createdAt, $registeredAt,
-				 $emailVerifiedAt, $defaultCallbackUrl);
+				 $emailVerifiedAt, $defaultCallbackUrl, $webhookSecret,
+				 $webhookSecretIssuedAt);
 			""";
 
 		AddParameters(command, user);
@@ -68,7 +70,9 @@ public sealed class UserStore(SqliteConnectionFactory connections)
 				PasswordHash = $passwordHash,
 				RegisteredAt = $registeredAt,
 				EmailVerifiedAt = $emailVerifiedAt,
-				DefaultCallbackUrl = $defaultCallbackUrl
+				DefaultCallbackUrl = $defaultCallbackUrl,
+				WebhookSecret = $webhookSecret,
+				WebhookSecretIssuedAt = $webhookSecretIssuedAt
 			WHERE Id = $id;
 			""";
 
@@ -117,6 +121,14 @@ public sealed class UserStore(SqliteConnectionFactory connections)
 			"$defaultCallbackUrl",
 			SqliteValues.FromOptionalString(user.DefaultCallbackUrl)
 		);
+		command.Parameters.AddWithValue(
+			"$webhookSecret",
+			SqliteValues.FromOptionalString(user.WebhookSecret)
+		);
+		command.Parameters.AddWithValue(
+			"$webhookSecretIssuedAt",
+			SqliteValues.FromOptionalTimestamp(user.WebhookSecretIssuedAt)
+		);
 	}
 
 	private static User Map(SqliteDataReader reader) =>
@@ -128,6 +140,8 @@ public sealed class UserStore(SqliteConnectionFactory connections)
 			SqliteValues.GetTimestamp(reader, 4),
 			SqliteValues.GetOptionalTimestamp(reader, 5),
 			SqliteValues.GetOptionalTimestamp(reader, 6),
-			SqliteValues.GetOptionalString(reader, 7)
+			SqliteValues.GetOptionalString(reader, 7),
+			SqliteValues.GetOptionalString(reader, 8),
+			SqliteValues.GetOptionalTimestamp(reader, 9)
 		);
 }

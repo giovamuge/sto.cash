@@ -11,10 +11,17 @@ namespace StoCash.Application.Webhooks;
 /// and persisted by the time this runs, so an integrator's server being down
 /// must not fail the reconciliation that produced the event. Failures are
 /// logged and left visible on the payment.
+///
+/// Deliveries are signed with the owning account's webhook key. They used to
+/// be signed with the payment's own token, on the grounds that the receiver
+/// already held it — so does the payer, by design, which made the signature
+/// forgeable by the one person with a motive. See
+/// <see cref="Domain.Identity.User.WebhookSecret"/>.
 /// </summary>
 public sealed class PaymentCallbackNotifier(
 	HttpClient httpClient,
 	CallbackUrlPolicy policy,
+	WebhookSecretService webhookSecrets,
 	ILogger<PaymentCallbackNotifier> logger
 )
 {
@@ -39,18 +46,34 @@ public sealed class PaymentCallbackNotifier(
 			return false;
 		}
 
+		// Looked up only once there is somewhere to send the delivery: a payment
+		// with no callback URL should cost no query at all.
+		var signingSecret = await webhookSecrets.FindSecretAsync(
+			payment.OwnerUserId,
+			cancellationToken
+		);
+
 		try
 		{
 			using var request = new HttpRequestMessage(HttpMethod.Get, url);
 
-			// Signed with the payment's own token, which the receiver already
-			// holds — it created the payment. That gives integrity and replay
-			// protection with nothing extra to configure, for receivers that
-			// want more than a secret embedded in the URL.
-			request.Headers.TryAddWithoutValidation(
-				WebhookSignature.HeaderName,
-				WebhookSignature.Create(payment.Token, url, DateTimeOffset.UtcNow)
-			);
+			if (signingSecret is { Length: > 0 } secret)
+			{
+				request.Headers.TryAddWithoutValidation(
+					WebhookSignature.HeaderName,
+					WebhookSignature.Create(secret, url, DateTimeOffset.UtcNow)
+				);
+			}
+			else
+			{
+				// Unsigned rather than not at all: refusing would silently stop
+				// callbacks for every account that upgraded into this.
+				logger.LogWarning(
+					"Callback for payment {PaymentId} is unsigned: the account has issued no "
+						+ "webhook signing key",
+					payment.Id
+				);
+			}
 
 			using var response = await httpClient.SendAsync(request, cancellationToken);
 

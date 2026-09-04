@@ -1,54 +1,28 @@
-using Microsoft.Extensions.Options;
-using StoCash.Domain.Webhooks;
+using System.Net;
 
 namespace StoCash.Application.Tests;
 
 /// <summary>
 /// The callback firing on reconciliation, end to end through
-/// <see cref="ReconciliationService"/>.
+/// <see cref="ReconciliationService"/>. How it is signed is
+/// <see cref="PaymentCallbackSigningTests"/>.
 /// </summary>
-public class PaymentCallbackTests : IDisposable
+public class PaymentCallbackTests
 {
-	private static readonly Guid Owner = Guid.NewGuid();
-
-	private readonly SqliteTestDatabase _database = new();
-	private readonly FakeTimeProvider _timeProvider = new(
-		new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-	);
-	private readonly TestCallbackNotifier _callbacks = new();
-	private readonly PaymentService _paymentService;
-	private readonly ReconciliationService _sut;
-
-	public PaymentCallbackTests()
-	{
-		var options = Options.Create(new PaymentOptions { Expiration = TimeSpan.FromHours(1) });
-		_paymentService = new PaymentService(_database.Context, _timeProvider, options);
-		_sut = new ReconciliationService(
-			_database.Context,
-			new PaymentCandidateResolver(_database.Context, options),
-			_callbacks.Notifier,
-			_timeProvider,
-			TestOptions.Reconciliation(),
-			TestOptions.Deployment()
-		);
-	}
-
-	private Task<Payment> CreateAsync(string? callbackUrl) =>
-		_paymentService.CreateAsync(Owner, 42.50m, "EUR", null, callbackUrl);
-
-	private PaymentNotification NotificationFor(Payment payment) =>
-		new("TestBank", payment.Token, 42.50m, "EUR", null, null, _timeProvider.GetUtcNow());
-
 	[Fact]
 	public async Task Reconciling_calls_the_registered_url_with_placeholders_filled()
 	{
-		var payment = await CreateAsync(
+		await using var fixture = await CallbackFixture.CreateAsync();
+		var owner = await fixture.AddOwnerAsync();
+
+		var payment = await fixture.CreatePaymentAsync(
+			owner,
 			"https://example.com/paid?token={token}&amount={amount}&secret=s3cr3t"
 		);
 
-		await _sut.ReconcileAsync(NotificationFor(payment), Owner);
+		await fixture.Service.ReconcileAsync(fixture.NotificationFor(payment), owner);
 
-		var request = Assert.Single(_callbacks.Requests);
+		var request = Assert.Single(fixture.Callbacks.Requests);
 		var url = request.RequestUri!.ToString();
 
 		Assert.Contains($"token={payment.Token}", url, StringComparison.Ordinal);
@@ -57,33 +31,16 @@ public class PaymentCallbackTests : IDisposable
 	}
 
 	[Fact]
-	public async Task Reconciling_signs_the_call_with_the_payment_token()
-	{
-		var payment = await CreateAsync("https://example.com/paid?token={token}");
-
-		await _sut.ReconcileAsync(NotificationFor(payment), Owner);
-
-		var request = Assert.Single(_callbacks.Requests);
-		var header = request.Headers.GetValues(WebhookSignature.HeaderName).Single();
-
-		Assert.True(
-			WebhookSignature.Verify(
-				payment.Token,
-				request.RequestUri!.ToString(),
-				header,
-				DateTimeOffset.UtcNow
-			)
-		);
-	}
-
-	[Fact]
 	public async Task A_payment_without_a_callback_url_calls_nothing()
 	{
-		var payment = await CreateAsync(null);
+		await using var fixture = await CallbackFixture.CreateAsync();
+		var owner = await fixture.AddOwnerAsync();
 
-		await _sut.ReconcileAsync(NotificationFor(payment), Owner);
+		var payment = await fixture.CreatePaymentAsync(owner, null);
 
-		Assert.Empty(_callbacks.Requests);
+		await fixture.Service.ReconcileAsync(fixture.NotificationFor(payment), owner);
+
+		Assert.Empty(fixture.Callbacks.Requests);
 	}
 
 	/// <summary>
@@ -94,25 +51,34 @@ public class PaymentCallbackTests : IDisposable
 	[Fact]
 	public async Task A_replayed_notification_does_not_call_the_url_twice()
 	{
-		var payment = await CreateAsync("https://example.com/paid?token={token}");
-		var notification = NotificationFor(payment);
+		await using var fixture = await CallbackFixture.CreateAsync();
+		var owner = await fixture.AddOwnerAsync();
 
-		await _sut.ReconcileAsync(notification, Owner);
-		var second = await _sut.ReconcileAsync(notification, Owner);
+		var payment = await fixture.CreatePaymentAsync(
+			owner,
+			"https://example.com/paid?token={token}"
+		);
+		var notification = fixture.NotificationFor(payment);
+
+		await fixture.Service.ReconcileAsync(notification, owner);
+		var second = await fixture.Service.ReconcileAsync(notification, owner);
 
 		Assert.Equal(ReconciliationOutcome.AlreadyPaid, second.Outcome);
-		Assert.Single(_callbacks.Requests);
+		Assert.Single(fixture.Callbacks.Requests);
 	}
 
 	[Fact]
 	public async Task A_successful_call_is_recorded_on_the_payment()
 	{
-		var payment = await CreateAsync("https://example.com/paid");
+		await using var fixture = await CallbackFixture.CreateAsync();
+		var owner = await fixture.AddOwnerAsync();
 
-		await _sut.ReconcileAsync(NotificationFor(payment), Owner);
+		var payment = await fixture.CreatePaymentAsync(owner, "https://example.com/paid");
 
-		var stored = await _database.Context.Payments.FindAsync(payment.Id);
-		Assert.Equal(_timeProvider.GetUtcNow(), stored!.CallbackNotifiedAt);
+		await fixture.Service.ReconcileAsync(fixture.NotificationFor(payment), owner);
+
+		var stored = await fixture.Context.Payments.FindAsync(payment.Id);
+		Assert.Equal(fixture.Time.GetUtcNow(), stored!.CallbackNotifiedAt);
 	}
 
 	/// <summary>
@@ -122,26 +88,18 @@ public class PaymentCallbackTests : IDisposable
 	[Fact]
 	public async Task A_failing_call_still_leaves_the_payment_paid()
 	{
-		var failing = new TestCallbackNotifier(System.Net.HttpStatusCode.InternalServerError);
-		var options = Options.Create(new PaymentOptions { Expiration = TimeSpan.FromHours(1) });
-		var sut = new ReconciliationService(
-			_database.Context,
-			new PaymentCandidateResolver(_database.Context, options),
-			failing.Notifier,
-			_timeProvider,
-			TestOptions.Reconciliation(),
-			TestOptions.Deployment()
+		await using var fixture = await CallbackFixture.CreateAsync(
+			HttpStatusCode.InternalServerError
 		);
+		var owner = await fixture.AddOwnerAsync();
 
-		var payment = await CreateAsync("https://example.com/paid");
-		var result = await sut.ReconcileAsync(NotificationFor(payment), Owner);
+		var payment = await fixture.CreatePaymentAsync(owner, "https://example.com/paid");
+		var result = await fixture.Service.ReconcileAsync(fixture.NotificationFor(payment), owner);
 
 		Assert.Equal(ReconciliationOutcome.Matched, result.Outcome);
 
-		var stored = await _database.Context.Payments.FindAsync(payment.Id);
+		var stored = await fixture.Context.Payments.FindAsync(payment.Id);
 		Assert.Equal(PaymentStatus.Paid, stored!.Status);
 		Assert.Null(stored.CallbackNotifiedAt);
 	}
-
-	public void Dispose() => _database.Dispose();
 }
