@@ -9,6 +9,21 @@ The product is privacy-first and designed to eventually support self-hosting.
 
 ---
 
+# Redesign in progress
+
+`docs/REDESIGN.md` is the source of truth for in-flight redesign work, and
+`docs/TASKS.md` is the sequenced plan. Read them before changing anything in
+reconciliation, notification sources, email ingestion or payouts. They are
+referenced, not imported, because they are large and only relevant to that
+work.
+
+Security invariant, `Cloud` mode: tenant attribution comes from the ingest
+address the message was delivered to, never from the `From` header. The `From`
+header is a check, never an identifier. This does not apply in `SelfHosted`
+mode, where the operator owns the mailbox.
+
+---
+
 # Current MVP
 
 The first goal is to validate the core payment reconciliation idea.
@@ -112,7 +127,7 @@ Rules:
 
 ## Ports and adapters
 
-Interfaces belong to the layer that *needs* the capability, implementations
+Interfaces belong to the layer that _needs_ the capability, implementations
 to the layer that provides it. Every port lives in
 StoCash.Application/Abstractions/ and is implemented in StoCash.Email:
 
@@ -169,7 +184,7 @@ Payment states:
   a tokenless signal that could not pick one candidate over another, and the
   interpretation gate — a message whose amount matches but which reads as a
   rejection, a debit or a fee, or which was understood too weakly to act on.
-  The second applies to the token path too: a token makes the *lookup* exact,
+  The second applies to the token path too: a token makes the _lookup_ exact,
   it does not make a rejection notice a payment confirmation.
 
 Email connection states:
@@ -486,7 +501,12 @@ Keep the payment state model simple.
 
 # Reconciliation
 
-The payment token is the primary reconciliation mechanism.
+Reconciliation has two mechanisms of equal standing. The payment token is the
+fast path, available when the bank echoes the reference back; multi-signal
+agreement is the normal path when it does not, which in Italy is the prevailing
+case rather than the exception. Neither is a degraded form of the other, and the
+default weights say so: Iban 3, Amount 2.5, Reference 2, Counterparty 1.5,
+Date 1, Currency 0.5 — the reference is not even the highest-weighted signal.
 
 A parsed notification may contain:
 
@@ -511,7 +531,7 @@ notification's IBAN or matches its amount and currency exactly, and was created
 within PaymentOptions.FallbackMatchWindow and has not expired.
 
 Those candidates are ranked together by CandidateScorer rather than resolved by
-ordered tiers. The score is the weighted share of the *notification's own*
+ordered tiers. The score is the weighted share of the _notification's own_
 signals the payment agrees with — IBAN, amount, currency, counterparty name,
 transaction date, and a degraded token found in the causale. The denominator is
 fixed by the notification, not by the candidate, so every candidate is judged
@@ -549,7 +569,7 @@ kind is treated as no opinion, so a misclassification costs at most a manual
 confirmation. TransactionKind.Unknown — what a purely deterministic parse
 produces — never blocks anything.
 
-The token path keeps its exact, unconditional *lookup*, and a message carrying
+The token path keeps its exact, unconditional _lookup_, and a message carrying
 a token is never Ignored: the strictest verdict available to it is Review. But
 it is no longer unconditional in what it may do — a notification saying the
 transfer was rejected must not settle the payment it names, however exact the
@@ -600,7 +620,7 @@ run on every message and are merged by NotificationMerge:
   counterparty cue, and the payment token. HTML is flattened to text first
   (PlainTextExtractor) — block tags become newlines, because the line a number
   sits on is what bounds its context.
-- Semantic (StoCash.Email/Parsing/Semantic/) decides what those values *mean*:
+- Semantic (StoCash.Email/Parsing/Semantic/) decides what those values _mean_:
   which amount is the transaction rather than the balance or the commission,
   which date is the movement's, and what kind of event the message announces
   (TransactionKind: Credit/Debit/Refund/Fee/Rejected/BalanceUpdate/
@@ -610,7 +630,7 @@ DeterministicEmailParser is unchanged and still the authority on configured
 labels and ExtractionTemplates: an explicit label is a user stating where their
 bank puts things and nothing inferred may overrule it. The single exception is
 the one thing a label cannot check about itself — when the interpretation
-recognised the labelled number as a fee or a balance *and* identified a
+recognised the labelled number as a fee or a balance _and_ identified a
 different number as the transaction, the interpretation wins ("Importo
 commissioni" matches an "Importo" label perfectly).
 
@@ -623,14 +643,14 @@ DateRolePrototypes — Italian and English). Adding a bank's wording means addin
 a line to one of those lists, and it improves every source at once. That is the
 point: do not add a per-bank parser or a per-phrasing regex.
 
-Deliberately *not* a transformer (MiniLM / E5-small / BGE-small). Those need
+Deliberately _not_ a transformer (MiniLM / E5-small / BGE-small). Those need
 ONNX Runtime plus a downloaded model file, ~150-250 MB resident and 10-40 ms
 per inference; the ingestion worker is a `docker run --rm` per systemd tick, so
 it would pay the model load on every run and never amortise it. The task here
 is a closed set of intents over banking vocabulary in two languages, which is
 where lexical features are strong. What produces the context sensitivity is not
 the encoder but where it is applied: every candidate is classified from a
-window bounded by the sentence *and* by its neighbouring candidates, so
+window bounded by the sentence _and_ by its neighbouring candidates, so
 "Commissione di 2 EUR sul bonifico di 50 EUR" gives each amount only the words
 that qualify it. Trailing context is weighted well below leading context.
 
@@ -846,7 +866,7 @@ Keep the AOT-friendly habits everywhere regardless:
 Generics are not the hazard here, and should not be avoided in the name of
 AOT: a generic instantiated over types known at compile time is exactly what
 ILC pre-generates. Reflection and runtime codegen are the hazard. Where a
-generic *is* worth avoiding it is for a different reason — see
+generic _is_ worth avoiding it is for a different reason — see
 PrototypeClassifier, which reduces its labels to dense indices so classifying
 never reaches for `EqualityComparer<T>`, and halves its similarity work in the
 process.
