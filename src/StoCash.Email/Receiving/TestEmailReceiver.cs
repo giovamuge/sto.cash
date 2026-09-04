@@ -10,5 +10,5 @@ namespace StoCash.Email.Receiving;
 public sealed class TestEmailReceiver : IEmailReceiver
 {
 	public EmailMessage Receive(RawEmailInput input) =>
-		new(input.From, input.Subject, input.Body, input.ReceivedAt);
+		new(input.From, input.Subject, input.Body, input.ReceivedAt, input.DeliveredTo);
 }

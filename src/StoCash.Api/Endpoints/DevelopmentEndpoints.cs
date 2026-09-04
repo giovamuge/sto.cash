@@ -69,7 +69,13 @@ public static class DevelopmentEndpoints
 	)
 	{
 		var receivedAt = request.ReceivedAt ?? timeProvider.GetUtcNow();
-		var rawInput = new RawEmailInput(request.From, request.Subject, request.Body, receivedAt);
+		var rawInput = new RawEmailInput(
+			request.From,
+			request.Subject,
+			request.Body,
+			receivedAt,
+			request.DeliveredTo
+		);
 
 		var message = receiver.Receive(rawInput);
 

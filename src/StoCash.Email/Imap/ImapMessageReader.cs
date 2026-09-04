@@ -18,11 +18,12 @@ namespace StoCash.Email.Imap;
 /// upstream by the generated Gmail/Sieve filters, applied again on the StoCash
 /// side so unrelated mail reaching this mailbox is skipped before body/PDF
 /// parsing.
+///
+/// Pulling text out of PDF attachments lives in
+/// <c>ImapMessageReader.Attachments.cs</c>.
 /// </summary>
-public sealed class ImapMessageReader(ILogger<ImapMessageReader> logger)
+public sealed partial class ImapMessageReader(ILogger<ImapMessageReader> logger)
 {
-	private const string PdfMimeType = "application/pdf";
-
 	public static bool IsRelevant(Envelope? envelope, IReadOnlyList<NotificationSource> sources)
 	{
 		if (envelope is null)
@@ -85,47 +86,42 @@ public sealed class ImapMessageReader(ILogger<ImapMessageReader> logger)
 			mime.Subject,
 			mime.TextBody ?? mime.HtmlBody ?? string.Empty,
 			mime.Date,
-			attachmentTexts
+			attachmentTexts,
+			ResolveRecipient(mime)
 		);
 	}
 
-	private async Task<IReadOnlyList<string>> ExtractPdfTextsAsync(
-		MimeMessage mime,
-		UniqueId uid,
-		CancellationToken cancellationToken
-	)
+	/// <summary>
+	/// Which address this message was delivered to, in the order the answer
+	/// gets less trustworthy.
+	///
+	/// <c>Delivered-To</c> first: the receiving MTA prepends it, so on a
+	/// forwarded message the topmost one is the address on our own catch-all,
+	/// not the customer's own inbox further down the chain. MimeKit's header
+	/// indexer returns the first occurrence in document order, which is
+	/// exactly that one. <c>X-Original-To</c> is the Postfix-family
+	/// equivalent for servers that do not write the first.
+	///
+	/// The envelope To is last and weakest: on a forward it is whatever the
+	/// original message said, so it names the customer's own address rather
+	/// than the ingest address. It is kept because a message reaching this
+	/// mailbox directly — not forwarded — has nothing else, and null here
+	/// means unattributable rather than trusted.
+	/// </summary>
+	public static string? ResolveRecipient(MimeMessage mime) =>
+		ParseAddress(mime.Headers["Delivered-To"])
+		?? ParseAddress(mime.Headers["X-Original-To"])
+		?? mime.To.Mailboxes.FirstOrDefault()?.Address;
+
+	private static string? ParseAddress(string? headerValue)
 	{
-		List<string>? texts = null;
-
-		foreach (var part in mime.BodyParts.OfType<MimePart>())
+		if (string.IsNullOrWhiteSpace(headerValue))
 		{
-			if (!part.ContentType.MimeType.Equals(PdfMimeType, StringComparison.OrdinalIgnoreCase))
-			{
-				continue;
-			}
-
-			if (part.Content is null)
-			{
-				continue;
-			}
-
-			using var memory = new MemoryStream();
-			await part.Content.DecodeToAsync(memory, cancellationToken);
-
-			var text = PdfTextExtractor.TryExtractText(memory.ToArray());
-			if (string.IsNullOrWhiteSpace(text))
-			{
-				logger.LogWarning(
-					"Could not extract text from a PDF attachment on message {Uid}",
-					uid
-				);
-				continue;
-			}
-
-			texts ??= [];
-			texts.Add(text);
+			return null;
 		}
 
-		return texts ?? (IReadOnlyList<string>)[];
+		// The header may be a bare address or an angle-addr; both are common,
+		// and a value that is neither is not something to attribute on.
+		return MailboxAddress.TryParse(headerValue, out var mailbox) ? mailbox.Address : null;
 	}
 }
