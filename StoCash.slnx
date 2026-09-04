@@ -19,6 +19,7 @@
     <Project Path="tests/StoCash.Api.Tests/StoCash.Api.Tests.csproj" />
     <Project Path="tests/StoCash.Worker.Tests/StoCash.Worker.Tests.csproj" />
     <Project Path="tests/StoCash.Tests/StoCash.Tests.csproj" />
+    <Project Path="tests/StoCash.Mobile.Client.Tests/StoCash.Mobile.Client.Tests.csproj" />
   </Folder>
   <Folder Name="/bench/">
     <Project Path="bench/StoCash.Benchmarks/StoCash.Benchmarks.csproj" />

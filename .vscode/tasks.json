@@ -2,6 +2,33 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "mobile: run iOS",
+      "detail": "Build, install and launch on the iOS simulator",
+      "command": "${workspaceFolder}/scripts/mobile.sh",
+      "args": ["ios"],
+      "type": "process",
+      "problemMatcher": "$msCompile",
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "mobile: run iOS (logs)",
+      "detail": "Same, then follow the device log",
+      "command": "${workspaceFolder}/scripts/mobile.sh",
+      "args": ["ios", "--logs"],
+      "type": "process",
+      "problemMatcher": "$msCompile",
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "mobile: run Android",
+      "detail": "Start an emulator if needed, build and deploy",
+      "command": "${workspaceFolder}/scripts/mobile.sh",
+      "args": ["android"],
+      "type": "process",
+      "problemMatcher": "$msCompile",
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
       "label": "build",
       "command": "dotnet",
       "type": "process",

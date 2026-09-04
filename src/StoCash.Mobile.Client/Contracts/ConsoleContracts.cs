@@ -1,0 +1,43 @@
+using StoCash.Domain.Payments;
+
+namespace StoCash.Mobile.Client.Contracts;
+
+/// <summary>
+/// What the payer did with the link, newest first. Kind and Method are the
+/// domain's own enums, so the vocabulary here is the one the API records —
+/// an "opened" event is structurally incapable of looking like a payment.
+/// </summary>
+public sealed record PaymentLinkEventResponse(
+	PaymentLinkEventKind Kind,
+	PaymentMethod? Method,
+	DateTimeOffset OccurredAt
+);
+
+public sealed record UpdateProfileRequest(string? DisplayName, string? DefaultCallbackUrl);
+
+public sealed record ApiKeyResponse(
+	Guid Id,
+	string Name,
+	string KeyPreview,
+	IReadOnlyList<string> Scopes,
+	DateTimeOffset CreatedAt,
+	DateTimeOffset? ExpiresAt,
+	DateTimeOffset? LastUsedAt,
+	DateTimeOffset? RevokedAt
+);
+
+public sealed record CreateApiKeyRequest(
+	string Name,
+	IReadOnlyList<string>? Scopes,
+	DateTimeOffset? ExpiresAt
+);
+
+/// <summary>The create call is the only response that ever carries the secret.</summary>
+public sealed record IssuedApiKeyResponse(ApiKeyResponse Key, string Secret);
+
+/// <summary>
+/// When mail was last processed. Null means never — which is the difference
+/// between "nobody has paid" and "nothing is being read", and the reason this
+/// is worth showing at all.
+/// </summary>
+public sealed record IngestionStatusResponse(DateTimeOffset? LastIngestedAt);
