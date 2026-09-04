@@ -24,7 +24,8 @@ public class ReconciliationServiceAmountFallbackTests : IDisposable
 			new PaymentCandidateResolver(_database.Context, options),
 			TestCallbackNotifier.Unused(),
 			_timeProvider,
-			TestOptions.Reconciliation()
+			TestOptions.Reconciliation(),
+			TestOptions.Deployment()
 		);
 	}
 
@@ -117,7 +118,8 @@ public class ReconciliationServiceAmountFallbackTests : IDisposable
 			new PaymentCandidateResolver(_database.Context, options),
 			TestCallbackNotifier.Unused(),
 			_timeProvider,
-			TestOptions.Reconciliation()
+			TestOptions.Reconciliation(),
+			TestOptions.Deployment()
 		);
 		var payment = await paymentService.CreateAsync(Owner, 42.50m, "EUR");
 

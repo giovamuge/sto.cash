@@ -1,4 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using StoCash.Application.Configuration;
+using StoCash.Application.Mailboxes;
 using StoCash.Domain.Notifications;
 using StoCash.Infrastructure.Persistence;
 
@@ -6,22 +9,39 @@ namespace StoCash.Application.NotificationSources;
 
 /// <summary>
 /// Resolves which <see cref="NotificationSource"/> an incoming message came
-/// from, by the same sender rule used to build that source's mailbox filter,
-/// and loads its extraction templates.
+/// from, and loads its extraction templates.
+///
+/// Two steps, in this order and never the other way round: the address the
+/// message was delivered to says whose it is, and only then does the sender
+/// pattern pick which of that account's own sources it is. The <c>From</c>
+/// header is a check, never an identifier.
 ///
 /// Shared by both ingestion paths (the background poller and the development
 /// simulation endpoint) so the two can never drift on how a message is
-/// attributed to a source.
-///
-/// Callers processing a batch load the source list once via
-/// <see cref="LoadSourcesAsync"/> and pass it to <see cref="Match"/> per
-/// message, so a poll cycle does not re-query per message.
+/// attributed. Callers processing a batch load the scope once via
+/// <see cref="LoadScopeAsync"/>, so a poll cycle does not re-query per message.
 /// </summary>
-public sealed class NotificationSourceResolver(StoCashDbContext dbContext)
+public sealed class NotificationSourceResolver(
+	StoCashDbContext dbContext,
+	IngestAddressFactory addresses,
+	IOptions<DeploymentOptions> deploymentOptions
+)
 {
-	public async Task<IReadOnlyList<NotificationSource>> LoadSourcesAsync(
+	public async Task<NotificationSourceScope> LoadScopeAsync(
 		CancellationToken cancellationToken = default
-	) => await dbContext.NotificationSources.ToListAsync(cancellationToken);
+	)
+	{
+		var sources = await dbContext.NotificationSources.ToListAsync(cancellationToken);
+
+		if (deploymentOptions.Value.Mode == DeploymentMode.SelfHosted)
+		{
+			return new NotificationSourceScope([], sources, null);
+		}
+
+		var mailboxes = await dbContext.ConnectedMailboxes.ToListAsync(cancellationToken);
+
+		return new NotificationSourceScope(mailboxes, sources, addresses.Domain);
+	}
 
 	public static NotificationSource? Match(
 		IReadOnlyList<NotificationSource> sources,
@@ -61,15 +81,5 @@ public sealed class NotificationSourceResolver(StoCashDbContext dbContext)
 		templates.Sort(static (left, right) => left.CreatedAt.CompareTo(right.CreatedAt));
 
 		return new NotificationSourceMatch(source, templates);
-	}
-
-	/// <summary>One-shot resolution for callers handling a single message.</summary>
-	public async Task<NotificationSourceMatch> ResolveAsync(
-		string fromAddress,
-		CancellationToken cancellationToken = default
-	)
-	{
-		var sources = await LoadSourcesAsync(cancellationToken);
-		return await WithTemplatesAsync(Match(sources, fromAddress), cancellationToken);
 	}
 }

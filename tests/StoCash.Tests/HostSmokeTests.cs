@@ -96,6 +96,15 @@ public sealed class HostSmokeTests(StoCashHostFactory factory) : IClassFixture<S
 		var client = factory.CreateClient();
 		var session = await SignedInSessionAsync(client);
 
+		var mailbox = await SendAsync(
+			client,
+			HttpMethod.Post,
+			"/connected-mailboxes",
+			session,
+			new { address = "anna@gmail.com", provider = "Gmail" }
+		);
+		var ingest = (await mailbox.Content.ReadFromJsonAsync<MailboxPayload>())!.IngestAddress;
+
 		var created = await SendAsync(
 			client,
 			HttpMethod.Post,
@@ -105,8 +114,8 @@ public sealed class HostSmokeTests(StoCashHostFactory factory) : IClassFixture<S
 		);
 		var payment = await created.Content.ReadFromJsonAsync<PaymentPayload>();
 
-		// The token path needs no attribution: a token is globally unique and
-		// is itself the proof of which payment is meant.
+		// deliveredTo is what says whose message this is. The token names the
+		// payment; the address names the account allowed to settle it.
 		var response = await client.PostAsJsonAsync(
 			"/dev/email/simulate",
 			new
@@ -114,6 +123,7 @@ public sealed class HostSmokeTests(StoCashHostFactory factory) : IClassFixture<S
 				from = "notifications@testbank.example",
 				subject = "Payment received",
 				body = $"Amount: 7.25 EUR\nToken: {payment!.Token}",
+				deliveredTo = ingest,
 			}
 		);
 
@@ -125,4 +135,6 @@ public sealed class HostSmokeTests(StoCashHostFactory factory) : IClassFixture<S
 	}
 
 	private sealed record PaymentPayload(Guid Id, string Token, string Status);
+
+	private sealed record MailboxPayload(string IngestAddress);
 }

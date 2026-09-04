@@ -10,6 +10,8 @@
 
   <ItemGroup>
     <Using Include="StoCash.Domain.Notifications" />
+    <Using Include="StoCash.Domain.Payments" />
+    <Using Include="StoCash.Application.Payments" />
     <Using Include="StoCash.Application.Abstractions" />
     <Using Include="StoCash.Application.Messaging" />
     <Using Include="StoCash.Email.Configuration" />

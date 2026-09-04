@@ -27,4 +27,13 @@ public static class TestOptions
 		);
 
 	public const string IngestDomain = "in.test.sto.cash";
+
+	/// <summary>
+	/// Cloud by default: it is the mode with the attribution rules, so a test
+	/// that does not care gets the strict behaviour rather than the lenient
+	/// one.
+	/// </summary>
+	public static IOptions<DeploymentOptions> Deployment(
+		DeploymentMode mode = DeploymentMode.Cloud
+	) => Options.Create(new DeploymentOptions { Mode = mode });
 }

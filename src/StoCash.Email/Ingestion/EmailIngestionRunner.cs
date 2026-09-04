@@ -57,12 +57,12 @@ public sealed class EmailIngestionRunner(
 			return EmailIngestionOutcome.Completed(0, 0);
 		}
 
-		var sources = await sourceResolver.LoadSourcesAsync(cancellationToken);
+		var scope = await sourceResolver.LoadScopeAsync(cancellationToken);
 
 		var processed = 0;
 		foreach (var message in messages)
 		{
-			await pipeline.ProcessAsync(message, sources, cancellationToken);
+			await pipeline.ProcessAsync(message, scope, cancellationToken);
 			processed++;
 		}
 

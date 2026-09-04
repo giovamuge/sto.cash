@@ -24,7 +24,8 @@ public class ReconciliationServiceTokenTests : IDisposable
 			new PaymentCandidateResolver(_database.Context, options),
 			TestCallbackNotifier.Unused(),
 			_timeProvider,
-			TestOptions.Reconciliation()
+			TestOptions.Reconciliation(),
+			TestOptions.Deployment()
 		);
 	}
 

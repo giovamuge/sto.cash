@@ -2823,7 +2823,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 42.50 EUR\\nToken: {{payment_token}}\"\n}",
+							"raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 42.50 EUR\\nToken: {{payment_token}}\",\n  \"deliveredTo\": \"{{ingest_address}}\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -2872,7 +2872,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 42.50 EUR\\nToken: {{payment_token}}\"\n}",
+							"raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 42.50 EUR\\nToken: {{payment_token}}\",\n  \"deliveredTo\": \"{{ingest_address}}\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -2923,7 +2923,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 1.00 EUR\\nToken: PAY00000000\"\n}",
+							"raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 1.00 EUR\\nToken: PAY00000000\",\n  \"deliveredTo\": \"{{ingest_address}}\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -2972,7 +2972,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"from\": \"someone@example.com\",\n  \"subject\": \"Hi\",\n  \"body\": \"No token in here at all.\"\n}",
+							"raw": "{\n  \"from\": \"someone@example.com\",\n  \"subject\": \"Hi\",\n  \"body\": \"No token in here at all.\",\n  \"deliveredTo\": \"{{ingest_address}}\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -3063,7 +3063,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 19.99 EUR\\nToken: {{callback_payment_token}}\"\n}",
+							"raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 19.99 EUR\\nToken: {{callback_payment_token}}\",\n  \"deliveredTo\": \"{{ingest_address}}\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -3276,7 +3276,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"from\": \"avvisi{{plain_sender_domain}}\",\n  \"subject\": \"Bonifico in entrata\",\n  \"body\": \"Gentile cliente,\\n\\nHai ricevuto un bonifico di 137,40 EUR da Mario Rossi.\\nSaldo disponibile: 2.480,00 EUR\\n\\nQuesto messaggio \\u00e8 generato automaticamente.\"\n}",
+							"raw": "{\n  \"from\": \"avvisi{{plain_sender_domain}}\",\n  \"subject\": \"Bonifico in entrata\",\n  \"body\": \"Gentile cliente,\\n\\nHai ricevuto un bonifico di 137,40 EUR da Mario Rossi.\\nSaldo disponibile: 2.480,00 EUR\\n\\nQuesto messaggio è generato automaticamente.\",\n  \"deliveredTo\": \"{{ingest_address}}\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -3374,7 +3374,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"from\": \"avvisi{{plain_sender_domain}}\",\n  \"subject\": \"Bonifico non eseguito\",\n  \"body\": \"Il bonifico di 88,10 EUR \\u00e8 stato respinto per saldo insufficiente.\"\n}",
+							"raw": "{\n  \"from\": \"avvisi{{plain_sender_domain}}\",\n  \"subject\": \"Bonifico non eseguito\",\n  \"body\": \"Il bonifico di 88,10 EUR è stato respinto per saldo insufficiente.\",\n  \"deliveredTo\": \"{{ingest_address}}\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -3504,7 +3504,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"from\": \"you@example.com\",\n  \"subject\": \"[StoCash-Verify] Codice di verifica: {{verification_code}}\",\n  \"body\": \"probe\"\n}",
+							"raw": "{\n  \"from\": \"you@example.com\",\n  \"subject\": \"[StoCash-Verify] Codice di verifica: {{verification_code}}\",\n  \"body\": \"probe\",\n  \"deliveredTo\": \"{{ingest_address}}\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"

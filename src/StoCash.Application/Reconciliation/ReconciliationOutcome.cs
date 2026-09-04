@@ -42,4 +42,16 @@ public enum ReconciliationOutcome
 	/// notice, a service mail), so nothing was searched and nothing touched.
 	/// </summary>
 	NotATransaction,
+
+	/// <summary>
+	/// A payment with that token exists, but it belongs to a different account
+	/// than the one the message was delivered to.
+	///
+	/// Distinct from <see cref="TokenNotFound"/> on purpose: a token is handed
+	/// to the payer by design — it goes in the transfer reference and is
+	/// rendered on /pay/{token} — so this is what someone forging a
+	/// notification for a payment they owe looks like, and the logs should not
+	/// confuse it with a typo.
+	/// </summary>
+	TokenOwnerMismatch,
 }

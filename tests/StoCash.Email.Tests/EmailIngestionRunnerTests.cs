@@ -97,7 +97,11 @@ public class EmailIngestionRunnerTests : IDisposable
 	{
 		var context = _database.Context;
 		var paymentOptions = Options.Create(new PaymentOptions());
-		var sourceResolver = new NotificationSourceResolver(context);
+		var sourceResolver = new NotificationSourceResolver(
+			context,
+			TestMailboxes.Addresses,
+			TestOptions.Deployment()
+		);
 
 		var pipeline = new EmailIngestionPipeline(
 			new DeterministicEmailParser(),
@@ -106,7 +110,8 @@ public class EmailIngestionRunnerTests : IDisposable
 				new PaymentCandidateResolver(context, paymentOptions),
 				TestCallbackNotifier.Unused(),
 				_timeProvider,
-				TestOptions.Reconciliation()
+				TestOptions.Reconciliation(),
+				TestOptions.Deployment()
 			),
 			new NotificationSourceVerificationService(
 				context,
