@@ -5,18 +5,28 @@ using StoCash.Domain.Notifications;
 namespace StoCash.Application.NotificationSources;
 
 /// <summary>
-/// Proving an already-created source again, and minting the codes that do it.
+/// Sending the probe that proves a source's filter works, and minting the
+/// codes it carries.
 ///
-/// Split from creation because the two answer different questions: creation
-/// decides what a source <em>is</em>, while this is the recovery path for a
-/// source whose filter was never installed, installed wrongly, or installed
-/// after the first probe had already gone out.
+/// Split from creation because the two happen at different moments, and the
+/// gap between them is the whole point. Creating a source is step one; the
+/// user then has to be shown the generated filter and import it into their own
+/// mailbox. Only after that can a probe come back. Sending it at creation —
+/// which is what this used to do — guaranteed it was never forwarded, so
+/// verification could not succeed on the default path at all.
+///
+/// Each send mints a fresh code, so this is both the first send and the
+/// recovery path for a filter that turned out to be wrong.
 /// </summary>
 public sealed partial class NotificationSourceService
 {
 	private const int MaxCodeGenerationAttempts = 5;
 
-	public async Task<NotificationSource?> ResendVerificationAsync(
+	/// <summary>
+	/// "I have installed the filter — send the probe." Returns the source, or
+	/// null when the caller does not own one with that id.
+	/// </summary>
+	public async Task<NotificationSource?> SendProbeAsync(
 		Guid ownerUserId,
 		Guid id,
 		CancellationToken cancellationToken = default

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using StoCash.Application.Mailboxes;
 using StoCash.Application.NotificationSources;
 using StoCash.Application.Reconciliation;
 using StoCash.Domain.Mailboxes;
@@ -65,24 +66,29 @@ internal sealed class IngestionPipelineFixture : IDisposable
 	internal string IngestAddressOf(ConnectedMailbox mailbox) =>
 		TestMailboxes.Addresses.AddressFor(mailbox);
 
-	internal async Task<MessageIngestionResult> ProcessAsync(
+	internal Task<MessageIngestionResult> ProcessAsync(
+		string body,
+		string? deliveredTo,
+		DeploymentMode mode = DeploymentMode.Cloud
+	) => ProcessMessageAsync(Sender, "Bonifico ricevuto", body, deliveredTo, mode);
+
+	internal async Task<MessageIngestionResult> ProcessMessageAsync(
+		string from,
+		string? subject,
 		string body,
 		string? deliveredTo,
 		DeploymentMode mode = DeploymentMode.Cloud
 	)
 	{
 		var resolver = Resolver(mode);
-		var message = new EmailMessage(
-			Sender,
-			"Bonifico ricevuto",
-			body,
-			_timeProvider.GetUtcNow(),
-			deliveredTo
-		);
+		var message = new EmailMessage(from, subject, body, _timeProvider.GetUtcNow(), deliveredTo);
 
 		return await Pipeline(mode, resolver)
 			.ProcessAsync(message, await resolver.LoadScopeAsync());
 	}
+
+	internal async Task<ConnectedMailbox> ReloadAsync(Guid id) =>
+		(await _database.Context.ConnectedMailboxes.FindAsync(id))!;
 
 	internal async Task<PaymentStatus> StatusOf(Guid id) =>
 		(await _database.Context.Payments.FindAsync(id))!.Status;
@@ -111,6 +117,11 @@ internal sealed class IngestionPipelineFixture : IDisposable
 				context,
 				_timeProvider,
 				NullLogger<NotificationSourceVerificationService>.Instance
+			),
+			new ForwardingConfirmationService(
+				context,
+				_timeProvider,
+				NullLogger<ForwardingConfirmationService>.Instance
 			),
 			resolver,
 			NullLogger<EmailIngestionPipeline>.Instance

@@ -167,7 +167,7 @@
 		"linkedAccountHint": "Which account this sender reports on. Shown on the account, never used for matching.",
 		"noLinkedAccount": "No linked account",
 		"filterFormat": "filter format",
-		"register": "REGISTER + PROBE",
+		"register": "REGISTER SOURCE",
 		"getFilter": "GET FILTER",
 		"advanced": "Advanced labels",
 		"advancedHint": "Only if this provider words things differently from Amount/IBAN.",
@@ -176,9 +176,9 @@
 		"debtorLabel": "sender label",
 		"overrides": "overrides",
 		"genericExtraction": "generic extraction only",
-		"awaitingProbe": "OTP awaiting round-trip",
-		"awaitingProbeHint": "A code was emailed to your mailbox with the [StoCash-Verify] marker. Import the filter and it will round-trip back here on its own.",
-		"resendProbe": "SEND AGAIN",
+		"awaitingProbe": "Filter not proven yet",
+		"awaitingProbeHint": "Import the filter above first. Then send the probe: it carries a [StoCash-Verify] code that has to come back through the filter, which is what proves it works.",
+		"resendProbe": "I HAVE IMPORTED THE FILTER — SEND PROBE",
 		"state": {
 			"Pending": "Awaiting verification",
 			"Connected": "Connected",
@@ -200,7 +200,12 @@
 			"empty": "No format configured. These are only needed when automatic extraction is not enough.",
 			"delete": "Delete",
 			"noPlaceholder": "The text must contain at least one placeholder."
-		}
+		},
+		"confirmationTitle": "Google's forwarding code",
+		"confirmationHint": "Google mailed this code to your ingest address. Paste it into Gmail (Settings → Forwarding and POP/IMAP) to finish verifying the address — Gmail forwards nothing until you do.",
+		"confirmationOpen": "OPEN GOOGLE'S LINK",
+		"confirmationWaiting": "Waiting for Google's forwarding code. Add the ingest address above in Gmail's forwarding settings and it will appear here.",
+		"forwardingBlocked": "Google's confirmation still has not arrived. If this is a Workspace account, your administrator may be blocking forwarding to external addresses."
 	},
 	"settings": {
 		"title": "Settings",

@@ -33,11 +33,12 @@ public enum MessageAttributionStatus
 public readonly record struct MessageAttribution(
 	MessageAttributionStatus Status,
 	Guid? OwnerUserId,
+	Guid? ConnectedMailboxId,
 	IReadOnlyList<NotificationSource> Sources
 )
 {
 	public static MessageAttribution Unattributable { get; } =
-		new(MessageAttributionStatus.Unattributable, null, []);
+		new(MessageAttributionStatus.Unattributable, null, null, []);
 
 	/// <summary>Whether the message may go any further at all.</summary>
 	public bool IsUsable => Status != MessageAttributionStatus.Unattributable;

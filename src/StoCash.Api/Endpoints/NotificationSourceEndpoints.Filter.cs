@@ -69,13 +69,19 @@ public static partial class NotificationSourceEndpoints
 		return TypedResults.Text(generator.Generate(request), generator.ContentType);
 	}
 
-	private static async Task<IResult> ResendVerificationAsync(
+	/// <summary>
+	/// The last onboarding step: the user says they have installed the filter,
+	/// and StoCash sends the probe that has to come back through it. Sending it
+	/// any earlier — at creation, as this used to — means sending it before a
+	/// filter exists to forward it.
+	/// </summary>
+	private static async Task<IResult> SendProbeAsync(
 		Guid id,
 		ClaimsPrincipal principal,
 		NotificationSourceService service
 	)
 	{
-		var source = await service.ResendVerificationAsync(principal.RequireUserId(), id);
+		var source = await service.SendProbeAsync(principal.RequireUserId(), id);
 
 		return source is null
 			? TypedResults.NotFound()

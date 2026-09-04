@@ -27,5 +27,11 @@ public sealed class ConnectedMailboxConfiguration : IEntityTypeConfiguration<Con
 			.HasIndex(mailbox => mailbox.IngestLocalPart)
 			.IsUnique()
 			.HasFilter("\"IngestLocalPart\" <> ''");
+
+		// Google's own confirmation code, intercepted so it can be shown to
+		// the person who has to paste it back into Gmail.
+		builder.Property(mailbox => mailbox.ForwardingConfirmationCode).HasMaxLength(32);
+
+		builder.Property(mailbox => mailbox.ForwardingConfirmationUrl).HasMaxLength(1024);
 	}
 }

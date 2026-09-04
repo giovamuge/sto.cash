@@ -28,6 +28,46 @@ public sealed partial class ConnectedMailbox
 		return true;
 	}
 
+	/// <summary>
+	/// Records Google's forwarding confirmation, so the code can be shown to
+	/// the person who has to paste it back into Gmail.
+	///
+	/// This is the step that made a shared ingest address unworkable: Google
+	/// sends the code to the destination, and with one address for everybody
+	/// there was no way to tell whose setup it belonged to. Per mailbox, there
+	/// is.
+	///
+	/// Returns false when a confirmation is already recorded — a resend
+	/// carries the same code, and overwriting it with a later message is how a
+	/// stale one would replace the code the user is mid-way through pasting.
+	/// </summary>
+	public bool TryRecordForwardingConfirmation(string code, string? url, DateTimeOffset now)
+	{
+		if (string.IsNullOrWhiteSpace(code) || ForwardingConfirmationCode is not null)
+		{
+			return false;
+		}
+
+		ForwardingConfirmationCode = code;
+		ForwardingConfirmationUrl = string.IsNullOrWhiteSpace(url) ? null : url;
+		ForwardingConfirmationAt = now;
+		return true;
+	}
+
+	/// <summary>
+	/// Whether this mailbox has been waiting long enough that something is
+	/// probably wrong on the other side rather than merely slow.
+	///
+	/// The case worth naming is a Workspace tenant that blocks external
+	/// forwarding outright: the confirmation is never delivered, nothing
+	/// fails, and the mailbox would otherwise sit Pending for ever with no
+	/// explanation.
+	/// </summary>
+	public bool IsForwardingConfirmationOverdue(DateTimeOffset now, TimeSpan threshold) =>
+		State == EmailConnectionState.Pending
+		&& ForwardingConfirmationCode is null
+		&& now - CreatedAt > threshold;
+
 	public bool MarkDisconnected()
 	{
 		if (State == EmailConnectionState.Disconnected)

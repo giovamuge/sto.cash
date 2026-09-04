@@ -21,6 +21,11 @@ namespace StoCash.Email.Filters;
 /// account owner has already verified via Gmail's own native forwarding flow
 /// (Settings → Forwarding and POP/IMAP) — this filter alone is not sufficient;
 /// that prerequisite must be surfaced to the user separately.
+///
+/// shouldNeverSpam is emitted alongside forwardTo and is not optional: Gmail
+/// does not forward a message it filed as spam, and nothing reports the
+/// failure. A bank notification classified as spam would simply never arrive,
+/// and so would the verification probe — two silent failures from one cause.
 /// </summary>
 public sealed class GmailFilterGenerator : IMailFilterGenerator
 {
@@ -52,6 +57,7 @@ public sealed class GmailFilterGenerator : IMailFilterGenerator
 			    <updated>{updated}</updated>
 			    <content></content>
 			    <apps:property name='hasTheWord' value='{Escape(query)}'/>
+			    <apps:property name='shouldNeverSpam' value='true'/>
 			    <apps:property name='forwardTo' value='{Escape(request.ForwardToAddress)}'/>
 			  </entry>
 			</feed>

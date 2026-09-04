@@ -8,23 +8,44 @@ namespace StoCash.Api.Contracts;
 /// unique to it, and the only thing that says whose message just arrived — so
 /// it is returned on every read rather than shown once.
 /// </param>
+/// <param name="ForwardingConfirmationCode">
+/// The code Google mailed to that address, once it has arrived. Gmail will not
+/// forward anything to a destination until this is pasted back into its
+/// forwarding settings, so showing it is the step that unblocks onboarding.
+/// </param>
+/// <param name="ForwardingBlocked">
+/// The confirmation has not arrived in far longer than Google takes. Usually a
+/// Workspace tenant that forbids external forwarding, where nothing ever fails
+/// visibly and the mailbox would otherwise stay Pending for ever.
+/// </param>
 public sealed record ConnectedMailboxResponse(
 	Guid Id,
 	string Address,
 	FilterFormat Provider,
 	string IngestAddress,
 	EmailConnectionState State,
+	string? ForwardingConfirmationCode,
+	string? ForwardingConfirmationUrl,
+	bool ForwardingBlocked,
 	DateTimeOffset CreatedAt,
 	DateTimeOffset? VerifiedAt
 )
 {
-	public static ConnectedMailboxResponse FromDomain(ConnectedMailbox mailbox, string domain) =>
+	public static ConnectedMailboxResponse FromDomain(
+		ConnectedMailbox mailbox,
+		string domain,
+		DateTimeOffset now,
+		TimeSpan confirmationTimeout
+	) =>
 		new(
 			mailbox.Id,
 			mailbox.Address,
 			mailbox.Provider,
 			mailbox.IngestAddressOn(domain),
 			mailbox.State,
+			mailbox.ForwardingConfirmationCode,
+			mailbox.ForwardingConfirmationUrl,
+			mailbox.IsForwardingConfirmationOverdue(now, confirmationTimeout),
 			mailbox.CreatedAt,
 			mailbox.VerifiedAt
 		);

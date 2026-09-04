@@ -1429,7 +1429,7 @@
 									"",
 									"pm.test('Response has id, a valid initial state, Gmail format, mailbox link and keywords', function () {",
 									"    pm.expect(json.id).to.be.a('string');",
-									"    // Whether a source starts Pending or Connected is a deployment-mode",
+									"    // No probe is sent here: at creation the user has not imported the",
 									"    // decision, not a bug: in Cloud mode the forwarding hop is untrusted and",
 									"    // must be proven by an OTP probe, while in SelfHosted mode the operator's",
 									"    // own IMAP credentials already establish mailbox access. The collection",
@@ -1710,6 +1710,10 @@
 									"        `name='forwardTo' value='${pm.collectionVariables.get('ingest_address')}'`,",
 									"    );",
 									"    pm.expect(body).to.include('[StoCash-Verify]');",
+									"    // Gmail does not forward what it filed as spam, and says nothing when",
+									"    // it doesn't — so without this both the notifications and the probe",
+									"    // vanish silently.",
+									"    pm.expect(body).to.include(\"name='shouldNeverSpam' value='true'\");",
 									"});",
 									"",
 									"pm.test('Contains the required Atom elements (id, updated, author)', function () {",
@@ -1784,7 +1788,7 @@
 					}
 				},
 				{
-					"name": "Resend Verification",
+					"name": "Send probe (filter installed)",
 					"event": [
 						{
 							"listen": "test",
@@ -1810,20 +1814,20 @@
 						"method": "POST",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/notification-sources/{{notification_source_sieve_id}}/resend-verification",
+							"raw": "{{baseUrl}}/notification-sources/{{notification_source_sieve_id}}/send-probe",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
 								"notification-sources",
 								"{{notification_source_sieve_id}}",
-								"resend-verification"
+								"send-probe"
 							]
 						}
 					}
 				},
 				{
-					"name": "Resend Verification - unknown id (404)",
+					"name": "Send probe - unknown id (404)",
 					"event": [
 						{
 							"listen": "test",
@@ -1841,14 +1845,14 @@
 						"method": "POST",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/notification-sources/00000000-0000-0000-0000-000000000000/resend-verification",
+							"raw": "{{baseUrl}}/notification-sources/00000000-0000-0000-0000-000000000000/send-probe",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
 								"notification-sources",
 								"00000000-0000-0000-0000-000000000000",
-								"resend-verification"
+								"send-probe"
 							]
 						}
 					}
@@ -3598,6 +3602,92 @@
 			"name": "Dev - Notification sources",
 			"description": "Only mapped when ASPNETCORE_ENVIRONMENT=Development. Exposes the verification code so the OTP round-trip below can be tested without a real mailbox/filter.",
 			"item": [
+				{
+					"name": "Simulate Google's forwarding confirmation",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Absorbed as Google talking about the mailbox, not a payment', function () {",
+									"    pm.expect(pm.response.json().handled).to.eql('forwarding-confirmation');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"from\": \"forwarding-noreply@google.com\",\n  \"subject\": \"(#123456789) Gmail Forwarding Confirmation\",\n  \"body\": \"https://mail-settings.google.com/mail/vf-ANGjdJ8-abc\\nConfirmation code: 123456789\",\n  \"deliveredTo\": \"{{ingest_address}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/dev/email/simulate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"dev",
+								"email",
+								"simulate"
+							]
+						}
+					}
+				},
+				{
+					"name": "The mailbox now shows the code to paste into Gmail",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('The code reached the mailbox it was addressed to', function () {",
+									"    const json = pm.response.json();",
+									"    pm.expect(json.forwardingConfirmationCode).to.eql('123456789');",
+									"    pm.expect(json.forwardingConfirmationUrl).to.include('mail-settings.google.com');",
+									"    pm.expect(json.forwardingBlocked).to.be.false;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/{{connected_mailbox_id}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								"{{connected_mailbox_id}}"
+							]
+						}
+					}
+				},
 				{
 					"name": "Get Verification Code (Gmail source)",
 					"event": [

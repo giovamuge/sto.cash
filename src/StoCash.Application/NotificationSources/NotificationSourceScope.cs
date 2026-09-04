@@ -50,7 +50,12 @@ public sealed class NotificationSourceScope
 	{
 		if (_ingestDomain is not { Length: > 0 } domain)
 		{
-			return new MessageAttribution(MessageAttributionStatus.NotRequired, null, _sources);
+			return new MessageAttribution(
+				MessageAttributionStatus.NotRequired,
+				null,
+				null,
+				_sources
+			);
 		}
 
 		if (deliveredTo is null)
@@ -81,6 +86,7 @@ public sealed class NotificationSourceScope
 		return new MessageAttribution(
 			MessageAttributionStatus.Attributed,
 			mailbox.OwnerUserId,
+			mailbox.Id,
 			scoped
 		);
 	}

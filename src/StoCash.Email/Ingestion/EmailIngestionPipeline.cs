@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using StoCash.Application.Abstractions;
+using StoCash.Application.Mailboxes;
 using StoCash.Application.Messaging;
 using StoCash.Application.NotificationSources;
 using StoCash.Application.Reconciliation;
@@ -23,6 +24,7 @@ public sealed class EmailIngestionPipeline(
 	IEmailParser parser,
 	ReconciliationService reconciliationService,
 	NotificationSourceVerificationService verificationService,
+	ForwardingConfirmationService forwardingConfirmations,
 	NotificationSourceResolver sourceResolver,
 	ILogger<EmailIngestionPipeline> logger
 )
@@ -43,6 +45,19 @@ public sealed class EmailIngestionPipeline(
 				message.DeliveredTo ?? "(no recipient)"
 			);
 			return MessageIngestionResult.Unattributable;
+		}
+
+		// Google talking about the mailbox, before anything treats the message
+		// as a bank talking about money.
+		if (
+			await forwardingConfirmations.TryHandleAsync(
+				message,
+				attribution.ConnectedMailboxId,
+				cancellationToken
+			)
+		)
+		{
+			return MessageIngestionResult.ForwardingConfirmation;
 		}
 
 		if (

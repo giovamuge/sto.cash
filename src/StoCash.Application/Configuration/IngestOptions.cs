@@ -26,4 +26,15 @@ public sealed class IngestOptions
 	/// setup. Bump <c>IngestAddress.CurrentVersion</c> in the same change.
 	/// </summary>
 	public string ServerKey { get; set; } = string.Empty;
+
+	/// <summary>
+	/// How long a mailbox may sit waiting for Google's forwarding confirmation
+	/// before StoCash says something is probably wrong rather than merely slow.
+	///
+	/// The case worth naming is a Workspace tenant that blocks external
+	/// forwarding: the confirmation is never delivered, nothing reports a
+	/// failure, and without this the mailbox stays Pending for ever with no
+	/// explanation. Google normally sends within a minute or two.
+	/// </summary>
+	public TimeSpan ForwardingConfirmationTimeout { get; set; } = TimeSpan.FromHours(1);
 }

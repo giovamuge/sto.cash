@@ -8,14 +8,17 @@ using StoCash.Infrastructure.Persistence;
 namespace StoCash.Application.NotificationSources;
 
 /// <summary>
-/// In Cloud mode, a new source starts Pending and an OTP probe is sent to
-/// prove the customer's forwarding filter actually reaches StoCash's mailbox
-/// before it is trusted. In SelfHosted mode there is no such untrusted hop —
-/// the operator's own IMAP credentials already prove mailbox access — so the
-/// source is connected immediately and no probe is sent.
-///
-/// Re-proving a source that has already been created lives in
+/// In Cloud mode a new source starts Pending and stays there until an OTP
+/// probe round-trips through the customer's forwarding filter. The probe is
+/// <em>not</em> sent here: at creation time the user has not been shown the
+/// filter yet, let alone imported it, so a probe sent now is never forwarded
+/// and verification hangs for ever. Sending it is an explicit step the user
+/// takes once the filter is installed — see
 /// <c>NotificationSourceService.Verification.cs</c>.
+///
+/// In SelfHosted mode there is no untrusted hop at all — the operator's own
+/// IMAP credentials already prove mailbox access — so the source is connected
+/// immediately and no probe is ever involved.
 /// </summary>
 public sealed partial class NotificationSourceService(
 	StoCashDbContext dbContext,
@@ -76,19 +79,13 @@ public sealed partial class NotificationSourceService(
 			linkedAccountId
 		);
 
-		var selfHosted = deploymentOptions.Value.Mode == DeploymentMode.SelfHosted;
-		if (selfHosted)
+		if (deploymentOptions.Value.Mode == DeploymentMode.SelfHosted)
 		{
 			source.TryVerify(code, now);
 		}
 
 		dbContext.NotificationSources.Add(source);
 		await dbContext.SaveChangesAsync(cancellationToken);
-
-		if (!selfHosted)
-		{
-			await probeSender.SendAsync(mailbox.Address, code, cancellationToken);
-		}
 
 		return source;
 	}

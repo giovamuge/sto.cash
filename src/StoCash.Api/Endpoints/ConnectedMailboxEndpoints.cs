@@ -1,7 +1,10 @@
 using System.Security.Claims;
+using Microsoft.Extensions.Options;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
+using StoCash.Application.Configuration;
 using StoCash.Application.Mailboxes;
+using StoCash.Domain.Mailboxes;
 
 namespace StoCash.Api.Endpoints;
 
@@ -26,11 +29,31 @@ public static class ConnectedMailboxEndpoints
 		return app;
 	}
 
+	/// <summary>
+	/// How a mailbox is rendered, including the two things onboarding depends
+	/// on: Google's confirmation code once it arrives, and whether it has been
+	/// missing long enough to say so.
+	/// </summary>
+	private static ConnectedMailboxResponse Render(
+		ConnectedMailbox mailbox,
+		IngestAddressFactory addresses,
+		IOptions<IngestOptions> options,
+		TimeProvider timeProvider
+	) =>
+		ConnectedMailboxResponse.FromDomain(
+			mailbox,
+			addresses.Domain,
+			timeProvider.GetUtcNow(),
+			options.Value.ForwardingConfirmationTimeout
+		);
+
 	private static async Task<IResult> CreateAsync(
 		CreateConnectedMailboxRequest request,
 		ClaimsPrincipal principal,
 		ConnectedMailboxService service,
-		IngestAddressFactory addresses
+		IngestAddressFactory addresses,
+		IOptions<IngestOptions> options,
+		TimeProvider timeProvider
 	)
 	{
 		if (!addresses.IsConfigured)
@@ -52,7 +75,7 @@ public static class ConnectedMailboxEndpoints
 
 			return TypedResults.Created(
 				$"/connected-mailboxes/{mailbox.Id}",
-				ConnectedMailboxResponse.FromDomain(mailbox, addresses.Domain)
+				Render(mailbox, addresses, options, timeProvider)
 			);
 		}
 		catch (ArgumentException ex)
@@ -64,15 +87,15 @@ public static class ConnectedMailboxEndpoints
 	private static async Task<IResult> ListAsync(
 		ClaimsPrincipal principal,
 		ConnectedMailboxService service,
-		IngestAddressFactory addresses
+		IngestAddressFactory addresses,
+		IOptions<IngestOptions> options,
+		TimeProvider timeProvider
 	)
 	{
 		var mailboxes = await service.ListAsync(principal.RequireUserId());
 
 		return TypedResults.Ok(
-			mailboxes.Select(mailbox =>
-				ConnectedMailboxResponse.FromDomain(mailbox, addresses.Domain)
-			)
+			mailboxes.Select(mailbox => Render(mailbox, addresses, options, timeProvider))
 		);
 	}
 
@@ -80,13 +103,15 @@ public static class ConnectedMailboxEndpoints
 		Guid id,
 		ClaimsPrincipal principal,
 		ConnectedMailboxService service,
-		IngestAddressFactory addresses
+		IngestAddressFactory addresses,
+		IOptions<IngestOptions> options,
+		TimeProvider timeProvider
 	)
 	{
 		var mailbox = await service.GetAsync(principal.RequireUserId(), id);
 
 		return mailbox is null
 			? TypedResults.NotFound()
-			: TypedResults.Ok(ConnectedMailboxResponse.FromDomain(mailbox, addresses.Domain));
+			: TypedResults.Ok(Render(mailbox, addresses, options, timeProvider));
 	}
 }

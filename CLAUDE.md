@@ -469,7 +469,12 @@ OAuth against the end user's mailbox:
   address), no generated file.
 
 Every generated filter matches the source's own sender pattern OR a fixed
-subject marker ([StoCash-Verify]) — same filter, two ways in. Optional
+subject marker ([StoCash-Verify]) — same filter, two ways in. The Gmail
+filter also sets shouldNeverSpam, and that is not optional: Gmail does not
+forward a message it filed as spam and reports nothing when it doesn't, so
+without it a bank notification classified as spam silently never arrives —
+and neither does the verification probe, so the source never connects to
+reveal the problem. Optional
 ContentKeywords narrow the sender match further (sender AND any of these
 keywords in the body) for banks whose notifications need more than a bare
 domain match; Gmail expresses this via a hasTheWord query, Sieve via the
@@ -484,20 +489,39 @@ escape only &, <, >, and ' — not " (double quotes stay raw and unescaped,
 matching real Gmail exports; they're not the attribute delimiter).
 
 Verification is an active OTP self-test, not a wait for real traffic — in
-Cloud mode (see Deployment modes above). create sends a random code as a
-probe email (marker + code) to the provided MailboxAddress; if the filter
+Cloud mode (see Deployment modes above). A random code is sent as a probe
+email (marker + code) to the mailbox the source belongs to; if the filter
 works, it round-trips back to StoCash's own IMAP mailbox;
-EmailIngestionPipeline checks every incoming message for a pending
-code before payment parsing runs, and flips the source to Connected on
-match. Gmail only executes forwardTo for a destination address already
-verified via Gmail's own native forwarding flow — filter import alone is
-not sufficient, and that prerequisite must be surfaced to the user.
+EmailIngestionPipeline checks every incoming message for a pending code
+before payment parsing runs, and flips the source to Connected on match.
+
+The probe is sent by POST /notification-sources/{id}/send-probe, not by
+create. Order is the whole point: at creation the user has not been shown
+the filter, let alone imported it, so a probe sent then is never forwarded
+and verification hangs — which is what the default path used to do. The
+sequence Google imposes is: create the ConnectedMailbox (no probe) → user
+adds its ingest address in Gmail → Google mails a confirmation code to that
+address, which ForwardingConfirmationService intercepts and stores on the
+mailbox so it can be shown to the right person → user pastes it into Gmail
+→ user imports the filter → send-probe. Steps up to the paste happen once
+per mailbox; a second bank re-enters at the filter import.
+
+Gmail only executes forwardTo for a destination address already verified
+through that flow, so the confirmation is a hard prerequisite rather than a
+nicety. A Workspace tenant may forbid external forwarding outright, in which
+case the confirmation never arrives and nothing fails visibly; a mailbox
+Pending past IngestOptions.ForwardingConfirmationTimeout is reported as
+forwardingBlocked rather than left Pending for ever.
+
+Google's confirmation runs before source matching and never reaches
+reconciliation: it is Google talking about a mailbox, not a bank talking
+about money.
 
 In SelfHosted mode, NotificationSourceService skips this entirely: a
 source is created already Connected and no probe email is sent — there is
 no untrusted forwarding hop to prove, since the operator's own IMAP
-credentials already establish mailbox access. ResendVerificationAsync is a
-no-op in this mode.
+credentials already establish mailbox access. SendProbeAsync is a no-op in
+this mode.
 
 ---
 
