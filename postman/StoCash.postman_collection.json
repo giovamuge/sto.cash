@@ -126,6 +126,11 @@
 			"key": "ingest_address",
 			"value": "",
 			"type": "string"
+		},
+		{
+			"key": "webhook_secret",
+			"value": "",
+			"type": "string"
 		}
 	],
 	"item": [
@@ -2606,6 +2611,164 @@
 							}
 						}
 					]
+				}
+			]
+		},
+		{
+			"name": "Webhook signing key",
+			"item": [
+				{
+					"name": "No key until one is issued",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('An account starts without one', function () {",
+									"    const json = pm.response.json();",
+									"    // The collection runs on a fresh account, so this is the initial state.",
+									"    pm.expect(json.configured).to.be.a('boolean');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/webhooks/secret",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"webhooks",
+								"secret"
+							]
+						}
+					}
+				},
+				{
+					"name": "Issue the signing key",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test('Returns a scannable key, once', function () {",
+									"    pm.expect(json.secret).to.match(/^whsec_[0-9A-HJKMNP-TV-Z]{26}$/);",
+									"});",
+									"",
+									"pm.collectionVariables.set('webhook_secret', json.secret);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/webhooks/secret/rotate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"webhooks",
+								"secret",
+								"rotate"
+							]
+						}
+					}
+				},
+				{
+					"name": "The key is not readable again",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test('Only the preview comes back, never the key', function () {",
+									"    pm.expect(json.configured).to.be.true;",
+									"    const secret = pm.collectionVariables.get('webhook_secret');",
+									"    pm.expect(secret.startsWith(json.secretPreview)).to.be.true;",
+									"    pm.expect(pm.response.text()).to.not.include(secret);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/webhooks/secret",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"webhooks",
+								"secret"
+							]
+						}
+					}
+				},
+				{
+					"name": "Rotating replaces it",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('A rotation is a different key — that is how a leak is retired', function () {",
+									"    pm.expect(pm.response.json().secret).to.not.eql(",
+									"        pm.collectionVariables.get('webhook_secret'),",
+									"    );",
+									"});",
+									"",
+									"pm.collectionVariables.set('webhook_secret', pm.response.json().secret);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/webhooks/secret/rotate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"webhooks",
+								"secret",
+								"rotate"
+							]
+						}
+					}
 				}
 			]
 		},

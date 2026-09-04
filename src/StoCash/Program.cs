@@ -80,6 +80,7 @@ app.MapPublicPaymentEndpoints();
 app.MapAuthEndpoints();
 app.MapExternalAuthEndpoints();
 app.MapApiKeyEndpoints();
+app.MapWebhookEndpoints();
 app.MapPaymentEndpoints();
 app.MapPayoutAccountEndpoints();
 app.MapConnectedMailboxEndpoints();

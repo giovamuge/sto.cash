@@ -3,6 +3,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using StoCash.Application.Configuration;
 using StoCash.Application.Webhooks;
+using StoCash.Domain.Webhooks;
+using StoCash.Infrastructure.Persistence.Auth;
 
 namespace StoCash.TestSupport;
 
@@ -13,6 +15,11 @@ namespace StoCash.TestSupport;
 /// Most reconciliation tests create payments with no callback URL, so the
 /// notifier short-circuits before any request — they only need it to exist.
 /// The recorded requests matter to the tests that do register one.
+///
+/// Those are also the only ones that need <paramref name="connections"/>: the
+/// signing key is read from the account, and that read only happens once a
+/// delivery is actually going out. A test with no callback URL never reaches
+/// it, which is why the default is a factory pointing at nothing.
 /// </summary>
 public sealed class TestCallbackNotifier
 {
@@ -24,7 +31,9 @@ public sealed class TestCallbackNotifier
 
 	public TestCallbackNotifier(
 		HttpStatusCode status = HttpStatusCode.OK,
-		DeploymentMode mode = DeploymentMode.SelfHosted
+		DeploymentMode mode = DeploymentMode.SelfHosted,
+		SqliteConnectionFactory? connections = null,
+		TimeProvider? timeProvider = null
 	)
 	{
 		_handler = new RecordingHandler(status);
@@ -32,9 +41,23 @@ public sealed class TestCallbackNotifier
 		Notifier = new PaymentCallbackNotifier(
 			new HttpClient(_handler),
 			new CallbackUrlPolicy(Options.Create(new DeploymentOptions { Mode = mode })),
+			new WebhookSecretService(
+				new UserStore(connections ?? new SqliteConnectionFactory("Data Source=:memory:")),
+				timeProvider ?? TimeProvider.System
+			),
 			NullLogger<PaymentCallbackNotifier>.Instance
 		);
 	}
+
+	/// <summary>
+	/// The signature header the last delivery carried, or null if it went out
+	/// unsigned.
+	/// </summary>
+	public string? LastSignature =>
+		_handler.Requests.LastOrDefault() is { } request
+		&& request.Headers.TryGetValues(WebhookSignature.HeaderName, out var values)
+			? values.FirstOrDefault()
+			: null;
 
 	/// <summary>Convenience for the many tests that never register a callback.</summary>
 	public static PaymentCallbackNotifier Unused() => new TestCallbackNotifier().Notifier;

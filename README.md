@@ -556,18 +556,36 @@ being down cannot undo a reconciliation. There is **no retry** — the outcome i
 visible as `callbackNotifiedAt` on the payment, so polling `GET /payments/{id}`
 remains the fallback.
 
-**Verifying the call.** Every request carries a `StoCash-Signature` header:
+**Verifying the call.** Issue a signing key for your account first — deliveries
+made before you do carry no signature at all:
+
+```jsonc
+POST /webhooks/secret/rotate
+→ { "secret": "whsec_…", "issuedAt": "…" }
+```
+
+The key is returned by that call and never again; `GET /webhooks/secret` reports
+only whether one exists and its first few characters. Rotating issues a
+replacement and the previous key stops verifying immediately — that is how a
+leaked one is retired, since there is nothing to revoke a signing key against.
+
+Every request then carries a `StoCash-Signature` header:
 
 ```
 StoCash-Signature: t=<unix-seconds>,v1=<hex-hmac-sha256>
 ```
 
-The HMAC is computed over `{timestamp}.{url}` keyed with the payment's own
-token — which you already hold, since creating the payment returned it. The
-timestamp is inside the signed material so an old, valid call cannot be
-replayed forever. Using it is optional; a secret in the query string works too,
-with the caveat that URLs land in access logs and `Referer` headers while
-headers do not.
+The HMAC is computed over `{timestamp}.{url}` keyed with that account key. The
+timestamp is inside the signed material so an old, valid call cannot be replayed
+forever. Using it is optional; a secret in the query string works too, with the
+caveat that URLs land in access logs and `Referer` headers while headers do not.
+
+> **Changed.** Deliveries used to be signed with the payment's own token. The
+> token is the transfer reference, it is rendered on `/pay/{token}`, and it is
+> handed to the payer on purpose — so the signature did not distinguish StoCash
+> from the person who owed the money, who could send your endpoint a correctly
+> signed "paid" callback themselves. If you were verifying with the token,
+> issue an account key and verify with that.
 
 **Where StoCash will not call.** In `Cloud` mode the destination is checked
 against loopback, `10/8`, `172.16/12`, `192.168/16`, link-local and the cloud

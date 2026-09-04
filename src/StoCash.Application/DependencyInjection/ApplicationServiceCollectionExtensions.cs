@@ -70,6 +70,7 @@ public static class ApplicationServiceCollectionExtensions
 		services.AddScoped<ApiKeyService>();
 
 		services.AddSingleton<CallbackUrlPolicy>();
+		services.AddScoped<WebhookSecretService>();
 
 		// A short timeout matters here: a callback destination that never
 		// answers would otherwise hold an ingestion cycle open. Redirects are
