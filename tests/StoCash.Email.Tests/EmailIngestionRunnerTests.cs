@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using StoCash.Application.Configuration;
+using StoCash.Application.Mailboxes;
 using StoCash.Application.NotificationSources;
 using StoCash.Application.Reconciliation;
 using StoCash.Email.Ingestion;
@@ -117,6 +118,11 @@ public class EmailIngestionRunnerTests : IDisposable
 				context,
 				_timeProvider,
 				NullLogger<NotificationSourceVerificationService>.Instance
+			),
+			new ForwardingConfirmationService(
+				context,
+				_timeProvider,
+				NullLogger<ForwardingConfirmationService>.Instance
 			),
 			sourceResolver,
 			NullLogger<EmailIngestionPipeline>.Instance

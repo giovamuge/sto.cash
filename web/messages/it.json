@@ -167,7 +167,7 @@
 		"linkedAccountHint": "Su quale conto riferisce questo mittente. Mostrato sul conto, mai usato per gli abbinamenti.",
 		"noLinkedAccount": "Nessun conto collegato",
 		"filterFormat": "formato del filtro",
-		"register": "REGISTRA + PROBE",
+		"register": "REGISTRA SORGENTE",
 		"getFilter": "FILTRO",
 		"advanced": "Etichette avanzate",
 		"advancedHint": "Solo se questo provider usa diciture diverse da Importo/IBAN.",
@@ -176,9 +176,9 @@
 		"debtorLabel": "etichetta del mittente",
 		"overrides": "override",
 		"genericExtraction": "solo estrazione generica",
-		"awaitingProbe": "OTP in attesa di ritorno",
-		"awaitingProbeHint": "Un codice è stato inviato alla tua casella con il marcatore [StoCash-Verify]. Importa il filtro e tornerà qui da solo.",
-		"resendProbe": "INVIA DI NUOVO",
+		"awaitingProbe": "Filtro non ancora provato",
+		"awaitingProbeHint": "Importa prima il filtro qui sopra. Poi invia il probe: contiene un codice [StoCash-Verify] che deve tornare indietro attraverso il filtro, ed è questo a dimostrare che funziona.",
+		"resendProbe": "HO IMPORTATO IL FILTRO — INVIA PROBE",
 		"state": {
 			"Pending": "In attesa di verifica",
 			"Connected": "Collegato",
@@ -200,7 +200,12 @@
 			"empty": "Nessun formato configurato. Servono solo quando l'estrazione automatica non basta.",
 			"delete": "Elimina",
 			"noPlaceholder": "Il testo deve contenere almeno un segnaposto."
-		}
+		},
+		"confirmationTitle": "Codice di inoltro di Google",
+		"confirmationHint": "Google ha inviato questo codice al tuo indirizzo di ingest. Incollalo in Gmail (Impostazioni → Inoltro e POP/IMAP) per completare la verifica dell'indirizzo: finché non lo fai, Gmail non inoltra nulla.",
+		"confirmationOpen": "APRI IL LINK DI GOOGLE",
+		"confirmationWaiting": "In attesa del codice di inoltro di Google. Aggiungi l'indirizzo di ingest qui sopra nelle impostazioni di inoltro di Gmail e comparirà qui.",
+		"forwardingBlocked": "La conferma di Google non è ancora arrivata. Se è un account Workspace, l'amministratore potrebbe bloccare l'inoltro verso indirizzi esterni."
 	},
 	"settings": {
 		"title": "Impostazioni",

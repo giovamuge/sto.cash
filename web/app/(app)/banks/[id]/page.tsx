@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
 
-import { resendSourceVerificationAction } from "@/app/(app)/banks/actions"
+import { sendSourceProbeAction } from "@/app/(app)/banks/actions"
 import { TemplateSection } from "@/app/(app)/banks/[id]/template-section"
 import { CopyButton } from "@/components/copy-button"
 import { PollStatus } from "@/components/poll-status"
@@ -99,16 +99,61 @@ export default async function BankPage({
 						</Detail>
 					</dl>
 
+					{mailbox && mailbox.state !== "Connected" ? (
+						<div className="border-t-2 border-dashed border-paper-400 bg-paper-200 p-4">
+							{mailbox.forwardingConfirmationCode ? (
+								<>
+									<p className="text-[11px] text-ink-700">
+										{t("confirmationHint")}
+									</p>
+									<div className="mt-2 flex flex-wrap items-center gap-3">
+										<code className="font-mono text-sm text-ink-900">
+											{
+												mailbox.forwardingConfirmationCode
+											}
+										</code>
+										<CopyButton
+											value={
+												mailbox.forwardingConfirmationCode
+											}
+											label={common("copy")}
+											copiedLabel={common(
+												"copied",
+											)}
+											variant="honey"
+											size="xs"
+										/>
+										{mailbox.forwardingConfirmationUrl ? (
+											<ButtonLink
+												href={
+													mailbox.forwardingConfirmationUrl
+												}
+												variant="outline"
+												size="sm"
+											>
+												{t(
+													"confirmationOpen",
+												)}
+											</ButtonLink>
+										) : null}
+									</div>
+								</>
+							) : (
+								<p className="text-[11px] text-ink-700">
+									{mailbox.forwardingBlocked
+										? t("forwardingBlocked")
+										: t("confirmationWaiting")}
+								</p>
+							)}
+						</div>
+					) : null}
+
 					{source.state === "Pending" ? (
 						<div className="flex flex-wrap items-center gap-3 border-t-2 border-dashed border-paper-400 bg-paper-200 p-4">
 							<p className="flex-1 text-[11px] text-ink-700">
 								{t("awaitingProbeHint")}
 							</p>
-							<form
-								action={
-									resendSourceVerificationAction
-								}
-							>
+							<form action={sendSourceProbeAction}>
 								<input
 									type="hidden"
 									name="id"

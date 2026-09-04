@@ -48,6 +48,18 @@ public sealed partial class ConnectedMailbox
 
 	public DateTimeOffset? VerifiedAt { get; private set; }
 
+	/// <summary>
+	/// The code Google mails to a forwarding destination before it will
+	/// forward anything to it, intercepted on the way in. Null until it
+	/// arrives — see <c>ConnectedMailbox.Verification.cs</c>.
+	/// </summary>
+	public string? ForwardingConfirmationCode { get; private set; }
+
+	/// <summary>The one-click confirmation link from the same message.</summary>
+	public string? ForwardingConfirmationUrl { get; private set; }
+
+	public DateTimeOffset? ForwardingConfirmationAt { get; private set; }
+
 	private ConnectedMailbox() { }
 
 	public static ConnectedMailbox Create(

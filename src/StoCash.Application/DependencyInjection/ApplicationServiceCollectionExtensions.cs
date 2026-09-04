@@ -92,6 +92,7 @@ public static class ApplicationServiceCollectionExtensions
 		services.AddSingleton<IngestAddressFactory>();
 		services.AddScoped<ConnectedMailboxService>();
 		services.AddScoped<IngestAddressBackfill>();
+		services.AddScoped<ForwardingConfirmationService>();
 
 		services.AddScoped<VerificationProbeSender>();
 		services.AddScoped<NotificationSourceService>();

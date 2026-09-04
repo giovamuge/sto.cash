@@ -74,6 +74,9 @@ public static class DevelopmentEndpoints
 			MessageIngestionOutcome.VerificationProbe => TypedResults.Ok(
 				new { handled = "verification-probe" }
 			),
+			MessageIngestionOutcome.ForwardingConfirmation => TypedResults.Ok(
+				new { handled = "forwarding-confirmation" }
+			),
 			MessageIngestionOutcome.Unattributable => TypedResults.BadRequest(
 				new
 				{

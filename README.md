@@ -368,6 +368,7 @@ Nested keys use a double underscore: `Email:Imap:Password` →
 | `Deployment__Mode` | `SelfHosted` in `appsettings.json` | `SelfHosted` or `Cloud`. See below. |
 | `Ingest__Domain` | — | Cloud only. Catch-all domain that receives forwarded notifications, e.g. `in.sto.cash`. |
 | `Ingest__ServerKey` | — | Cloud only, **secret**. Key every per-mailbox ingest address is derived from. |
+| `Ingest__ForwardingConfirmationTimeout` | `01:00:00` | After this, a mailbox still waiting on Google's confirmation is reported as probably blocked. |
 | `Payments__Expiration` | `1.00:00:00` | How long a payment stays matchable. |
 | `Payments__FallbackMatchWindow` | `48:00:00` | How far back a payment stays a tokenless candidate. |
 | `Reconciliation__MinimumScore` | `0.55` | Weighted agreement a candidate needs before it can be confirmed. |
@@ -406,6 +407,31 @@ StoCash's and resolve as *retired* rather than unknown, so their owners can be
 told to redo the forwarding setup instead of having their mail silently
 dropped. `SelfHosted` leaves both keys blank and issues no addresses at all:
 the operator owns the mailbox, and there is no untrusted hop to attribute.
+
+**Connecting a Gmail mailbox**, in the order Google imposes:
+
+1. `POST /connected-mailboxes` — returns the ingest address. Nothing is sent.
+2. The user adds that address in Gmail (Settings → Forwarding and POP/IMAP).
+3. Google mails a confirmation code to it. StoCash intercepts the message,
+   stores the code on that mailbox, and `GET /connected-mailboxes/{id}` shows
+   it. This is the step a shared destination made impossible: the code arrives
+   at the address, so with one address for everybody there was nothing saying
+   whose setup it belonged to.
+4. The user pastes the code into Gmail. The address is now verified, and only
+   now will a filter's `forwardTo` action actually run.
+5. `POST /notification-sources` and `GET /notification-sources/{id}/filter` —
+   the user imports the filter.
+6. `POST /notification-sources/{id}/send-probe` — **now** the probe goes out.
+   It returns through the filter and moves the source to `Connected`.
+
+Steps 1–4 happen once per mailbox; adding a second bank re-enters at step 5,
+which is the whole reason the address is per mailbox rather than per source.
+
+A Workspace tenant may forbid external forwarding, in which case the
+confirmation of step 3 is never delivered and nothing reports a failure. Once
+`Ingest__ForwardingConfirmationTimeout` has passed, the mailbox comes back with
+`forwardingBlocked: true` so the user can be told, instead of being left on a
+`Pending` row for ever.
 
 ### Mail
 
@@ -482,9 +508,12 @@ through a provider that already verified the address skips it.
 | `GET /auth/me` · `/verify-email` · `POST /auth/resend-verification` | |
 | `GET /auth/providers` · `/auth/{provider}/start` · `/callback` | External sign-in |
 | `POST /api-keys` · `GET /api-keys` · `POST /api-keys/{id}/revoke` | API keys |
+| `GET /webhooks/secret` · `POST /webhooks/secret/rotate` | Callback signing key |
 | `POST /payments` · `GET /payments` · `/payments/{id}` | Payments (accepts `callbackUrl`) |
 | `POST /payments/{id}/confirm-paid` · `/dismiss-review` | Manual review |
+| `POST /connected-mailboxes` · `GET` · `/{id}` | Mailboxes, and their ingest addresses |
 | `POST /notification-sources` · `GET` · `/{id}` · `/{id}/filter` | Bank onboarding |
+| `POST /notification-sources/{id}/send-probe` | "I have installed the filter" |
 | `POST /notification-sources/{id}/templates` · `GET` · `DELETE` | Extraction templates |
 | `POST /payout-accounts` · `GET` · `/{id}/default` · `DELETE /{id}` | Where money arrives |
 | `GET /payments/{id}/activity` | What happened on the payment's link |

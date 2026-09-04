@@ -31,6 +31,17 @@ namespace StoCash.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTimeOffset?>("ForwardingConfirmationAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ForwardingConfirmationCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ForwardingConfirmationUrl")
+                        .HasMaxLength(1024)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("IngestLocalPart")
                         .IsRequired()
                         .HasMaxLength(64)

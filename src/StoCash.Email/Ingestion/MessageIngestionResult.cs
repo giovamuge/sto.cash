@@ -20,6 +20,13 @@ public enum MessageIngestionOutcome
 	/// </summary>
 	Unattributable,
 
+	/// <summary>
+	/// Google's forwarding-address confirmation, absorbed so its code can be
+	/// shown to the person who has to paste it back into Gmail. It is not a
+	/// notification and never reaches reconciliation.
+	/// </summary>
+	ForwardingConfirmation,
+
 	/// <summary>Attributed, but nothing payment-shaped could be extracted.</summary>
 	NotParseable,
 
@@ -37,6 +44,9 @@ public readonly record struct MessageIngestionResult(
 
 	public static MessageIngestionResult Unattributable { get; } =
 		new(MessageIngestionOutcome.Unattributable, null);
+
+	public static MessageIngestionResult ForwardingConfirmation { get; } =
+		new(MessageIngestionOutcome.ForwardingConfirmation, null);
 
 	public static MessageIngestionResult NotParseable { get; } =
 		new(MessageIngestionOutcome.NotParseable, null);

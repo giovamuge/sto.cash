@@ -84,15 +84,18 @@ export async function createBankAction(
 	redirect(`/banks/${created.id}`)
 }
 
-export async function resendSourceVerificationAction(
-	formData: FormData,
-) {
+/**
+ * The last onboarding step, and the retry for it. The probe is not sent when
+ * the source is created — at that point the user has not imported the filter
+ * yet, so it could not come back.
+ */
+export async function sendSourceProbeAction(formData: FormData) {
 	const id = formData.get("id")
 	if (typeof id !== "string") {
 		return
 	}
 
-	await sources.resendSourceVerification(id).catch(() => undefined)
+	await sources.sendSourceProbe(id).catch(() => undefined)
 	revalidatePath(`/banks/${id}`)
 }
 

@@ -21,7 +21,7 @@ public static partial class NotificationSourceEndpoints
 		group.MapGet("/", ListAsync);
 		group.MapGet("/{id:guid}", GetAsync);
 		group.MapGet("/{id:guid}/filter", GetFilterAsync);
-		group.MapPost("/{id:guid}/resend-verification", ResendVerificationAsync);
+		group.MapPost("/{id:guid}/send-probe", SendProbeAsync);
 
 		return app;
 	}

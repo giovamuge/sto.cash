@@ -67,6 +67,19 @@ export type ConnectedMailbox = {
 	/** Where this mailbox's filter must forward to. */
 	ingestAddress: string
 	state: EmailConnectionState
+	/**
+	 * The code Google mailed to the ingest address, once it has arrived. Gmail
+	 * forwards nothing to a destination until this has been pasted back into
+	 * its settings, so showing it is what unblocks onboarding.
+	 */
+	forwardingConfirmationCode: string | null
+	forwardingConfirmationUrl: string | null
+	/**
+	 * The confirmation has not arrived in far longer than Google takes —
+	 * usually a Workspace tenant that forbids external forwarding, where
+	 * nothing ever fails visibly.
+	 */
+	forwardingBlocked: boolean
 	createdAt: string
 	verifiedAt: string | null
 }

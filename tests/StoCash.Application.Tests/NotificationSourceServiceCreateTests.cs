@@ -30,8 +30,14 @@ public class NotificationSourceServiceCreateTests : IDisposable
 			Options.Create(new DeploymentOptions { Mode = mode })
 		);
 
+	/// <summary>
+	/// No probe at creation, deliberately. The user has not been shown the
+	/// filter yet, let alone imported it, so a probe sent now could not be
+	/// forwarded and verification would hang — which is exactly what used to
+	/// happen on the default path.
+	/// </summary>
 	[Fact]
-	public async Task CreateAsync_PersistsPendingSourceAndSendsProbeEmail()
+	public async Task CreateAsync_PersistsAPendingSourceAndSendsNoProbeYet()
 	{
 		var source = await _sut.CreateAsync(
 			Owner,
@@ -46,11 +52,7 @@ public class NotificationSourceServiceCreateTests : IDisposable
 		Assert.Equal(EmailConnectionState.Pending, stored.State);
 		Assert.Equal(_mailboxId, stored.ConnectedMailboxId);
 		Assert.StartsWith("VRFY", stored.VerificationCode);
-
-		var probe = Assert.Single(_emailSender.SentMessages);
-		Assert.Equal("user@gmail.com", probe.To);
-		Assert.Contains(FilterMarker.VerifyMarker, probe.Subject);
-		Assert.Contains(stored.VerificationCode, probe.Subject);
+		Assert.Empty(_emailSender.SentMessages);
 	}
 
 	[Fact]
@@ -85,25 +87,6 @@ public class NotificationSourceServiceCreateTests : IDisposable
 		var stored = await _database.Context.NotificationSources.FindAsync(source.Id);
 		Assert.Equal("Importo", stored!.AmountLabel);
 		Assert.Equal("IBAN mittente", stored.IbanLabel);
-	}
-
-	[Fact]
-	public async Task CreateAsync_StillPersistsSource_WhenProbeEmailFailsToSend()
-	{
-		_emailSender.ShouldThrow = true;
-
-		var source = await _sut.CreateAsync(
-			Owner,
-			_mailboxId,
-			"Revolut",
-			"@revolut.com",
-			FilterFormat.Manual
-		);
-
-		var stored = await _database.Context.NotificationSources.FindAsync(source.Id);
-		Assert.NotNull(stored);
-		Assert.Equal(EmailConnectionState.Pending, stored.State);
-		Assert.Empty(_emailSender.SentMessages);
 	}
 
 	[Fact]
