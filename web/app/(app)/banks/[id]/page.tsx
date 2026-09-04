@@ -10,6 +10,7 @@ import { Button, ButtonLink } from "@/components/ui/button"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { OutputSection, Section } from "@/components/ui/section"
 import { ApiError } from "@/lib/api/client"
+import { getConnectedMailbox } from "@/lib/api/connected-mailboxes"
 import {
 	getNotificationSource,
 	getSourceFilter,
@@ -40,11 +41,14 @@ export default async function BankPage({
 	})
 
 	// Independent of each other; fetched together so the page costs one round
-	// trip rather than three sequential ones.
-	const [filter, templates, accounts] = await Promise.all([
+	// trip rather than four sequential ones.
+	const [filter, templates, accounts, mailbox] = await Promise.all([
 		getSourceFilter(id).catch(() => null),
 		listTemplates(id).catch(() => []),
 		listPayoutAccounts().catch(() => []),
+		getConnectedMailbox(source.connectedMailboxId).catch(
+			() => null,
+		),
 	])
 
 	const linked = accounts.find(
@@ -84,7 +88,10 @@ export default async function BankPage({
 							{source.senderPattern}
 						</Detail>
 						<Detail label={t("mailboxAddress")}>
-							{source.mailboxAddress}
+							{mailbox?.address ?? "—"}
+						</Detail>
+						<Detail label={t("ingestAddress")} mono>
+							{mailbox?.ingestAddress ?? "—"}
 						</Detail>
 						<Detail label={t("linkedAccount")}>
 							{linked?.displayName ??

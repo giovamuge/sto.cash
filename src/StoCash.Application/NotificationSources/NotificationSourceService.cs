@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using StoCash.Application.Configuration;
+using StoCash.Application.Mailboxes;
 using StoCash.Domain.Notifications;
 using StoCash.Infrastructure.Persistence;
 
@@ -12,22 +13,24 @@ namespace StoCash.Application.NotificationSources;
 /// before it is trusted. In SelfHosted mode there is no such untrusted hop —
 /// the operator's own IMAP credentials already prove mailbox access — so the
 /// source is connected immediately and no probe is sent.
+///
+/// Re-proving a source that has already been created lives in
+/// <c>NotificationSourceService.Verification.cs</c>.
 /// </summary>
-public sealed class NotificationSourceService(
+public sealed partial class NotificationSourceService(
 	StoCashDbContext dbContext,
 	TimeProvider timeProvider,
 	VerificationProbeSender probeSender,
+	ConnectedMailboxService mailboxes,
 	IOptions<DeploymentOptions> deploymentOptions
 )
 {
-	private const int MaxCodeGenerationAttempts = 5;
-
 	public async Task<NotificationSource> CreateAsync(
 		Guid ownerUserId,
+		Guid connectedMailboxId,
 		string displayName,
 		string senderPattern,
 		FilterFormat filterFormat,
-		string mailboxAddress,
 		IReadOnlyList<string>? contentKeywords = null,
 		string? amountLabel = null,
 		string? ibanLabel = null,
@@ -36,6 +39,16 @@ public sealed class NotificationSourceService(
 		CancellationToken cancellationToken = default
 	)
 	{
+		// A source belongs to a mailbox the caller owns, or to none: pointing
+		// one at someone else's mailbox would route their forwarded mail into
+		// this account's reconciliation.
+		var mailbox =
+			await mailboxes.GetAsync(ownerUserId, connectedMailboxId, cancellationToken)
+			?? throw new ArgumentException(
+				"No connected mailbox with that id.",
+				nameof(connectedMailboxId)
+			);
+
 		var code = await GenerateUniqueCodeAsync(cancellationToken);
 		var now = timeProvider.GetUtcNow();
 
@@ -50,10 +63,10 @@ public sealed class NotificationSourceService(
 
 		var source = NotificationSource.Create(
 			ownerUserId,
+			mailbox.Id,
 			displayName,
 			senderPattern,
 			filterFormat,
-			mailboxAddress,
 			code,
 			now,
 			contentKeywords,
@@ -74,38 +87,8 @@ public sealed class NotificationSourceService(
 
 		if (!selfHosted)
 		{
-			await probeSender.SendAsync(mailboxAddress, code, cancellationToken);
+			await probeSender.SendAsync(mailbox.Address, code, cancellationToken);
 		}
-
-		return source;
-	}
-
-	public async Task<NotificationSource?> ResendVerificationAsync(
-		Guid ownerUserId,
-		Guid id,
-		CancellationToken cancellationToken = default
-	)
-	{
-		var source = await dbContext.NotificationSources.SingleOrDefaultAsync(
-			candidate => candidate.Id == id && candidate.OwnerUserId == ownerUserId,
-			cancellationToken
-		);
-
-		if (source is null)
-		{
-			return null;
-		}
-
-		if (deploymentOptions.Value.Mode == DeploymentMode.SelfHosted)
-		{
-			return source;
-		}
-
-		var code = await GenerateUniqueCodeAsync(cancellationToken);
-		source.RegenerateVerificationCode(code);
-		await dbContext.SaveChangesAsync(cancellationToken);
-
-		await probeSender.SendAsync(source.MailboxAddress, code, cancellationToken);
 
 		return source;
 	}
@@ -127,24 +110,5 @@ public sealed class NotificationSourceService(
 		);
 
 		return owned ? id : null;
-	}
-
-	private async Task<string> GenerateUniqueCodeAsync(CancellationToken cancellationToken)
-	{
-		for (var attempt = 0; attempt < MaxCodeGenerationAttempts; attempt++)
-		{
-			var candidate = VerificationCodeGenerator.Generate();
-			var exists = await dbContext.NotificationSources.AnyAsync(
-				source => source.VerificationCode == candidate,
-				cancellationToken
-			);
-
-			if (!exists)
-			{
-				return candidate;
-			}
-		}
-
-		throw new InvalidOperationException("Failed to generate a unique verification code.");
 	}
 }

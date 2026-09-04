@@ -160,6 +160,7 @@
 		"senderPatternHint": "Parte dell'indirizzo da cui arrivano le notifiche.",
 		"contentKeywords": "parole chiave (una per riga, opzionale)",
 		"contentKeywordsHint": "Restringe il filtro alle sole email di pagamento.",
+		"ingestAddress": "inoltra a questo indirizzo",
 		"mailboxAddress": "il tuo indirizzo email (destinazione del probe)",
 		"mailboxAddressHint": "Indirizzo su cui arrivano le notifiche di questo provider.",
 		"linkedAccount": "conto collegato",

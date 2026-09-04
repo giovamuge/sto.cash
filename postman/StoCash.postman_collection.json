@@ -116,6 +116,16 @@
 		{
 			"key": "plain_sender_domain",
 			"value": ""
+		},
+		{
+			"key": "connected_mailbox_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "ingest_address",
+			"value": "",
+			"type": "string"
 		}
 	],
 	"item": [
@@ -1179,6 +1189,223 @@
 			]
 		},
 		{
+			"name": "Connected Mailboxes",
+			"item": [
+				{
+					"name": "Connect a mailbox",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test('An ingest address was derived for this mailbox alone', function () {",
+									"    pm.expect(json.id).to.be.a('string');",
+									"    pm.expect(json.address).to.eql('you@example.com');",
+									"    // v01 plus 13 base32 characters, on the configured ingest domain.",
+									"    pm.expect(json.ingestAddress).to.match(/^v01[0-9a-hjkmnp-tv-z]{13}@.+$/);",
+									"    // Cloud has an untrusted forwarding hop to prove; SelfHosted owns",
+									"    // the mailbox outright and is connected on sight.",
+									"    pm.expect(['Pending', 'Connected']).to.include(json.state);",
+									"});",
+									"",
+									"pm.collectionVariables.set('connected_mailbox_id', json.id);",
+									"pm.collectionVariables.set('ingest_address', json.ingestAddress);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"address\": \"you@example.com\",\n  \"provider\": \"Gmail\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								""
+							]
+						}
+					}
+				},
+				{
+					"name": "Connect the same mailbox again is idempotent",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test('The same inbox keeps the address its filter already forwards to', function () {",
+									"    pm.expect(json.id).to.eql(pm.collectionVariables.get('connected_mailbox_id'));",
+									"    pm.expect(json.ingestAddress).to.eql(pm.collectionVariables.get('ingest_address'));",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"address\": \"YOU@example.com\",\n  \"provider\": \"Sieve\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								""
+							]
+						}
+					}
+				},
+				{
+					"name": "List connected mailboxes",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('The mailbox just connected is in the list, exactly once', function () {",
+									"    const id = pm.collectionVariables.get('connected_mailbox_id');",
+									"    const matches = pm.response.json().filter((m) => m.id === id);",
+									"    pm.expect(matches).to.have.lengthOf(1);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								""
+							]
+						}
+					}
+				},
+				{
+					"name": "Get connected mailbox",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Reads back the same ingest address', function () {",
+									"    pm.expect(pm.response.json().ingestAddress).to.eql(",
+									"        pm.collectionVariables.get('ingest_address'),",
+									"    );",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/{{connected_mailbox_id}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								"{{connected_mailbox_id}}"
+							]
+						}
+					}
+				},
+				{
+					"name": "Get connected mailbox - unknown id (404)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/00000000-0000-0000-0000-000000000000",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								"00000000-0000-0000-0000-000000000000"
+							]
+						}
+					}
+				}
+			]
+		},
+		{
 			"name": "Notification Sources",
 			"item": [
 				{
@@ -1195,7 +1422,7 @@
 									"",
 									"const json = pm.response.json();",
 									"",
-									"pm.test('Response has id, a valid initial state, Gmail format, mailbox and keywords', function () {",
+									"pm.test('Response has id, a valid initial state, Gmail format, mailbox link and keywords', function () {",
 									"    pm.expect(json.id).to.be.a('string');",
 									"    // Whether a source starts Pending or Connected is a deployment-mode",
 									"    // decision, not a bug: in Cloud mode the forwarding hop is untrusted and",
@@ -1206,7 +1433,7 @@
 									"    pm.expect(['Pending', 'Connected']).to.include(state);",
 									"    pm.collectionVariables.set('source_initial_state', state);",
 									"    pm.expect(json.filterFormat).to.eql('Gmail');",
-									"    pm.expect(json.mailboxAddress).to.eql('you@example.com');",
+									"    pm.expect(json.connectedMailboxId).to.eql(pm.collectionVariables.get('connected_mailbox_id'));",
 									"    pm.expect(json.contentKeywords).to.eql(['bonifico in entrata', 'pagamento ricevuto']);",
 									"    if (state === 'Pending') {",
 									"        pm.expect(json.verifiedAt).to.be.null;",
@@ -1228,7 +1455,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"displayName\": \"Intesa Sanpaolo\",\n  \"senderPattern\": \"@intesasanpaolo.it\",\n  \"contentKeywords\": [\"bonifico in entrata\", \"pagamento ricevuto\"],\n  \"filterFormat\": \"Gmail\",\n  \"mailboxAddress\": \"you@example.com\"\n}",
+							"raw": "{\n  \"connectedMailboxId\": \"{{connected_mailbox_id}}\",\n  \"displayName\": \"Intesa Sanpaolo\",\n  \"senderPattern\": \"@intesasanpaolo.it\",\n  \"contentKeywords\": [\n    \"bonifico in entrata\",\n    \"pagamento ricevuto\"\n  ],\n  \"filterFormat\": \"Gmail\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1265,7 +1492,7 @@
 									"    pm.expect(json.id).to.be.a('string');",
 									"    pm.expect(['Pending', 'Connected']).to.include(json.state);",
 									"    pm.expect(json.filterFormat).to.eql('Sieve');",
-									"    pm.expect(json.mailboxAddress).to.eql('you@example.com');",
+									"    pm.expect(json.connectedMailboxId).to.eql(pm.collectionVariables.get('connected_mailbox_id'));",
 									"    pm.expect(json.contentKeywords).to.eql([]);",
 									"});",
 									"",
@@ -1284,7 +1511,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"displayName\": \"Fastmail Test\",\n  \"senderPattern\": \"@fastmail.com\",\n  \"filterFormat\": \"Sieve\",\n  \"mailboxAddress\": \"you@example.com\"\n}",
+							"raw": "{\n  \"connectedMailboxId\": \"{{connected_mailbox_id}}\",\n  \"displayName\": \"Fastmail Test\",\n  \"senderPattern\": \"@fastmail.com\",\n  \"filterFormat\": \"Sieve\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1328,7 +1555,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"displayName\": \"\",\n  \"senderPattern\": \"@bank.example\",\n  \"filterFormat\": \"Manual\",\n  \"mailboxAddress\": \"you@example.com\"\n}",
+							"raw": "{\n  \"connectedMailboxId\": \"{{connected_mailbox_id}}\",\n  \"displayName\": \"\",\n  \"senderPattern\": \"@bank.example\",\n  \"filterFormat\": \"Gmail\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1471,7 +1698,12 @@
 									"    pm.expect(body).to.include('@intesasanpaolo.it');",
 									"    pm.expect(body).to.include('bonifico in entrata');",
 									"    pm.expect(body).to.include('pagamento ricevuto');",
-									"    pm.expect(body).to.include('forwardTo');",
+									"    // The destination is this mailbox's own address, not one global",
+									"    // inbox: it is the only thing in an arriving message that says",
+									"    // which account it belongs to.",
+									"    pm.expect(body).to.include(",
+									"        `name='forwardTo' value='${pm.collectionVariables.get('ingest_address')}'`,",
+									"    );",
 									"    pm.expect(body).to.include('[StoCash-Verify]');",
 									"});",
 									"",
@@ -1516,7 +1748,9 @@
 									"pm.test('Contains sender pattern and redirect :copy action', function () {",
 									"    const body = pm.response.text();",
 									"    pm.expect(body).to.include('@fastmail.com');",
-									"    pm.expect(body).to.include('redirect :copy');",
+									"    pm.expect(body).to.include(",
+									"        `redirect :copy \"${pm.collectionVariables.get('ingest_address')}\"`,",
+									"    );",
 									"    pm.expect(body).to.include('[StoCash-Verify]');",
 									"});",
 									"",
@@ -2941,7 +3175,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"displayName\": \"Banca Esempio\",\n  \"senderPattern\": \"{{plain_sender_domain}}\",\n  \"filterFormat\": \"Manual\",\n  \"mailboxAddress\": \"you@example.com\"\n}",
+							"raw": "{\n  \"connectedMailboxId\": \"{{connected_mailbox_id}}\",\n  \"displayName\": \"Banca Esempio\",\n  \"senderPattern\": \"{{plain_sender_domain}}\",\n  \"filterFormat\": \"Manual\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"

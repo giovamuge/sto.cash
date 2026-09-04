@@ -1,0 +1,92 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using StoCash.Application.Configuration;
+using StoCash.Domain.Mailboxes;
+using StoCash.Domain.Notifications;
+using StoCash.Infrastructure.Persistence;
+
+namespace StoCash.Application.Mailboxes;
+
+/// <summary>
+/// Registering and reading the mailboxes a customer has connected.
+///
+/// Creation is idempotent per (owner, address): the ingest address is derived
+/// from the mailbox id, so registering the same mailbox twice would hand the
+/// same person two addresses for one inbox and a filter pointing at whichever
+/// they happened to fetch. Returning the existing row makes that impossible.
+/// </summary>
+public sealed class ConnectedMailboxService(
+	StoCashDbContext dbContext,
+	IngestAddressFactory addresses,
+	TimeProvider timeProvider,
+	IOptions<DeploymentOptions> deploymentOptions
+)
+{
+	public async Task<ConnectedMailbox> CreateAsync(
+		Guid ownerUserId,
+		string address,
+		FilterFormat provider,
+		CancellationToken cancellationToken = default
+	)
+	{
+		if (string.IsNullOrWhiteSpace(address))
+		{
+			throw new ArgumentException("A mailbox address is required.", nameof(address));
+		}
+
+		var normalized = address.Trim().ToLowerInvariant();
+
+		var existing = await dbContext.ConnectedMailboxes.SingleOrDefaultAsync(
+			mailbox => mailbox.OwnerUserId == ownerUserId && mailbox.Address == normalized,
+			cancellationToken
+		);
+
+		if (existing is not null)
+		{
+			return existing;
+		}
+
+		var now = timeProvider.GetUtcNow();
+		var created = addresses.CreateMailbox(ownerUserId, normalized, provider, now);
+
+		// SelfHosted owns the ingestion mailbox outright, so there is no
+		// forwarding hop to prove and nothing to wait for.
+		if (deploymentOptions.Value.Mode == DeploymentMode.SelfHosted)
+		{
+			created.MarkConnected(now);
+		}
+
+		dbContext.ConnectedMailboxes.Add(created);
+		await dbContext.SaveChangesAsync(cancellationToken);
+
+		return created;
+	}
+
+	/// <summary>
+	/// Every mailbox the caller owns, oldest first. Ordered client-side:
+	/// SQLite/EF Core cannot translate ORDER BY on a DateTimeOffset column.
+	/// </summary>
+	public async Task<IReadOnlyList<ConnectedMailbox>> ListAsync(
+		Guid ownerUserId,
+		CancellationToken cancellationToken = default
+	)
+	{
+		var mailboxes = await dbContext
+			.ConnectedMailboxes.Where(mailbox => mailbox.OwnerUserId == ownerUserId)
+			.ToListAsync(cancellationToken);
+
+		mailboxes.Sort(static (left, right) => left.CreatedAt.CompareTo(right.CreatedAt));
+
+		return mailboxes;
+	}
+
+	public Task<ConnectedMailbox?> GetAsync(
+		Guid ownerUserId,
+		Guid id,
+		CancellationToken cancellationToken = default
+	) =>
+		dbContext.ConnectedMailboxes.SingleOrDefaultAsync(
+			mailbox => mailbox.Id == id && mailbox.OwnerUserId == ownerUserId,
+			cancellationToken
+		);
+}

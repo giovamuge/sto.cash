@@ -55,13 +55,29 @@ export type EmailConnectionState =
 
 export type FilterFormat = "Gmail" | "Sieve" | "Manual"
 
+/**
+ * One mailbox a user has connected, and the ingest address StoCash derived for
+ * it. The address is per mailbox rather than per bank on purpose: every Gmail
+ * forwarding destination costs a full Google verification round trip.
+ */
+export type ConnectedMailbox = {
+	id: string
+	address: string
+	provider: FilterFormat
+	/** Where this mailbox's filter must forward to. */
+	ingestAddress: string
+	state: EmailConnectionState
+	createdAt: string
+	verifiedAt: string | null
+}
+
 export type NotificationSource = {
 	id: string
+	connectedMailboxId: string
 	displayName: string
 	senderPattern: string
 	contentKeywords: string[]
 	filterFormat: FilterFormat
-	mailboxAddress: string
 	state: EmailConnectionState
 	amountLabel: string | null
 	ibanLabel: string | null
@@ -73,10 +89,10 @@ export type NotificationSource = {
 }
 
 export type CreateNotificationSourceInput = {
+	connectedMailboxId: string
 	displayName: string
 	senderPattern: string
 	filterFormat: FilterFormat
-	mailboxAddress: string
 	contentKeywords?: string[] | null
 	amountLabel?: string | null
 	ibanLabel?: string | null

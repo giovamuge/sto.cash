@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { z } from "zod"
 
+import { connectMailbox } from "@/lib/api/connected-mailboxes"
 import * as sources from "@/lib/api/notification-sources"
 
 export type ActionState = { error?: string }
@@ -56,9 +57,23 @@ export async function createBankAction(
 		return { error: "common.genericError" }
 	}
 
+	const { mailboxAddress, ...source } = parsed.data
+
 	let created
 	try {
-		created = await sources.createNotificationSource(parsed.data)
+		// The mailbox owns the ingest address the filter forwards to, and one
+		// already registered is returned rather than duplicated — so a user
+		// adding their second bank from the same inbox reuses the address they
+		// have already verified with Google.
+		const mailbox = await connectMailbox({
+			address: mailboxAddress,
+			provider: source.filterFormat,
+		})
+
+		created = await sources.createNotificationSource({
+			...source,
+			connectedMailboxId: mailbox.id,
+		})
 	} catch {
 		return { error: "common.genericError" }
 	}

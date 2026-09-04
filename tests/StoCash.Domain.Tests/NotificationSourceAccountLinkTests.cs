@@ -12,10 +12,10 @@ public class NotificationSourceAccountLinkTests
 	private static NotificationSource CreateSource(Guid? payoutAccountId = null) =>
 		NotificationSource.Create(
 			Guid.NewGuid(),
+			Guid.NewGuid(),
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Manual,
-			"user@gmail.com",
 			"VRFYX7K29Q4M",
 			Now,
 			payoutAccountId: payoutAccountId

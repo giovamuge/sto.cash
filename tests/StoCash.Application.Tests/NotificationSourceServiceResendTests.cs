@@ -13,17 +13,25 @@ public class NotificationSourceServiceResendTests : IDisposable
 	);
 	private readonly FakeEmailSender _emailSender = new();
 	private readonly NotificationSourceService _sut;
+	private readonly Guid _fastmail;
+	private readonly Guid _selfHosted;
 
 	public NotificationSourceServiceResendTests()
 	{
 		_sut = CreateService(DeploymentMode.Cloud);
+		_fastmail = AddMailbox("user@fastmail.com");
+		_selfHosted = AddMailbox("user@example.com");
 	}
+
+	private Guid AddMailbox(string address) =>
+		TestMailboxes.AddAsync(_database.Context, Owner, address).GetAwaiter().GetResult().Id;
 
 	private NotificationSourceService CreateService(DeploymentMode mode) =>
 		new(
 			_database.Context,
 			_timeProvider,
 			new VerificationProbeSender(_emailSender, NullLogger<VerificationProbeSender>.Instance),
+			TestMailboxes.Service(_database.Context, _timeProvider, mode),
 			Options.Create(new DeploymentOptions { Mode = mode })
 		);
 
@@ -32,10 +40,10 @@ public class NotificationSourceServiceResendTests : IDisposable
 	{
 		var source = await _sut.CreateAsync(
 			Owner,
+			_fastmail,
 			"PayPal",
 			"service@paypal.com",
-			FilterFormat.Sieve,
-			"user@fastmail.com"
+			FilterFormat.Sieve
 		);
 		var originalCode = source.VerificationCode;
 
@@ -61,10 +69,10 @@ public class NotificationSourceServiceResendTests : IDisposable
 		var sut = CreateService(DeploymentMode.SelfHosted);
 		var source = await sut.CreateAsync(
 			Owner,
+			_selfHosted,
 			"Fineco",
 			"@finecobank.com",
-			FilterFormat.Manual,
-			"user@example.com"
+			FilterFormat.Manual
 		);
 		var originalCode = source.VerificationCode;
 

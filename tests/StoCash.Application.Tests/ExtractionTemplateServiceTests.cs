@@ -19,10 +19,10 @@ public class ExtractionTemplateServiceTests : IDisposable
 	{
 		var source = NotificationSource.Create(
 			Owner,
+			Guid.NewGuid(),
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Manual,
-			"user@example.com",
 			"VRFYX7K29Q4M",
 			_timeProvider.GetUtcNow()
 		);

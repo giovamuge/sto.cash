@@ -62,10 +62,10 @@ public class SemanticEmailParserAmountRoleTests
 	{
 		var source = NotificationSource.Create(
 			Guid.NewGuid(),
+			Guid.NewGuid(),
 			"Bank",
 			"bank.example",
 			FilterFormat.Manual,
-			"user@example.com",
 			"123456",
 			SemanticParserFixture.ReceivedAt,
 			amountLabel: "Totale"

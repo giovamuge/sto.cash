@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using StoCash.Application.Configuration;
 using StoCash.Application.Identity;
+using StoCash.Application.Mailboxes;
 using StoCash.Application.NotificationSources;
 using StoCash.Application.Payments;
 using StoCash.Application.Payouts;
@@ -43,6 +44,11 @@ public static class ApplicationServiceCollectionExtensions
 			.ValidateOnStart();
 
 		services
+			.AddOptions<IngestOptions>()
+			.Bind(configuration.GetSection(IngestOptions.SectionName))
+			.ValidateOnStart();
+
+		services
 			.AddOptions<AuthOptions>()
 			.Bind(configuration.GetSection(AuthOptions.SectionName))
 			.ValidateOnStart();
@@ -81,6 +87,11 @@ public static class ApplicationServiceCollectionExtensions
 		services.AddScoped<PayoutAccountService>();
 		services.AddScoped<PaymentCandidateResolver>();
 		services.AddScoped<ReconciliationService>();
+		// The ingest domain and server key are decoded once, not per message.
+		services.AddSingleton<IngestAddressFactory>();
+		services.AddScoped<ConnectedMailboxService>();
+		services.AddScoped<IngestAddressBackfill>();
+
 		services.AddScoped<VerificationProbeSender>();
 		services.AddScoped<NotificationSourceService>();
 		services.AddScoped<NotificationSourceVerificationService>();
