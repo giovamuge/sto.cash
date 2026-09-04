@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 
+import { signOutAction } from "@/app/(app)/actions"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 
@@ -16,6 +17,12 @@ import { Card } from "@/components/ui/card"
  * Handling it here also keeps what matters: a Server Component still has the
  * catalog, so the one screen a user sees when the service is down is in their
  * own language.
+ *
+ * It offers to sign out as well as to retry, and that is not a courtesy: with
+ * the API unreachable nothing can tell a stale session from a good one, so
+ * this screen is where a visitor holding a dead cookie would otherwise be
+ * stuck. Signing out revokes server-side if it can and drops the cookie either
+ * way, which is the one action here that works while the API is down.
  */
 export async function ServiceUnavailable() {
 	const t = await getTranslations("common")
@@ -32,9 +39,17 @@ export async function ServiceUnavailable() {
 					</p>
 				</div>
 
-				<Link href="/payments">
-					<Button>{t("retry")} →</Button>
-				</Link>
+				<div className="flex flex-wrap items-center gap-3">
+					<Link href="/payments">
+						<Button>{t("retry")} →</Button>
+					</Link>
+
+					<form action={signOutAction}>
+						<Button type="submit" variant="outline">
+							{t("signOut")}
+						</Button>
+					</form>
+				</div>
 			</Card>
 		</main>
 	)

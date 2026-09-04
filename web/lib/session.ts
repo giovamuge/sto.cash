@@ -17,6 +17,22 @@ import { cookies } from "next/headers"
  */
 export const SESSION_COOKIE = "stocash_session"
 
+/**
+ * Marks a redirect to sign-in as "the API rejected the session you are
+ * holding", which is different from "you have no session".
+ *
+ * A page cannot delete a cookie — only a Server Action or a Route Handler can
+ * — so a layout that gets a 401 can redirect but cannot clear what caused it.
+ * Without this marker the proxy sees the cookie, assumes the visitor is signed
+ * in, bounces them off /signin, the layout gets 401 again, and the browser
+ * gives up with ERR_TOO_MANY_REDIRECTS. The login page becomes unreachable
+ * precisely when it is the only page that would help.
+ *
+ * The stale cookie is left in place; it is already worthless, and signing in
+ * overwrites it.
+ */
+export const SESSION_EXPIRED = "expired"
+
 const ABSOLUTE_LIFETIME_SECONDS = 30 * 24 * 60 * 60
 
 export async function startSession(token: string) {
