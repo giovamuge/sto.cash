@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server"
 import { Sidebar } from "@/app/(app)/sidebar"
 import { Messages } from "@/components/messages"
 import { ServiceUnavailable } from "@/app/(app)/service-unavailable"
+import { SESSION_EXPIRED } from "@/lib/session"
 import { ApiError, ApiUnavailableError } from "@/lib/api/client"
 import { me } from "@/lib/api/auth"
 import { listPayments } from "@/lib/api/payments"
@@ -17,7 +18,7 @@ export default async function AppLayout({
 }) {
 	const verify = await getTranslations("auth.verifyEmail")
 
-	// The middleware only checked that a cookie exists. This is where an
+	// The proxy only checked that a cookie exists. This is where an
 	// expired or revoked token is actually discovered, on the first call the
 	// page makes — which is the earliest point the API can be consulted.
 	let user
@@ -25,7 +26,10 @@ export default async function AppLayout({
 		user = await me()
 	} catch (error) {
 		if (error instanceof ApiError && error.isUnauthorized) {
-			redirect("/signin")
+			// Marked expired so the proxy lets this through: the cookie is
+			// still set and cannot be cleared from here, so without it the
+			// two would redirect to each other until the browser gave up.
+			redirect(`/signin?${SESSION_EXPIRED}=1`)
 		}
 
 		// The API being unreachable is not the same as the session being

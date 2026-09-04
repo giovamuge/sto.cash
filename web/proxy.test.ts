@@ -1,0 +1,113 @@
+import { NextRequest } from "next/server"
+import { describe, expect, it } from "vitest"
+
+import { SESSION_COOKIE, SESSION_EXPIRED } from "@/lib/session"
+import { proxy } from "@/proxy"
+
+/**
+ * Which routes the proxy lets through, and to whom.
+ *
+ * Written because it got this wrong in a way nothing would have caught: the
+ * public routes were matched with `startsWith`, and "/payments" starts with
+ * "/pay". The ledger and the payout accounts — the two most sensitive pages in
+ * the console — were served to visitors with no session at all, and they
+ * returned 200 rather than redirecting, so nothing looked broken.
+ *
+ * A prefix is not a path. These cases pin that distinction rather than the
+ * implementation, so they stay meaningful if the matching is rewritten again.
+ */
+function request(pathname: string, signedIn = false): NextRequest {
+	const incoming = new NextRequest(new URL(pathname, "https://sto.cash"))
+
+	if (signedIn) {
+		incoming.cookies.set(SESSION_COOKIE, "a-token")
+	}
+
+	return incoming
+}
+
+function destination(pathname: string, signedIn = false): string | null {
+	const response = proxy(request(pathname, signedIn))
+	const location = response.headers.get("location")
+	return location === null ? null : new URL(location).pathname
+}
+
+describe("signed out", () => {
+	it.each([
+		"/",
+		"/payments",
+		"/payments/8f2a",
+		"/payout-methods",
+		"/banks",
+		"/banks/8f2a",
+		"/settings",
+		"/review",
+	])("sends %s to sign-in", (pathname) => {
+		expect(destination(pathname)).toBe("/signin")
+	})
+
+	// The bug in full: a prefix of a public route is not a public route.
+	it("does not mistake /payments for the public /pay route", () => {
+		expect(destination("/payments")).toBe("/signin")
+	})
+
+	it("does not mistake /authors for the public /auth route", () => {
+		expect(destination("/authors")).toBe("/signin")
+	})
+
+	it.each(["/pay", "/pay/PAYX7K29Q4M", "/api/pay/PAYX7K29Q4M", "/auth/callback"])(
+		"lets a visitor reach %s",
+		(pathname) => {
+			expect(destination(pathname)).toBeNull()
+		},
+	)
+
+	it.each(["/signin", "/signup", "/verify-email"])(
+		"lets a visitor reach %s",
+		(pathname) => {
+			expect(destination(pathname)).toBeNull()
+		},
+	)
+
+	it("remembers where the visitor was headed", () => {
+		const location = proxy(request("/banks")).headers.get("location")
+		expect(new URL(location ?? "").searchParams.get("next")).toBe("/banks")
+	})
+})
+
+describe("signed in", () => {
+	it.each(["/", "/payments", "/banks", "/settings"])(
+		"lets a signed-in user reach %s",
+		(pathname) => {
+			expect(destination(pathname, true)).toBeNull()
+		},
+	)
+
+	it.each(["/signin", "/signup"])("sends %s back to the app", (pathname) => {
+		expect(destination(pathname, true)).toBe("/")
+	})
+
+	// Verifying an address is something a signed-in user does.
+	it("still allows verify-email", () => {
+		expect(destination("/verify-email", true)).toBeNull()
+	})
+})
+
+/**
+ * The redirect loop that made the login page unreachable.
+ *
+ * A layout that gets a 401 can redirect but cannot delete the cookie that
+ * caused it — only an action or a route handler can. So the cookie survives
+ * the redirect, and without a marker saying why, the proxy reads it as "signed
+ * in", bounces the visitor off /signin, the layout gets 401 again, and the
+ * browser stops with ERR_TOO_MANY_REDIRECTS.
+ */
+describe("a session the API has rejected", () => {
+	it("reaches sign-in even though the stale cookie is still set", () => {
+		expect(destination(`/signin?${SESSION_EXPIRED}=1`, true)).toBeNull()
+	})
+
+	it("still bounces an ordinary visit to sign-in", () => {
+		expect(destination("/signin", true)).toBe("/")
+	})
+})

@@ -28,7 +28,8 @@
 		"language": "Language",
 		"unavailableTitle": "Service unreachable",
 		"unavailableBody": "We cannot reach sto.cash right now. Try again shortly — nothing has been lost.",
-		"retry": "Try again"
+		"retry": "Try again",
+		"signOut": "Sign out"
 	},
 	"auth": {
 		"signIn": {

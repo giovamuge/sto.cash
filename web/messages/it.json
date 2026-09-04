@@ -28,7 +28,8 @@
 		"language": "Lingua",
 		"unavailableTitle": "Servizio non raggiungibile",
 		"unavailableBody": "Non riusciamo a contattare sto.cash in questo momento. Riprova fra poco: nessun dato è andato perso.",
-		"retry": "Riprova"
+		"retry": "Riprova",
+		"signOut": "Esci"
 	},
 	"auth": {
 		"signIn": {
