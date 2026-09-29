@@ -6,6 +6,7 @@ import {
 	dismissReviewAction,
 } from "@/app/(app)/payments/actions"
 import { PaymentActivity } from "@/app/(app)/payments/[id]/activity"
+import { CollectionPanel } from "@/app/(app)/payments/[id]/collection-panel"
 import { CopyButton } from "@/components/copy-button"
 import { PollStatus } from "@/components/poll-status"
 import { PaymentStatusBadge } from "@/components/ui/badge"
@@ -238,6 +239,8 @@ export default async function PaymentPage({
 						</div>
 					</Section>
 				) : null}
+
+				<CollectionPanel payment={payment} />
 
 				<PaymentActivity id={payment.id} />
 			</PageBody>

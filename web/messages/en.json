@@ -73,7 +73,7 @@
 		"title": "Requests",
 		"subtitle": "Ask for money with a link. When the payment arrives, the request closes itself.",
 		"reviewTitle": "Review queue",
-		"reviewSubtitle": "Where ambiguous fallback matches go. Two candidates is not a match — it is a question for a human.",
+		"reviewSubtitle": "Payments that could match more than one request, or were read with little certainty. You confirm the right one: we never guess.",
 		"reviewStrip": "NEEDS REVIEW — MANUAL CONFIRMATION",
 		"empty": "No requests yet. Create one: it takes ten seconds.",
 		"rows": "{count} rows",
@@ -91,7 +91,7 @@
 		"createdAgo": "Created {age} ago",
 		"expires": "Expires",
 		"paidAt": "Paid",
-		"expectedIban": "expected payer IBAN — optional, enables fallback tier 1",
+		"expectedIban": "payer's IBAN",
 		"expectedIbanHint": "Recording it lets a notification with no token still match.",
 		"create": "Create",
 		"advancedShow": "Advanced: currency, IBAN ▾",
@@ -147,7 +147,8 @@
 		"new": "New request",
 		"ledgerTitle": "Your requests",
 		"createdBanner": "Request created. Now send it to whoever owes you.",
-		"reviewBanner": "{count, plural, one {# payment to confirm} other {# payments to confirm}}"
+		"reviewBanner": "{count, plural, one {# payment to confirm} other {# payments to confirm}}",
+		"recurringLink": "Recurring"
 	},
 	"banks": {
 		"title": "Detection",
@@ -271,7 +272,8 @@
 		"pasteToken": "If possible, add the reference above as the payment note.",
 		"qrUnavailable": "No QR available for this method.",
 		"noMethods": "Whoever sent you this link has not configured an account yet.",
-		"amountToEnter": "amount to enter"
+		"amountToEnter": "amount to enter",
+		"dueBy": "due by {date}"
 	},
 	"activity": {
 		"title": "Link activity",
@@ -364,7 +366,31 @@
 		"advanced": "Know the payer's IBAN? It helps recognise the transfer",
 		"expectedIban": "payer's IBAN",
 		"expectedIbanHint": "If the bank leaves the reference out of its email, we recognise the transfer from this.",
-		"create": "Create and share"
+		"create": "Create and share",
+		"repeat": {
+			"label": "when",
+			"once": "Once",
+			"Weekly": "Every week",
+			"Monthly": "Every month",
+			"Yearly": "Every year"
+		},
+		"dueDate": "due by",
+		"dueDateHint": "Optional. Reminders and overdue notices are timed from it.",
+		"firstDate": "first payment on",
+		"firstDateHint": "Later due dates follow from this one.",
+		"occurrences": "how many times",
+		"occurrencesHint": "Empty = until you stop it.",
+		"payerEmail": "payer's email",
+		"payerEmailHint": "Optional. With it, we send the request and the reminders for you.",
+		"reminders": "Email the request and reminders",
+		"remindersHint": "They get the payment link right away, and a receipt when the money arrives.",
+		"remindersHintDue": "They get the link, a reminder 2 days before it's due, up to 3 notices if unpaid, and a receipt. We tell you if they don't pay.",
+		"createRecurring": "Create recurring request",
+		"errors": {
+			"email": "The payer's email doesn't look right.",
+			"dueDate": "Check the date.",
+			"firstDate": "The first payment date is required."
+		}
 	},
 	"share": {
 		"requestTitle": "Link to send",
@@ -554,6 +580,58 @@
 			"noAccounts": "Pick at least one account to show.",
 			"passcode": "The code must be 6 digits.",
 			"taken": "That link is taken: pick another."
+		}
+	},
+	"recurring": {
+		"title": "Recurring",
+		"subtitle": "Rent, shared subscriptions, monthly fees: every due date becomes a request with its own link, sent automatically.",
+		"new": "New request",
+		"back": "Requests",
+		"empty": "No recurring requests. Create one by picking “Every month” in a new request.",
+		"untitled": "Recurring request",
+		"every": {
+			"Weekly": "every week",
+			"Monthly": "every month",
+			"Yearly": "every year"
+		},
+		"next": "next {date}",
+		"status": {
+			"Active": "Active",
+			"Paused": "Paused",
+			"Ended": "Ended"
+		},
+		"createdIssued": "Recurring request created. The first instalment is ready below, with its link.",
+		"createdLater": "Recurring request created. The first request goes out a few days before {date}.",
+		"plan": "Plan",
+		"nextDue": "next due date",
+		"progress": "instalments issued",
+		"ofTotal": "{done} of {total}",
+		"openEnded": "{done}, open-ended",
+		"emails": "emails",
+		"emailsTo": "Requests and reminders to {email}",
+		"emailsOff": "No emails: you share each instalment's link.",
+		"pause": "Pause",
+		"resume": "Resume",
+		"end": "End",
+		"endConfirm": "No new instalments will be created. Confirm?",
+		"keep": "No"
+	},
+	"collection": {
+		"title": "Due date and reminders",
+		"dueDate": "due by",
+		"partOfSchedule": "Part of a recurring request",
+		"remindersOn": "Automatic reminders and notices to {email}.",
+		"remindersOff": "No automatic reminders.",
+		"markPaid": "Mark as paid",
+		"markPaidConfirm": "Did you receive it another way (cash, another account)?",
+		"keep": "No",
+		"kind": {
+			"Request": "Request sent",
+			"Reminder": "Reminder sent",
+			"Overdue": "Overdue notice sent",
+			"Receipt": "Receipt sent",
+			"OwnerPaid": "You were told: paid",
+			"OwnerOverdue": "You were told: not paid"
 		}
 	}
 }

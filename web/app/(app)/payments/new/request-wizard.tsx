@@ -9,6 +9,11 @@ import {
 	type ActionState,
 } from "@/app/(app)/payments/actions"
 import { AccountPicker } from "@/app/(app)/payments/new/account-picker"
+import { PayerContact } from "@/app/(app)/payments/new/payer-contact"
+import {
+	WhenFields,
+	type Repeat,
+} from "@/app/(app)/payments/new/when-fields"
 import { Button } from "@/components/ui/button"
 import {
 	Field,
@@ -50,13 +55,19 @@ export function RequestWizard({
 	const [amount, setAmount] = useState("")
 	const [currency, setCurrency] = useState("EUR")
 	const [description, setDescription] = useState("")
+	const [repeat, setRepeat] = useState<Repeat>("once")
+	const [dueDate, setDueDate] = useState("")
 	const detailsRef = useRef<HTMLInputElement>(null)
 
 	const parsed = parseAmount(amount)
 	const amountValid = parsed !== null && parsed > 0
+	// A repeating request needs its first date; the step cannot be left
+	// without it, since a hidden invalid field would block the submit mutely.
+	const stepValid =
+		amountValid && (repeat === "once" || dueDate !== "")
 
 	function next() {
-		if (!amountValid) {
+		if (!stepValid) {
 			return
 		}
 		setStep(1)
@@ -149,11 +160,18 @@ export function RequestWizard({
 					/>
 				</Field>
 
+				<WhenFields
+					repeat={repeat}
+					onRepeatChange={setRepeat}
+					dueDate={dueDate}
+					onDueDateChange={setDueDate}
+				/>
+
 				<div className="flex justify-end">
 					<Button
 						type="button"
 						onClick={next}
-						disabled={!amountValid}
+						disabled={!stepValid}
 					>
 						{t("next")} →
 					</Button>
@@ -181,6 +199,11 @@ export function RequestWizard({
 							· {description}
 						</span>
 					) : null}
+					{repeat !== "once" ? (
+						<span className="text-ink-700">
+							· {t(`repeat.${repeat}`)}
+						</span>
+					) : null}
 					<span className="text-ember">{t("change")}</span>
 				</button>
 
@@ -198,6 +221,8 @@ export function RequestWizard({
 						autoComplete="off"
 					/>
 				</Field>
+
+				<PayerContact hasDueDate={dueDate !== ""} />
 
 				<AccountPicker
 					accounts={accounts}
@@ -236,7 +261,13 @@ export function RequestWizard({
 					>
 						← {common("back")}
 					</Button>
-					<Submit label={t("create")} />
+					<Submit
+						label={
+							repeat === "once"
+								? t("create")
+								: t("createRecurring")
+						}
+					/>
 				</div>
 			</fieldset>
 		</form>

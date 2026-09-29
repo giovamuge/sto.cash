@@ -27,6 +27,7 @@ export type PublicPayment = {
 	status: PaymentStatus
 	expiresAt: string
 	description: string | null
+	dueDate: string | null
 	/** Null when the owner has configured no payout account yet. */
 	payee: PublicPayee | null
 }

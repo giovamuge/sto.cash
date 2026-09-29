@@ -83,6 +83,19 @@ export default async function PayPage({
 						})}
 					</span>
 
+					{payment.dueDate && !settled ? (
+						<span className="rounded-full border-2 border-ink bg-honey px-3 py-0.5 text-[11px] font-bold">
+							{t("dueBy", {
+								date: format.dateTime(
+									new Date(payment.dueDate),
+									{
+										dateStyle: "long",
+									},
+								),
+							})}
+						</span>
+					) : null}
+
 					{payment.description ? (
 						<span className="max-w-[36ch] text-[15px] font-bold">
 							{payment.description}
