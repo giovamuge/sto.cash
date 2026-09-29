@@ -95,6 +95,34 @@ describe("resolveStep", () => {
 	})
 })
 
+describe("a direct connection", () => {
+	const direct = {
+		...gmail,
+		method: "Direct",
+		state: "Connected",
+	} as ConnectedMailbox
+
+	it("goes straight from the mailbox to the bank, then is done", () => {
+		expect(resolveStep(state({ mailbox: direct }))).toBe("bank")
+		expect(
+			resolveStep(
+				state({
+					mailbox: direct,
+					source: source("Connected"),
+				}),
+			),
+		).toBe("done")
+	})
+
+	it("shows no forwarding, filter or check steps", () => {
+		expect(stepsFor(false, "Manual", true)).toEqual([
+			"email",
+			"bank",
+			"done",
+		])
+	})
+})
+
 describe("stepsFor", () => {
 	it("shows Google's step only to Gmail users", () => {
 		expect(stepsFor(false, "Gmail")).toContain("forward")

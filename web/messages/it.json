@@ -464,6 +464,17 @@
 					"name": "Altro (Outlook, Libero, iCloud…)",
 					"hint": "Ti diciamo esattamente quale regola creare."
 				}
+			},
+			"method": "come ci arrivano le notifiche?",
+			"methods": {
+				"forward": {
+					"name": "Inoltro automatico (consigliato)",
+					"hint": "Un filtro nella tua casella ci inoltra solo le notifiche della banca. Non ci dai nessuna password."
+				},
+				"direct": {
+					"name": "Collega la casella",
+					"hint": "Più veloce: con una password per app leggiamo noi solo le notifiche della banca, in sola lettura."
+				}
 			}
 		},
 		"forward": {
@@ -513,6 +524,31 @@
 			"message": "{bank} è collegata. Quando arriva un pagamento, la richiesta si chiude da sola.",
 			"newRequest": "Crea una richiesta",
 			"anotherBank": "Collega un'altra banca"
+		},
+		"direct": {
+			"address": "la tua email",
+			"step1": "Crea una password per app:",
+			"openAppPasswords": "apri la pagina",
+			"step2": "Dalle un nome, ad esempio «sto.cash», e copia la password che ti mostra.",
+			"step3": "Incollala qui sotto. Non è la password del tuo account, e puoi revocarla quando vuoi.",
+			"host": "server IMAP",
+			"hostHint": "Non riconosciamo il provider: trovi il server IMAP nelle sue istruzioni.",
+			"password": "password per app",
+			"passwordHint": "Gli spazi non contano.",
+			"promise": {
+				"readOnly": "Sola lettura: non segniamo come lette, non spostiamo e non cancelliamo nulla.",
+				"onlyMatching": "Chiediamo al server solo le email della tua banca con parole come «bonifico». Le altre non le vediamo.",
+				"encrypted": "La password è conservata cifrata e non viene mai mostrata.",
+				"revoke": "Scolleghi quando vuoi, o revochi la password da Google: da quel momento non leggiamo più nulla."
+			},
+			"submit": "Verifica e collega",
+			"errors": {
+				"invalid": "Controlla email e password.",
+				"auth": "Il server ha rifiutato l'accesso: controlla la password per app (e che l'IMAP sia attivo).",
+				"host": "Serve l'indirizzo del server IMAP.",
+				"unreachable": "Non riusciamo a raggiungere il server. Controlla l'indirizzo, o riprova tra poco.",
+				"disabled": "Il collegamento diretto non è attivo su questa installazione. Usa l'inoltro automatico."
+			}
 		}
 	},
 	"profilePage": {
