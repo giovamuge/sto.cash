@@ -32,10 +32,16 @@ export default async function PaymentsPage({
 		? (status as PaymentStatus)
 		: undefined
 
-	const [payments, accounts] = await Promise.all([
+	// The unfiltered list is already read by the layout for the sidebar
+	// counts, and `cache` makes this second read free.
+	const [payments, accounts, all] = await Promise.all([
 		listPayments(active),
 		listPayoutAccounts(),
+		listPayments(),
 	])
+	const toReview = all.filter(
+		(payment) => payment.status === "NeedsReview",
+	).length
 
 	return (
 		<>
@@ -53,6 +59,17 @@ export default async function PaymentsPage({
 			/>
 
 			<PageBody>
+				{toReview > 0 ? (
+					<Link
+						href="/review"
+						className="press flex items-center justify-between gap-3 rounded-[14px] border-3 border-ink bg-ember-600 px-4 py-3 text-sm font-bold text-paper-50 no-underline"
+					>
+						<span>
+							{t("reviewBanner", { count: toReview })}
+						</span>
+						<span aria-hidden="true">→</span>
+					</Link>
+				) : null}
 				<nav className="-mb-1 flex flex-wrap gap-2">
 					{FILTERS.map((filter) => {
 						const selected =

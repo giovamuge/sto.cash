@@ -6,6 +6,7 @@ using StoCash.Application.Mailboxes;
 using StoCash.Application.NotificationSources;
 using StoCash.Application.Payments;
 using StoCash.Application.Payouts;
+using StoCash.Application.Profiles;
 using StoCash.Application.Reconciliation;
 using StoCash.Application.Webhooks;
 
@@ -86,6 +87,7 @@ public static class ApplicationServiceCollectionExtensions
 
 		services.AddScoped<PaymentService>();
 		services.AddScoped<PayoutAccountService>();
+		services.AddScoped<PayeeProfileService>();
 		services.AddScoped<PaymentCandidateResolver>();
 		services.AddScoped<ReconciliationService>();
 		// The ingest domain and server key are decoded once, not per message.

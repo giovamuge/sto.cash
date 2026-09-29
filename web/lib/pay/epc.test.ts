@@ -117,3 +117,14 @@ describe("buildEpcPayload", () => {
 		},
 	)
 })
+
+describe("buildEpcPayload without an amount", () => {
+	it("leaves the amount line empty so the banking app asks for it", () => {
+		const lines = buildEpcPayload({
+			...base,
+			amount: undefined,
+		}).split("\n")
+		expect(lines[7]).toBe("")
+		expect(lines[6]).toBe(base.iban)
+	})
+})

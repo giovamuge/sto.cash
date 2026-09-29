@@ -4,7 +4,12 @@
  * state needs no second asset.
  */
 export type NavIconName =
-	"requests" | "accounts" | "detection" | "review" | "settings"
+	| "requests"
+	| "accounts"
+	| "link"
+	| "detection"
+	| "review"
+	| "settings"
 
 const PATHS: Record<NavIconName, React.ReactNode> = {
 	requests: (
@@ -29,6 +34,12 @@ const PATHS: Record<NavIconName, React.ReactNode> = {
 		<>
 			<circle cx="12" cy="12" r="9" />
 			<path d="M12 7v6M12 16.5v.5" />
+		</>
+	),
+	link: (
+		<>
+			<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+			<path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
 		</>
 	),
 	settings: (

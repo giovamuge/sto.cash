@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 
+import { isProfilePath } from "@/lib/app-routes"
 import { SESSION_COOKIE, SESSION_EXPIRED } from "@/lib/session"
 
 /** Reachable by someone who is signing in and has no session yet. */
@@ -29,7 +30,8 @@ const ANONYMOUS_ROUTES = ["/pay", "/api/pay", "/api/auth", "/auth"]
  */
 function matches(pathname: string, routes: string[]): boolean {
 	return routes.some(
-		(route) => pathname === route || pathname.startsWith(`${route}/`),
+		(route) =>
+			pathname === route || pathname.startsWith(`${route}/`),
 	)
 }
 
@@ -49,7 +51,12 @@ function matches(pathname: string, routes: string[]): boolean {
 export function proxy(request: NextRequest) {
 	const { pathname } = request.nextUrl
 
-	if (matches(pathname, ANONYMOUS_ROUTES)) {
+	// Someone's public link — sto.cash/mario — is for visitors with no
+	// session, exactly like a payment link.
+	if (
+		matches(pathname, ANONYMOUS_ROUTES) ||
+		isProfilePath(pathname)
+	) {
 		return NextResponse.next()
 	}
 
@@ -67,7 +74,8 @@ export function proxy(request: NextRequest) {
 	// Verifying an email is something a signed-in user does too, so it is the
 	// one auth route they are not bounced away from — and neither is a
 	// sign-in the app itself asked for after the API rejected the session.
-	const repudiated = request.nextUrl.searchParams.has(SESSION_EXPIRED)
+	const repudiated =
+		request.nextUrl.searchParams.has(SESSION_EXPIRED)
 
 	if (
 		signedIn &&

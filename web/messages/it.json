@@ -12,7 +12,8 @@
 		"signOut": "Esci",
 		"lastMail": "ULTIMA MAIL {age} FA",
 		"noMailYet": "NESSUNA MAIL",
-		"detection": "Rilevamento"
+		"detection": "Rilevamento",
+		"link": "Il tuo link"
 	},
 	"common": {
 		"save": "Salva",
@@ -145,7 +146,8 @@
 		},
 		"new": "Nuova richiesta",
 		"ledgerTitle": "Le tue richieste",
-		"createdBanner": "Richiesta creata. Ora mandala a chi deve pagarti."
+		"createdBanner": "Richiesta creata. Ora mandala a chi deve pagarti.",
+		"reviewBanner": "{count, plural, one {# pagamento da confermare} other {# pagamenti da confermare}}"
 	},
 	"banks": {
 		"title": "Rilevamento",
@@ -375,7 +377,12 @@
 		"share": "Condividi…",
 		"whatsapp": "WhatsApp",
 		"email": "Email",
-		"qr": "QR code del link"
+		"qr": "QR code del link",
+		"profileTitle": "Il tuo link",
+		"profileSubject": "Come pagare {name}",
+		"profileMessage": "Ecco dove puoi pagarmi:",
+		"profileHint": "Aperta a chiunque abbia il link.",
+		"profileHintProtected": "Protetta: manda anche il codice di 6 cifre, a parte."
 	},
 	"connect": {
 		"close": "Chiudi",
@@ -480,6 +487,73 @@
 			"message": "{bank} è collegata. Quando arriva un pagamento, la richiesta si chiude da sola.",
 			"newRequest": "Crea una richiesta",
 			"anotherBank": "Collega un'altra banca"
+		}
+	},
+	"profilePage": {
+		"codeLabel": "Inserisci il codice di sicurezza",
+		"open": "Apri",
+		"lockedHint": "Questa pagina è protetta. Chi te l'ha mandata ti ha dato anche un codice di 6 cifre.",
+		"errors": {
+			"wrong": "Codice sbagliato. Riprova.",
+			"locked": "Troppi tentativi. Riprova tra qualche minuto.",
+			"unavailable": "Servizio non raggiungibile, riprova tra poco."
+		},
+		"amount": "quanto vuoi mandare? (facoltativo)",
+		"amountPlaceholder": "0,00",
+		"apply": "Aggiorna",
+		"footer": "Pagina creata con sto.cash — nessun intermediario, i soldi arrivano direttamente a chi li riceve."
+	},
+	"link": {
+		"title": "Il tuo link",
+		"subtitle": "Una pagina con tutti i modi per pagarti, senza importo. Da mettere nella bio, mandare in chat o stampare come QR.",
+		"firstAccount": "Prima aggiungi dove ricevere i soldi",
+		"saved": "Salvato.",
+		"hiddenNotice": "La pagina è nascosta: chi apre il link vede «non trovata». Riattivala qui sotto.",
+		"steps": {
+			"link": "Il link",
+			"show": "Cosa mostrare",
+			"protect": "Protezione"
+		},
+		"slug": "il tuo link",
+		"slugStatus": {
+			"current": "✓ È il tuo link attuale",
+			"short": "Almeno 3 caratteri: lettere, numeri e trattini.",
+			"checking": "Controllo…",
+			"available": "✓ Disponibile",
+			"taken": "Già preso: prova una variante.",
+			"invalid": "Non si può usare: scegline un altro."
+		},
+		"displayName": "nome mostrato",
+		"displayNameHint": "Come ti vedrà chi apre il link.",
+		"accounts": "conti da mostrare",
+		"message": "messaggio",
+		"messageHint": "Una riga per chi paga.",
+		"messagePlaceholder": "Grazie! Nella causale scrivi per cosa è.",
+		"published": "Pagina visibile",
+		"next": "Avanti",
+		"create": "Crea il link",
+		"passcode": {
+			"title": "codice di sicurezza",
+			"open": "Aperta a chi ha il link",
+			"protect": "Chiedi un codice",
+			"keep": "Mantieni il codice",
+			"change": "Cambia codice",
+			"remove": "Togli il codice",
+			"label": "codice di 6 cifre",
+			"openHint": "Chiunque abbia il link vede i tuoi riferimenti. Va bene per amici e clienti.",
+			"protectedHint": "Senza il codice di 6 cifre la pagina non mostra nulla, nemmeno il tuo nome. Dopo 5 tentativi sbagliati si blocca per 15 minuti."
+		},
+		"status": {
+			"published": "Visibile",
+			"hidden": "Nascosta",
+			"protected": "Con codice",
+			"open": "Aperta"
+		},
+		"errors": {
+			"invalid": "Controlla i dati: il link e il nome sono obbligatori.",
+			"noAccounts": "Scegli almeno un conto da mostrare.",
+			"passcode": "Il codice deve essere di 6 cifre.",
+			"taken": "Quel link è già preso: scegline un altro."
 		}
 	}
 }

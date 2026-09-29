@@ -45,6 +45,21 @@ builder.Services.AddRateLimiter(options =>
 				}
 			)
 	);
+
+	// Typing a profile's code is the one guessable thing a visitor can do.
+	// The per-profile lockout stops a distributed run; this stops one caller.
+	options.AddPolicy(
+		PublicProfileEndpoints.UnlockRateLimitPolicy,
+		context =>
+			RateLimitPartition.GetFixedWindowLimiter(
+				context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+				_ => new FixedWindowRateLimiterOptions
+				{
+					PermitLimit = 10,
+					Window = TimeSpan.FromMinutes(1),
+				}
+			)
+	);
 });
 
 // One call per layer: each assembly owns its own registrations.
@@ -77,12 +92,14 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapPublicPaymentEndpoints();
+app.MapPublicProfileEndpoints();
 app.MapAuthEndpoints();
 app.MapExternalAuthEndpoints();
 app.MapApiKeyEndpoints();
 app.MapWebhookEndpoints();
 app.MapPaymentEndpoints();
 app.MapPayoutAccountEndpoints();
+app.MapProfileEndpoints();
 app.MapConnectedMailboxEndpoints();
 app.MapNotificationSourceEndpoints();
 app.MapExtractionTemplateEndpoints();

@@ -83,6 +83,7 @@ export default async function AppLayout({
 						"request",
 						"banks",
 						"connect",
+						"link",
 						"payoutMethods",
 						"settings",
 					]}

@@ -12,7 +12,8 @@
 		"signOut": "Sign out",
 		"lastMail": "LAST MAIL {age} AGO",
 		"noMailYet": "NO MAIL YET",
-		"detection": "Detection"
+		"detection": "Detection",
+		"link": "Your link"
 	},
 	"common": {
 		"save": "Save",
@@ -145,7 +146,8 @@
 		},
 		"new": "New request",
 		"ledgerTitle": "Your requests",
-		"createdBanner": "Request created. Now send it to whoever owes you."
+		"createdBanner": "Request created. Now send it to whoever owes you.",
+		"reviewBanner": "{count, plural, one {# payment to confirm} other {# payments to confirm}}"
 	},
 	"banks": {
 		"title": "Detection",
@@ -375,7 +377,12 @@
 		"share": "Share…",
 		"whatsapp": "WhatsApp",
 		"email": "Email",
-		"qr": "QR code of the link"
+		"qr": "QR code of the link",
+		"profileTitle": "Your link",
+		"profileSubject": "How to pay {name}",
+		"profileMessage": "Here's where you can pay me:",
+		"profileHint": "Open to anyone with the link.",
+		"profileHintProtected": "Protected: send the 6-digit code too, separately."
 	},
 	"connect": {
 		"close": "Close",
@@ -480,6 +487,73 @@
 			"message": "{bank} is connected. When a payment arrives, the request closes on its own.",
 			"newRequest": "Create a request",
 			"anotherBank": "Connect another bank"
+		}
+	},
+	"profilePage": {
+		"codeLabel": "Enter the security code",
+		"open": "Open",
+		"lockedHint": "This page is protected. Whoever sent it to you also gave you a 6-digit code.",
+		"errors": {
+			"wrong": "Wrong code. Try again.",
+			"locked": "Too many attempts. Try again in a few minutes.",
+			"unavailable": "Service unreachable, try again shortly."
+		},
+		"amount": "how much do you want to send? (optional)",
+		"amountPlaceholder": "0.00",
+		"apply": "Update",
+		"footer": "Page made with sto.cash — no middleman, the money goes straight to whoever receives it."
+	},
+	"link": {
+		"title": "Your link",
+		"subtitle": "A page with every way to pay you, no amount. For your bio, a chat, or printed as a QR.",
+		"firstAccount": "First add where to receive money",
+		"saved": "Saved.",
+		"hiddenNotice": "The page is hidden: whoever opens the link sees “not found”. Turn it back on below.",
+		"steps": {
+			"link": "The link",
+			"show": "What to show",
+			"protect": "Protection"
+		},
+		"slug": "your link",
+		"slugStatus": {
+			"current": "✓ This is your current link",
+			"short": "At least 3 characters: letters, digits and dashes.",
+			"checking": "Checking…",
+			"available": "✓ Available",
+			"taken": "Already taken: try a variant.",
+			"invalid": "Can't be used: pick another."
+		},
+		"displayName": "display name",
+		"displayNameHint": "How people opening the link will see you.",
+		"accounts": "accounts to show",
+		"message": "message",
+		"messageHint": "One line for the payer.",
+		"messagePlaceholder": "Thanks! Put what it's for in the reference.",
+		"published": "Page visible",
+		"next": "Next",
+		"create": "Create the link",
+		"passcode": {
+			"title": "security code",
+			"open": "Open to anyone with the link",
+			"protect": "Ask for a code",
+			"keep": "Keep the code",
+			"change": "Change code",
+			"remove": "Remove the code",
+			"label": "6-digit code",
+			"openHint": "Anyone with the link sees your details. Fine for friends and clients.",
+			"protectedHint": "Without the 6-digit code the page shows nothing, not even your name. After 5 wrong tries it locks for 15 minutes."
+		},
+		"status": {
+			"published": "Visible",
+			"hidden": "Hidden",
+			"protected": "Code required",
+			"open": "Open"
+		},
+		"errors": {
+			"invalid": "Check the details: the link and name are required.",
+			"noAccounts": "Pick at least one account to show.",
+			"passcode": "The code must be 6 digits.",
+			"taken": "That link is taken: pick another."
 		}
 	}
 }

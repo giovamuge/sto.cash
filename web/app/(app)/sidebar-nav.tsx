@@ -13,6 +13,10 @@ export type NavLink = {
 	count?: number
 	/** Draws the count in the alert colour while it is non-zero. */
 	alert?: boolean
+	/** Left out of the phone's bar, which has room for five. */
+	desktopOnly?: boolean
+	/** An alert shown on the phone's bar instead of the count. */
+	badge?: number
 }
 
 /**
@@ -70,33 +74,35 @@ export function BottomNav({ links }: { links: readonly NavLink[] }) {
 
 	return (
 		<nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t-3 border-ink bg-paper-200 pb-[env(safe-area-inset-bottom)] md:hidden">
-			{links.map((link) => {
-				const active = isActive(link.href)
+			{links
+				.filter((link) => !link.desktopOnly)
+				.map((link) => {
+					const active = isActive(link.href)
 
-				return (
-					<Link
-						key={link.href}
-						href={link.href}
-						aria-current={active ? "page" : undefined}
-						className={cn(
-							"relative flex flex-col items-center gap-1 px-1 py-2 text-[10px] font-bold no-underline",
-							active
-								? "bg-ink text-paper-100"
-								: "text-ink",
-						)}
-					>
-						<NavIcon name={link.icon} />
-						<span className="max-w-full truncate">
-							{link.label}
-						</span>
-						{link.alert && link.count ? (
-							<span className="absolute right-[22%] top-1 min-w-4 rounded-full border-2 border-ink bg-ember-600 px-1 text-center text-[9px] leading-3 text-paper-50">
-								{link.count}
+					return (
+						<Link
+							key={link.href}
+							href={link.href}
+							aria-current={active ? "page" : undefined}
+							className={cn(
+								"relative flex flex-col items-center gap-1 px-1 py-2 text-[10px] font-bold no-underline",
+								active
+									? "bg-ink text-paper-100"
+									: "text-ink",
+							)}
+						>
+							<NavIcon name={link.icon} />
+							<span className="max-w-full truncate">
+								{link.label}
 							</span>
-						) : null}
-					</Link>
-				)
-			})}
+							{link.badge ? (
+								<span className="absolute right-[22%] top-1 min-w-4 rounded-full border-2 border-ink bg-ember-600 px-1 text-center text-[9px] leading-3 text-paper-50">
+									{link.badge}
+								</span>
+							) : null}
+						</Link>
+					)
+				})}
 		</nav>
 	)
 }

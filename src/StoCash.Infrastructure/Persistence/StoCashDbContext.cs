@@ -3,6 +3,7 @@ using StoCash.Domain.Mailboxes;
 using StoCash.Domain.Notifications;
 using StoCash.Domain.Payments;
 using StoCash.Domain.Payouts;
+using StoCash.Domain.Profiles;
 using StoCash.Infrastructure.Persistence.Configurations;
 
 namespace StoCash.Infrastructure.Persistence;
@@ -27,6 +28,7 @@ public sealed class StoCashDbContext(DbContextOptions<StoCashDbContext> options)
 	public DbSet<ExtractionTemplate> ExtractionTemplates => Set<ExtractionTemplate>();
 	public DbSet<PayoutAccount> PayoutAccounts => Set<PayoutAccount>();
 	public DbSet<PaymentLinkEvent> PaymentLinkEvents => Set<PaymentLinkEvent>();
+	public DbSet<PayeeProfile> PayeeProfiles => Set<PayeeProfile>();
 
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
 	{
@@ -37,5 +39,6 @@ public sealed class StoCashDbContext(DbContextOptions<StoCashDbContext> options)
 		modelBuilder.ApplyConfiguration(new ExtractionTemplateConfiguration());
 		modelBuilder.ApplyConfiguration(new PayoutAccountConfiguration());
 		modelBuilder.ApplyConfiguration(new PaymentLinkEventConfiguration());
+		modelBuilder.ApplyConfiguration(new PayeeProfileConfiguration());
 	}
 }

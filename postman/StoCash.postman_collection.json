@@ -2663,6 +2663,489 @@
 			]
 		},
 		{
+			"name": "Profile",
+			"description": "The owner's public link — sto.cash/{slug} — and what an anonymous visitor can do with it.",
+			"item": [
+				{
+					"name": "Slug availability",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/profile/slug-availability?slug={{profile_slug}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"profile",
+								"slug-availability"
+							],
+							"query": [
+								{
+									"key": "slug",
+									"value": "{{profile_slug}}"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('A fresh slug is free', function () {",
+									"    pm.expect(pm.response.json().available).to.eql(true);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.collectionVariables.set('profile_slug', 'pm-' + Date.now());"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Slug availability - reserved route",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/profile/slug-availability?slug=payments",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"profile",
+								"slug-availability"
+							],
+							"query": [
+								{
+									"key": "slug",
+									"value": "payments"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('The console\\'s own routes are never a slug', function () {",
+									"    pm.expect(pm.response.json().available).to.eql(false);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Save profile",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/profile/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"profile"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"slug\": \"{{profile_slug}}\",\n  \"displayName\": \"Anna Rossi\",\n  \"message\": \"Grazie!\",\n  \"payoutAccountIds\": [\n    \"{{payout_account_id}}\"\n  ],\n  \"isPublished\": true\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Open by default', function () {",
+									"    pm.expect(pm.response.json().requiresPasscode).to.eql(false);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Save profile - someone else's account (400)",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/profile/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"profile"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"slug\": \"{{profile_slug}}\",\n  \"displayName\": \"Anna\",\n  \"payoutAccountIds\": [\n    \"00000000-0000-0000-0000-000000000000\"\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Public profile - open",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/u/{{profile_slug}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"u",
+								"{{profile_slug}}"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Shows the chosen account', function () {",
+									"    pm.expect(pm.response.json().methods).to.have.length(1);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Set passcode",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/profile/passcode",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"profile",
+								"passcode"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"passcode\": \"482915\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Public profile - closed without the code (401)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/u/{{profile_slug}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"u",
+								"{{profile_slug}}"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"",
+									"pm.test('Discloses nothing but that a code is needed', function () {",
+									"    pm.expect(pm.response.json()).to.eql({ requiresPasscode: true });",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Unlock - wrong code (403)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/u/{{profile_slug}}/unlock",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"u",
+								"{{profile_slug}}",
+								"unlock"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"passcode\": \"000000\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 403', function () {",
+									"    pm.response.to.have.status(403);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Unlock",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/u/{{profile_slug}}/unlock",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"u",
+								"{{profile_slug}}",
+								"unlock"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"passcode\": \"482915\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.collectionVariables.set('profile_access', pm.response.json().accessToken);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Public profile - opened by the token",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-Profile-Access",
+								"value": "{{profile_access}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/u/{{profile_slug}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"u",
+								"{{profile_slug}}"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Remove passcode",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/profile/passcode",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"profile",
+								"passcode"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"passcode\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
 			"name": "API Keys",
 			"description": "Long-lived keys for scripts and third-party services, following the Stripe/GitHub model: the secret is shown once, scoped, revocable, and authenticates exactly like a session.",
 			"item": [
