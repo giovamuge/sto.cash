@@ -67,15 +67,20 @@ try
 	builder.Services.AddStoCashApplication(builder.Configuration);
 	builder.Services.AddStoCashEmail(builder.Configuration);
 	builder.Services.AddScoped<IngestionJob>();
+	builder.Services.AddScoped<CollectionJob>();
 
 	using var host = builder.Build();
 
 	// The worker deliberately does not migrate: the API owns the schema, so a
 	// scheduled run can never race a deployment.
 	using var scope = host.Services.CreateScope();
-	var job = scope.ServiceProvider.GetRequiredService<IngestionJob>();
 
-	return (int)await job.RunAsync(lifetime.Token);
+	// One image, two jobs: `collect` sends reminders and issues instalments,
+	// anything else (and no argument, as before) reads the mailbox.
+	var services = scope.ServiceProvider;
+	return args is ["collect", ..]
+		? (int)await services.GetRequiredService<CollectionJob>().RunAsync(lifetime.Token)
+		: (int)await services.GetRequiredService<IngestionJob>().RunAsync(lifetime.Token);
 }
 catch (Exception ex)
 {

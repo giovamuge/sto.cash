@@ -30,5 +30,14 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
 		builder.Property(payment => payment.Description).HasMaxLength(Payment.DescriptionMaxLength);
 
 		builder.Property(payment => payment.CallbackUrl).HasMaxLength(2048);
+
+		builder.Property(payment => payment.PayerEmail).HasMaxLength(254);
+
+		// The collection job reads only payments being chased; the schedule
+		// page reads one schedule's instalments.
+		builder.HasIndex(payment => payment.RemindersEnabled);
+		builder.HasIndex(payment => payment.ScheduleId);
+
+		builder.Ignore(payment => payment.IsCollected);
 	}
 }

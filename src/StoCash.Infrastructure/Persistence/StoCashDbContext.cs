@@ -4,6 +4,7 @@ using StoCash.Domain.Notifications;
 using StoCash.Domain.Payments;
 using StoCash.Domain.Payouts;
 using StoCash.Domain.Profiles;
+using StoCash.Domain.Schedules;
 using StoCash.Infrastructure.Persistence.Configurations;
 
 namespace StoCash.Infrastructure.Persistence;
@@ -29,6 +30,8 @@ public sealed class StoCashDbContext(DbContextOptions<StoCashDbContext> options)
 	public DbSet<PayoutAccount> PayoutAccounts => Set<PayoutAccount>();
 	public DbSet<PaymentLinkEvent> PaymentLinkEvents => Set<PaymentLinkEvent>();
 	public DbSet<PayeeProfile> PayeeProfiles => Set<PayeeProfile>();
+	public DbSet<PaymentNotice> PaymentNotices => Set<PaymentNotice>();
+	public DbSet<PaymentSchedule> PaymentSchedules => Set<PaymentSchedule>();
 
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
 	{
@@ -40,5 +43,7 @@ public sealed class StoCashDbContext(DbContextOptions<StoCashDbContext> options)
 		modelBuilder.ApplyConfiguration(new PayoutAccountConfiguration());
 		modelBuilder.ApplyConfiguration(new PaymentLinkEventConfiguration());
 		modelBuilder.ApplyConfiguration(new PayeeProfileConfiguration());
+		modelBuilder.ApplyConfiguration(new PaymentNoticeConfiguration());
+		modelBuilder.ApplyConfiguration(new PaymentScheduleConfiguration());
 	}
 }

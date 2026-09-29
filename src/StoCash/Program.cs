@@ -100,6 +100,7 @@ app.MapWebhookEndpoints();
 app.MapPaymentEndpoints();
 app.MapPayoutAccountEndpoints();
 app.MapProfileEndpoints();
+app.MapScheduleEndpoints();
 app.MapConnectedMailboxEndpoints();
 app.MapNotificationSourceEndpoints();
 app.MapExtractionTemplateEndpoints();
