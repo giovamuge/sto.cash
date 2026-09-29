@@ -1,6 +1,10 @@
 import { getFormatter, getTranslations } from "next-intl/server"
 
-import { signOutEverywhereAction } from "@/app/(app)/actions"
+import {
+	signOutAction,
+	signOutEverywhereAction,
+} from "@/app/(app)/actions"
+import { LanguageSwitcher } from "@/components/language-switcher"
 import { revokeApiKeyAction } from "@/app/(app)/settings/actions"
 import { ApiKeyForm } from "@/app/(app)/settings/api-key-form"
 import { PayoutPreview } from "@/app/(app)/settings/payout-preview"
@@ -34,7 +38,7 @@ export default async function SettingsPage() {
 
 			<PageBody>
 				<Section
-					title="PROFILE"
+					title={t("profile").toUpperCase()}
 					tone="action"
 					aside={
 						<Badge
@@ -52,7 +56,18 @@ export default async function SettingsPage() {
 				>
 					<ProfileForm user={user} />
 
-					<div className="border-t-2 border-dashed border-paper-400 bg-paper-200 p-4">
+					<div className="flex flex-wrap items-center gap-3 border-t-2 border-dashed border-paper-400 bg-paper-200 p-4">
+						<LanguageSwitcher />
+						<span className="flex-1" />
+						<form action={signOutAction}>
+							<Button
+								type="submit"
+								variant="outline"
+								size="sm"
+							>
+								{t("signOut")}
+							</Button>
+						</form>
 						<form action={signOutEverywhereAction}>
 							<Button
 								type="submit"
@@ -68,7 +83,7 @@ export default async function SettingsPage() {
 				<PayoutPreview accounts={payoutAccounts} />
 
 				<Section
-					title="API KEYS"
+					title={t("apiKeys.title").toUpperCase()}
 					aside={
 						<span className="font-medium text-ink-600">
 							{keys.length}
