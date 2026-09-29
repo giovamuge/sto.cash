@@ -326,6 +326,10 @@ namespace StoCash.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("RevolutHandle")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("SatispayHandle")
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");

@@ -1,5 +1,7 @@
 import "server-only"
 
+import { cache } from "react"
+
 import { apiFetch } from "@/lib/api/client"
 import type { SignInResponse, User } from "@/lib/api/types"
 
@@ -36,9 +38,12 @@ export function signOutEverywhere() {
 	)
 }
 
-export function me() {
-	return apiFetch<User>("/auth/me")
-}
+/**
+ * Deduplicated per request: the layout reads it to guard the session and
+ * pages read it again for the user's name, and neither should cost a second
+ * round trip.
+ */
+export const me = cache(() => apiFetch<User>("/auth/me"))
 
 export function updateProfile(input: {
 	displayName: string | null

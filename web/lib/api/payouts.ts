@@ -12,6 +12,7 @@ export type PayoutAccount = {
 	bic: string | null
 	payPalHandle: string | null
 	satispayHandle: string | null
+	revolutHandle: string | null
 	isDefault: boolean
 	supportsSepaQr: boolean
 	createdAt: string
@@ -24,6 +25,7 @@ export type CreatePayoutAccountInput = {
 	bic?: string | null
 	payPalHandle?: string | null
 	satispayHandle?: string | null
+	revolutHandle?: string | null
 }
 
 /** Deduplicated per request — see the note on `listPayments`. */
@@ -34,6 +36,17 @@ export const listPayoutAccounts = cache(() =>
 export function createPayoutAccount(input: CreatePayoutAccountInput) {
 	return apiFetch<PayoutAccount>("/payout-accounts", {
 		method: "POST",
+		body: input,
+	})
+}
+
+/** Replaces the name and every method at once — the API's edit is total. */
+export function updatePayoutAccount(
+	id: string,
+	input: CreatePayoutAccountInput,
+) {
+	return apiFetch<PayoutAccount>(`/payout-accounts/${id}`, {
+		method: "PUT",
 		body: input,
 	})
 }

@@ -15,6 +15,8 @@
  * or moving it behind an API that resolves any IBAN, changes this file only.
  */
 
+import ABI_REGISTER from "@/lib/banks/abi.json"
+
 export type IbanBank = {
 	/** National institution code, as it appears inside the IBAN. */
 	code: string
@@ -65,11 +67,35 @@ export function normalizeIban(value: string): string {
 }
 
 /**
- * Shape check only — no mod-97 checksum, matching what the API accepts. It is
- * enough to decide whether the institution code is worth reading.
+ * Shape check only. Enough to decide whether the institution code is worth
+ * reading; whether the IBAN is actually right is `isValidIban`.
  */
 export function looksLikeIban(value: string): boolean {
 	return /^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(normalizeIban(value))
+}
+
+/**
+ * ISO 13616 mod-97 — the same check the API applies to a payout account, run
+ * here so a mistyped digit is caught while the field still has focus rather
+ * than after a round trip. Computed digit by digit, so no bigint and no
+ * intermediate string of expanded letters.
+ */
+export function isValidIban(value: string): boolean {
+	const iban = normalizeIban(value)
+	if (!looksLikeIban(iban)) {
+		return false
+	}
+
+	let remainder = 0
+	for (let index = 0; index < iban.length; index++) {
+		const code = iban.charCodeAt((index + 4) % iban.length)
+		remainder =
+			code >= 65
+				? (remainder * 100 + (code - 55)) % 97
+				: (remainder * 10 + (code - 48)) % 97
+	}
+
+	return remainder === 1
 }
 
 /**
@@ -91,10 +117,24 @@ export function institutionCode(value: string): string | null {
 	return null
 }
 
+/**
+ * The curated entries win: they carry the notification sender, and their names
+ * are the ones people recognise ("Poste Italiane — BancoPosta" rather than the
+ * registry's legal name). The ABI register behind them only supplies a name.
+ */
 export function bankFromIban(value: string): IbanBank | null {
 	const code = institutionCode(value)
+	if (!code) {
+		return null
+	}
 
-	return code ? (ITALIAN_ABI[code] ?? null) : null
+	const curated = ITALIAN_ABI[code]
+	if (curated) {
+		return curated
+	}
+
+	const name = (ABI_REGISTER as Record<string, string>)[code]
+	return name ? { code, name } : null
 }
 
 /**

@@ -4,6 +4,7 @@ import {
 	bankFromIban,
 	formatIban,
 	institutionCode,
+	isValidIban,
 	looksLikeIban,
 	normalizeIban,
 } from "@/lib/banks/from-iban"
@@ -97,5 +98,27 @@ describe("formatIban", () => {
 
 	it("leaves no trailing separator on an exact multiple of four", () => {
 		expect(formatIban("IT60X030")).toBe("IT60 X030")
+	})
+})
+
+describe("isValidIban", () => {
+	it("accepts IBANs whose check digits are right", () => {
+		expect(isValidIban("IT60 X054 2811 1010 0000 0123 456")).toBe(
+			true,
+		)
+		expect(isValidIban("DE89370400440532013000")).toBe(true)
+	})
+
+	it("rejects one transposed digit", () => {
+		expect(isValidIban("IT60X0542811101000000123465")).toBe(false)
+	})
+})
+
+describe("bankFromIban register fallback", () => {
+	it("names a bank the curated list does not carry", () => {
+		// ABI 03097 — Aareal Bank, present only in the register.
+		expect(
+			bankFromIban("IT60X0309711101000000123456")?.name,
+		).toBe("Aareal Bank AG")
 	})
 })

@@ -11,6 +11,7 @@ public sealed record PayoutAccountResponse(
 	string? Bic,
 	string? PayPalHandle,
 	string? SatispayHandle,
+	string? RevolutHandle,
 	bool IsDefault,
 	bool SupportsSepaQr,
 	DateTimeOffset CreatedAt
@@ -25,6 +26,7 @@ public sealed record PayoutAccountResponse(
 			account.Bic,
 			account.PayPalHandle,
 			account.SatispayHandle,
+			account.RevolutHandle,
 			account.IsDefault,
 			account.SupportsSepaQr,
 			account.CreatedAt

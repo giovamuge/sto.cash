@@ -80,17 +80,3 @@ export function buildEpcPayload(input: EpcInput): string {
 
 	return payload
 }
-
-/**
- * `paypal.me` accepts the amount and currency in the path. It has no
- * reference field, which is why the token has to be shown separately with an
- * instruction to paste it into the note.
- */
-export function payPalLink(handle: string, amount: number): string {
-	return `https://paypal.me/${encodeURIComponent(handle)}/${amount.toFixed(2)}EUR`
-}
-
-/** Satispay likewise carries no reference field. */
-export function satispayLink(handle: string): string {
-	return `https://www.satispay.com/app/pay/${encodeURIComponent(handle)}`
-}

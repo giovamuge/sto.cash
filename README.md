@@ -766,13 +766,19 @@ never both present. A payload that violates one is not rejected by a banking
 app — it is scanned into a wrong transfer, which is why the builder refuses to
 emit one.
 
-**PayPal and Satispay** — a link carrying the amount. Neither has a reference
-field a QR could populate, so the token is shown alongside with an instruction
-to paste it into the message.
+**PayPal, Revolut and Satispay** — a link to the payee's profile. Only PayPal's
+link carries the amount; Revolut's and Satispay's amount-carrying formats are
+made inside the apps and are not stably documented, and a wrong format does not
+fail — it opens a transfer with the wrong amount. So those two link to the
+profile and the page states the amount beside the button. None of the three has
+a reference field a QR could populate, so the token is shown alongside with an
+instruction to paste it into the message.
 
 ### Where the money arrives
 
-`POST /payout-accounts` — IBAN, account holder, PayPal and Satispay handles.
+`POST /payout-accounts` — IBAN, account holder, PayPal, Revolut and Satispay
+handles; `PUT /payout-accounts/{id}` edits one in place. Handles are accepted
+however they are pasted — bare, `@handle`, or the whole profile URL.
 This is the opposite end of `Payment.ExpectedPayerIban`, which records where
 money is expected to come *from* so a tokenless notification can still be
 matched; confusing the two would show a payer the wrong IBAN, so they live on
@@ -781,8 +787,9 @@ different entities.
 One account is always the default, and a payment may name another with
 `payoutAccountId` — so somebody invoicing from two accounts can choose, and
 everybody else never sees the question. An account holding no method at all is
-refused, as is an IBAN with no holder name, because neither could produce a
-page a payer can act on.
+refused, as is an IBAN with no holder name or with wrong check digits (ISO 13616
+mod-97), because none of them could produce a page a payer can act on. Deleting
+the default hands the role to the oldest remaining account.
 
 ### Link activity
 

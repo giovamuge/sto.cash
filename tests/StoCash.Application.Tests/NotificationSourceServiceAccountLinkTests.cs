@@ -39,8 +39,7 @@ public class NotificationSourceServiceAccountLinkTests : IDisposable
 			ownerUserId,
 			"Conto principale",
 			Now,
-			iban: "IT60X0542811101000000123456",
-			holderName: "M. Rossi"
+			new PayoutDetails(Iban: "IT60X0542811101000000123456", HolderName: "M. Rossi")
 		);
 
 		_database.Context.PayoutAccounts.Add(account);

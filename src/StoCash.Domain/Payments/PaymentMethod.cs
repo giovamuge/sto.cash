@@ -12,4 +12,6 @@ public enum PaymentMethod
 	PayPal = 1,
 
 	Satispay = 2,
+
+	Revolut = 3,
 }
