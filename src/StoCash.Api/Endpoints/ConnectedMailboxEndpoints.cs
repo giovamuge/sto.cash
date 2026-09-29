@@ -14,7 +14,7 @@ namespace StoCash.Api.Endpoints;
 /// forwarding destination costs a full Google verification round trip, so a
 /// user adding a third bank should not be asked for a third one.
 /// </summary>
-public static class ConnectedMailboxEndpoints
+public static partial class ConnectedMailboxEndpoints
 {
 	public static IEndpointRouteBuilder MapConnectedMailboxEndpoints(this IEndpointRouteBuilder app)
 	{
@@ -25,6 +25,7 @@ public static class ConnectedMailboxEndpoints
 		group.MapPost("/", CreateAsync);
 		group.MapGet("/", ListAsync);
 		group.MapGet("/{id:guid}", GetAsync);
+		MapDirect(group);
 
 		return app;
 	}
@@ -53,10 +54,12 @@ public static class ConnectedMailboxEndpoints
 		ConnectedMailboxService service,
 		IngestAddressFactory addresses,
 		IOptions<IngestOptions> options,
+		IOptions<DeploymentOptions> deployment,
 		TimeProvider timeProvider
 	)
 	{
-		if (!addresses.IsConfigured)
+		// SelfHosted attributes nothing by address, so it needs no key.
+		if (deployment.Value.Mode == DeploymentMode.Cloud && !addresses.IsConfigured)
 		{
 			return TypedResults.Problem(
 				"This deployment issues no ingest addresses: Ingest__Domain and "

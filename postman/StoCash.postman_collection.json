@@ -2034,6 +2034,134 @@
 							]
 						}
 					}
+				},
+				{
+					"name": "Direct connection preset (Gmail)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/direct/preset?address=anna@gmail.com",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								"direct",
+								"preset"
+							],
+							"query": [
+								{
+									"key": "address",
+									"value": "anna@gmail.com"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Knows Gmail and where to make an app password', function () {",
+									"    const preset = pm.response.json();",
+									"    pm.expect(preset.host).to.eql('imap.gmail.com');",
+									"    pm.expect(preset.appPasswordHelp).to.include('myaccount.google.com');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Direct connection preset (Outlook is not offered)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/direct/preset?address=anna@outlook.com",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								"direct",
+								"preset"
+							],
+							"query": [
+								{
+									"key": "address",
+									"value": "anna@outlook.com"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('No host: Outlook refuses passwords over IMAP', function () {",
+									"    pm.expect(pm.response.json().host).to.eql(null);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Direct connection - no password (400)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/direct",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								"direct"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"address\": \"anna@gmail.com\",\n  \"password\": \"\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					]
 				}
 			]
 		},

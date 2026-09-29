@@ -29,8 +29,8 @@ public class IngestAddressBackfillTests : IDisposable
 		await _database.Context.Database.ExecuteSqlRawAsync(
 			"""
 			INSERT INTO ConnectedMailboxes
-				(Id, OwnerUserId, Address, Provider, IngestLocalPart, State, CreatedAt)
-			VALUES ({0}, {1}, 'user@gmail.com', 0, '', 0, '2026-01-01 00:00:00+00:00');
+				(Id, OwnerUserId, Address, Provider, IngestLocalPart, State, CreatedAt, Method)
+			VALUES ({0}, {1}, 'user@gmail.com', 0, '', 0, '2026-01-01 00:00:00+00:00', 0);
 			""",
 			id.ToString().ToUpperInvariant(),
 			Guid.NewGuid().ToString().ToUpperInvariant()

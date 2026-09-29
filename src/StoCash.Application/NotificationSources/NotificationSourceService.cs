@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using StoCash.Application.Configuration;
 using StoCash.Application.Mailboxes;
+using StoCash.Domain.Mailboxes;
 using StoCash.Domain.Notifications;
 using StoCash.Infrastructure.Persistence;
 
@@ -79,7 +80,13 @@ public sealed partial class NotificationSourceService(
 			linkedAccountId
 		);
 
-		if (deploymentOptions.Value.Mode == DeploymentMode.SelfHosted)
+		// No untrusted hop to prove: SelfHosted owns the ingestion mailbox, and
+		// a direct connection reads the owner's own inbox with the login that
+		// created it. Either way there is no filter for a probe to cross.
+		if (
+			deploymentOptions.Value.Mode == DeploymentMode.SelfHosted
+			|| mailbox.Method == MailboxMethod.Direct
+		)
 		{
 			source.TryVerify(code, now);
 		}

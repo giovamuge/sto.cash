@@ -238,7 +238,10 @@ Do not implement, against an end user's personal mailbox:
 - Gmail OAuth;
 - Outlook OAuth;
 - mailbox passwords;
-- direct mailbox access.
+- direct mailbox access —
+
+except the opt-in, app-password Direct connection described below, under
+exactly the constraints listed there.
 
 The intended model is:
 
@@ -254,7 +257,28 @@ operates (e.g. an IMAP inbox StoCash owns, where users forward notifications).
 Connecting to that operational mailbox via IMAP/SMTP with a password (e.g. a
 Gmail app password) is not "accessing the user's mailbox" and is allowed. It
 is a transport adapter behind IEmailReceiver, not an exception to the rule
-above — StoCash still never connects to a mailbox owned by an end user.
+above.
+
+**Direct connection — the one owner-approved exception.** A user may choose,
+instead of forwarding, to connect their own inbox with an **app password**
+(MailboxMethod.Direct). Forwarding stays the default and the recommended
+path. The exception holds only under all of these, and none may be relaxed
+without asking the owner:
+
+- opt-in per mailbox, tested with a real read-only login before anything is
+  stored, and removable (DELETE deletes the credential outright);
+- app passwords only, never the account password, never OAuth scopes;
+  providers that refuse passwords over IMAP (Outlook/Hotmail) are not offered;
+- the password is stored only as AES-GCM ciphertext (SecretProtector, key in
+  Security__EncryptionKey, never in the database); no key disables the
+  feature; it is never logged or returned by any route;
+- the inbox is opened FolderAccess.ReadOnly: nothing marked \Seen, moved or
+  deleted;
+- the mail server is asked only for new UIDs matching a configured bank's
+  sender AND its keywords (DirectSearch); the history before connecting is
+  never read (checkpoint bootstrapped at the tip);
+- repeated refused logins pause polling (MailboxCredential) instead of
+  retrying until the provider locks the account.
 
 Do not persist raw email content by default.
 

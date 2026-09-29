@@ -138,6 +138,7 @@ public class EmailIngestionRunnerTests : IDisposable
 
 		return new EmailIngestionRunner(
 			receiver,
+			new NoDirectMailboxes(),
 			sourceResolver,
 			pipeline,
 			imapOptions,
@@ -146,4 +147,12 @@ public class EmailIngestionRunnerTests : IDisposable
 	}
 
 	public void Dispose() => _database.Dispose();
+}
+
+/// <summary>No customer has connected an inbox directly.</summary>
+file sealed class NoDirectMailboxes : IDirectMailboxReceiver
+{
+	public Task<IReadOnlyList<EmailMessage>> ReceiveAsync(
+		CancellationToken cancellationToken = default
+	) => Task.FromResult<IReadOnlyList<EmailMessage>>([]);
 }

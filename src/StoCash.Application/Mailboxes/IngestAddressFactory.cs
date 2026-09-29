@@ -38,7 +38,11 @@ public sealed class IngestAddressFactory
 		string address,
 		FilterFormat provider,
 		DateTimeOffset now
-	) => ConnectedMailbox.Create(ownerUserId, address, provider, RequireKey(), now);
+	) =>
+		// Without a key the address derived is meaningless, which is fine only
+		// where nothing is attributed by address — SelfHosted. The Cloud path
+		// refuses before it gets here (ConnectedMailboxService).
+		ConnectedMailbox.Create(ownerUserId, address, provider, _serverKey, now);
 
 	public string AddressFor(ConnectedMailbox mailbox) => mailbox.IngestAddressOn(Domain);
 

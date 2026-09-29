@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using StoCash.Application.Abstractions;
 using StoCash.Email.Configuration;
+using StoCash.Email.Direct;
 using StoCash.Email.Filters;
 using StoCash.Email.Imap;
 using StoCash.Email.Ingestion;
@@ -46,6 +47,11 @@ public static class EmailServiceCollectionExtensions
 		services.AddSingleton<ImapMessageReader>();
 		services.AddSingleton<IMailboxEmailReceiver, ImapEmailReceiver>();
 		services.AddScoped<MailboxCheckpointStore>();
+
+		// Customers' own inboxes: a short connection each, per run, never held.
+		services.AddSingleton<DirectImapClientFactory>();
+		services.AddScoped<IDirectMailboxReceiver, DirectMailboxReceiver>();
+		services.AddScoped<IMailboxConnectionTester, ImapMailboxConnectionTester>();
 
 		// Ingestion is a job, not a resident service: nothing here starts a
 		// timer or a background loop. The worker process (or, later, a push
