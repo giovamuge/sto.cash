@@ -215,7 +215,7 @@
 	},
 	"settings": {
 		"title": "Impostazioni",
-		"subtitle": "Profilo, consegna dei callback e chiavi API.",
+		"subtitle": "Profilo, lingua, integrazioni e chiavi API.",
 		"email": "email",
 		"displayName": "nome",
 		"displayNameHint": "Il nome che vedrà chi paga.",
@@ -247,7 +247,9 @@
 			"hint": "Come appariranno i tuoi conti, su un pagamento di esempio da €{amount}. Scansiona il QR con la tua app bancaria per verificarlo.",
 			"reference": "Causale",
 			"qrUnavailable": "QR non disponibile: manca l'intestatario."
-		}
+		},
+		"profile": "Profilo",
+		"signOut": "Esci"
 	},
 	"pay": {
 		"kicker": "richiesta di pagamento",

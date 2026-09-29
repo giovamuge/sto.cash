@@ -215,7 +215,7 @@
 	},
 	"settings": {
 		"title": "Settings",
-		"subtitle": "Profile, callback delivery and API keys.",
+		"subtitle": "Profile, language, integrations and API keys.",
 		"email": "email",
 		"displayName": "name",
 		"displayNameHint": "The name payers will see.",
@@ -247,7 +247,9 @@
 			"hint": "How your accounts will look, on a sample €{amount} payment. Scan the QR with your own banking app to check it is right.",
 			"reference": "Reference",
 			"qrUnavailable": "QR unavailable: the account holder is missing."
-		}
+		},
+		"profile": "Profile",
+		"signOut": "Sign out"
 	},
 	"pay": {
 		"kicker": "payment request",
