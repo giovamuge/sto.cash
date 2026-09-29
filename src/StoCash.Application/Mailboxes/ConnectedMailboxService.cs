@@ -46,6 +46,14 @@ public sealed class ConnectedMailboxService(
 			return existing;
 		}
 
+		if (deploymentOptions.Value.Mode == DeploymentMode.Cloud && !addresses.IsConfigured)
+		{
+			throw new InvalidOperationException(
+				"A Cloud deployment attributes mail by ingest address; configure Ingest__Domain "
+					+ "and Ingest__ServerKey before connecting mailboxes."
+			);
+		}
+
 		var now = timeProvider.GetUtcNow();
 		var created = addresses.CreateMailbox(ownerUserId, normalized, provider, now);
 

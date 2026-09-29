@@ -24,6 +24,7 @@ namespace StoCash.Email.Ingestion;
 /// </summary>
 public sealed class EmailIngestionRunner(
 	IMailboxEmailReceiver receiver,
+	IDirectMailboxReceiver directReceiver,
 	NotificationSourceResolver sourceResolver,
 	EmailIngestionPipeline pipeline,
 	IOptions<ImapReceiverOptions> options,
@@ -35,19 +36,42 @@ public sealed class EmailIngestionRunner(
 	)
 	{
 		var settings = options.Value;
+		var messages = new List<EmailMessage>();
 
-		if (!settings.Enabled)
+		if (settings.Enabled)
 		{
-			logger.LogInformation(
-				"Email ingestion is disabled (Email:Imap:Enabled=false); nothing to do"
+			var operational = await ReceiveWithTimeoutAsync(
+				receiver.ReceiveNewMessagesAsync,
+				settings.CycleTimeout,
+				cancellationToken
 			);
-			return EmailIngestionOutcome.Disabled();
+			if (operational is null)
+			{
+				return EmailIngestionOutcome.TimedOut();
+			}
+			messages.AddRange(operational);
 		}
 
-		var messages = await ReceiveWithTimeoutAsync(settings.CycleTimeout, cancellationToken);
-		if (messages is null)
+		// Inboxes connected directly are read whether or not the operational
+		// mailbox is configured: someone using StoCash only with their own
+		// Gmail has no operational mailbox at all.
+		var direct = await ReceiveWithTimeoutAsync(
+			directReceiver.ReceiveAsync,
+			settings.CycleTimeout,
+			cancellationToken
+		);
+		if (direct is null)
 		{
 			return EmailIngestionOutcome.TimedOut();
+		}
+		messages.AddRange(direct);
+
+		if (!settings.Enabled && direct.Count == 0)
+		{
+			logger.LogInformation(
+				"Operational mailbox disabled (Email:Imap:Enabled=false) and no direct mail; nothing to do"
+			);
+			return EmailIngestionOutcome.Disabled();
 		}
 
 		logger.LogInformation("Received {MessageCount} new message(s)", messages.Count);
@@ -76,6 +100,7 @@ public sealed class EmailIngestionRunner(
 	/// runs that never finish.
 	/// </summary>
 	private async Task<IReadOnlyList<EmailMessage>?> ReceiveWithTimeoutAsync(
+		Func<CancellationToken, Task<IReadOnlyList<EmailMessage>>> receive,
 		TimeSpan cycleTimeout,
 		CancellationToken cancellationToken
 	)
@@ -87,7 +112,7 @@ public sealed class EmailIngestionRunner(
 
 		try
 		{
-			return await receiver.ReceiveNewMessagesAsync(timeoutSource.Token);
+			return await receive(timeoutSource.Token);
 		}
 		catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
 		{

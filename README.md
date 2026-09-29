@@ -175,10 +175,21 @@ One invariant, and everything else follows from it:
 > **StoCash only ever reads a mailbox its operator owns.**
 
 Self-hosting, the operator is you: it is your mailbox, your credentials, your
-disk. Hosted, the operator is StoCash — and it therefore has no access to your
+disk. Hosted, the operator is StoCash — and by default it has no access to your
 mailbox at all, only to the messages your own filter chose to forward. There is
-no Gmail OAuth, no Outlook OAuth, no "connect your inbox" button, in either
-direction.
+no Gmail OAuth and no Outlook OAuth, in either direction.
+
+**One opt-in exception: direct connection.** If you would rather not set up a
+filter, you can connect your inbox with an **app password** (Gmail, iCloud,
+Yahoo, Libero, Virgilio — not Outlook/Hotmail, which no longer accept one). It
+is tested with a read-only login before anything is stored, kept only as
+AES-256-GCM ciphertext under a key that lives in the environment
+(`Security__EncryptionKey`), never logged and never returned. The inbox is
+opened read-only, only mail from your banks that also contains their keywords
+("bonifico", "accredito") is ever requested from the server, and nothing from
+before you connected is read. Revoke the app password, or disconnect, and the
+credential is gone. Five refused logins in a row pause polling instead of
+getting your account locked.
 
 What is stored:
 
@@ -188,6 +199,7 @@ What is stored:
 | Payment token | Attachments |
 | Payer IBAN (only if you opt in) | Message contents beyond the extracted fields |
 | Payer email (only if you ask for reminders) | The content of the reminders sent |
+| App password, encrypted (only if you connect directly) | Your account password, any OAuth token |
 | Last-processed mailbox UID | A per-message log |
 
 The mailbox is never modified: messages are not marked `\Seen`, not moved and
@@ -373,6 +385,7 @@ Nested keys use a double underscore: `Email:Imap:Password` →
 | `Payments__Expiration` | `30.00:00:00` | How long a request with no due date stays payable and matchable. |
 | `Payments__FallbackMatchWindow` | `30.00:00:00` | How far back a payment stays a tokenless candidate. A payment with a due date stays one until it expires. |
 | `Payments__OverdueGrace` | `30.00:00:00` | How long past its due date a request stays payable. |
+| `Security__EncryptionKey` | — | **Secret.** Base64 of 32 random bytes (`openssl rand -base64 32`). Encrypts app passwords of directly connected inboxes; unset disables direct connection. |
 | `Collections__RemindDaysBefore` | `2` | Days before the due date the reminder goes. |
 | `Collections__OverdueEveryDays` | `3` | Days between overdue notices. |
 | `Collections__MaxOverdue` | `3` | Overdue notices before the owner is told instead. |

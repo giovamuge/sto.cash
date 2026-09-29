@@ -47,6 +47,9 @@ namespace StoCash.Infrastructure.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("Method")
+                        .HasColumnType("INTEGER");
+
                     b.Property<Guid>("OwnerUserId")
                         .HasColumnType("TEXT");
 
@@ -99,6 +102,46 @@ namespace StoCash.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("MailboxCheckpoints");
+                });
+
+            modelBuilder.Entity("StoCash.Domain.Mailboxes.MailboxCredential", b =>
+                {
+                    b.Property<Guid>("MailboxId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ConsecutiveFailures")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Host")
+                        .IsRequired()
+                        .HasMaxLength(253)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("LastPolledAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Port")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<byte[]>("ProtectedPassword")
+                        .IsRequired()
+                        .HasColumnType("BLOB");
+
+                    b.Property<bool>("UseSsl")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("MailboxId");
+
+                    b.ToTable("MailboxCredentials");
                 });
 
             modelBuilder.Entity("StoCash.Domain.Notifications.ExtractionTemplate", b =>
@@ -509,6 +552,15 @@ namespace StoCash.Infrastructure.Migrations
                     b.HasIndex("Status");
 
                     b.ToTable("PaymentSchedules");
+                });
+
+            modelBuilder.Entity("StoCash.Domain.Mailboxes.MailboxCredential", b =>
+                {
+                    b.HasOne("StoCash.Domain.Mailboxes.ConnectedMailbox", null)
+                        .WithOne()
+                        .HasForeignKey("StoCash.Domain.Mailboxes.MailboxCredential", "MailboxId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("StoCash.Domain.Payments.PaymentNotice", b =>
