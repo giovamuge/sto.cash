@@ -148,14 +148,14 @@
 		"createdBanner": "Request created. Now send it to whoever owes you."
 	},
 	"banks": {
-		"title": "Notification sources",
-		"subtitle": "Register a sender to watch, export a filter for your own mailbox, prove it works with an OTP round-trip. StoCash never connects to your mailbox.",
+		"title": "Detection",
+		"subtitle": "The banks and services whose incoming payments we recognise, reading only the notifications you choose to forward us.",
 		"detailSubtitle": "The filter to import, and the notification formats this sender uses.",
 		"backToAccounts": "Back to Accounts",
 		"backToSources": "Back to sources",
 		"registeredSenders": "Registered senders",
 		"senderStrip": "Sender",
-		"empty": "No sender registered yet.",
+		"empty": "No bank connected. Connect one and incoming payments will close your requests on their own, no statement checking.",
 		"pick": "Pick your bank",
 		"pickHint": "These values are a starting point: check them against a real notification before saving.",
 		"custom": "Another provider",
@@ -209,7 +209,9 @@
 		"confirmationHint": "Google mailed this code to your ingest address. Paste it into Gmail (Settings → Forwarding and POP/IMAP) to finish verifying the address — Gmail forwards nothing until you do.",
 		"confirmationOpen": "OPEN GOOGLE'S LINK",
 		"confirmationWaiting": "Waiting for Google's forwarding code. Add the ingest address above in Gmail's forwarding settings and it will appear here.",
-		"forwardingBlocked": "Google's confirmation still has not arrived. If this is a Workspace account, your administrator may be blocking forwarding to external addresses."
+		"forwardingBlocked": "Google's confirmation still has not arrived. If this is a Workspace account, your administrator may be blocking forwarding to external addresses.",
+		"connect": "Connect a bank",
+		"finish": "Finish"
 	},
 	"settings": {
 		"title": "Settings",
@@ -372,5 +374,110 @@
 		"whatsapp": "WhatsApp",
 		"email": "Email",
 		"qr": "QR code of the link"
+	},
+	"connect": {
+		"close": "Close",
+		"steps": {
+			"email": {
+				"label": "Email",
+				"title": "Which email gets the notifications?",
+				"subtitle": "The address your bank writes to when you receive a transfer."
+			},
+			"forward": {
+				"label": "Forwarding",
+				"title": "Allow forwarding in Gmail",
+				"subtitle": "Gmail wants confirmation before forwarding to a new address. You only do this once."
+			},
+			"bank": {
+				"label": "Bank",
+				"title": "Which bank do you want to connect?",
+				"subtitle": "Pick who sends the notifications: we handle the rest."
+			},
+			"filter": {
+				"label": "Filter",
+				"title": "Import the filter",
+				"subtitle": "It forwards only this bank's notifications to sto.cash. Nothing else."
+			},
+			"verify": {
+				"label": "Check",
+				"title": "Checking…",
+				"subtitle": "We sent you a test email: it must come back through the filter."
+			},
+			"done": {
+				"label": "Done",
+				"title": "Connected!",
+				"subtitle": "From now on, payments arriving here are recognised on their own."
+			}
+		},
+		"email": {
+			"existing": "use a mailbox already connected",
+			"address": "your email",
+			"addressHint": "The one your bank writes to. We need no password: your mailbox stays yours.",
+			"provider": "which email do you use?",
+			"submit": "Continue",
+			"invalid": "Check the email address.",
+			"providers": {
+				"Gmail": {
+					"name": "Gmail or Google Workspace",
+					"hint": "We prepare a filter you import in one click."
+				},
+				"Sieve": {
+					"name": "Fastmail or other Sieve mail",
+					"hint": "We give you a script to paste into your rules."
+				},
+				"Manual": {
+					"name": "Other (Outlook, iCloud…)",
+					"hint": "We tell you exactly which rule to create."
+				}
+			}
+		},
+		"forward": {
+			"openSettings": "Open Gmail's forwarding settings.",
+			"openGmail": "Open Gmail",
+			"addAddress": "Press “Add a forwarding address” and paste this address:",
+			"waitCode": "Google will send a confirmation code to that address: we intercept it and it shows up below.",
+			"waiting": "Waiting for Google's code… it usually arrives within a minute.",
+			"codeArrived": "Google's confirmation code",
+			"pasteCode": "Paste it into Gmail's forwarding confirmation window and press “Verify”.",
+			"doNotForwardAll": "Then leave “Disable forwarding” selected: don't forward all your mail. The filter in the next step forwards only the bank's notifications.",
+			"done": "Done, I pasted it",
+			"blocked": "The code never arrived. On a work account (Google Workspace) the administrator may have blocked forwarding to external addresses: ask them, or go back and choose “Other”."
+		},
+		"bank": {
+			"pick": "who sends the notifications",
+			"other": "Another bank",
+			"name": "name",
+			"submit": "Continue",
+			"details": "Details: writes from {sender}",
+			"sender": "sender address",
+			"senderHint": "Open a notification from your bank and copy the sender, e.g. @bank.com or alerts@bank.com.",
+			"keywords": "keywords",
+			"keywordsHint": "We only forward the bank's emails containing one of these words, comma-separated.",
+			"invalid": "A name and the address the bank writes from are required."
+		},
+		"filter": {
+			"gmail": {
+				"download": "Download the filter.",
+				"downloadButton": "Download filter",
+				"open": "Open Gmail → Settings → Filters and Blocked Addresses.",
+				"openButton": "Open filters",
+				"import": "At the bottom press “Import filters”, pick the downloaded file, then “Open file” and “Create filters”."
+			},
+			"sieve": "Add this script to your mailbox's Sieve rules:",
+			"manual": "Create a forwarding rule in your mailbox with these criteria:",
+			"privacy": "The filter forwards only this bank's payment emails. The rest of your mail never reaches us.",
+			"done": "I imported the filter"
+		},
+		"verify": {
+			"waiting": "Waiting for our test email to come back.",
+			"hint": "It usually takes less than a minute. If it's slow, check the filter was created and forwarding is confirmed.",
+			"backToFilter": "Review the filter",
+			"resend": "Send the test again"
+		},
+		"done": {
+			"message": "{bank} is connected. When a payment arrives, the request closes on its own.",
+			"newRequest": "Create a request",
+			"anotherBank": "Connect another bank"
+		}
 	}
 }

@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using StoCash.Api.Contracts;
+using StoCash.Application.Configuration;
 using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Api.Endpoints;
@@ -29,13 +31,16 @@ public static class IngestionStatusEndpoints
 	/// codebase orders by one. There is one row per folder, so the read is
 	/// bounded by the mailbox count rather than by traffic.
 	/// </summary>
-	private static async Task<IResult> GetAsync(StoCashDbContext db)
+	private static async Task<IResult> GetAsync(
+		StoCashDbContext db,
+		IOptions<DeploymentOptions> deployment
+	)
 	{
 		var checkpoints = await db.MailboxCheckpoints.ToListAsync();
 
 		DateTimeOffset? lastIngestedAt =
 			checkpoints.Count == 0 ? null : checkpoints.Max(checkpoint => checkpoint.UpdatedAt);
 
-		return TypedResults.Ok(new IngestionStatusResponse(lastIngestedAt));
+		return TypedResults.Ok(new IngestionStatusResponse(lastIngestedAt, deployment.Value.Mode));
 	}
 }

@@ -7,6 +7,8 @@ import { apiFetch } from "@/lib/api/client"
 export type IngestionStatus = {
 	/** Null before any mailbox has been polled. */
 	lastIngestedAt: string | null
+	/** Cloud needs a forwarding filter; SelfHosted reads its own mailbox. */
+	deploymentMode: "Cloud" | "SelfHosted"
 }
 
 /**
@@ -24,7 +26,7 @@ export const getIngestionStatus = cache(
 				"/ingestion/status",
 			)
 		} catch {
-			return { lastIngestedAt: null }
+			return { lastIngestedAt: null, deploymentMode: "Cloud" }
 		}
 	},
 )

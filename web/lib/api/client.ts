@@ -130,7 +130,14 @@ export async function apiFetch<T>(
 	}
 
 	const text = await response.text()
-	return (text.length > 0 ? JSON.parse(text) : undefined) as T
+	if (text.length === 0) {
+		return undefined as T
+	}
+
+	// A mail filter comes back as XML or plain text, not JSON. Parsing it
+	// anyway threw, and every caller swallowed that into "no filter".
+	const type = response.headers.get("content-type") ?? ""
+	return (type.includes("json") ? JSON.parse(text) : text) as T
 }
 
 /**
