@@ -517,6 +517,8 @@ through a provider that already verified the address skips it.
 | `POST /notification-sources/{id}/templates` · `GET` · `DELETE` | Extraction templates |
 | `POST /payout-accounts` · `GET` · `PUT /{id}` · `/{id}/default` · `DELETE /{id}` | Where money arrives |
 | `GET /payments/{id}/activity` | What happened on the payment's link |
+| `GET /profile` · `PUT /profile` · `PUT /profile/passcode` · `GET /profile/slug-availability` | The owner's public link |
+| `GET /u/{slug}` · `POST /u/{slug}/unlock` | **Public** — the profile page, and its optional security code |
 | `GET /pay/{token}` · `POST /pay/{token}/events` | **Public** — the payer's view and their activity, rate limited |
 | `POST /dev/email/simulate` · `/dev/email/send-test` | **Development only** |
 
@@ -790,6 +792,28 @@ everybody else never sees the question. An account holding no method at all is
 refused, as is an IBAN with no holder name or with wrong check digits (ISO 13616
 mod-97), because none of them could produce a page a payer can act on. Deleting
 the default hands the role to the oldest remaining account.
+
+### The public link
+
+`sto.cash/{slug}` is a permanent page listing how to pay someone, with no
+amount and no payment behind it — the "send what you like" case a payment
+link cannot cover. The owner picks the name, which accounts it shows and in
+what order, and an optional line for the visitor. The transfer QR is emitted
+without an amount (EPC069-12 allows it; the banking app asks), unless the
+visitor types one on the page.
+
+It is open to anyone holding the link unless the owner sets a **six-digit
+security code**. A protected page discloses nothing — not even the owner's
+name — until the code is typed. The code is stored as a salted PBKDF2 hash;
+five wrong answers lock the page for fifteen minutes whoever sends them, on top
+of a per-caller rate limit. A correct code earns a two-hour access token,
+signed with a secret that belongs to that profile alone and kept in an
+httpOnly cookie scoped to the page's path. Changing or removing the code
+replaces the secret, which revokes every token handed out before it.
+
+The slug shares the site root with the console, so every application route is
+reserved (`ProfileSlug`), and a web test fails if a page is added under `app/`
+without being reserved there too.
 
 ### Link activity
 

@@ -22,7 +22,12 @@
 export type EpcInput = {
 	holderName: string
 	iban: string
-	amount: number
+	/**
+	 * Optional in the standard: left out, the banking app asks the payer. A
+	 * public profile has no amount to put here, and inventing one would be
+	 * worse than letting the payer type theirs.
+	 */
+	amount?: number
 	/** Goes into the remittance information — the payment token. */
 	reference: string
 	bic?: string | null
@@ -47,7 +52,11 @@ export function buildEpcPayload(input: EpcInput): string {
 		throw new EpcPayloadError("An IBAN is required.")
 	}
 
-	if (!(input.amount > 0) || input.amount > 999999999.99) {
+	const amount = input.amount
+	if (
+		amount !== undefined &&
+		(!(amount > 0) || amount > 999999999.99)
+	) {
 		throw new EpcPayloadError(
 			"Amount is outside the range EPC allows.",
 		)
@@ -61,7 +70,7 @@ export function buildEpcPayload(input: EpcInput): string {
 		(input.bic ?? "").trim().toUpperCase(),
 		name,
 		iban,
-		`EUR${input.amount.toFixed(2)}`,
+		amount === undefined ? "" : `EUR${amount.toFixed(2)}`,
 		"", // purpose code
 		"", // structured reference — mutually exclusive with the next line
 		reference, // unstructured remittance information

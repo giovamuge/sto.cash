@@ -17,7 +17,9 @@ import { proxy } from "@/proxy"
  * implementation, so they stay meaningful if the matching is rewritten again.
  */
 function request(pathname: string, signedIn = false): NextRequest {
-	const incoming = new NextRequest(new URL(pathname, "https://sto.cash"))
+	const incoming = new NextRequest(
+		new URL(pathname, "https://sto.cash"),
+	)
 
 	if (signedIn) {
 		incoming.cookies.set(SESSION_COOKIE, "a-token")
@@ -26,7 +28,10 @@ function request(pathname: string, signedIn = false): NextRequest {
 	return incoming
 }
 
-function destination(pathname: string, signedIn = false): string | null {
+function destination(
+	pathname: string,
+	signedIn = false,
+): string | null {
 	const response = proxy(request(pathname, signedIn))
 	const location = response.headers.get("location")
 	return location === null ? null : new URL(location).pathname
@@ -51,16 +56,24 @@ describe("signed out", () => {
 		expect(destination("/payments")).toBe("/signin")
 	})
 
-	it("does not mistake /authors for the public /auth route", () => {
-		expect(destination("/authors")).toBe("/signin")
+	// A single segment like "/authors" is now somebody's public link, so the
+	// prefix case is pinned one level down, where no profile can live.
+	it("does not mistake /authors/x for the public /auth route", () => {
+		expect(destination("/authors/x")).toBe("/signin")
 	})
 
-	it.each(["/pay", "/pay/PAYX7K29Q4M", "/api/pay/PAYX7K29Q4M", "/auth/callback"])(
-		"lets a visitor reach %s",
-		(pathname) => {
-			expect(destination(pathname)).toBeNull()
-		},
-	)
+	it("lets a visitor reach somebody's public link", () => {
+		expect(destination("/mario-rossi")).toBeNull()
+	})
+
+	it.each([
+		"/pay",
+		"/pay/PAYX7K29Q4M",
+		"/api/pay/PAYX7K29Q4M",
+		"/auth/callback",
+	])("lets a visitor reach %s", (pathname) => {
+		expect(destination(pathname)).toBeNull()
+	})
 
 	it.each(["/signin", "/signup", "/verify-email"])(
 		"lets a visitor reach %s",
@@ -70,8 +83,12 @@ describe("signed out", () => {
 	)
 
 	it("remembers where the visitor was headed", () => {
-		const location = proxy(request("/banks")).headers.get("location")
-		expect(new URL(location ?? "").searchParams.get("next")).toBe("/banks")
+		const location = proxy(request("/banks")).headers.get(
+			"location",
+		)
+		expect(new URL(location ?? "").searchParams.get("next")).toBe(
+			"/banks",
+		)
 	})
 })
 
@@ -83,9 +100,12 @@ describe("signed in", () => {
 		},
 	)
 
-	it.each(["/signin", "/signup"])("sends %s back to the app", (pathname) => {
-		expect(destination(pathname, true)).toBe("/")
-	})
+	it.each(["/signin", "/signup"])(
+		"sends %s back to the app",
+		(pathname) => {
+			expect(destination(pathname, true)).toBe("/")
+		},
+	)
 
 	// Verifying an address is something a signed-in user does.
 	it("still allows verify-email", () => {
@@ -104,7 +124,9 @@ describe("signed in", () => {
  */
 describe("a session the API has rejected", () => {
 	it("reaches sign-in even though the stale cookie is still set", () => {
-		expect(destination(`/signin?${SESSION_EXPIRED}=1`, true)).toBeNull()
+		expect(
+			destination(`/signin?${SESSION_EXPIRED}=1`, true),
+		).toBeNull()
 	})
 
 	it("still bounces an ordinary visit to sign-in", () => {

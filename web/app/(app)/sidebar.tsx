@@ -46,6 +46,7 @@ export async function Sidebar({
 			label: t("payments"),
 			icon: "requests",
 			count: counts.payments,
+			badge: counts.review,
 		},
 		{
 			href: "/payout-methods",
@@ -53,6 +54,7 @@ export async function Sidebar({
 			icon: "accounts",
 			count: counts.accounts,
 		},
+		{ href: "/link", label: t("link"), icon: "link" },
 		{
 			href: "/banks",
 			label: t("detection"),
@@ -65,6 +67,7 @@ export async function Sidebar({
 			icon: "review",
 			count: counts.review,
 			alert: true,
+			desktopOnly: true,
 		},
 		{ href: "/settings", label: t("settings"), icon: "settings" },
 	]
