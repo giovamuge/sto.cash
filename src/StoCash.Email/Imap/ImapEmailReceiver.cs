@@ -1,6 +1,5 @@
 using MailKit;
 using MailKit.Net.Imap;
-using MailKit.Search;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -88,6 +87,7 @@ public sealed partial class ImapEmailReceiver(
 			checkpoints,
 			uidValidity,
 			checkpoint.LastProcessedUid,
+			tipUid,
 			cancellationToken
 		);
 	}

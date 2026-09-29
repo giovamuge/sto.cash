@@ -1,6 +1,5 @@
 using MailKit;
 using MailKit.Search;
-using Microsoft.Extensions.Logging;
 using StoCash.Application.Messaging;
 using StoCash.Application.NotificationSources;
 
@@ -9,11 +8,15 @@ namespace StoCash.Email.Imap;
 /// <summary>
 /// What one cycle actually pulls off the server, and what it declines to.
 ///
-/// Only UIDs above the checkpoint are searched, and of those only the cheap
-/// envelope — plus the two recipient headers — is fetched before deciding
-/// whether the message is worth downloading in full. A message on no live
-/// ingest address belongs to nobody, so it is skipped without its body ever
-/// being read, and the checkpoint advances past it either way.
+/// Two narrowing passes before any body is downloaded. The server is asked
+/// only for new UIDs whose sender could matter (<see cref="ServerSearch"/>),
+/// and of those only the cheap envelope — plus the two recipient headers — is
+/// fetched to decide whether the message is worth reading in full. A message
+/// on no live ingest address belongs to nobody and is skipped unread.
+///
+/// The checkpoint moves to the tip the folder had when it was opened, not to
+/// the last message returned: what the server filtered out is past too. It
+/// stops short of a message whose download failed, so that one is retried.
 /// </summary>
 public sealed partial class ImapEmailReceiver
 {
@@ -31,46 +34,69 @@ public sealed partial class ImapEmailReceiver
 		MailboxCheckpointStore checkpoints,
 		uint uidValidity,
 		uint lastProcessedUid,
+		uint tipUid,
 		CancellationToken cancellationToken
 	)
 	{
-		var range = new UniqueIdRange(uidValidity, lastProcessedUid + 1, UniqueId.MaxValue.Id);
-		var candidateUids = await folder.SearchAsync(SearchQuery.Uids(range), cancellationToken);
-		if (candidateUids.Count == 0)
+		// The tip was read when the folder was opened; bounding the range by
+		// it means mail arriving mid-cycle is left whole for the next one.
+		if (tipUid <= lastProcessedUid)
 		{
 			return [];
 		}
 
 		var scope = await scopeLoader.LoadScopeAsync(cancellationToken);
+		var range = new UniqueIdRange(uidValidity, lastProcessedUid + 1, tipUid);
 
-		// The recipient headers come down with the envelope, so the cheap pass
-		// can already tell whose message this is and skip one addressed to
-		// nobody without downloading it.
-		var request = new FetchRequest(MessageSummaryItems.Envelope | MessageSummaryItems.UniqueId)
+		SearchQuery query = SearchQuery.Uids(range);
+		if (ServerSearch.ForSenders(scope.AllSources) is { } senders)
 		{
-			Headers = new HeaderSet(RecipientHeaders),
-		};
+			query = query.And(senders);
+		}
 
-		var summaries = await folder.FetchAsync(candidateUids, request, cancellationToken);
+		var candidateUids = await folder.SearchAsync(query, cancellationToken);
+		var messages = new List<EmailMessage>(candidateUids.Count);
+		var advanceTo = tipUid;
 
-		var messages = new List<EmailMessage>(summaries.Count);
-
-		foreach (var summary in summaries.OrderBy(item => item.UniqueId.Id))
+		if (candidateUids.Count > 0)
 		{
-			var uid = summary.UniqueId;
-
-			if (ImapMessageReader.IsRelevant(summary, scope))
+			var request = new FetchRequest(
+				MessageSummaryItems.Envelope | MessageSummaryItems.UniqueId
+			)
 			{
-				var message = await messageReader.ReadAsync(folder, uid, cancellationToken);
+				Headers = new HeaderSet(RecipientHeaders),
+			};
+
+			var summaries = await folder.FetchAsync(candidateUids, request, cancellationToken);
+
+			foreach (var summary in summaries.OrderBy(item => item.UniqueId.Id))
+			{
+				if (!ImapMessageReader.IsRelevant(summary, scope))
+				{
+					continue;
+				}
+
+				var message = await messageReader.ReadAsync(
+					folder,
+					summary.UniqueId,
+					cancellationToken
+				);
 				if (message is null)
 				{
+					// Stop the checkpoint before it; later messages are still
+					// returned, and reconciliation is idempotent if they are
+					// read again next time.
+					advanceTo = Math.Min(advanceTo, summary.UniqueId.Id - 1);
 					continue;
 				}
 
 				messages.Add(message);
 			}
+		}
 
-			await checkpoints.AdvanceAsync(folder.FullName, uid.Id, cancellationToken);
+		if (advanceTo > lastProcessedUid)
+		{
+			await checkpoints.AdvanceAsync(folder.FullName, advanceTo, cancellationToken);
 		}
 
 		return messages;

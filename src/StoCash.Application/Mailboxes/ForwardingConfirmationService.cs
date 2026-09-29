@@ -28,7 +28,7 @@ public sealed partial class ForwardingConfirmationService(
 )
 {
 	/// <summary>The sender Google uses for the whole forwarding flow.</summary>
-	private const string Sender = "forwarding-noreply@google.com";
+	public const string Sender = "forwarding-noreply@google.com";
 
 	/// <summary>
 	/// Returns whether the message was one of these, so the caller stops
