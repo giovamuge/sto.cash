@@ -45,6 +45,17 @@ public sealed partial class Payment
 	public string? PayerName { get; private set; }
 
 	/// <summary>
+	/// What the payment is for — "Cena di sabato", "Affitto marzo" — in the
+	/// owner's words. Unlike <see cref="PayerName"/> it is written <i>for</i>
+	/// the payer and shown on their page: a request that names only an amount
+	/// and a code reads like a phishing message. Never used for matching.
+	/// </summary>
+	public string? Description { get; private set; }
+
+	/// <summary>Short enough for a phone screen and a bank's reference field.</summary>
+	public const int DescriptionMaxLength = 140;
+
+	/// <summary>
 	/// Optional URL called once this payment is reconciled, so an integrating
 	/// service learns about it without polling. Set per payment rather than
 	/// per account: the service creating the payment is the one that knows
@@ -83,7 +94,8 @@ public sealed partial class Payment
 		string? expectedPayerIban = null,
 		string? callbackUrl = null,
 		Guid? payoutAccountId = null,
-		string? payerName = null
+		string? payerName = null,
+		string? description = null
 	)
 	{
 		if (ownerUserId == Guid.Empty)
@@ -109,6 +121,15 @@ public sealed partial class Payment
 			throw new ArgumentException("Token is required.", nameof(token));
 		}
 
+		var normalizedDescription = TextNormalization.TrimToNull(description);
+		if (normalizedDescription?.Length > DescriptionMaxLength)
+		{
+			throw new ArgumentException(
+				$"Description is longer than {DescriptionMaxLength} characters.",
+				nameof(description)
+			);
+		}
+
 		return new Payment
 		{
 			Id = Guid.NewGuid(),
@@ -125,6 +146,7 @@ public sealed partial class Payment
 				: WebhookUrl.Normalize(callbackUrl, nameof(callbackUrl)),
 			PayoutAccountId = payoutAccountId,
 			PayerName = TextNormalization.TrimToNull(payerName),
+			Description = normalizedDescription,
 			Status = PaymentStatus.Pending,
 			CreatedAt = now,
 			ExpiresAt = now + expiration,

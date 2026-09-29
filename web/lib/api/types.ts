@@ -24,6 +24,8 @@ export type Payment = {
 	payoutAccountId: string | null
 	/** The owner's own label for who owes this. Never shown to the payer. */
 	payerName: string | null
+	/** What the payment is for, in the owner's words. Shown to the payer. */
+	description: string | null
 }
 
 export type CreatePaymentInput = {
@@ -33,6 +35,7 @@ export type CreatePaymentInput = {
 	callbackUrl?: string | null
 	payoutAccountId?: string | null
 	payerName?: string | null
+	description?: string | null
 }
 
 export type User = {

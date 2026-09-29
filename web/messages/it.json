@@ -69,12 +69,12 @@
 		}
 	},
 	"payments": {
-		"title": "Pagamenti",
-		"subtitle": "Crea un pagamento, ottieni un token opaco, guardalo chiudersi. Lo stato è tutto il prodotto: In attesa, Incassato, Fallito, Scaduto, Da verificare.",
+		"title": "Richieste",
+		"subtitle": "Chiedi soldi con un link. Quando il pagamento arriva, la richiesta si chiude da sola.",
 		"reviewTitle": "Da rivedere",
 		"reviewSubtitle": "Dove finiscono gli abbinamenti ambigui del fallback. Due candidati non sono un abbinamento — sono una domanda per una persona.",
 		"reviewStrip": "DA VERIFICARE — CONFERMA MANUALE",
-		"empty": "Nessun pagamento. Creane uno per ottenere un token da dare a chi paga.",
+		"empty": "Nessuna richiesta ancora. Creane una: ci vogliono dieci secondi.",
 		"rows": "{count} righe",
 		"amount": "Importo",
 		"amountWithCurrency": "importo ({currency})",
@@ -142,7 +142,10 @@
 					"body": "Più di un candidato. Segnala, non indovinare."
 				}
 			}
-		}
+		},
+		"new": "Nuova richiesta",
+		"ledgerTitle": "Le tue richieste",
+		"createdBanner": "Richiesta creata. Ora mandala a chi deve pagarti."
 	},
 	"banks": {
 		"title": "Sorgenti di notifica",
@@ -329,5 +332,45 @@
 			"enable": "Attiva rilevamento",
 			"resume": "Completa"
 		}
+	},
+	"request": {
+		"title": "Nuova richiesta",
+		"subtitle": "Quanto e per cosa: ti diamo un link da mandare a chi deve pagarti.",
+		"needAccount": "Prima serve un posto dove ricevere i soldi. Bastano pochi secondi.",
+		"firstAccount": "Dove vuoi ricevere i soldi?",
+		"close": "Chiudi",
+		"steps": {
+			"amount": "Importo",
+			"who": "Chi paga",
+			"share": "Invia"
+		},
+		"amount": "quanto ti devono",
+		"currency": "valuta",
+		"description": "per cosa",
+		"descriptionHint": "Lo vedrà chi paga: una richiesta con un motivo si riconosce e si paga prima.",
+		"descriptionPlaceholder": "Cena di sabato, affitto di marzo…",
+		"next": "Avanti",
+		"change": "modifica",
+		"payerName": "chi deve pagare",
+		"payerNameHint": "Solo per te, per riconoscere la richiesta nell'elenco. Chi paga non lo vede.",
+		"payerNamePlaceholder": "Luca",
+		"account": "dove ricevi",
+		"advanced": "Conosci l'IBAN di chi paga? Aiuta a riconoscere il bonifico",
+		"expectedIban": "IBAN di chi paga",
+		"expectedIbanHint": "Se la banca non riporta la causale nell'email, riconosciamo il bonifico da qui.",
+		"create": "Crea e condividi"
+	},
+	"share": {
+		"requestTitle": "Link da inviare",
+		"requestSubject": "Richiesta di pagamento di {amount}",
+		"requestMessage": "Ciao! Ecco il link per pagarmi {amount}:",
+		"requestMessageFor": "Ciao! Ecco il link per pagarmi {amount} per {description}:",
+		"requestHint": "Chi lo apre sceglie come pagarti: bonifico con QR, PayPal, Revolut o Satispay. Non serve un account.",
+		"copyLink": "Copia link",
+		"copied": "Copiato!",
+		"share": "Condividi…",
+		"whatsapp": "WhatsApp",
+		"email": "Email",
+		"qr": "QR code del link"
 	}
 }

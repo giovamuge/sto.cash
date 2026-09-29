@@ -63,7 +63,8 @@ function parse(formData: FormData) {
 function revalidate() {
 	revalidatePath("/payout-methods")
 	revalidatePath("/settings")
-	revalidatePath("/payments")
+	// The layout covers /payments/new, which offers the first account inline.
+	revalidatePath("/payments", "layout")
 }
 
 export async function savePayoutMethodAction(

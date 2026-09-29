@@ -59,7 +59,8 @@ public static partial class PaymentEndpoints
 				request.ExpectedPayerIban,
 				callbackUrl,
 				request.PayoutAccountId,
-				request.PayerName
+				request.PayerName,
+				request.Description
 			);
 
 			return TypedResults.Created(
@@ -87,13 +88,17 @@ public static partial class PaymentEndpoints
 	{
 		var ownerUserId = principal.RequireUserId();
 
-		var payments = status is null
-			? await db.Payments.Where(payment => payment.OwnerUserId == ownerUserId).ToListAsync()
-			: await db
-				.Payments.Where(payment =>
-					payment.OwnerUserId == ownerUserId && payment.Status == status
-				)
-				.ToListAsync();
+		var query = db.Payments.Where(payment => payment.OwnerUserId == ownerUserId);
+		if (status is not null)
+		{
+			query = query.Where(payment => payment.Status == status);
+		}
+
+		var payments = await query.ToListAsync();
+
+		// Newest first: the request just created is the one being looked for.
+		// Sorted here because SQLite cannot ORDER BY a DateTimeOffset column.
+		payments.Sort(static (left, right) => right.CreatedAt.CompareTo(left.CreatedAt));
 
 		return TypedResults.Ok(payments.Select(PaymentResponse.FromDomain));
 	}

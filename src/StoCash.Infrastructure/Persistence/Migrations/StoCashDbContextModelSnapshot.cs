@@ -227,6 +227,10 @@ namespace StoCash.Infrastructure.Migrations
                         .HasMaxLength(3)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Description")
+                        .HasMaxLength(140)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ExpectedPayerIban")
                         .HasMaxLength(34)
                         .HasColumnType("TEXT");

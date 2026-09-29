@@ -69,12 +69,12 @@
 		}
 	},
 	"payments": {
-		"title": "Payments",
-		"subtitle": "Create a payment, get an opaque token, watch it settle. State is the whole product: Pending, Paid, Failed, Expired, Needs review.",
+		"title": "Requests",
+		"subtitle": "Ask for money with a link. When the payment arrives, the request closes itself.",
 		"reviewTitle": "Review queue",
 		"reviewSubtitle": "Where ambiguous fallback matches go. Two candidates is not a match — it is a question for a human.",
 		"reviewStrip": "NEEDS REVIEW — MANUAL CONFIRMATION",
-		"empty": "No payments yet. Create one to get a token to hand to the payer.",
+		"empty": "No requests yet. Create one: it takes ten seconds.",
 		"rows": "{count} rows",
 		"amount": "Amount",
 		"amountWithCurrency": "amount ({currency})",
@@ -142,7 +142,10 @@
 					"body": "More than one candidate. Flag, do not guess."
 				}
 			}
-		}
+		},
+		"new": "New request",
+		"ledgerTitle": "Your requests",
+		"createdBanner": "Request created. Now send it to whoever owes you."
 	},
 	"banks": {
 		"title": "Notification sources",
@@ -329,5 +332,45 @@
 			"enable": "Turn on detection",
 			"resume": "Finish"
 		}
+	},
+	"request": {
+		"title": "New request",
+		"subtitle": "How much and what for: you get a link to send whoever owes you.",
+		"needAccount": "First you need somewhere to receive the money. It takes seconds.",
+		"firstAccount": "Where do you want to receive the money?",
+		"close": "Close",
+		"steps": {
+			"amount": "Amount",
+			"who": "Who pays",
+			"share": "Send"
+		},
+		"amount": "how much you're owed",
+		"currency": "currency",
+		"description": "what for",
+		"descriptionHint": "The payer sees it: a request with a reason is recognised and paid sooner.",
+		"descriptionPlaceholder": "Saturday dinner, March rent…",
+		"next": "Next",
+		"change": "change",
+		"payerName": "who owes it",
+		"payerNameHint": "Just for you, to spot the request in your list. The payer never sees it.",
+		"payerNamePlaceholder": "Luca",
+		"account": "where you receive",
+		"advanced": "Know the payer's IBAN? It helps recognise the transfer",
+		"expectedIban": "payer's IBAN",
+		"expectedIbanHint": "If the bank leaves the reference out of its email, we recognise the transfer from this.",
+		"create": "Create and share"
+	},
+	"share": {
+		"requestTitle": "Link to send",
+		"requestSubject": "Payment request for {amount}",
+		"requestMessage": "Hi! Here's the link to pay me {amount}:",
+		"requestMessageFor": "Hi! Here's the link to pay me {amount} for {description}:",
+		"requestHint": "Whoever opens it picks how to pay: bank transfer with QR, PayPal, Revolut or Satispay. No account needed.",
+		"copyLink": "Copy link",
+		"copied": "Copied!",
+		"share": "Share…",
+		"whatsapp": "WhatsApp",
+		"email": "Email",
+		"qr": "QR code of the link"
 	}
 }

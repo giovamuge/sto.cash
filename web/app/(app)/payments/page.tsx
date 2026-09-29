@@ -2,10 +2,9 @@ import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 
 import { Ledger } from "@/app/(app)/payments/ledger"
-import { PaymentForm } from "@/app/(app)/payments/payment-form"
 import { PollStatus } from "@/components/poll-status"
+import { ButtonLink } from "@/components/ui/button"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
-import { Section } from "@/components/ui/section"
 import { cn } from "@/lib/cn"
 import { listPayments } from "@/lib/api/payments"
 import { listPayoutAccounts } from "@/lib/api/payouts"
@@ -43,14 +42,17 @@ export default async function PaymentsPage({
 			<PageHeader
 				title={t("title")}
 				subtitle={t("subtitle")}
-				aside={<PollStatus />}
+				aside={
+					<div className="flex flex-wrap items-center gap-3">
+						<PollStatus />
+						<ButtonLink href="/payments/new" size="lg">
+							+ {t("new")}
+						</ButtonLink>
+					</div>
+				}
 			/>
 
 			<PageBody>
-				<Section title="POST /payments" tone="action">
-					<PaymentForm accounts={accounts} />
-				</Section>
-
 				<nav className="-mb-1 flex flex-wrap gap-2">
 					{FILTERS.map((filter) => {
 						const selected =

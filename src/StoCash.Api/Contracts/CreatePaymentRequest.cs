@@ -22,11 +22,16 @@ namespace StoCash.Api.Contracts;
 /// already agree on amount or IBAN — never to identify or settle a payment on
 /// its own.
 /// </param>
+/// <param name="Description">
+/// Optional, up to 140 characters: what the payment is for. Shown to the
+/// payer on /pay/{token}, never used for matching.
+/// </param>
 public sealed record CreatePaymentRequest(
 	decimal Amount,
 	string Currency,
 	string? ExpectedPayerIban = null,
 	string? CallbackUrl = null,
 	Guid? PayoutAccountId = null,
-	string? PayerName = null
+	string? PayerName = null,
+	string? Description = null
 );

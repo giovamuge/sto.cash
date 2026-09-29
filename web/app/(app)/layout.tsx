@@ -80,6 +80,7 @@ export default async function AppLayout({
 					namespaces={[
 						"common",
 						"payments",
+						"request",
 						"banks",
 						"payoutMethods",
 						"settings",
