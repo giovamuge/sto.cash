@@ -1354,6 +1354,469 @@
 							}
 						}
 					]
+				},
+				{
+					"name": "Create Payment with a due date and reminders",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payments/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 50,\n  \"currency\": \"EUR\",\n  \"description\": \"Cena\",\n  \"dueDate\": \"{{due_date}}\",\n  \"payerEmail\": \"Luca@Example.com\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const payment = pm.response.json();",
+									"pm.test('Collected: due date, normalised address, reminders on', function () {",
+									"    pm.expect(payment.dueDate).to.eql(pm.collectionVariables.get('due_date'));",
+									"    pm.expect(payment.payerEmail).to.eql('luca@example.com');",
+									"    pm.expect(payment.remindersEnabled).to.eql(true);",
+									"});",
+									"pm.collectionVariables.set('collected_payment_id', payment.id);"
+								]
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);",
+									"pm.collectionVariables.set('due_date', day(10));",
+									"pm.collectionVariables.set('first_due_date', day(2));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Mark Payment paid by hand",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payments/{{collected_payment_id}}/mark-paid",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								"{{collected_payment_id}}",
+								"mark-paid"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Settled by the owner', function () {",
+									"    pm.expect(pm.response.json().status).to.eql('Paid');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Mark Payment paid - already paid (409)",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payments/{{collected_payment_id}}/mark-paid",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								"{{collected_payment_id}}",
+								"mark-paid"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 409', function () {",
+									"    pm.response.to.have.status(409);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Payment notices",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payments/{{collected_payment_id}}/notices",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								"{{collected_payment_id}}",
+								"notices"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('The owner is not emailed about their own click', function () {",
+									"    const kinds = pm.response.json().map((notice) => notice.kind);",
+									"    pm.expect(kinds).to.include('OwnerPaid');",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Schedules",
+			"description": "Recurring requests: each instalment is an ordinary payment with its own token.",
+			"item": [
+				{
+					"name": "Create schedule",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/schedules/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"schedules"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 500,\n  \"currency\": \"EUR\",\n  \"frequency\": \"Monthly\",\n  \"firstDueDate\": \"{{first_due_date}}\",\n  \"occurrences\": 12,\n  \"description\": \"Affitto\",\n  \"payerEmail\": \"luca@example.com\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const schedule = pm.response.json();",
+									"pm.test('The first instalment was issued on the spot', function () {",
+									"    pm.expect(schedule.generatedCount).to.eql(1);",
+									"});",
+									"pm.collectionVariables.set('schedule_id', schedule.id);"
+								]
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);",
+									"pm.collectionVariables.set('due_date', day(10));",
+									"pm.collectionVariables.set('first_due_date', day(2));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Create schedule - interval out of range (400)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/schedules/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"schedules"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 500,\n  \"currency\": \"EUR\",\n  \"frequency\": \"Monthly\",\n  \"firstDueDate\": \"{{first_due_date}}\",\n  \"interval\": 13\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "List schedules",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/schedules/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"schedules"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Schedule instalments",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/schedules/{{schedule_id}}/payments",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"schedules",
+								"{{schedule_id}}",
+								"payments"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('One instalment with its own due date', function () {",
+									"    const list = pm.response.json();",
+									"    pm.expect(list).to.have.length(1);",
+									"    pm.expect(list[0].dueDate).to.eql(pm.collectionVariables.get('first_due_date'));",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Pause schedule",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/schedules/{{schedule_id}}/pause",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"schedules",
+								"{{schedule_id}}",
+								"pause"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Pause schedule - already paused (409)",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/schedules/{{schedule_id}}/pause",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"schedules",
+								"{{schedule_id}}",
+								"pause"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 409', function () {",
+									"    pm.response.to.have.status(409);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Resume schedule",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/schedules/{{schedule_id}}/resume",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"schedules",
+								"{{schedule_id}}",
+								"resume"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "End schedule",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/schedules/{{schedule_id}}/end",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"schedules",
+								"{{schedule_id}}",
+								"end"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					]
 				}
 			]
 		},

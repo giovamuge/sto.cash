@@ -84,7 +84,8 @@ public sealed class PaymentCandidateResolver(
 		var candidates = new List<Payment>(narrowed.Count);
 		foreach (var payment in narrowed)
 		{
-			if (payment.CreatedAt >= since && payment.ExpiresAt >= notification.ReceivedAt)
+			var fresh = payment.CreatedAt >= since || payment.DueDate is not null;
+			if (fresh && payment.ExpiresAt >= notification.ReceivedAt)
 			{
 				candidates.Add(payment);
 			}

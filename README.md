@@ -187,6 +187,7 @@ What is stored:
 | Amount, currency, provider name | Raw email bodies |
 | Payment token | Attachments |
 | Payer IBAN (only if you opt in) | Message contents beyond the extracted fields |
+| Payer email (only if you ask for reminders) | The content of the reminders sent |
 | Last-processed mailbox UID | A per-message log |
 
 The mailbox is never modified: messages are not marked `\Seen`, not moved and
@@ -369,8 +370,14 @@ Nested keys use a double underscore: `Email:Imap:Password` →
 | `Ingest__Domain` | — | Cloud only. Catch-all domain that receives forwarded notifications, e.g. `in.sto.cash`. |
 | `Ingest__ServerKey` | — | Cloud only, **secret**. Key every per-mailbox ingest address is derived from. |
 | `Ingest__ForwardingConfirmationTimeout` | `01:00:00` | After this, a mailbox still waiting on Google's confirmation is reported as probably blocked. |
-| `Payments__Expiration` | `1.00:00:00` | How long a payment stays matchable. |
-| `Payments__FallbackMatchWindow` | `48:00:00` | How far back a payment stays a tokenless candidate. |
+| `Payments__Expiration` | `30.00:00:00` | How long a request with no due date stays payable and matchable. |
+| `Payments__FallbackMatchWindow` | `30.00:00:00` | How far back a payment stays a tokenless candidate. A payment with a due date stays one until it expires. |
+| `Payments__OverdueGrace` | `30.00:00:00` | How long past its due date a request stays payable. |
+| `Collections__RemindDaysBefore` | `2` | Days before the due date the reminder goes. |
+| `Collections__OverdueEveryDays` | `3` | Days between overdue notices. |
+| `Collections__MaxOverdue` | `3` | Overdue notices before the owner is told instead. |
+| `Collections__IssueDaysBefore` | `5` | How far ahead a recurring instalment is created and its request emailed. |
+| `Collections__MaxNoticesPerRun` | `200` | Emails one collection run may send; a backlog drains over a few runs. |
 | `Reconciliation__MinimumScore` | `0.55` | Weighted agreement a candidate needs before it can be confirmed. |
 | `Reconciliation__MinimumMargin` | `0.15` | How far ahead of the runner-up the winner must be. |
 | `Reconciliation__MinimumInterpretationConfidence` | `0.35` | Below this, a match is flagged for review instead of settled. |
@@ -517,6 +524,8 @@ through a provider that already verified the address skips it.
 | `POST /notification-sources/{id}/templates` · `GET` · `DELETE` | Extraction templates |
 | `POST /payout-accounts` · `GET` · `PUT /{id}` · `/{id}/default` · `DELETE /{id}` | Where money arrives |
 | `GET /payments/{id}/activity` | What happened on the payment's link |
+| `POST /payments/{id}/mark-paid` · `GET /payments/{id}/notices` | Settle by hand; the emails a payment caused |
+| `POST /schedules` · `GET` · `/{id}` · `/{id}/payments` · `POST /{id}/pause` · `/resume` · `/end` | Recurring requests |
 | `GET /profile` · `PUT /profile` · `PUT /profile/passcode` · `GET /profile/slug-availability` | The owner's public link |
 | `GET /u/{slug}` · `POST /u/{slug}/unlock` | **Public** — the profile page, and its optional security code |
 | `GET /pay/{token}` · `POST /pay/{token}/events` | **Public** — the payer's view and their activity, rate limited |
@@ -678,7 +687,8 @@ nothing .NET is resident.
 | Component | Lifetime | Started by |
 |---|---|---|
 | `stocash` (API) | resident | `docker compose up -d` |
-| `stocash-worker` | one run, then exits | systemd timer → `docker run --rm` |
+| `stocash-worker` | one run, then exits | systemd timer (5 min) → `docker run --rm` |
+| `stocash-worker collect` | one run, then exits | systemd timer (hourly) → `docker run --rm` |
 
 This is what makes moving from polling to an event-driven trigger (Gmail →
 Pub/Sub → HTTP) a change of caller rather than a rewrite. See
@@ -792,6 +802,31 @@ everybody else never sees the question. An account holding no method at all is
 refused, as is an IBAN with no holder name or with wrong check digits (ISO 13616
 mod-97), because none of them could produce a page a payer can act on. Deleting
 the default hands the role to the oldest remaining account.
+
+### Due dates, reminders and recurring requests
+
+A request may carry a **due date** and the **payer's email**. With both, the
+collection job (`stocash-worker collect`, hourly) emails the payer the request,
+a reminder two days before it falls due, and up to three overdue notices three
+days apart; after the last one it tells the owner instead and stops. Once the
+money arrives — detected, or marked paid by hand — the owner is told and the
+payer gets a receipt. Every number is configurable (`Collections__*`).
+
+What to send is decided by a pure function (`CollectionPolicy`) from the log
+of what was already sent (`PaymentNotice`), and each email is recorded the
+moment the mail server accepts it. Running the job twice sends nothing the
+second time; an email the server refused is retried on the next run. The payer
+never hears from StoCash twice in a day.
+
+A **schedule** repeats a request weekly, monthly or yearly, for a number of
+times or until cancelled. Each occurrence becomes an ordinary payment with its
+own token, created five days ahead of its due date, so March's transfer can
+never settle April's. Monthly dates are computed from the first one, never from
+the previous: "every 31st" gives 28 February and then 31 March again. Pausing
+skips the occurrences that fall due meanwhile rather than billing them later.
+
+Emails are plain text, in Italian, and carry the payment link — never an IBAN,
+which a forged copy could swap.
 
 ### The public link
 

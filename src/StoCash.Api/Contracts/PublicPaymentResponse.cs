@@ -24,6 +24,7 @@ public sealed record PublicPaymentResponse(
 	PaymentStatus Status,
 	DateTimeOffset ExpiresAt,
 	string? Description,
+	DateOnly? DueDate,
 	PublicPayeeResponse? Payee
 )
 {
@@ -35,6 +36,7 @@ public sealed record PublicPaymentResponse(
 			payment.Status,
 			payment.ExpiresAt,
 			payment.Description,
+			payment.DueDate,
 			payee is null ? null : PublicPayeeResponse.FromDomain(payee)
 		);
 }

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using StoCash.Application.Collections;
 using StoCash.Application.Configuration;
 using StoCash.Application.Identity;
 using StoCash.Application.Mailboxes;
@@ -8,6 +9,7 @@ using StoCash.Application.Payments;
 using StoCash.Application.Payouts;
 using StoCash.Application.Profiles;
 using StoCash.Application.Reconciliation;
+using StoCash.Application.Schedules;
 using StoCash.Application.Webhooks;
 
 namespace StoCash.Application.DependencyInjection;
@@ -24,6 +26,10 @@ public static class ApplicationServiceCollectionExtensions
 		IConfiguration configuration
 	)
 	{
+		services
+			.AddOptions<CollectionOptions>()
+			.Bind(configuration.GetSection(CollectionOptions.SectionName));
+
 		services
 			.AddOptions<PaymentOptions>()
 			.Bind(configuration.GetSection(PaymentOptions.SectionName))
@@ -88,6 +94,11 @@ public static class ApplicationServiceCollectionExtensions
 		services.AddScoped<PaymentService>();
 		services.AddScoped<PayoutAccountService>();
 		services.AddScoped<PayeeProfileService>();
+		services.AddScoped<ScheduleService>();
+		services.AddScoped<OccurrenceIssuer>();
+		services.AddScoped<NoticeComposer>();
+		services.AddScoped<NoticeDispatcher>();
+		services.AddScoped<CollectionRunner>();
 		services.AddScoped<PaymentCandidateResolver>();
 		services.AddScoped<ReconciliationService>();
 		// The ingest domain and server key are decoded once, not per message.
