@@ -34,11 +34,17 @@ export function resolveStep(state: ConnectState): ConnectStep {
 		return "email"
 	}
 
-	if (source) {
+	if (source && mailbox.method !== "Direct") {
 		if (source.state === "Connected") {
 			return "done"
 		}
 		return state.probeSent ? "verify" : "filter"
+	}
+
+	// A direct connection was proven by its login: no forwarding, no filter,
+	// no probe. Its sources are connected the moment they exist.
+	if (mailbox.method === "Direct") {
+		return source ? "done" : "bank"
 	}
 
 	if (needsForwardingConfirmation(state, mailbox)) {
@@ -68,8 +74,9 @@ function needsForwardingConfirmation(
 export function stepsFor(
 	selfHosted: boolean,
 	provider: FilterFormat | null,
+	direct = false,
 ): readonly ConnectStep[] {
-	if (selfHosted) {
+	if (selfHosted || direct) {
 		return ["email", "bank", "done"]
 	}
 

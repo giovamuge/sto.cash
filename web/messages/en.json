@@ -464,6 +464,17 @@
 					"name": "Other (Outlook, iCloud…)",
 					"hint": "We tell you exactly which rule to create."
 				}
+			},
+			"method": "how do notifications reach us?",
+			"methods": {
+				"forward": {
+					"name": "Automatic forwarding (recommended)",
+					"hint": "A filter in your mailbox forwards us only your bank's notifications. You give us no password."
+				},
+				"direct": {
+					"name": "Connect the mailbox",
+					"hint": "Faster: with an app password we read only your bank's notifications, read-only."
+				}
 			}
 		},
 		"forward": {
@@ -513,6 +524,31 @@
 			"message": "{bank} is connected. When a payment arrives, the request closes on its own.",
 			"newRequest": "Create a request",
 			"anotherBank": "Connect another bank"
+		},
+		"direct": {
+			"address": "your email",
+			"step1": "Create an app password:",
+			"openAppPasswords": "open the page",
+			"step2": "Name it, e.g. “sto.cash”, and copy the password it shows.",
+			"step3": "Paste it below. It isn't your account password, and you can revoke it any time.",
+			"host": "IMAP server",
+			"hostHint": "We don't recognise the provider: its instructions list the IMAP server.",
+			"password": "app password",
+			"passwordHint": "Spaces don't matter.",
+			"promise": {
+				"readOnly": "Read-only: we mark nothing read, move nothing, delete nothing.",
+				"onlyMatching": "We ask the server only for your bank's emails with words like “transfer”. We never see the rest.",
+				"encrypted": "The password is stored encrypted and never shown.",
+				"revoke": "Disconnect any time, or revoke the password at Google: from then on we read nothing."
+			},
+			"submit": "Check and connect",
+			"errors": {
+				"invalid": "Check the email and password.",
+				"auth": "The server refused the login: check the app password (and that IMAP is on).",
+				"host": "The IMAP server address is required.",
+				"unreachable": "We can't reach the server. Check the address, or try again shortly.",
+				"disabled": "Direct connection isn't enabled on this installation. Use automatic forwarding."
+			}
 		}
 	},
 	"profilePage": {

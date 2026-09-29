@@ -75,6 +75,8 @@ export type ConnectedMailbox = {
 	id: string
 	address: string
 	provider: FilterFormat
+	/** Forwarding through the owner's filter, or read directly with an app password. */
+	method: "Forwarding" | "Direct"
 	/** Where this mailbox's filter must forward to. */
 	ingestAddress: string
 	state: EmailConnectionState

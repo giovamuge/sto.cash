@@ -64,7 +64,12 @@ export default async function ConnectPage({
 		forwardingConfirmed: params.confirmed === "1",
 		probeSent: params.probe === "1",
 	})
-	const steps = stepsFor(selfHosted, mailbox?.provider ?? "Gmail")
+	const direct = mailbox?.method === "Direct"
+	const steps = stepsFor(
+		selfHosted,
+		mailbox?.provider ?? "Gmail",
+		direct,
+	)
 	const current =
 		step === "done" ? steps.length : steps.indexOf(step)
 	const account =
@@ -119,7 +124,7 @@ export default async function ConnectPage({
 							catalog={BANK_CATALOG}
 							mailboxId={mailbox.id}
 							filterFormat={
-								selfHosted
+								selfHosted || direct
 									? "Manual"
 									: mailbox.provider
 							}

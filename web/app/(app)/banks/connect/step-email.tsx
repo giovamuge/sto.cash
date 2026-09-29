@@ -1,6 +1,6 @@
 "use client"
 
-import { useActionState } from "react"
+import { useActionState, useState } from "react"
 import { useFormStatus } from "react-dom"
 import { useTranslations } from "next-intl"
 
@@ -8,6 +8,7 @@ import {
 	connectMailboxAction,
 	type ConnectState,
 } from "@/app/(app)/banks/connect/actions"
+import { DirectForm } from "@/app/(app)/banks/connect/direct-form"
 import { Button } from "@/components/ui/button"
 import { Field, FormError, Input } from "@/components/ui/field"
 import type { ConnectedMailbox } from "@/lib/api/types"
@@ -34,6 +35,9 @@ export function StepEmail({
 		{},
 	)
 	const suffix = account ? `&account=${account}` : ""
+	const [method, setMethod] = useState<"forward" | "direct">(
+		"forward",
+	)
 
 	return (
 		<div className="flex flex-col gap-5 p-4 sm:p-6">
@@ -57,70 +61,109 @@ export function StepEmail({
 				</div>
 			) : null}
 
-			<form action={action} className="flex flex-col gap-4">
-				{account ? (
-					<input
-						type="hidden"
-						name="account"
-						value={account}
-					/>
-				) : null}
-
-				<Field
-					label={t("address")}
-					hint={t("addressHint")}
-					htmlFor="address"
-				>
-					<Input
-						id="address"
-						name="address"
-						type="email"
-						placeholder="mario.rossi@gmail.com"
-						autoComplete="email"
-						autoFocus={mailboxes.length === 0}
-						required
-					/>
-				</Field>
-
-				{selfHosted ? (
-					<input
-						type="hidden"
-						name="provider"
-						value="Manual"
-					/>
-				) : (
-					<fieldset className="flex flex-col gap-2">
-						<legend className="micro-label mb-1.5">
-							{t("provider")}
-						</legend>
-						{PROVIDERS.map((provider, index) => (
+			<fieldset className="flex flex-col gap-2">
+				<legend className="micro-label mb-1.5">
+					{t("method")}
+				</legend>
+				<div className="grid gap-2 sm:grid-cols-2">
+					{(["forward", "direct"] as const).map(
+						(option) => (
 							<label
-								key={provider}
+								key={option}
 								className="press flex cursor-pointer flex-col rounded-[14px] border-2 border-ink bg-paper-50 p-3 has-[:checked]:bg-honey"
 							>
 								<input
 									type="radio"
-									name="provider"
-									value={provider}
-									defaultChecked={index === 0}
+									name="method"
+									value={option}
+									checked={method === option}
+									onChange={() => setMethod(option)}
 									className="sr-only"
 								/>
 								<span className="text-sm font-bold">
-									{t(`providers.${provider}.name`)}
+									{t(`methods.${option}.name`)}
 								</span>
 								<span className="text-[11px] text-ink-700">
-									{t(`providers.${provider}.hint`)}
+									{t(`methods.${option}.hint`)}
 								</span>
 							</label>
-						))}
-					</fieldset>
-				)}
-
-				<FormError messageKey={state.error} />
-				<div className="flex justify-end">
-					<Submit label={t("submit")} />
+						),
+					)}
 				</div>
-			</form>
+			</fieldset>
+
+			{method === "direct" ? (
+				<DirectForm account={account} />
+			) : (
+				<form action={action} className="flex flex-col gap-4">
+					{account ? (
+						<input
+							type="hidden"
+							name="account"
+							value={account}
+						/>
+					) : null}
+
+					<Field
+						label={t("address")}
+						hint={t("addressHint")}
+						htmlFor="address"
+					>
+						<Input
+							id="address"
+							name="address"
+							type="email"
+							placeholder="mario.rossi@gmail.com"
+							autoComplete="email"
+							autoFocus={mailboxes.length === 0}
+							required
+						/>
+					</Field>
+
+					{selfHosted ? (
+						<input
+							type="hidden"
+							name="provider"
+							value="Manual"
+						/>
+					) : (
+						<fieldset className="flex flex-col gap-2">
+							<legend className="micro-label mb-1.5">
+								{t("provider")}
+							</legend>
+							{PROVIDERS.map((provider, index) => (
+								<label
+									key={provider}
+									className="press flex cursor-pointer flex-col rounded-[14px] border-2 border-ink bg-paper-50 p-3 has-[:checked]:bg-honey"
+								>
+									<input
+										type="radio"
+										name="provider"
+										value={provider}
+										defaultChecked={index === 0}
+										className="sr-only"
+									/>
+									<span className="text-sm font-bold">
+										{t(
+											`providers.${provider}.name`,
+										)}
+									</span>
+									<span className="text-[11px] text-ink-700">
+										{t(
+											`providers.${provider}.hint`,
+										)}
+									</span>
+								</label>
+							))}
+						</fieldset>
+					)}
+
+					<FormError messageKey={state.error} />
+					<div className="flex justify-end">
+						<Submit label={t("submit")} />
+					</div>
+				</form>
+			)}
 		</div>
 	)
 }

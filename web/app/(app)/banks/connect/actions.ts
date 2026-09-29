@@ -4,7 +4,13 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { z } from "zod"
 
-import { connectMailbox } from "@/lib/api/connected-mailboxes"
+import { ApiError } from "@/lib/api/client"
+import {
+	connectDirect,
+	connectMailbox,
+	getDirectPreset,
+	type DirectPreset,
+} from "@/lib/api/connected-mailboxes"
 import * as sources from "@/lib/api/notification-sources"
 
 /**
@@ -59,6 +65,74 @@ export async function connectMailboxAction(
 			formData,
 		),
 	)
+}
+
+/** Which server, and where to make an app password, for the address typed. */
+export async function directPresetAction(
+	address: string,
+): Promise<DirectPreset> {
+	try {
+		return await getDirectPreset(address)
+	} catch {
+		return { host: null, port: null, appPasswordHelp: null }
+	}
+}
+
+const directSchema = z.object({
+	address: z.string().trim().email(),
+	password: z.string().min(4).max(200),
+	host: z.string().trim().min(3).max(253).optional(),
+})
+
+/**
+ * Tests the login and stores the app password encrypted. The password is
+ * passed straight through to the API and never kept, logged or returned here.
+ */
+export async function connectDirectAction(
+	_previous: ConnectState,
+	formData: FormData,
+): Promise<ConnectState> {
+	const parsed = directSchema.safeParse({
+		address: formData.get("address"),
+		password: formData.get("password"),
+		host: text(formData.get("host")),
+	})
+	if (!parsed.success) {
+		return { error: "connect.direct.errors.invalid" }
+	}
+
+	let mailbox
+	try {
+		mailbox = await connectDirect(parsed.data)
+	} catch (error) {
+		return { error: directError(error) }
+	}
+
+	redirect(
+		withAccount(
+			new URLSearchParams({ mailbox: mailbox.id }),
+			formData,
+		),
+	)
+}
+
+function directError(error: unknown): string {
+	if (!(error instanceof ApiError)) {
+		return "common.genericError"
+	}
+	if (error.status === 501) {
+		return "connect.direct.errors.disabled"
+	}
+	switch (error.detail) {
+		case "auth_failed":
+			return "connect.direct.errors.auth"
+		case "host_required":
+			return "connect.direct.errors.host"
+		case "unreachable":
+			return "connect.direct.errors.unreachable"
+		default:
+			return "connect.direct.errors.invalid"
+	}
 }
 
 const sourceSchema = z.object({
