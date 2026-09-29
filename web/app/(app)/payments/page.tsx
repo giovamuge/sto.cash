@@ -70,6 +70,13 @@ export default async function PaymentsPage({
 						<span aria-hidden="true">→</span>
 					</Link>
 				) : null}
+				<Link
+					href="/payments/recurring"
+					className="press flex w-fit items-center gap-2 rounded-full border-2 border-ink bg-paper-50 px-3 py-1.5 text-xs font-bold no-underline hover:bg-honey"
+				>
+					↻ {t("recurringLink")} →
+				</Link>
+
 				<nav className="-mb-1 flex flex-wrap gap-2">
 					{FILTERS.map((filter) => {
 						const selected =

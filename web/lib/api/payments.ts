@@ -41,6 +41,29 @@ export function createPayment(input: CreatePaymentInput) {
 	})
 }
 
+export type PaymentNotice = {
+	kind:
+		| "Request"
+		| "Reminder"
+		| "Overdue"
+		| "Receipt"
+		| "OwnerPaid"
+		| "OwnerOverdue"
+	sentAt: string
+}
+
+/** The emails this payment caused, oldest first. */
+export function getPaymentNotices(id: string) {
+	return apiFetch<PaymentNotice[]>(`/payments/${id}/notices`)
+}
+
+/** Paid in cash, or into an account nothing watches. */
+export function markPaid(id: string) {
+	return apiFetch<Payment>(`/payments/${id}/mark-paid`, {
+		method: "POST",
+	})
+}
+
 /** Manual confirmation of a payment the fallback left ambiguous. */
 export function confirmPaid(id: string) {
 	return apiFetch<Payment>(`/payments/${id}/confirm-paid`, {

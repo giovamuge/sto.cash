@@ -73,7 +73,7 @@
 		"title": "Richieste",
 		"subtitle": "Chiedi soldi con un link. Quando il pagamento arriva, la richiesta si chiude da sola.",
 		"reviewTitle": "Da rivedere",
-		"reviewSubtitle": "Dove finiscono gli abbinamenti ambigui del fallback. Due candidati non sono un abbinamento — sono una domanda per una persona.",
+		"reviewSubtitle": "Pagamenti arrivati che potrebbero corrispondere a più richieste, o letti con poca sicurezza. Conferma tu quello giusto: non indoviniamo mai.",
 		"reviewStrip": "DA VERIFICARE — CONFERMA MANUALE",
 		"empty": "Nessuna richiesta ancora. Creane una: ci vogliono dieci secondi.",
 		"rows": "{count} righe",
@@ -91,7 +91,7 @@
 		"createdAgo": "Creato {age} fa",
 		"expires": "Scade",
 		"paidAt": "Incassato",
-		"expectedIban": "IBAN atteso del pagante — opzionale, abilita il fallback di livello 1",
+		"expectedIban": "IBAN di chi paga",
 		"expectedIbanHint": "Se lo indichi, una notifica senza token può comunque essere abbinata.",
 		"create": "CREA",
 		"advancedShow": "Avanzate: valuta, IBAN ▾",
@@ -147,7 +147,8 @@
 		"new": "Nuova richiesta",
 		"ledgerTitle": "Le tue richieste",
 		"createdBanner": "Richiesta creata. Ora mandala a chi deve pagarti.",
-		"reviewBanner": "{count, plural, one {# pagamento da confermare} other {# pagamenti da confermare}}"
+		"reviewBanner": "{count, plural, one {# pagamento da confermare} other {# pagamenti da confermare}}",
+		"recurringLink": "Ricorrenti"
 	},
 	"banks": {
 		"title": "Rilevamento",
@@ -271,7 +272,8 @@
 		"pasteToken": "Se possibile, aggiungi il riferimento sopra come nota del pagamento.",
 		"qrUnavailable": "Nessun QR disponibile per questo metodo.",
 		"noMethods": "Chi ti ha inviato il link non ha ancora configurato un conto.",
-		"amountToEnter": "importo da inserire"
+		"amountToEnter": "importo da inserire",
+		"dueBy": "entro il {date}"
 	},
 	"activity": {
 		"title": "Attività del link",
@@ -364,7 +366,31 @@
 		"advanced": "Conosci l'IBAN di chi paga? Aiuta a riconoscere il bonifico",
 		"expectedIban": "IBAN di chi paga",
 		"expectedIbanHint": "Se la banca non riporta la causale nell'email, riconosciamo il bonifico da qui.",
-		"create": "Crea e condividi"
+		"create": "Crea e condividi",
+		"repeat": {
+			"label": "quando",
+			"once": "Una volta",
+			"Weekly": "Ogni settimana",
+			"Monthly": "Ogni mese",
+			"Yearly": "Ogni anno"
+		},
+		"dueDate": "entro il",
+		"dueDateHint": "Facoltativa. Serve per promemoria e solleciti.",
+		"firstDate": "primo pagamento il",
+		"firstDateHint": "Le scadenze successive seguono da qui.",
+		"occurrences": "quante volte",
+		"occurrencesHint": "Vuoto = finché non la fermi tu.",
+		"payerEmail": "email di chi paga",
+		"payerEmailHint": "Facoltativa. Con l'email ci pensiamo noi a mandare richiesta e promemoria.",
+		"reminders": "Manda richiesta e promemoria per email",
+		"remindersHint": "Riceverà subito il link per pagare, e una ricevuta quando arriva il pagamento.",
+		"remindersHintDue": "Riceverà il link, un promemoria 2 giorni prima della scadenza, fino a 3 solleciti se non paga, e una ricevuta. Ti avvisiamo noi se non paga.",
+		"createRecurring": "Crea richiesta ricorrente",
+		"errors": {
+			"email": "L'email di chi paga non sembra valida.",
+			"dueDate": "Controlla la data.",
+			"firstDate": "Serve la data del primo pagamento."
+		}
 	},
 	"share": {
 		"requestTitle": "Link da inviare",
@@ -554,6 +580,58 @@
 			"noAccounts": "Scegli almeno un conto da mostrare.",
 			"passcode": "Il codice deve essere di 6 cifre.",
 			"taken": "Quel link è già preso: scegline un altro."
+		}
+	},
+	"recurring": {
+		"title": "Ricorrenti",
+		"subtitle": "Affitti, abbonamenti condivisi, quote mensili: ogni scadenza diventa una richiesta con il suo link, inviata in automatico.",
+		"new": "Nuova richiesta",
+		"back": "Richieste",
+		"empty": "Nessuna richiesta ricorrente. Creane una scegliendo «Ogni mese» nella nuova richiesta.",
+		"untitled": "Richiesta ricorrente",
+		"every": {
+			"Weekly": "ogni settimana",
+			"Monthly": "ogni mese",
+			"Yearly": "ogni anno"
+		},
+		"next": "prossima {date}",
+		"status": {
+			"Active": "Attiva",
+			"Paused": "In pausa",
+			"Ended": "Terminata"
+		},
+		"createdIssued": "Richiesta ricorrente creata. La prima scadenza è già pronta qui sotto, con il suo link.",
+		"createdLater": "Richiesta ricorrente creata. La prima richiesta partirà qualche giorno prima del {date}.",
+		"plan": "Piano",
+		"nextDue": "prossima scadenza",
+		"progress": "scadenze emesse",
+		"ofTotal": "{done} di {total}",
+		"openEnded": "{done}, senza fine",
+		"emails": "email",
+		"emailsTo": "Richieste e promemoria a {email}",
+		"emailsOff": "Nessuna email: condividi tu il link di ogni scadenza.",
+		"pause": "Metti in pausa",
+		"resume": "Riprendi",
+		"end": "Termina",
+		"endConfirm": "Nessuna nuova scadenza verrà creata. Confermi?",
+		"keep": "No"
+	},
+	"collection": {
+		"title": "Scadenza e promemoria",
+		"dueDate": "entro il",
+		"partOfSchedule": "Fa parte di una richiesta ricorrente",
+		"remindersOn": "Promemoria e solleciti automatici a {email}.",
+		"remindersOff": "Nessun promemoria automatico.",
+		"markPaid": "Segna come pagato",
+		"markPaidConfirm": "L'hai ricevuto in altro modo (contanti, altro conto)?",
+		"keep": "No",
+		"kind": {
+			"Request": "Richiesta inviata",
+			"Reminder": "Promemoria inviato",
+			"Overdue": "Sollecito inviato",
+			"Receipt": "Ricevuta inviata",
+			"OwnerPaid": "Ti abbiamo avvisato: pagato",
+			"OwnerOverdue": "Ti abbiamo avvisato: non pagato"
 		}
 	}
 }

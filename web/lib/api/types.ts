@@ -26,6 +26,11 @@ export type Payment = {
 	payerName: string | null
 	/** What the payment is for, in the owner's words. Shown to the payer. */
 	description: string | null
+	/** ISO date (yyyy-mm-dd). */
+	dueDate: string | null
+	payerEmail: string | null
+	remindersEnabled: boolean
+	scheduleId: string | null
 }
 
 export type CreatePaymentInput = {
@@ -36,6 +41,9 @@ export type CreatePaymentInput = {
 	payoutAccountId?: string | null
 	payerName?: string | null
 	description?: string | null
+	dueDate?: string | null
+	payerEmail?: string | null
+	reminders?: boolean
 }
 
 export type User = {
