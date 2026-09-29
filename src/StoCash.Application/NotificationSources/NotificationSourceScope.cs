@@ -46,6 +46,13 @@ public sealed class NotificationSourceScope
 		}
 	}
 
+	/// <summary>
+	/// Every source this cycle knows about, across every account. Used only to
+	/// narrow what the mail server returns — never to decide whose a message
+	/// is, which stays with <see cref="Attribute"/>.
+	/// </summary>
+	public IReadOnlyList<NotificationSource> AllSources => _sources;
+
 	public MessageAttribution Attribute(string? deliveredTo)
 	{
 		if (_ingestDomain is not { Length: > 0 } domain)
