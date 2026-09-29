@@ -148,14 +148,14 @@
 		"createdBanner": "Richiesta creata. Ora mandala a chi deve pagarti."
 	},
 	"banks": {
-		"title": "Sorgenti di notifica",
-		"subtitle": "Registra un mittente da osservare, esporta un filtro per la tua casella, dimostra che funziona con un OTP di andata e ritorno. StoCash non si collega mai alla tua casella.",
+		"title": "Rilevamento",
+		"subtitle": "Le banche e i servizi da cui riconosciamo i pagamenti in arrivo, leggendo solo le notifiche che scegli di inoltrarci.",
 		"detailSubtitle": "Il filtro da importare e i formati di notifica di questo mittente.",
 		"backToAccounts": "Torna ai Conti",
 		"backToSources": "Torna alle sorgenti",
 		"registeredSenders": "Mittenti registrati",
 		"senderStrip": "Mittente",
-		"empty": "Nessun mittente registrato.",
+		"empty": "Nessuna banca collegata. Collegane una e i pagamenti in arrivo chiuderanno le richieste da soli, senza controllare l'estratto conto.",
 		"pick": "Scegli la tua banca",
 		"pickHint": "Questi valori sono un punto di partenza: verificali su una notifica reale prima di salvare.",
 		"custom": "Un altro provider",
@@ -209,7 +209,9 @@
 		"confirmationHint": "Google ha inviato questo codice al tuo indirizzo di ingest. Incollalo in Gmail (Impostazioni → Inoltro e POP/IMAP) per completare la verifica dell'indirizzo: finché non lo fai, Gmail non inoltra nulla.",
 		"confirmationOpen": "APRI IL LINK DI GOOGLE",
 		"confirmationWaiting": "In attesa del codice di inoltro di Google. Aggiungi l'indirizzo di ingest qui sopra nelle impostazioni di inoltro di Gmail e comparirà qui.",
-		"forwardingBlocked": "La conferma di Google non è ancora arrivata. Se è un account Workspace, l'amministratore potrebbe bloccare l'inoltro verso indirizzi esterni."
+		"forwardingBlocked": "La conferma di Google non è ancora arrivata. Se è un account Workspace, l'amministratore potrebbe bloccare l'inoltro verso indirizzi esterni.",
+		"connect": "Collega una banca",
+		"finish": "Completa"
 	},
 	"settings": {
 		"title": "Impostazioni",
@@ -372,5 +374,110 @@
 		"whatsapp": "WhatsApp",
 		"email": "Email",
 		"qr": "QR code del link"
+	},
+	"connect": {
+		"close": "Chiudi",
+		"steps": {
+			"email": {
+				"label": "Email",
+				"title": "Quale email riceve le notifiche?",
+				"subtitle": "L'indirizzo dove la tua banca ti scrive quando ricevi un bonifico."
+			},
+			"forward": {
+				"label": "Inoltro",
+				"title": "Autorizza l'inoltro in Gmail",
+				"subtitle": "Gmail vuole una conferma prima di inoltrare a un nuovo indirizzo. Si fa una volta sola."
+			},
+			"bank": {
+				"label": "Banca",
+				"title": "Quale banca vuoi collegare?",
+				"subtitle": "Scegli da chi arrivano le notifiche: pensiamo noi al resto."
+			},
+			"filter": {
+				"label": "Filtro",
+				"title": "Importa il filtro",
+				"subtitle": "Inoltrerà a sto.cash solo le notifiche di questa banca. Nient'altro."
+			},
+			"verify": {
+				"label": "Verifica",
+				"title": "Stiamo verificando…",
+				"subtitle": "Ti abbiamo mandato un'email di prova: deve tornare indietro passando dal filtro."
+			},
+			"done": {
+				"label": "Fatto",
+				"title": "Collegata!",
+				"subtitle": "Da ora i pagamenti che arrivano qui vengono riconosciuti da soli."
+			}
+		},
+		"email": {
+			"existing": "usa una casella già collegata",
+			"address": "la tua email",
+			"addressHint": "Quella che ricevi dalla banca. Non ci servono password: la tua casella resta tua.",
+			"provider": "che posta usi?",
+			"submit": "Continua",
+			"invalid": "Controlla l'indirizzo email.",
+			"providers": {
+				"Gmail": {
+					"name": "Gmail o Google Workspace",
+					"hint": "Ti prepariamo un filtro da importare in un clic."
+				},
+				"Sieve": {
+					"name": "Fastmail o altra posta con Sieve",
+					"hint": "Ti diamo uno script da incollare nelle regole."
+				},
+				"Manual": {
+					"name": "Altro (Outlook, Libero, iCloud…)",
+					"hint": "Ti diciamo esattamente quale regola creare."
+				}
+			}
+		},
+		"forward": {
+			"openSettings": "Apri le impostazioni di inoltro di Gmail.",
+			"openGmail": "Apri Gmail",
+			"addAddress": "Premi «Aggiungi un indirizzo di inoltro» e incolla questo indirizzo:",
+			"waitCode": "Google invierà un codice di conferma a quell'indirizzo: lo intercettiamo noi e compare qui sotto.",
+			"waiting": "In attesa del codice di Google… di solito arriva in meno di un minuto.",
+			"codeArrived": "codice di conferma di Google",
+			"pasteCode": "Incollalo in Gmail, nella finestra di conferma dell'inoltro, e premi «Verifica».",
+			"doNotForwardAll": "Poi lascia selezionato «Disattiva inoltro»: non inoltrare tutta la posta. Il filtro del prossimo passo inoltrerà solo le notifiche della banca.",
+			"done": "Fatto, l'ho incollato",
+			"blocked": "Il codice non è mai arrivato. Se usi un account di lavoro (Google Workspace), l'amministratore potrebbe aver bloccato l'inoltro verso indirizzi esterni: chiedi a lui, oppure torna indietro e scegli «Altro»."
+		},
+		"bank": {
+			"pick": "da chi arrivano le notifiche",
+			"other": "Altra banca",
+			"name": "nome",
+			"submit": "Continua",
+			"details": "Dettagli: scrive da {sender}",
+			"sender": "indirizzo del mittente",
+			"senderHint": "Apri una notifica della banca e copia il mittente, ad esempio @banca.it o notifiche@banca.it.",
+			"keywords": "parole chiave",
+			"keywordsHint": "Inoltriamo solo le email della banca che contengono una di queste parole, separate da virgola.",
+			"invalid": "Serve un nome e l'indirizzo da cui scrive la banca."
+		},
+		"filter": {
+			"gmail": {
+				"download": "Scarica il filtro.",
+				"downloadButton": "Scarica filtro",
+				"open": "Apri Gmail → Impostazioni → Filtri e indirizzi bloccati.",
+				"openButton": "Apri filtri",
+				"import": "In fondo premi «Importa filtri», scegli il file scaricato, poi «Apri file» e «Crea filtri»."
+			},
+			"sieve": "Aggiungi questo script alle regole Sieve della tua casella:",
+			"manual": "Crea nella tua casella una regola di inoltro con questi criteri:",
+			"privacy": "Il filtro inoltra solo le email di questa banca che parlano di pagamenti. Il resto della tua posta non ci arriva mai.",
+			"done": "Ho importato il filtro"
+		},
+		"verify": {
+			"waiting": "Aspettiamo che la nostra email di prova torni indietro.",
+			"hint": "Di solito serve meno di un minuto. Se tarda, controlla che il filtro sia stato creato e che l'inoltro sia confermato.",
+			"backToFilter": "Rivedi il filtro",
+			"resend": "Invia di nuovo la prova"
+		},
+		"done": {
+			"message": "{bank} è collegata. Quando arriva un pagamento, la richiesta si chiude da sola.",
+			"newRequest": "Crea una richiesta",
+			"anotherBank": "Collega un'altra banca"
+		}
 	}
 }

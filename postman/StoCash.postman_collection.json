@@ -1320,6 +1320,40 @@
 							}
 						}
 					]
+				},
+				{
+					"name": "Ingestion status",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/ingestion/status",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"ingestion",
+								"status"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Says which onboarding the console should show', function () {",
+									"    pm.expect(['Cloud', 'SelfHosted']).to.include(pm.response.json().deploymentMode);",
+									"});"
+								]
+							}
+						}
+					]
 				}
 			]
 		},
