@@ -27,6 +27,8 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
 
 		builder.Property(payment => payment.PayerName).HasMaxLength(120);
 
+		builder.Property(payment => payment.Description).HasMaxLength(Payment.DescriptionMaxLength);
+
 		builder.Property(payment => payment.CallbackUrl).HasMaxLength(2048);
 	}
 }

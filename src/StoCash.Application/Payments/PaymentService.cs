@@ -43,6 +43,7 @@ public sealed class PaymentService(
 		string? callbackUrl = null,
 		Guid? payoutAccountId = null,
 		string? payerName = null,
+		string? description = null,
 		CancellationToken cancellationToken = default
 	)
 	{
@@ -59,7 +60,8 @@ public sealed class PaymentService(
 			expectedPayerIban,
 			callbackUrl,
 			payoutAccountId,
-			payerName
+			payerName,
+			description
 		);
 
 		dbContext.Payments.Add(payment);

@@ -509,13 +509,13 @@ through a provider that already verified the address skips it.
 | `GET /auth/providers` · `/auth/{provider}/start` · `/callback` | External sign-in |
 | `POST /api-keys` · `GET /api-keys` · `POST /api-keys/{id}/revoke` | API keys |
 | `GET /webhooks/secret` · `POST /webhooks/secret/rotate` | Callback signing key |
-| `POST /payments` · `GET /payments` · `/payments/{id}` | Payments (accepts `callbackUrl`) |
+| `POST /payments` · `GET /payments` · `/payments/{id}` | Payments, newest first (accepts `description`, `callbackUrl`) |
 | `POST /payments/{id}/confirm-paid` · `/dismiss-review` | Manual review |
 | `POST /connected-mailboxes` · `GET` · `/{id}` | Mailboxes, and their ingest addresses |
 | `POST /notification-sources` · `GET` · `/{id}` · `/{id}/filter` | Bank onboarding |
 | `POST /notification-sources/{id}/send-probe` | "I have installed the filter" |
 | `POST /notification-sources/{id}/templates` · `GET` · `DELETE` | Extraction templates |
-| `POST /payout-accounts` · `GET` · `/{id}/default` · `DELETE /{id}` | Where money arrives |
+| `POST /payout-accounts` · `GET` · `PUT /{id}` · `/{id}/default` · `DELETE /{id}` | Where money arrives |
 | `GET /payments/{id}/activity` | What happened on the payment's link |
 | `GET /pay/{token}` · `POST /pay/{token}/events` | **Public** — the payer's view and their activity, rate limited |
 | `POST /dev/email/simulate` · `/dev/email/send-test` | **Development only** |
@@ -525,8 +525,8 @@ requires a bearer credential, and every response is scoped to the calling
 account.
 
 `GET /pay/{token}` is the one route an anonymous caller can read from. It
-returns a hand-built minimal projection — amount, currency, status, expiry —
-and never the owner's fields, so a field added to the payment cannot leak into
+returns a hand-built minimal projection — amount, currency, status, expiry, and
+the description the owner wrote for the payer — and never the owner's fields, so a field added to the payment cannot leak into
 it by default. It is rate limited because a token is 40 bits: enough that
 enumeration is impractical, but only while the request rate is capped.
 

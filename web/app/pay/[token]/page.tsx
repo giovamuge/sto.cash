@@ -83,6 +83,12 @@ export default async function PayPage({
 						})}
 					</span>
 
+					{payment.description ? (
+						<span className="max-w-[36ch] text-[15px] font-bold">
+							{payment.description}
+						</span>
+					) : null}
+
 					<span className="text-[11px] text-ink-600">
 						{t("ref")}{" "}
 						<strong className="font-mono">

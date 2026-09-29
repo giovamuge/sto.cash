@@ -1,6 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { redirect } from "next/navigation"
 import { z } from "zod"
 
 import * as payments from "@/lib/api/payments"
@@ -11,13 +12,11 @@ import { parseAmount } from "@/lib/money"
  * resolve any of them without the form knowing which namespace a given failure
  * came from.
  *
- * Creation stays on the same page rather than redirecting to a detail view:
- * `created` carries just enough to show the token where the form was, beside
- * the ledger row that `revalidatePath` brought in.
+ * Success is not a state: creating a request redirects to the payment's own
+ * page, where the link to send is shown and still there after a refresh.
  */
 export type ActionState = {
 	error?: string
-	created?: { id: string; token: string }
 }
 
 const createSchema = z.object({
@@ -26,6 +25,7 @@ const createSchema = z.object({
 	expectedPayerIban: z.string().trim().min(1).optional(),
 	payoutAccountId: z.string().trim().min(1).optional(),
 	payerName: z.string().trim().min(1).max(120).optional(),
+	description: z.string().trim().min(1).max(140).optional(),
 })
 
 function optional(value: FormDataEntryValue | null) {
@@ -48,6 +48,7 @@ export async function createPaymentAction(
 		),
 		payoutAccountId: optional(formData.get("payoutAccountId")),
 		payerName: optional(formData.get("payerName")),
+		description: optional(formData.get("description")),
 	})
 
 	if (!parsed.success) {
@@ -69,7 +70,7 @@ export async function createPaymentAction(
 	}
 
 	revalidatePath("/payments")
-	return { created: { id: created.id, token: created.token } }
+	redirect(`/payments/${created.id}?created=1`)
 }
 
 export async function confirmPaidAction(formData: FormData) {

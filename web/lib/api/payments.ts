@@ -25,7 +25,7 @@ export function getPayment(id: string) {
 
 export type PaymentLinkEvent = {
 	kind: "Opened" | "MethodSelected" | "TokenCopied"
-	method: "SepaTransfer" | "PayPal" | "Satispay" | null
+	method: "SepaTransfer" | "PayPal" | "Satispay" | "Revolut" | null
 	occurredAt: string
 }
 

@@ -13,12 +13,11 @@ import type { PayoutAccount } from "@/lib/api/payouts"
 import type { Payment } from "@/lib/api/types"
 
 /**
- * One grid template, declared once and used by both the head and every row, so
- * a column can never drift between them.
+ * Every request, one line each, readable on a phone without scrolling
+ * sideways: what it is for and who owes it on the left, how much and where it
+ * stands on the right. The whole line opens the payment; the only actions on
+ * the line itself are the two a person must take — deciding a review.
  */
-const COLUMNS =
-	"grid grid-cols-[90px_74px_minmax(0,1fr)_82px_86px_48px_104px]"
-
 export async function Ledger({
 	payments,
 	accounts,
@@ -35,7 +34,7 @@ export async function Ledger({
 
 	return (
 		<Section
-			title="PAYMENTS LEDGER"
+			title={t("ledgerTitle").toUpperCase()}
 			aside={
 				<span className="font-medium text-ink-600">
 					{t("rows", { count: payments.length })}
@@ -43,76 +42,73 @@ export async function Ledger({
 			}
 		>
 			{payments.length === 0 ? (
-				<p className="px-4 py-10 text-center text-xs text-ink-600">
-					{t("empty")}
-				</p>
+				<div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
+					<p className="text-xs text-ink-600">
+						{t("empty")}
+					</p>
+					<ButtonLink href="/payments/new">
+						+ {t("new")}
+					</ButtonLink>
+				</div>
 			) : (
-				<div className="min-w-[760px] overflow-x-auto">
-					<div
-						className={`${COLUMNS} border-b-2 border-ink bg-paper-200 text-[10px] uppercase tracking-[0.08em] text-ink-600`}
-					>
-						<div className="px-3 py-2">{t("token")}</div>
-						<div className="px-3 py-2">{t("amount")}</div>
-						<div className="px-3 py-2">
-							{t("payerName")}
-						</div>
-						<div className="px-3 py-2">
-							{t("account")}
-						</div>
-						<div className="px-3 py-2">{t("status")}</div>
-						<div className="px-3 py-2">{t("age")}</div>
-						<div className="px-3 py-2">
-							{t("actions")}
-						</div>
-					</div>
-
-					{payments.map((payment) => (
-						<div
-							key={payment.id}
-							className={`${COLUMNS} min-w-0 items-center border-b border-paper-300 last:border-b-0 transition-colors hover:bg-paper-100`}
-						>
-							<Link
-								href={`/payments/${payment.id}`}
-								className="truncate px-2 py-3 font-mono text-[11px] font-bold no-underline"
-							>
-								{payment.token}
-							</Link>
-							<div className="overflow-hidden px-2 py-3 text-xs">
-								{format.number(payment.amount, {
-									style: "currency",
-									currency: payment.currency,
-								})}
-							</div>
-							<div className="truncate px-2 py-3 text-xs text-ink-700">
-								{payment.payerName ?? "—"}
-							</div>
-							<div className="truncate px-2 py-3 text-[11px] text-ink-700">
-								{(payment.payoutAccountId &&
-									accountName.get(
+				<ul>
+					{payments.map((payment) => {
+						const title =
+							payment.description ??
+							payment.payerName ??
+							payment.token
+						const detail = [
+							payment.description
+								? payment.payerName
+								: null,
+							payment.payoutAccountId
+								? accountName.get(
 										payment.payoutAccountId,
-									)) ??
-									"—"}
-							</div>
-							<div className="px-2 py-3">
-								<PaymentStatusBadge
-									status={payment.status}
-									label={t(
-										`statusLabel.${payment.status}`,
-									)}
-								/>
-							</div>
-							<div className="px-2 py-3 text-[11px] text-ink-600">
-								{formatAge(payment.createdAt)}
-							</div>
-							<div className="flex flex-wrap gap-1 px-2 py-2">
-								{payment.status === "NeedsReview" ? (
-									<>
-										<RowAction
-											action={confirmPaidAction}
-											id={payment.id}
-											label={t("confirmShort")}
-											variant="honey"
+									)
+								: null,
+							formatAge(payment.createdAt),
+						]
+							.filter(Boolean)
+							.join(" · ")
+
+						return (
+							<li
+								key={payment.id}
+								className="relative border-b border-paper-300 transition-colors last:border-b-0 hover:bg-paper-100"
+							>
+								<div className="flex items-center gap-3 px-4 py-3">
+									<div className="min-w-0 flex-1">
+										<Link
+											href={`/payments/${payment.id}`}
+											className="block truncate text-sm font-bold no-underline after:absolute after:inset-0"
+										>
+											{title}
+										</Link>
+										<div className="truncate text-[11px] text-ink-600">
+											{detail}
+										</div>
+									</div>
+									<div className="flex flex-col items-end gap-1">
+										<span className="font-mono text-sm font-bold tabular-nums">
+											{format.number(
+												payment.amount,
+												{
+													style: "currency",
+													currency:
+														payment.currency,
+												},
+											)}
+										</span>
+										<PaymentStatusBadge
+											status={payment.status}
+											label={t(
+												`statusLabel.${payment.status}`,
+											)}
 										/>
+									</div>
+								</div>
+								{payment.status === "NeedsReview" ? (
+									<div className="relative z-10 flex justify-end gap-2 px-4 pb-3">
 										<RowAction
 											action={
 												dismissReviewAction
@@ -121,24 +117,18 @@ export async function Ledger({
 											label={t("dismissShort")}
 											variant="outline"
 										/>
-									</>
+										<RowAction
+											action={confirmPaidAction}
+											id={payment.id}
+											label={t("confirmShort")}
+											variant="honey"
+										/>
+									</div>
 								) : null}
-								{payment.status === "Pending" ? (
-									<ButtonLink
-										href={`/pay/${payment.token}`}
-										target="_blank"
-										rel="noopener noreferrer"
-										variant="outline"
-										size="xs"
-										className="hover:border-ember hover:bg-ember hover:text-white"
-									>
-										{t("shareShort")}
-									</ButtonLink>
-								) : null}
-							</div>
-						</div>
-					))}
-				</div>
+							</li>
+						)
+					})}
+				</ul>
 			)}
 		</Section>
 	)

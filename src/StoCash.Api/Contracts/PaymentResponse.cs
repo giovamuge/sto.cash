@@ -24,7 +24,8 @@ public sealed record PaymentResponse(
 	string? CallbackUrl,
 	DateTimeOffset? CallbackNotifiedAt,
 	Guid? PayoutAccountId,
-	string? PayerName
+	string? PayerName,
+	string? Description
 )
 {
 	public static PaymentResponse FromDomain(Payment payment) =>
@@ -41,6 +42,7 @@ public sealed record PaymentResponse(
 			payment.CallbackUrl,
 			payment.CallbackNotifiedAt,
 			payment.PayoutAccountId,
-			payment.PayerName
+			payment.PayerName,
+			payment.Description
 		);
 }

@@ -927,6 +927,136 @@
 					}
 				},
 				{
+					"name": "Create Payment with a description",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 24.5,\n  \"currency\": \"EUR\",\n  \"description\": \"  Cena di sabato  \"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/payments/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								""
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const payment = pm.response.json();",
+									"",
+									"pm.test('The description is trimmed and echoed', function () {",
+									"    pm.expect(payment.description).to.eql('Cena di sabato');",
+									"});",
+									"",
+									"pm.collectionVariables.set('described_payment_token', payment.token);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "The payer sees the description",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/pay/{{described_payment_token}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"pay",
+								"{{described_payment_token}}"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('What the payment is for travels to the payer', function () {",
+									"    pm.expect(pm.response.json().description).to.eql('Cena di sabato');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Create Payment - description too long (400)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"amount\": 5, \"currency\": \"EUR\", \"description\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/payments/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								""
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "Create Payment - invalid amount (400)",
 					"event": [
 						{
