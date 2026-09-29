@@ -17,6 +17,7 @@ export type PublicPayee = {
 	bic: string | null
 	payPalHandle: string | null
 	satispayHandle: string | null
+	revolutHandle: string | null
 }
 
 export type PublicPayment = {

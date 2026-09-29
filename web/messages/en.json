@@ -5,13 +5,14 @@
 	},
 	"nav": {
 		"tagline": "reconciliation console",
-		"payments": "Payments",
+		"payments": "Requests",
 		"payoutMethods": "Accounts",
 		"review": "Review",
 		"settings": "Settings",
 		"signOut": "Sign out",
 		"lastMail": "LAST MAIL {age} AGO",
-		"noMailYet": "NO MAIL YET"
+		"noMailYet": "NO MAIL YET",
+		"detection": "Detection"
 	},
 	"common": {
 		"save": "Save",
@@ -260,7 +261,8 @@
 		"open": "OPEN",
 		"pasteToken": "If possible, add the reference above as the payment note.",
 		"qrUnavailable": "No QR available for this method.",
-		"noMethods": "Whoever sent you this link has not configured an account yet."
+		"noMethods": "Whoever sent you this link has not configured an account yet.",
+		"amountToEnter": "amount to enter"
 	},
 	"activity": {
 		"title": "Link activity",
@@ -275,40 +277,57 @@
 	},
 	"payoutMethods": {
 		"title": "Accounts",
-		"subtitle": "The accounts you accept payments into, and the senders whose mail confirms them.",
-		"empty": "No account yet. Add one to start creating payments.",
+		"subtitle": "Where your money arrives. Add a bank, PayPal, Revolut or Satispay in seconds: payers only ever see these.",
+		"empty": "No account yet. Paste your IBAN or a payment link above.",
 		"yourAccounts": "Your accounts",
-		"type": "type",
 		"default": "Default",
-		"makeDefault": "SET DEFAULT",
+		"makeDefault": "Set as default",
+		"edit": "Edit",
 		"remove": "Remove",
-		"requestPayment": "REQUEST PAYMENT",
-		"displayName": "label",
-		"displayNamePlaceholder": "Business account",
+		"removeConfirm": "Remove this account?",
+		"keep": "No, keep it",
+		"openLink": "Open the link to check it",
+		"displayName": "account name",
 		"iban": "IBAN",
-		"ibanHint": "We identify the bank from the IBAN — no need to find it in a list.",
-		"recognised": "Bank identified: {bank}",
-		"holderName": "holder",
-		"bic": "BIC",
-		"paypalHandle": "handle",
+		"ibanHint": "We recognise the bank from the IBAN.",
+		"ibanValid": "Valid IBAN",
+		"ibanWrongDigits": "This IBAN doesn't add up: check the digits, one is probably wrong.",
+		"holderName": "account holder",
+		"bic": "BIC / SWIFT",
+		"bicToggle": "Need a BIC too? (only for transfers from abroad)",
+		"paypalHandle": "PayPal link or username",
 		"paypalHandleHint": "Your paypal.me link, or just the username.",
-		"satispayHandle": "handle",
-		"satispayHandleHint": "Your Satispay username or profile link.",
-		"qrReady": "Payers see a QR that pre-fills the transfer, reference already in place.",
-		"qrUnavailable": "Add the account holder to generate the transfer QR code.",
-		"linkOnly": "Link only: this method carries no transfer QR.",
-		"invalid": "At least one payment method is required, and an IBAN needs an account holder.",
-		"sourcesForAccount": "notification sources for this account",
-		"addSource": "ADD SOURCE",
-		"noSources": "No source linked yet. Payments here will not reconcile on their own.",
+		"paypalPlaceholder": "paypal.me/mariorossi",
+		"revolutHandle": "Revolut link or Revtag",
+		"revolutHandleHint": "Your revolut.me link, or your Revtag (@name).",
+		"revolutPlaceholder": "revolut.me/mariorossi",
+		"satispayHandle": "Satispay link or username",
+		"satispayHandleHint": "Your Satispay profile link, or the username.",
+		"satispayPlaceholder": "@mariorossi",
+		"invalid": "We couldn't save it: check the details. An IBAN needs an account holder and correct digits.",
 		"kind": {
-			"iban": "Bank · IBAN",
+			"iban": "Bank",
 			"paypal": "PayPal",
+			"revolut": "Revolut",
 			"satispay": "Satispay"
 		},
 		"add": {
-			"title": "New account",
-			"submit": "ADD ACCOUNT"
+			"title": "Add an account",
+			"submit": "Save account"
+		},
+		"quick": {
+			"label": "paste an IBAN or a link",
+			"placeholder": "IT60 X054… or paypal.me/… revolut.me/…",
+			"hint": "We tell on our own whether it's a bank, PayPal, Revolut or Satispay. Or pick below.",
+			"unrecognised": "We don't recognise it: pick the type below.",
+			"continue": "Continue with {method}"
+		},
+		"detection": {
+			"on": "Payments detected automatically from {sources}",
+			"off": "Transfers into this account aren't detected yet: you'll have to mark them paid yourself.",
+			"pending": "Automatic detection is being set up: one step left.",
+			"enable": "Turn on detection",
+			"resume": "Finish"
 		}
 	}
 }

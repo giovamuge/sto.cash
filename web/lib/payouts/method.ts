@@ -1,7 +1,7 @@
 import type { PayoutAccount } from "@/lib/api/payouts"
 
 /**
- * The three ways a payee can be paid, each rendered by its own card.
+ * The four ways a payee can be paid, each rendered by its own card.
  *
  * The API stores one flexible record with every field nullable, which is right
  * for a wire format but wrong for a form: asking someone to fill "IBAN, holder,
@@ -15,11 +15,13 @@ import type { PayoutAccount } from "@/lib/api/payouts"
  * may have it), so `methodsOf` returns every kind present rather than pretending
  * there is only one.
  */
-export type PayoutMethodKind = "iban" | "paypal" | "satispay"
+export type PayoutMethodKind =
+	"iban" | "paypal" | "revolut" | "satispay"
 
 export const PAYOUT_METHOD_KINDS: readonly PayoutMethodKind[] = [
 	"iban",
 	"paypal",
+	"revolut",
 	"satispay",
 ]
 
@@ -34,6 +36,10 @@ export function methodsOf(
 
 	if (account.payPalHandle) {
 		kinds.push("paypal")
+	}
+
+	if (account.revolutHandle) {
+		kinds.push("revolut")
 	}
 
 	if (account.satispayHandle) {
@@ -63,4 +69,14 @@ export function reconcilesAutomatically(
 	kind: PayoutMethodKind,
 ): boolean {
 	return kind === "iban"
+}
+
+/** The handle a non-bank account carries, whichever method it is. */
+export function handleOf(account: PayoutAccount): string | null {
+	return (
+		account.payPalHandle ??
+		account.revolutHandle ??
+		account.satispayHandle ??
+		null
+	)
 }

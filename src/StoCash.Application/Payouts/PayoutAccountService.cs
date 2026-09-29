@@ -7,11 +7,14 @@ namespace StoCash.Application.Payouts;
 /// <summary>
 /// The accounts a user can be paid into.
 ///
-/// Exactly one is the default. That is enforced here rather than left to the
-/// caller: two defaults would make "which account does a payment with no
-/// override use" ambiguous, and the answer decides what a payer is shown.
+/// Exactly one is the default whenever any exist. The operations that could
+/// break that — moving it, deleting an account — live in
+/// <c>PayoutAccountService.Default.cs</c>.
 /// </summary>
-public sealed class PayoutAccountService(StoCashDbContext dbContext, TimeProvider timeProvider)
+public sealed partial class PayoutAccountService(
+	StoCashDbContext dbContext,
+	TimeProvider timeProvider
+)
 {
 	public async Task<IReadOnlyList<PayoutAccount>> ListAsync(
 		Guid ownerUserId,
@@ -32,28 +35,23 @@ public sealed class PayoutAccountService(StoCashDbContext dbContext, TimeProvide
 	public async Task<PayoutAccount> CreateAsync(
 		Guid ownerUserId,
 		string displayName,
-		string? iban,
-		string? holderName,
-		string? bic,
-		string? payPalHandle,
-		string? satispayHandle,
+		PayoutDetails details,
 		CancellationToken cancellationToken = default
 	)
 	{
-		var existing = await ListAsync(ownerUserId, cancellationToken);
+		var hasAny = await dbContext.PayoutAccounts.AnyAsync(
+			account => account.OwnerUserId == ownerUserId,
+			cancellationToken
+		);
 
 		var account = PayoutAccount.Create(
 			ownerUserId,
 			displayName,
 			timeProvider.GetUtcNow(),
-			iban,
-			holderName,
-			bic,
-			payPalHandle,
-			satispayHandle,
+			details,
 			// The first account is the default by definition: an account set
 			// that has no default would leave every payment without a payee.
-			isDefault: existing.Count == 0
+			isDefault: !hasAny
 		);
 
 		dbContext.PayoutAccounts.Add(account);
@@ -63,47 +61,31 @@ public sealed class PayoutAccountService(StoCashDbContext dbContext, TimeProvide
 	}
 
 	/// <summary>
-	/// Moves the default. Returns false when the account does not exist or
-	/// belongs to someone else — indistinguishable on purpose.
+	/// Edits an account in place, so fixing a typo in an IBAN never means
+	/// deleting the account and losing its place as the default. Null when it
+	/// does not exist or belongs to someone else.
 	/// </summary>
-	public async Task<bool> SetDefaultAsync(
+	public async Task<PayoutAccount?> UpdateAsync(
 		Guid ownerUserId,
 		Guid accountId,
+		string displayName,
+		PayoutDetails details,
 		CancellationToken cancellationToken = default
 	)
 	{
-		var accounts = await dbContext
-			.PayoutAccounts.Where(account => account.OwnerUserId == ownerUserId)
-			.ToListAsync(cancellationToken);
+		var account = await dbContext.PayoutAccounts.SingleOrDefaultAsync(
+			candidate => candidate.Id == accountId && candidate.OwnerUserId == ownerUserId,
+			cancellationToken
+		);
 
-		var target = accounts.Find(account => account.Id == accountId);
-		if (target is null)
+		if (account is null)
 		{
-			return false;
+			return null;
 		}
 
-		foreach (var account in accounts)
-		{
-			account.MarkDefault(account.Id == accountId);
-		}
-
+		account.Update(displayName, details);
 		await dbContext.SaveChangesAsync(cancellationToken);
-		return true;
-	}
-
-	public async Task<bool> DeleteAsync(
-		Guid ownerUserId,
-		Guid accountId,
-		CancellationToken cancellationToken = default
-	)
-	{
-		var deleted = await dbContext
-			.PayoutAccounts.Where(account =>
-				account.Id == accountId && account.OwnerUserId == ownerUserId
-			)
-			.ExecuteDeleteAsync(cancellationToken);
-
-		return deleted > 0;
+		return account;
 	}
 
 	/// <summary>

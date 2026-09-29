@@ -1,4 +1,3 @@
-using StoCash.Domain.Internal;
 using StoCash.Domain.Payments;
 
 namespace StoCash.Domain.Payouts;
@@ -12,10 +11,12 @@ namespace StoCash.Domain.Payouts;
 /// wrong IBAN, so they live on different entities entirely.
 ///
 /// An account holds whichever methods the user has: a SEPA account for the QR
-/// code, a PayPal handle, a Satispay handle. At least one is required — an
-/// account offering no way to pay is a form with no purpose.
+/// code, a PayPal, Satispay or Revolut handle. At least one is required — an
+/// account offering no way to pay is a form with no purpose. The rules that
+/// turn what a user pasted into those values live in
+/// <c>PayoutAccount.Details.cs</c>, shared by creation and editing.
 /// </summary>
-public sealed class PayoutAccount
+public sealed partial class PayoutAccount
 {
 	public Guid Id { get; private set; }
 	public Guid OwnerUserId { get; private set; }
@@ -43,6 +44,9 @@ public sealed class PayoutAccount
 
 	public string? SatispayHandle { get; private set; }
 
+	/// <summary>The Revtag alone — the revolut.me prefix is added when linking.</summary>
+	public string? RevolutHandle { get; private set; }
+
 	/// <summary>Used by payments that name no account of their own.</summary>
 	public bool IsDefault { get; private set; }
 
@@ -57,11 +61,7 @@ public sealed class PayoutAccount
 		Guid ownerUserId,
 		string displayName,
 		DateTimeOffset now,
-		string? iban = null,
-		string? holderName = null,
-		string? bic = null,
-		string? payPalHandle = null,
-		string? satispayHandle = null,
+		PayoutDetails details,
 		bool isDefault = false
 	)
 	{
@@ -70,66 +70,38 @@ public sealed class PayoutAccount
 			throw new ArgumentException("An owner is required.", nameof(ownerUserId));
 		}
 
-		ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
-
-		// Qualified: the property below shadows the Iban helper class.
-		var normalizedIban = Payments.Iban.NormalizeOptional(iban, nameof(iban));
-		var normalizedHolder = TextNormalization.TrimToNull(holderName);
-		var paypal = NormalizeHandle(payPalHandle);
-		var satispay = NormalizeHandle(satispayHandle);
-
-		if (normalizedIban is not null && normalizedHolder is null)
-		{
-			throw new ArgumentException(
-				"An account holder name is required alongside an IBAN.",
-				nameof(holderName)
-			);
-		}
-
-		if (normalizedIban is null && paypal is null && satispay is null)
-		{
-			throw new ArgumentException(
-				"A payout account must carry at least one way to be paid.",
-				nameof(iban)
-			);
-		}
-
-		return new PayoutAccount
+		var account = new PayoutAccount
 		{
 			Id = Guid.NewGuid(),
 			OwnerUserId = ownerUserId,
-			DisplayName = displayName.Trim(),
-			Iban = normalizedIban,
-			HolderName = normalizedHolder,
-			Bic = TextNormalization.TrimToNull(bic)?.ToUpperInvariant(),
-			PayPalHandle = paypal,
-			SatispayHandle = satispay,
 			IsDefault = isDefault,
 			CreatedAt = now,
 		};
+
+		account.Update(displayName, details);
+		return account;
+	}
+
+	/// <summary>
+	/// Replaces the name and every method at once. Validated as a whole before
+	/// anything is assigned, so a rejected edit leaves the account exactly as
+	/// it was rather than half-changed.
+	/// </summary>
+	public void Update(string displayName, PayoutDetails details)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
+		ArgumentNullException.ThrowIfNull(details);
+
+		var normalized = Normalize(details);
+
+		DisplayName = displayName.Trim();
+		Iban = normalized.Iban;
+		HolderName = normalized.HolderName;
+		Bic = normalized.Bic;
+		PayPalHandle = normalized.PayPalHandle;
+		SatispayHandle = normalized.SatispayHandle;
+		RevolutHandle = normalized.RevolutHandle;
 	}
 
 	public void MarkDefault(bool isDefault) => IsDefault = isDefault;
-
-	/// <summary>
-	/// Accepts what people actually paste — a bare handle, an @handle, or the
-	/// whole profile URL — and keeps only the handle.
-	/// </summary>
-	private static string? NormalizeHandle(string? value)
-	{
-		var trimmed = TextNormalization.TrimToNull(value);
-		if (trimmed is null)
-		{
-			return null;
-		}
-
-		var handle = trimmed;
-		var lastSlash = handle.LastIndexOf('/');
-		if (lastSlash >= 0)
-		{
-			handle = handle[(lastSlash + 1)..];
-		}
-
-		return TextNormalization.TrimToNull(handle.TrimStart('@'));
-	}
 }

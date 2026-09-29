@@ -2321,6 +2321,148 @@
 					]
 				},
 				{
+					"name": "Create payout account - IBAN with wrong check digits (400)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payout-accounts/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payout-accounts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"displayName\": \"Typo\",\n  \"iban\": \"IT60X0542811101000000123465\",\n  \"holderName\": \"Anna Rossi\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('A transposed digit is refused, not stored', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Update payout account - add Revolut",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payout-accounts/{{payout_account_id}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payout-accounts",
+								"{{payout_account_id}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"displayName\": \"Conto principale\",\n  \"iban\": \"IT60X0542811101000000123456\",\n  \"holderName\": \"Anna Rossi\",\n  \"payPalHandle\": \"annarossi\",\n  \"revolutHandle\": \"https://revolut.me/annarossi\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const account = pm.response.json();",
+									"",
+									"pm.test('Edited in place: same id, still the default', function () {",
+									"    pm.expect(account.id).to.eql(pm.collectionVariables.get('payout_account_id'));",
+									"    pm.expect(account.isDefault).to.eql(true);",
+									"});",
+									"",
+									"pm.test('A pasted revolut.me URL is reduced to the Revtag', function () {",
+									"    pm.expect(account.revolutHandle).to.eql('annarossi');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Update payout account - unknown id (404)",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payout-accounts/00000000-0000-0000-0000-000000000000",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payout-accounts",
+								"00000000-0000-0000-0000-000000000000"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"displayName\": \"Ghost\",\n  \"payPalHandle\": \"ghost\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "List payout accounts",
 					"request": {
 						"method": "GET",
