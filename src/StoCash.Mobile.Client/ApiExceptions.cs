@@ -3,15 +3,24 @@ using System.Net;
 namespace StoCash.Mobile.Client;
 
 /// <summary>The API answered and refused.</summary>
-public sealed class ApiException(HttpStatusCode status)
+public sealed class ApiException(HttpStatusCode status, string? error = null)
 	: Exception($"StoCash API returned {(int)status}.")
 {
 	public HttpStatusCode Status { get; } = status;
+
+	/// <summary>
+	/// The API's own reason, when it gives one — <c>{"error": "slug_taken"}</c>
+	/// reads here as "slug_taken". Screens pick their message from it rather
+	/// than from the status code, which several reasons share.
+	/// </summary>
+	public string? Error { get; } = error;
 
 	public bool IsUnauthorized => Status == HttpStatusCode.Unauthorized;
 
 	/// <summary>An address already registered, which the sign-up form reports as such.</summary>
 	public bool IsConflict => Status == HttpStatusCode.Conflict;
+
+	public bool IsNotFound => Status == HttpStatusCode.NotFound;
 }
 
 /// <summary>

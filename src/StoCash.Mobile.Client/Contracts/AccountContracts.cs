@@ -15,6 +15,7 @@ public sealed record PayoutAccountResponse(
 	string? Bic,
 	string? PayPalHandle,
 	string? SatispayHandle,
+	string? RevolutHandle,
 	bool IsDefault,
 	bool SupportsSepaQr,
 	DateTimeOffset CreatedAt
@@ -26,7 +27,8 @@ public sealed record CreatePayoutAccountRequest(
 	string? HolderName = null,
 	string? Bic = null,
 	string? PayPalHandle = null,
-	string? SatispayHandle = null
+	string? SatispayHandle = null,
+	string? RevolutHandle = null
 );
 
 /// <summary>
@@ -36,11 +38,11 @@ public sealed record CreatePayoutAccountRequest(
 /// </summary>
 public sealed record NotificationSourceResponse(
 	Guid Id,
+	Guid ConnectedMailboxId,
 	string DisplayName,
 	string SenderPattern,
 	IReadOnlyList<string> ContentKeywords,
 	FilterFormat FilterFormat,
-	string MailboxAddress,
 	string? AmountLabel,
 	string? IbanLabel,
 	string? DebtorLabel,
@@ -51,11 +53,15 @@ public sealed record NotificationSourceResponse(
 );
 
 public sealed record CreateNotificationSourceRequest(
+	Guid ConnectedMailboxId,
 	string DisplayName,
 	string SenderPattern,
 	IReadOnlyList<string>? ContentKeywords,
 	FilterFormat FilterFormat,
-	string MailboxAddress
+	string? AmountLabel = null,
+	string? IbanLabel = null,
+	string? DebtorLabel = null,
+	Guid? PayoutAccountId = null
 );
 
 public sealed record RegisterRequest(string Email, string Password, string? DisplayName);

@@ -14,6 +14,17 @@ internal sealed partial class PaymentsViewModel(StoCashApiClient api, ISessionFl
 {
 	public ObservableCollection<PaymentResponse> Payments { get; } = [];
 
+	/// <summary>Payments waiting on a person, whatever filter is showing.</summary>
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(HasReview))]
+	[NotifyPropertyChangedFor(nameof(ReviewBanner))]
+	public partial int ReviewCount { get; set; }
+
+	public bool HasReview => ReviewCount > 0;
+
+	public string ReviewBanner =>
+		Ui.Localization.Strings.Web("payments.reviewBanner", ("count", ReviewCount));
+
 	[ObservableProperty]
 	public partial bool Busy { get; set; }
 
@@ -49,6 +60,10 @@ internal sealed partial class PaymentsViewModel(StoCashApiClient api, ISessionFl
 		try
 		{
 			var payments = await api.ListPaymentsAsync(Filter);
+			ReviewCount =
+				Filter == PaymentStatus.NeedsReview
+					? payments.Count
+					: (await api.ListPaymentsAsync(PaymentStatus.NeedsReview)).Count;
 
 			Payments.Clear();
 			foreach (var payment in payments)

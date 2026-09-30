@@ -29,7 +29,8 @@ internal sealed class SessionGate : ISessionFlow
 	private readonly Func<SignInScreen> _signIn;
 	private readonly Func<PaymentsScreen> _payments;
 	private readonly Func<PayoutAccountsScreen> _accounts;
-	private readonly Func<SourcesScreen> _sources;
+	private readonly Func<LinkScreen> _link;
+	private readonly Func<DetectionScreen> _detection;
 	private readonly Func<SettingsScreen> _settings;
 
 	public SessionGate(
@@ -37,7 +38,8 @@ internal sealed class SessionGate : ISessionFlow
 		Func<SignInScreen> signIn,
 		Func<PaymentsScreen> payments,
 		Func<PayoutAccountsScreen> accounts,
-		Func<SourcesScreen> sources,
+		Func<LinkScreen> link,
+		Func<DetectionScreen> detection,
 		Func<SettingsScreen> settings
 	)
 	{
@@ -45,7 +47,8 @@ internal sealed class SessionGate : ISessionFlow
 		_signIn = signIn;
 		_payments = payments;
 		_accounts = accounts;
-		_sources = sources;
+		_link = link;
+		_detection = detection;
 		_settings = settings;
 	}
 
@@ -54,8 +57,46 @@ internal sealed class SessionGate : ISessionFlow
 	/// That is the API's answer to give, on the first call a screen makes —
 	/// asking here would put a round trip in front of every launch.
 	/// </summary>
-	internal async Task<Page> StartAsync() =>
-		await _session.ReadTokenAsync() is null ? SignedOut() : SignedIn();
+	internal async Task<Page> StartAsync()
+	{
+#if DEBUG
+		// Development only, never compiled into a release: lets a simulator
+		// run open signed in on a chosen tab, so screens can be checked
+		// without driving the UI by hand. Passed with SIMCTL_CHILD_ variables.
+		if (Environment.GetEnvironmentVariable("STOCASH_DEBUG_TOKEN") is { Length: > 0 } token)
+		{
+			await _session.WriteTokenAsync(token);
+		}
+
+		if (
+			await _session.ReadTokenAsync() is not null
+			&& int.TryParse(Environment.GetEnvironmentVariable("STOCASH_DEBUG_TAB"), out var tab)
+		)
+		{
+			var tabs = SignedIn();
+			tabs.CurrentPage = tabs.Children[Math.Clamp(tab, 0, tabs.Children.Count - 1)];
+			if (
+				Environment.GetEnvironmentVariable("STOCASH_DEBUG_ROUTE") is { Length: > 0 } route
+				&& DebugRoute is { } open
+			)
+			{
+				tabs.Appearing += async (_, _) =>
+				{
+					await Task.Delay(600);
+					await open(route, ((NavigationPage)tabs.CurrentPage).Navigation);
+				};
+			}
+			return tabs;
+		}
+#endif
+
+		return await _session.ReadTokenAsync() is null ? SignedOut() : SignedIn();
+	}
+
+#if DEBUG
+	/// <summary>Development only: opens a named screen on top of the chosen tab.</summary>
+	internal Func<string, INavigation, Task>? DebugRoute { get; set; }
+#endif
 
 	public Task EnteredAsync()
 	{
@@ -70,25 +111,28 @@ internal sealed class SessionGate : ISessionFlow
 	}
 
 	/// <summary>
-	/// The four sections, each its own navigation stack so that pushing a
+	/// The five sections of the console's phone bar, each its own navigation stack so that pushing a
 	/// payment inside Payments does not disturb where Settings was left. That
 	/// is the platform's model, and the reason a tab remembers its position.
 	/// </summary>
 	private TabbedPage SignedIn()
 	{
 		var payments = Chrome.Stack(_payments());
-		payments.Title = Strings.Get(Strings.PaymentsTitle);
+		payments.Title = Strings.Web("nav.payments");
 
 		var accounts = Chrome.Stack(_accounts());
-		accounts.Title = Strings.Get(Strings.AccountsTitle);
+		accounts.Title = Strings.Web("nav.payoutMethods");
 
-		var sources = Chrome.Stack(_sources());
-		sources.Title = Strings.Get(Strings.SourcesTitle);
+		var link = Chrome.Stack(_link());
+		link.Title = Strings.Web("nav.link");
+
+		var detection = Chrome.Stack(_detection());
+		detection.Title = Strings.Web("nav.detection");
 
 		var settings = Chrome.Stack(_settings());
-		settings.Title = Strings.Get(Strings.SettingsTitle);
+		settings.Title = Strings.Web("nav.settings");
 
-		return Chrome.Sections(payments, accounts, sources, settings);
+		return Chrome.Sections(payments, accounts, link, detection, settings);
 	}
 
 	/// <summary>

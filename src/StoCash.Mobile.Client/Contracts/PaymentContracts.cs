@@ -23,7 +23,12 @@ public sealed record PaymentResponse(
 	string? CallbackUrl,
 	DateTimeOffset? CallbackNotifiedAt,
 	Guid? PayoutAccountId,
-	string? PayerName
+	string? PayerName,
+	string? Description,
+	DateOnly? DueDate,
+	string? PayerEmail,
+	bool RemindersEnabled,
+	Guid? ScheduleId
 );
 
 public sealed record CreatePaymentRequest(
@@ -31,8 +36,14 @@ public sealed record CreatePaymentRequest(
 	string Currency,
 	string? ExpectedPayerIban = null,
 	string? PayerName = null,
-	Guid? PayoutAccountId = null
+	Guid? PayoutAccountId = null,
+	string? Description = null,
+	DateOnly? DueDate = null,
+	string? PayerEmail = null,
+	bool Reminders = true
 );
+
+public sealed record PaymentNoticeResponse(NoticeKind Kind, DateTimeOffset SentAt);
 
 public sealed record SignInRequest(string Email, string Password);
 

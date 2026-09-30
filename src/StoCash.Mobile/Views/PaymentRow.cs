@@ -1,77 +1,49 @@
 using StoCash.Mobile.Client.Contracts;
 using StoCash.Mobile.Ui;
-using StoCash.Mobile.Ui.Converters;
+using StoCash.Mobile.Ui.Components;
 
 namespace StoCash.Mobile.Views;
 
 /// <summary>
-/// One ledger row, as its own template.
-///
-/// Split from the screen because a DataTemplate is instantiated per visible
-/// item and read on its own terms: what a row contains is a different question
-/// from what the list around it does.
+/// One request, as the console's ledger shows it: what it is for and who owes
+/// it on the left, how much and where it stands on the right. The token is the
+/// fallback title, not the headline — people remember "dinner with Luca", not
+/// PAYX7K29Q4M.
 /// </summary>
 internal static class PaymentRow
 {
-	/// <summary>
-	/// The token in mono because it is about to be typed into a bank form, the
-	/// amount right-aligned beside it, and a bar down the left in the colour of
-	/// the state so the list can be scanned without reading it.
-	///
-	/// Two rows and three columns of one grid. The token and payer sat in a
-	/// nested stack until the layout guidance was applied; here that stack is
-	/// worth more than one element, because a template is rebuilt for every
-	/// visible cell and again on every scroll that recycles one.
-	/// </summary>
 	internal static View Build()
 	{
-		var token = new Label
+		var host = new ContentView();
+		host.BindingContextChanged += (_, _) =>
 		{
-			TextColor = Theme.Ink.Default,
-			FontFamily = Theme.Type.MonoBold,
-			FontSize = 15,
-			LineBreakMode = LineBreakMode.TailTruncation,
+			if (host.BindingContext is PaymentResponse payment)
+			{
+				host.Content = Render(payment);
+			}
 		};
-		token.SetBinding(Label.TextProperty, static (PaymentResponse p) => p.Token);
+		return host;
+	}
 
-		var payer = new Label
-		{
-			TextColor = Theme.Ink.I600,
-			FontFamily = Theme.Type.Sans,
-			FontSize = 12,
-			LineBreakMode = LineBreakMode.TailTruncation,
-			Margin = new Thickness(0, 2, 0, 0),
-		};
-		payer.SetBinding(Label.TextProperty, static (PaymentResponse p) => p.PayerName);
-
-		var amount = new Label
-		{
-			TextColor = Theme.Ink.Default,
-			FontFamily = Theme.Type.MonoBold,
-			FontSize = 16,
-			LineBreakMode = LineBreakMode.NoWrap,
-			HorizontalTextAlignment = TextAlignment.End,
-			VerticalTextAlignment = TextAlignment.Center,
-		};
-		amount.SetBinding(
-			Label.TextProperty,
-			static (PaymentResponse p) => p.Amount,
-			converter: MoneyConverter.Instance
-		);
-
-		var status = new BoxView { WidthRequest = 4, CornerRadius = 2 };
-		status.SetBinding(
-			BoxView.ColorProperty,
-			static (PaymentResponse p) => p.Status,
-			converter: StatusColorConverter.Instance
+	private static View Render(PaymentResponse payment)
+	{
+		var title = payment.Description ?? payment.PayerName ?? payment.Token;
+		var detail = string.Join(
+			" · ",
+			new[]
+			{
+				payment.Description is null ? null : payment.PayerName,
+				payment.DueDate is { } due ? $"→ {Money.Date(due)}" : null,
+				payment.ScheduleId is null ? null : "↻",
+			}.Where(part => part is not null)
 		);
 
 		var cell = new Grid
 		{
 			ColumnSpacing = 12,
+			RowSpacing = 4,
 			ColumnDefinitions =
 			[
-				new ColumnDefinition(GridLength.Auto),
 				new ColumnDefinition(GridLength.Star),
 				new ColumnDefinition(GridLength.Auto),
 			],
@@ -82,14 +54,45 @@ internal static class PaymentRow
 			],
 		};
 
-		// The state bar and the amount span both text rows; the token sits
-		// above the payer in the one column that stretches.
-		cell.Add(status, column: 0, row: 0);
-		cell.Add(token, column: 1, row: 0);
-		cell.Add(payer, column: 1, row: 1);
-		cell.Add(amount, column: 2, row: 0);
-		Grid.SetRowSpan(status, 2);
-		Grid.SetRowSpan(amount, 2);
+		cell.Add(
+			new Label
+			{
+				Text = title,
+				TextColor = Theme.Ink.Default,
+				FontFamily = Theme.Type.SansBold,
+				FontSize = 15,
+				LineBreakMode = LineBreakMode.TailTruncation,
+			},
+			0,
+			0
+		);
+		cell.Add(
+			new Label
+			{
+				Text = detail,
+				TextColor = Theme.Ink.I600,
+				FontFamily = Theme.Type.Sans,
+				FontSize = 12,
+				LineBreakMode = LineBreakMode.TailTruncation,
+			},
+			0,
+			1
+		);
+		cell.Add(
+			new Label
+			{
+				Text = Money.Format(payment.Amount, payment.Currency),
+				TextColor = Theme.Ink.Default,
+				FontFamily = Theme.Type.MonoBold,
+				FontSize = 15,
+				HorizontalTextAlignment = TextAlignment.End,
+			},
+			1,
+			0
+		);
+		var badge = StatusBadge.For(payment.Status);
+		badge.HorizontalOptions = LayoutOptions.End;
+		cell.Add(badge, 1, 1);
 
 		return new Border
 		{
@@ -97,7 +100,7 @@ internal static class PaymentRow
 			Stroke = Theme.Ink.Default,
 			StrokeThickness = Theme.Metric.BorderThin,
 			StrokeShape = new RoundRectangle { CornerRadius = Theme.Metric.RadiusControl },
-			Padding = new Thickness(12, 14),
+			Padding = new Thickness(14, 12),
 			Margin = new Thickness(0, 0, 0, 8),
 			Content = cell,
 		};

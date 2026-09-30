@@ -1,52 +1,57 @@
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using StoCash.Mobile.Client;
+using StoCash.Mobile.Client.Contracts;
 using StoCash.Mobile.Services;
-using StoCash.Mobile.Ui.Localization;
 
 namespace StoCash.Mobile.ViewModels;
 
-internal sealed partial class ProfileViewModel(StoCashApiClient api, ISessionFlow flow)
-	: ObservableObject
+/// <summary>
+/// The console's Settings: who is signed in and how they appear to payers, the
+/// callback every payment inherits, API keys, and the two ways out.
+/// </summary>
+internal sealed class ProfileViewModel(StoCashApiClient api, ISessionFlow flow)
 {
-	[ObservableProperty]
-	public partial string Email { get; set; } = string.Empty;
+	public UserResponse? User { get; private set; }
 
-	[ObservableProperty]
-	public partial string DisplayName { get; set; } = string.Empty;
+	public IReadOnlyList<ApiKeyResponse> Keys { get; private set; } = [];
 
-	[ObservableProperty]
-	[NotifyPropertyChangedFor(nameof(HasError))]
-	public partial string? Error { get; set; }
+	/// <summary>A new key's secret, shown once and never again.</summary>
+	public string? IssuedSecret { get; private set; }
 
-	public bool HasError => Error is not null;
+	public string? Error { get; private set; }
 
-	[RelayCommand]
-	internal async Task LoadAsync()
+	public Task LoadAsync() =>
+		RunAsync(async () =>
+		{
+			var user = api.MeAsync();
+			var keys = api.ListApiKeysAsync();
+			await Task.WhenAll(user, keys);
+			User = await user;
+			Keys = await keys;
+		});
+
+	public Task SaveAsync(string displayName, string callbackUrl) =>
+		RunAsync(async () =>
+			User = await api.UpdateProfileAsync(
+				displayName.Trim() is { Length: > 0 } name ? name : null,
+				callbackUrl.Trim() is { Length: > 0 } url ? url : null
+			)
+		);
+
+	public async Task CreateKeyAsync(string name)
 	{
-		try
-		{
-			var user = await api.MeAsync();
-			Email = user.Email;
-			DisplayName = user.DisplayName ?? string.Empty;
-		}
-		catch (ApiException failure) when (failure.IsUnauthorized)
-		{
-			await SignOutAsync();
-		}
-		catch (ApiUnavailableException)
-		{
-			Error = Strings.Get(Strings.CommonUnavailable);
-		}
+		await RunAsync(async () =>
+			IssuedSecret = (await api.CreateApiKeyAsync(name.Trim())).Secret
+		);
+		Keys = await api.ListApiKeysAsync();
 	}
 
-	/// <summary>
-	/// The API call is best-effort. Whether the server managed to revoke the
-	/// session or not, the credential leaves this device — refusing to sign
-	/// out because the network is down would be the wrong way round.
-	/// </summary>
-	[RelayCommand]
-	private async Task SignOutAsync()
+	public async Task RevokeKeyAsync(Guid id)
+	{
+		await RunAsync(() => api.RevokeApiKeyAsync(id));
+		Keys = await api.ListApiKeysAsync();
+	}
+
+	public async Task SignOutAsync()
 	{
 		try
 		{
@@ -54,9 +59,44 @@ internal sealed partial class ProfileViewModel(StoCashApiClient api, ISessionFlo
 		}
 		catch (Exception)
 		{
-			// Nothing to do about it here; the local clear below is what matters.
+			// Signed out locally either way; the server session expires on its own.
 		}
 
 		await flow.LeftAsync();
+	}
+
+	public async Task SignOutEverywhereAsync()
+	{
+		try
+		{
+			await api.SignOutEverywhereAsync();
+		}
+		catch (Exception)
+		{
+			// As above: leaving locally is what the user asked for.
+		}
+
+		await flow.LeftAsync();
+	}
+
+	private async Task RunAsync(Func<Task> work)
+	{
+		Error = null;
+		try
+		{
+			await work();
+		}
+		catch (ApiException failure) when (failure.IsUnauthorized)
+		{
+			await flow.LeftAsync();
+		}
+		catch (ApiException)
+		{
+			Error = "settings.callbackUrlInvalid";
+		}
+		catch (Exception)
+		{
+			Error = "common.genericError";
+		}
 	}
 }

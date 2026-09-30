@@ -127,51 +127,6 @@ public sealed partial class StoCashApiClient
 			.ConfigureAwait(false);
 	}
 
-	public async Task SetDefaultPayoutAccountAsync(
-		Guid id,
-		CancellationToken cancellationToken = default
-	) =>
-		(
-			await SendAsync(
-					HttpMethod.Post,
-					$"/payout-accounts/{id}/default",
-					null,
-					true,
-					cancellationToken
-				)
-				.ConfigureAwait(false)
-		).Dispose();
-
-	public async Task DeletePayoutAccountAsync(
-		Guid id,
-		CancellationToken cancellationToken = default
-	) =>
-		(
-			await SendAsync(
-					HttpMethod.Delete,
-					$"/payout-accounts/{id}",
-					null,
-					true,
-					cancellationToken
-				)
-				.ConfigureAwait(false)
-		).Dispose();
-
-	public async Task ResendSourceVerificationAsync(
-		Guid id,
-		CancellationToken cancellationToken = default
-	) =>
-		(
-			await SendAsync(
-					HttpMethod.Post,
-					$"/notification-sources/{id}/resend-verification",
-					null,
-					true,
-					cancellationToken
-				)
-				.ConfigureAwait(false)
-		).Dispose();
-
 	public async Task<UserResponse> UpdateProfileAsync(
 		string? displayName,
 		string? defaultCallbackUrl,

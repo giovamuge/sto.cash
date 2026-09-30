@@ -1,7 +1,7 @@
+using StoCash.Domain.Payments;
 using StoCash.Mobile.Client.Contracts;
 using StoCash.Mobile.Ui;
 using StoCash.Mobile.Ui.Components;
-using StoCash.Mobile.Ui.Converters;
 using StoCash.Mobile.Ui.Localization;
 using StoCash.Mobile.Ui.Navigation;
 using StoCash.Mobile.ViewModels;
@@ -9,132 +9,201 @@ using StoCash.Mobile.ViewModels;
 namespace StoCash.Mobile.Views;
 
 /// <summary>
-/// One payment: its token at display size, what the payer did with the link,
-/// and — only while it is in review — the two decisions a person can make.
+/// One request, as the console's payment page shows it: what it is, the link
+/// to send while it is still open, when it falls due and which emails went
+/// out, and — only when there is one — the decision waiting on the owner.
 /// </summary>
-internal sealed class PaymentDetailScreen(PaymentDetailViewModel model) : Screen
+internal sealed partial class PaymentDetailScreen(
+	PaymentDetailViewModel model,
+	Func<ScheduleScreen> schedule
+) : Screen
 {
-	protected override string? Heading => Strings.Get(Strings.PaymentsDetail);
+	private readonly VerticalStackLayout _page = new() { Spacing = 16 };
+
+	protected override string? Heading => Strings.Web("payments.title");
 
 	internal Guid PaymentId { get; set; }
 
-	internal override ValueTask OnShownAsync() => new(model.LoadAsync(PaymentId));
+	/// <summary>Arrived straight from the request sheet: say so, once.</summary>
+	internal bool JustCreated { get; set; }
 
-	protected override View Build()
+	internal override async ValueTask OnShownAsync()
 	{
-		// Display size because it is about to be read aloud or retyped into a
-		// bank's reference field.
+		await model.LoadAsync(PaymentId);
+		Render();
+	}
+
+	protected override View Build() =>
+		new ScrollView
+		{
+			Content = _page,
+			Padding = new Thickness(Forms.Gutter, 12, Forms.Gutter, 32),
+		};
+
+	private void Render()
+	{
+		_page.Children.Clear();
+
+		if (model.Error is { } error)
+		{
+			_page.Children.Add(Notices.Error(Strings.Web(error)));
+		}
+
+		if (model.Payment is not { } payment)
+		{
+			return;
+		}
+
+		var amount = Money.Format(payment.Amount, payment.Currency);
+		_page.Children.Add(
+			new VerticalStackLayout
+			{
+				Spacing = 6,
+				Children =
+				{
+					new Label
+					{
+						Text = payment.Description ?? amount,
+						TextColor = Theme.Ink.Default,
+						FontFamily = Theme.Type.SansBold,
+						FontSize = 28,
+					},
+					new Label
+					{
+						Text = string.Join(
+							" · ",
+							new[]
+							{
+								payment.Description is null ? null : amount,
+								payment.PayerName,
+							}.Where(part => part is not null)
+						),
+						TextColor = Theme.Ink.I700,
+						FontFamily = Theme.Type.Sans,
+						FontSize = 14,
+					},
+					StatusBadge.For(payment.Status),
+				},
+			}
+		);
+
+		if (JustCreated)
+		{
+			_page.Children.Add(Notices.Success(Strings.Web("payments.createdBanner")));
+		}
+
+		if (payment.Status == PaymentStatus.Pending)
+		{
+			_page.Children.Add(Share(payment, amount));
+		}
+
+		if (payment.Status == PaymentStatus.NeedsReview)
+		{
+			_page.Children.Add(Review());
+		}
+
+		_page.Children.Add(Token(payment));
+		_page.Children.Add(Collection(payment));
+		_page.Children.Add(Activity());
+	}
+
+	private View Share(PaymentResponse payment, string amount) =>
+		ShareCard.Build(
+			Strings.Web("share.requestTitle"),
+			model.Link,
+			Strings.Web("share.requestSubject", ("amount", amount)),
+			payment.Description is { } description
+				? Strings.Web(
+					"share.requestMessageFor",
+					("amount", amount),
+					("description", description)
+				)
+				: Strings.Web("share.requestMessage", ("amount", amount)),
+			Strings.Web("share.requestHint")
+		);
+
+	private View Review() =>
+		Surfaces.Section(
+			Strings.Web("payments.reviewStrip"),
+			new VerticalStackLayout
+			{
+				Spacing = 10,
+				Children =
+				{
+					Forms.Note(Strings.Web("payments.review.explain")),
+					Buttons.Honey(
+						Strings.Web("payments.review.confirm"),
+						new Command(async () =>
+						{
+							await model.ConfirmAsync();
+							Render();
+						})
+					),
+					Buttons.Outline(
+						Strings.Web("payments.review.dismiss"),
+						new Command(async () =>
+						{
+							await model.DismissAsync();
+							Render();
+						})
+					),
+				},
+			}
+		);
+
+	private static View Token(PaymentResponse payment)
+	{
 		var token = new Label
 		{
-			TextColor = Theme.Ink.Default,
+			Text = payment.Token,
+			TextColor = Theme.Ember,
 			FontFamily = Theme.Type.MonoBold,
-			FontSize = 26,
+			FontSize = 20,
+			VerticalOptions = LayoutOptions.Center,
 		};
-		token.SetBinding(Label.TextProperty, static (PaymentDetailViewModel vm) => vm.Token);
-
-		var amount = new Label
-		{
-			TextColor = Theme.Ink.Default,
-			FontFamily = Theme.Type.SansBold,
-			FontSize = 30,
-		};
-		amount.SetBinding(
-			Label.TextProperty,
-			static (PaymentDetailViewModel vm) => vm.Amount,
-			converter: MoneyConverter.Instance
-		);
-
-		var status = new Label
-		{
-			TextColor = Theme.Ink.I700,
-			FontFamily = Theme.Type.Mono,
-			FontSize = 13,
-		};
-		status.SetBinding(Label.TextProperty, static (PaymentDetailViewModel vm) => vm.StatusLabel);
-
-		var activity = new CollectionView
-		{
-			ItemTemplate = new DataTemplate(ActivityRow),
-			SelectionMode = SelectionMode.None,
-			HeightRequest = 200,
-		};
-		activity.SetBinding(
-			ItemsView.ItemsSourceProperty,
-			static (PaymentDetailViewModel vm) => vm.Activity
-		);
-
-		var error = Forms.Error();
-		error.SetBinding(Label.TextProperty, static (PaymentDetailViewModel vm) => vm.Error);
-		error.SetBinding(
-			VisualElement.IsVisibleProperty,
-			static (PaymentDetailViewModel vm) => vm.HasError
-		);
-
-		var page = Forms.Page(
-			amount,
-			status,
-			Forms.Labelled(Strings.Get(Strings.PaymentsToken), token),
-			Buttons.Outline(
-				Strings.Get(Strings.CommonCopy),
-				new Command(async () => await Clipboard.Default.SetTextAsync(model.Token))
-			),
-			error,
-			Review(),
-			Forms.Labelled(Strings.Get(Strings.PaymentsActivity), activity)
-		);
-
-		page.BindingContext = model;
-		return page;
-	}
-
-	/// <summary>
-	/// Hidden unless the payment is in review: confirming a payment that was
-	/// never ambiguous is not an action anyone should be offered.
-	/// </summary>
-	private View Review()
-	{
-		var row = new VerticalStackLayout
-		{
-			Spacing = 10,
-			Margin = new Thickness(0, 0, 0, 18),
-			Children =
+		var copy = Buttons.Outline(
+			Strings.Web("common.copy"),
+			new Command(async () =>
 			{
-				Buttons.Honey(Strings.Get(Strings.PaymentsConfirm), model.ConfirmCommand),
-				Buttons.Outline(Strings.Get(Strings.PaymentsDismiss), model.DismissCommand),
-			},
+				await Clipboard.Default.SetTextAsync(payment.Token);
+				await Feedback.CopiedAsync();
+			})
+		);
+		var row = new Grid
+		{
+			ColumnDefinitions =
+			[
+				new ColumnDefinition(GridLength.Star),
+				new ColumnDefinition(GridLength.Auto),
+			],
 		};
+		row.Add(token, 0, 0);
+		row.Add(copy, 1, 0);
 
-		row.SetBinding(
-			VisualElement.IsVisibleProperty,
-			static (PaymentDetailViewModel vm) => vm.NeedsReview
+		var dates = string.Join(
+			"\n",
+			new[]
+			{
+				$"{Strings.Web("payments.created")}: {Money.DateTime(payment.CreatedAt)}",
+				$"{Strings.Web("payments.expires")}: {Money.DateTime(payment.ExpiresAt)}",
+				payment.PaidAt is { } paid
+					? $"{Strings.Web("payments.paidAt")}: {Money.DateTime(paid)}"
+					: null,
+			}.Where(line => line is not null)
 		);
 
-		return row;
-	}
-
-	private static View ActivityRow()
-	{
-		var kind = new Label
-		{
-			TextColor = Theme.Ink.Default,
-			FontFamily = Theme.Type.Mono,
-			FontSize = 13,
-		};
-		kind.SetBinding(Label.TextProperty, static (PaymentLinkEventResponse e) => e.Kind);
-
-		var when = new Label
-		{
-			TextColor = Theme.Ink.I600,
-			FontFamily = Theme.Type.Mono,
-			FontSize = 11,
-		};
-		when.SetBinding(Label.TextProperty, static (PaymentLinkEventResponse e) => e.OccurredAt);
-
-		return new VerticalStackLayout
-		{
-			Spacing = 2,
-			Padding = new Thickness(0, 6),
-			Children = { kind, when },
-		};
+		return Surfaces.Section(
+			Strings.Web("payments.token"),
+			new VerticalStackLayout
+			{
+				Spacing = 8,
+				Children =
+				{
+					row,
+					Forms.Note(Strings.Web("payments.tokenInstructions")),
+					Forms.Note(dates),
+				},
+			}
+		);
 	}
 }
