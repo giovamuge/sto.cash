@@ -1002,6 +1002,11 @@ and are mapped only when the environment is Development.
 
 Swagger UI (Swashbuckle) is available at /swagger in Development only.
 
+The mobile app (src/StoCash.Mobile, .NET MAUI, with its typed client in
+src/StoCash.Mobile.Client) has its own constraints — no XAML, native
+navigation, AOT on iOS — in src/StoCash.Mobile/CLAUDE.md. It must offer the same
+features as the web console and follow the same visual design.
+
 ---
 
 # Docker
