@@ -214,7 +214,20 @@
 		"confirmationWaiting": "Waiting for Google's forwarding code. Add the ingest address above in Gmail's forwarding settings and it will appear here.",
 		"forwardingBlocked": "Google's confirmation still has not arrived. If this is a Workspace account, your administrator may be blocking forwarding to external addresses.",
 		"connect": "Connect a bank",
-		"finish": "Finish"
+		"finish": "Finish",
+		"direct": {
+			"badge": "CONNECTED DIRECTLY",
+			"healthy": "We read, read-only, only the notifications of the banks below.",
+			"paused": "Login refused repeatedly: we stopped reading. Disconnect and reconnect with a new app password.",
+			"disconnect": "Disconnect",
+			"disconnectConfirm": "We delete the password: this mailbox won't be read again.",
+			"keep": "No",
+			"reconnectHint": "This mailbox isn't connected: payments aren't detected.",
+			"reconnect": "Reconnect"
+		},
+		"forwarding": {
+			"badge": "FORWARDING"
+		}
 	},
 	"settings": {
 		"title": "Settings",
@@ -284,7 +297,8 @@
 		"TokenCopied": "Reference copied",
 		"SepaTransfer": "Bank transfer",
 		"PayPal": "PayPal",
-		"Satispay": "Satispay"
+		"Satispay": "Satispay",
+		"Revolut": "Revolut"
 	},
 	"payoutMethods": {
 		"title": "Accounts",

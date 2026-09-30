@@ -98,7 +98,10 @@ export const BANK_CATALOG: readonly BankTemplate[] = [
 		id: "paypal",
 		name: "PayPal",
 		country: "EU",
-		senderPattern: "@paypal.",
+		// A whole domain: sender matching is anchored to domain labels, so a
+		// truncated "@paypal." matched nothing and every notification was
+		// forwarded, then dropped. PayPal Italia writes from @paypal.it.
+		senderPattern: "@paypal.it",
 		contentKeywords: ["hai ricevuto", "you received"],
 	},
 	{

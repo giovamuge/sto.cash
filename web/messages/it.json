@@ -214,7 +214,20 @@
 		"confirmationWaiting": "In attesa del codice di inoltro di Google. Aggiungi l'indirizzo di ingest qui sopra nelle impostazioni di inoltro di Gmail e comparirà qui.",
 		"forwardingBlocked": "La conferma di Google non è ancora arrivata. Se è un account Workspace, l'amministratore potrebbe bloccare l'inoltro verso indirizzi esterni.",
 		"connect": "Collega una banca",
-		"finish": "Completa"
+		"finish": "Completa",
+		"direct": {
+			"badge": "COLLEGATA DIRETTAMENTE",
+			"healthy": "Leggiamo in sola lettura solo le notifiche delle banche qui sotto.",
+			"paused": "Accesso rifiutato più volte: abbiamo smesso di leggere. Scollega e ricollega con una nuova password per app.",
+			"disconnect": "Scollega",
+			"disconnectConfirm": "Cancelliamo la password: non leggeremo più questa casella.",
+			"keep": "No",
+			"reconnectHint": "Questa casella non è collegata: i pagamenti non vengono rilevati.",
+			"reconnect": "Ricollega"
+		},
+		"forwarding": {
+			"badge": "INOLTRO"
+		}
 	},
 	"settings": {
 		"title": "Impostazioni",
@@ -284,7 +297,8 @@
 		"TokenCopied": "Causale copiata",
 		"SepaTransfer": "Bonifico",
 		"PayPal": "PayPal",
-		"Satispay": "Satispay"
+		"Satispay": "Satispay",
+		"Revolut": "Revolut"
 	},
 	"payoutMethods": {
 		"title": "Conti",
