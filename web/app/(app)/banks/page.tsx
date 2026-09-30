@@ -1,12 +1,17 @@
 import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 
+import { disconnectDirectAction } from "@/app/(app)/banks/actions"
+import { ConfirmSubmit } from "@/components/confirm-submit"
 import { PollStatus } from "@/components/poll-status"
 import { ConnectionStateBadge } from "@/components/ui/badge"
 import { ButtonLink } from "@/components/ui/button"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { Section } from "@/components/ui/section"
-import { listConnectedMailboxes } from "@/lib/api/connected-mailboxes"
+import {
+	getDirectStatus,
+	listConnectedMailboxes,
+} from "@/lib/api/connected-mailboxes"
 import { listNotificationSources } from "@/lib/api/notification-sources"
 import { listPayoutAccounts } from "@/lib/api/payouts"
 
@@ -23,6 +28,23 @@ export default async function BanksPage() {
 		listConnectedMailboxes().catch(() => []),
 		listPayoutAccounts().catch(() => []),
 	])
+
+	// Only direct mailboxes have a login whose health is worth showing.
+	const directStatus = new Map(
+		await Promise.all(
+			mailboxes
+				.filter((mailbox) => mailbox.method === "Direct")
+				.map(
+					async (mailbox) =>
+						[
+							mailbox.id,
+							await getDirectStatus(mailbox.id).catch(
+								() => null,
+							),
+						] as const,
+				),
+		),
+	)
 
 	const accountName = new Map(
 		accounts.map((account) => [account.id, account.displayName]),
@@ -70,7 +92,55 @@ export default async function BanksPage() {
 							<Section
 								key={mailbox.id}
 								title={mailbox.address.toUpperCase()}
+								aside={
+									<span className="text-[10px] font-bold">
+										{mailbox.method === "Direct"
+											? t("direct.badge")
+											: t("forwarding.badge")}
+									</span>
+								}
 							>
+								{mailbox.method === "Direct" ? (
+									<div className="flex flex-wrap items-center gap-2 border-b-2 border-dashed border-paper-400 bg-paper-200 px-4 py-2.5 text-[11px]">
+										<span className="flex-1">
+											{directStatus.get(
+												mailbox.id,
+											)?.paused
+												? t("direct.paused")
+												: t("direct.healthy")}
+										</span>
+										<ConfirmSubmit
+											action={
+												disconnectDirectAction
+											}
+											fields={{
+												id: mailbox.id,
+											}}
+											label={t(
+												"direct.disconnect",
+											)}
+											confirm={t(
+												"direct.disconnectConfirm",
+											)}
+											keep={t("direct.keep")}
+										/>
+									</div>
+								) : mailbox.state ===
+								  "Disconnected" ? (
+									<div className="flex flex-wrap items-center gap-2 border-b-2 border-dashed border-paper-400 bg-honey px-4 py-2.5 text-[11px] font-bold">
+										<span className="flex-1">
+											{t(
+												"direct.reconnectHint",
+											)}
+										</span>
+										<Link
+											href="/banks/connect"
+											className="font-bold"
+										>
+											{t("direct.reconnect")} →
+										</Link>
+									</div>
+								) : null}
 								<ul>
 									{own.map((source) => {
 										const pending =

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
+import { disconnectDirect } from "@/lib/api/connected-mailboxes"
 import * as sources from "@/lib/api/notification-sources"
 
 export type ActionState = { error?: string }
@@ -70,4 +71,15 @@ export async function deleteTemplateAction(formData: FormData) {
 
 	await sources.deleteTemplate(sourceId, templateId)
 	revalidatePath(`/banks/${sourceId}`)
+}
+
+/** Deletes the stored app password; from then on the inbox is not read. */
+export async function disconnectDirectAction(formData: FormData) {
+	const id = formData.get("id")
+	if (typeof id !== "string") {
+		return
+	}
+
+	await disconnectDirect(id).catch(() => undefined)
+	revalidatePath("/banks")
 }
