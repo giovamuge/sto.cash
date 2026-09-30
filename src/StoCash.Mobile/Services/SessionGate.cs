@@ -80,11 +80,24 @@ internal sealed class SessionGate : ISessionFlow
 				&& DebugRoute is { } open
 			)
 			{
-				tabs.Appearing += async (_, _) =>
+				// Once. Appearing fires again every time a modal closes, so a
+				// handler left attached reopened the screen as soon as it was
+				// dismissed — an endless loop of the same sheet.
+				async void OpenOnce(object? sender, EventArgs args)
 				{
-					await Task.Delay(600);
-					await open(route, ((NavigationPage)tabs.CurrentPage).Navigation);
-				};
+					tabs.Appearing -= OpenOnce;
+					try
+					{
+						await Task.Delay(600);
+						await open(route, ((NavigationPage)tabs.CurrentPage).Navigation);
+					}
+					catch (Exception failure)
+					{
+						Console.WriteLine($"stocash: debug route {route} failed: {failure}");
+					}
+				}
+
+				tabs.Appearing += OpenOnce;
 			}
 			return tabs;
 		}
