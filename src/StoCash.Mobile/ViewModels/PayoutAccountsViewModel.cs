@@ -1,6 +1,5 @@
-using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
+using StoCash.Domain.Notifications;
 using StoCash.Mobile.Client;
 using StoCash.Mobile.Client.Contracts;
 using StoCash.Mobile.Services;
@@ -8,58 +7,84 @@ using StoCash.Mobile.Ui.Localization;
 
 namespace StoCash.Mobile.ViewModels;
 
+/// <summary>What detection says about one account: which sources confirm money into it.</summary>
+internal sealed record Detection(IReadOnlyList<string> Connected, int Pending);
+
 /// <summary>
-/// The places money can arrive. A payment with no payout account still works,
-/// but its payer sees no IBAN and no QR — so this is the first thing worth
-/// configuring after signing up.
+/// Where money arrives, and whether money arriving is noticed. Loads the
+/// accounts, the sources watching them and the owner's name — the default
+/// holder of a new IBAN — together, since the screen needs all three.
 /// </summary>
 internal sealed partial class PayoutAccountsViewModel(StoCashApiClient api, ISessionFlow flow)
 	: ObservableObject
 {
-	public ObservableCollection<PayoutAccountResponse> Accounts { get; } = [];
+	public IReadOnlyList<PayoutAccountResponse> Accounts { get; private set; } = [];
+
+	public IReadOnlyList<NotificationSourceResponse> Sources { get; private set; } = [];
+
+	public string? OwnerName { get; private set; }
 
 	[ObservableProperty]
-	public partial bool Busy { get; set; }
-
-	[ObservableProperty]
-	[NotifyPropertyChangedFor(nameof(HasError))]
 	public partial string? Error { get; set; }
 
-	[ObservableProperty]
-	[NotifyPropertyChangedFor(nameof(IsEmpty))]
-	public partial bool Loaded { get; set; }
+	/// <summary>Raised after every load, so the screen redraws from one consistent state.</summary>
+	public event Action? Changed;
 
-	public bool HasError => Error is not null;
+	internal StoCashApiClient Api => api;
 
-	public bool IsEmpty => Loaded && Accounts.Count == 0;
+	public Detection DetectionFor(Guid accountId)
+	{
+		var linked = Sources.Where(source => source.PayoutAccountId == accountId).ToList();
+		return new Detection(
+			[
+				.. linked
+					.Where(source => source.State == EmailConnectionState.Connected)
+					.Select(source => source.DisplayName),
+			],
+			linked.Count(source => source.State == EmailConnectionState.Pending)
+		);
+	}
 
-	[RelayCommand]
 	internal async Task RefreshAsync()
 	{
-		if (Busy)
+		await RunAsync(async () =>
 		{
-			return;
-		}
+			var accounts = api.ListPayoutAccountsAsync();
+			var sources = api.ListSourcesAsync();
+			var me = api.MeAsync();
+			await Task.WhenAll(accounts, sources, me);
 
-		Busy = true;
+			Accounts = await accounts;
+			Sources = await sources;
+			OwnerName = (await me).DisplayName;
+		});
+	}
+
+	internal Task SetDefaultAsync(Guid id) =>
+		RunAsync(async () =>
+		{
+			await api.SetDefaultPayoutAccountAsync(id);
+			Accounts = await api.ListPayoutAccountsAsync();
+		});
+
+	internal Task DeleteAsync(Guid id) =>
+		RunAsync(async () =>
+		{
+			await api.DeletePayoutAccountAsync(id);
+			Accounts = await api.ListPayoutAccountsAsync();
+		});
+
+	private async Task RunAsync(Func<Task> work)
+	{
 		Error = null;
-
 		try
 		{
-			var accounts = await api.ListPayoutAccountsAsync();
-
-			Accounts.Clear();
-			foreach (var account in accounts)
-			{
-				Accounts.Add(account);
-			}
-
-			Loaded = true;
-			OnPropertyChanged(nameof(IsEmpty));
+			await work();
 		}
 		catch (ApiException failure) when (failure.IsUnauthorized)
 		{
 			await flow.LeftAsync();
+			return;
 		}
 		catch (ApiUnavailableException)
 		{
@@ -67,11 +92,9 @@ internal sealed partial class PayoutAccountsViewModel(StoCashApiClient api, ISes
 		}
 		catch (Exception)
 		{
-			Error = Strings.Get(Strings.CommonGenericError);
+			Error = Strings.Web("common.genericError");
 		}
-		finally
-		{
-			Busy = false;
-		}
+
+		Changed?.Invoke();
 	}
 }

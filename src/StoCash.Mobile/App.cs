@@ -35,6 +35,9 @@ public sealed class App(IServiceProvider services) : Application
 	private async Task StartAsync(Window window)
 	{
 		var gate = services.GetRequiredService<SessionGate>();
+#if DEBUG
+		gate.DebugRoute = MauiProgram.DebugRoutes(services);
+#endif
 		window.Page = await gate.StartAsync();
 	}
 }

@@ -15,6 +15,8 @@ internal static partial class Strings
 		string
 	>
 	{
+		[ConnectDesktopOnly] =
+			"On a phone: Gmail's forwarding settings and filters only exist on the website, not in the app. Open them on a computer, or in the browser's desktop mode.",
 		[AppTagline] = "Reconcile bank transfers from the emails you already get.",
 		[CommonEmail] = "email",
 		[CommonPassword] = "password",

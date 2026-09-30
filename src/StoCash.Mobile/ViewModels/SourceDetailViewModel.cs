@@ -27,7 +27,6 @@ internal sealed partial class SourceDetailViewModel(StoCashApiClient api, ISessi
 	[ObservableProperty]
 	[NotifyPropertyChangedFor(nameof(Name))]
 	[NotifyPropertyChangedFor(nameof(Sender))]
-	[NotifyPropertyChangedFor(nameof(Mailbox))]
 	[NotifyPropertyChangedFor(nameof(StateLabel))]
 	[NotifyPropertyChangedFor(nameof(IsPending))]
 	[NotifyPropertyChangedFor(nameof(FilterFormat))]
@@ -45,7 +44,8 @@ internal sealed partial class SourceDetailViewModel(StoCashApiClient api, ISessi
 
 	public string Sender => Source?.SenderPattern ?? string.Empty;
 
-	public string Mailbox => Source?.MailboxAddress ?? string.Empty;
+	[ObservableProperty]
+	public partial string Mailbox { get; set; } = string.Empty;
 
 	public string StateLabel => Source?.State.ToString() ?? string.Empty;
 
@@ -78,6 +78,7 @@ internal sealed partial class SourceDetailViewModel(StoCashApiClient api, ISessi
 
 			Source = await source;
 			Filter = await filter;
+			Mailbox = (await api.GetMailboxAsync(Source.ConnectedMailboxId)).Address;
 
 			Templates.Clear();
 			foreach (var template in await templates)
@@ -107,7 +108,7 @@ internal sealed partial class SourceDetailViewModel(StoCashApiClient api, ISessi
 
 		try
 		{
-			await api.ResendSourceVerificationAsync(_id);
+			Source = await api.SendProbeAsync(_id);
 			Notice = Strings.Get(Strings.SourcesProbeSent);
 		}
 		catch (Exception)

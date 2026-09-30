@@ -99,10 +99,7 @@ public sealed partial class StoCashApiClient(HttpClient http, ISessionStore sess
 	{
 		using (response)
 		{
-			if (!response.IsSuccessStatusCode)
-			{
-				throw new ApiException(response.StatusCode);
-			}
+			await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
 
 			return await response
 					.Content.ReadFromJsonAsync(typeInfo, cancellationToken)

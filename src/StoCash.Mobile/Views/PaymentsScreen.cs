@@ -15,11 +15,13 @@ namespace StoCash.Mobile.Views;
 /// </summary>
 internal sealed class PaymentsScreen(
 	PaymentsViewModel model,
-	Func<CreatePaymentSheet> sheet,
-	Func<PaymentDetailScreen> detail
+	Func<RequestSheet> sheet,
+	Func<PaymentDetailScreen> detail,
+	Func<RecurringScreen> recurring,
+	Func<ScheduleScreen> schedule
 ) : Screen
 {
-	protected override string? Heading => Strings.Get(Strings.PaymentsTitle);
+	protected override string? Heading => Strings.Web("payments.title");
 
 	/// <summary>
 	/// The task is returned rather than awaited: there is nothing to do after
@@ -41,8 +43,8 @@ internal sealed class PaymentsScreen(
 		refresh.Command = model.RefreshCommand;
 
 		var create = Buttons.Cta(
-			$"{Strings.Get(Strings.PaymentsNew)} →",
-			new Command(async () => await Present(sheet(), model.RefreshAsync))
+			$"+ {Strings.Web("payments.new")}",
+			new Command(async () => await NewRequestAsync())
 		);
 
 		var layout = new Grid
@@ -78,7 +80,13 @@ internal sealed class PaymentsScreen(
 			// The filters scroll with the list rather than sitting in a fixed
 			// strip above it: on iOS whatever qualifies a list leaves with the
 			// large title, which the navigation bar now draws itself.
-			Header = Filters(),
+			Header = new VerticalStackLayout
+			{
+				Spacing = 10,
+				Padding = new Thickness(0, 0, 0, 10),
+				Children = { Review(), Recurring(), Filters() },
+			},
+			EmptyView = Forms.Note(Strings.Web("payments.empty")),
 		};
 
 		list.SetBinding(
@@ -97,13 +105,68 @@ internal sealed class PaymentsScreen(
 
 			list.SelectedItem = null;
 
-			var screen = detail();
-			screen.PaymentId = payment.Id;
-			await Navigation.PushAsync(Chrome.Detail(screen));
+			await OpenAsync(payment.Id, created: false);
 		};
 
 		return list;
 	}
+
+	private Task OpenAsync(Guid id, bool created)
+	{
+		var screen = detail();
+		screen.PaymentId = id;
+		screen.JustCreated = created;
+		return Navigation.PushAsync(Chrome.Detail(screen));
+	}
+
+	/// <summary>
+	/// After the sheet closes, straight to what was made: the payment with its
+	/// link to send, or the recurring request with its first instalment.
+	/// </summary>
+	private async Task NewRequestAsync()
+	{
+		var page = sheet();
+		await Present(
+			page,
+			async () =>
+			{
+				await model.RefreshAsync();
+				if (page.Model.CreatedPayment is { } payment)
+				{
+					await OpenAsync(payment.Id, created: true);
+				}
+				else if (page.Model.CreatedSchedule is { } created)
+				{
+					var screen = schedule();
+					screen.ScheduleId = created.Id;
+					screen.JustCreated = true;
+					await Navigation.PushAsync(Chrome.Detail(screen));
+				}
+			}
+		);
+	}
+
+	/// <summary>The one number an owner must not miss, drawn in the alert colour.</summary>
+	private View Review()
+	{
+		var banner = Buttons.Danger(
+			string.Empty,
+			model.ShowCommand,
+			Domain.Payments.PaymentStatus.NeedsReview
+		);
+		banner.SetBinding(Button.TextProperty, static (PaymentsViewModel vm) => vm.ReviewBanner);
+		banner.SetBinding(
+			VisualElement.IsVisibleProperty,
+			static (PaymentsViewModel vm) => vm.HasReview
+		);
+		return banner;
+	}
+
+	private View Recurring() =>
+		Buttons.Outline(
+			$"↻ {Strings.Web("payments.recurringLink")} →",
+			new Command(async () => await Navigation.PushAsync(Chrome.Detail(recurring())))
+		);
 
 	/// <summary>
 	/// The states worth filtering by, in the order the console lists them.
@@ -146,10 +209,18 @@ internal sealed class PaymentsScreen(
 
 	private static IEnumerable<(string Label, PaymentStatus? Status)> Choices()
 	{
-		yield return (Strings.Get(Strings.PaymentsAll), null);
-		yield return (nameof(PaymentStatus.Pending), PaymentStatus.Pending);
-		yield return (nameof(PaymentStatus.Paid), PaymentStatus.Paid);
-		yield return (nameof(PaymentStatus.NeedsReview), PaymentStatus.NeedsReview);
-		yield return (nameof(PaymentStatus.Expired), PaymentStatus.Expired);
+		yield return (Strings.Web("payments.filter.all"), null);
+		foreach (
+			var status in new[]
+			{
+				PaymentStatus.Pending,
+				PaymentStatus.Paid,
+				PaymentStatus.NeedsReview,
+				PaymentStatus.Expired,
+			}
+		)
+		{
+			yield return (Strings.Web($"payments.filter.{status}"), status);
+		}
 	}
 }

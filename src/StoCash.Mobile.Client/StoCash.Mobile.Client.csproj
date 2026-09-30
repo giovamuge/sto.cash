@@ -14,10 +14,40 @@
 
   <ItemGroup>
     <!--
+      The ABI register is the web console's own file, linked rather than
+      copied, so the phone and the console recognise the same banks.
+    -->
+    <EmbeddedResource
+      Include="..\..\web\lib\banks\abi.json"
+      LogicalName="StoCash.Mobile.Client.abi.json"
+      Link="Rules\abi.json"
+    />
+    <!-- The console's messages, so the phone says what the console says. -->
+    <EmbeddedResource
+      Include="..\..\web\messages\it.json"
+      LogicalName="StoCash.Mobile.Client.messages.it.json"
+      Link="Rules\messages.it.json"
+    />
+    <EmbeddedResource
+      Include="..\..\web\messages\en.json"
+      LogicalName="StoCash.Mobile.Client.messages.en.json"
+      Link="Rules\messages.en.json"
+    />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
       The domain is referenced rather than re-typed. PaymentStatus is the same
       enum the API serialises, so a state added on the server cannot silently
       mean something else on the phone — the compiler sees both.
     -->
     <ProjectReference Include="..\StoCash.Domain\StoCash.Domain.csproj" />
+    <!--
+      QRCoder (MIT, github.com/Shane32/QRCoder — Raffael Herrmann, Shane
+      Krueger), verified on nuget.org. Its PNG writer has no System.Drawing
+      and no reflection, so the link QR is drawn on the phone the way the
+      console draws it on the server.
+    -->
+    <PackageReference Include="QRCoder" Version="1.8.0" />
   </ItemGroup>
 </Project>

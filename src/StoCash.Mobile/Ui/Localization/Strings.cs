@@ -89,12 +89,15 @@ internal static partial class Strings
 	public const string SourcesTemplatesNoPlaceholder = "sources.templates.noPlaceholder";
 	public const string CommonDelete = "common.delete";
 	public const string CommonCopied = "common.copied";
+	public const string ConnectDesktopOnly = "connect.desktopOnly";
 
 	private static readonly FrozenDictionary<string, string> Italian = new Dictionary<
 		string,
 		string
 	>
 	{
+		[ConnectDesktopOnly] =
+			"Da telefono: le impostazioni di inoltro e i filtri di Gmail esistono solo sul sito, non nell'app. Aprili dal computer, oppure dal browser in versione desktop.",
 		[AppTagline] = "Riconcilia i bonifici dalle email che ricevi già.",
 		[CommonEmail] = "email",
 		[CommonPassword] = "password",

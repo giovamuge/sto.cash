@@ -12,6 +12,19 @@ internal static class Inputs
 {
 	private const double Height = 52;
 
+	/// <summary>The same frame around any control — a date picker, a picker.</summary>
+	public static Border Frame(View control) =>
+		new()
+		{
+			BackgroundColor = Theme.Paper.P50,
+			Stroke = Theme.Ink.Default,
+			StrokeThickness = Theme.Metric.BorderThin,
+			StrokeShape = new RoundRectangle { CornerRadius = Theme.Metric.RadiusControl },
+			Padding = new Thickness(14, 0),
+			HeightRequest = Height,
+			Content = control,
+		};
+
 	public static Border Field(Entry entry)
 	{
 		var frame = new Border

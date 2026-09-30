@@ -136,3 +136,40 @@ A sheet is given a `Completed` callback by the screen that presents it
 sheet cannot refresh the list underneath without closing or close without
 refreshing.
 
+
+## Parity with the web console
+
+The app offers the same features as the web console and follows the same
+design. What keeps the two from drifting:
+
+- **One copy of the words.** Screens the app shares with the console read
+  their text from `web/messages/{it,en}.json`, embedded into
+  StoCash.Mobile.Client (`MessageCatalog`, via `Strings.Web(key, …)`). Fix a
+  wording there and both change. `Ui/Localization/Strings*.cs` is only for
+  what exists on the phone alone (signing in, phone-specific hints).
+- **One copy of the bank register.** `web/lib/banks/abi.json` is embedded the
+  same way (`BankDirectory`).
+- **Rules ported, not reinvented.** `StoCash.Mobile.Client/Rules` holds the C#
+  twins of the console's TypeScript — amount parsing, paste recognition,
+  payment links, link slugs, the connect-flow step resolver, the bank catalog
+  — tested with the web tests' own cases (`RulesTests`). Change one side,
+  change the other and its tests. IBAN checks reuse the domain's `Iban` and
+  `IbanChecksum`, so phone, console and API agree by construction.
+- **Links point at the console's origin** (`PublicLinks`, `WebBaseUrl` in
+  MauiProgram), never the API's.
+
+Gmail's forwarding settings and filter import exist only on Gmail's website,
+so the connect flow says so on a phone and hands the filter file to the share
+sheet rather than pretending it can be imported there.
+
+## Looking at a screen without tapping to it
+
+Debug builds only (`#if DEBUG`, never in a release): launch variables open the
+app signed in on a tab, optionally with a screen on top.
+
+    SIMCTL_CHILD_STOCASH_DEBUG_TOKEN=<session token> \
+    SIMCTL_CHILD_STOCASH_DEBUG_TAB=0..4 \
+    SIMCTL_CHILD_STOCASH_DEBUG_ROUTE=connect|request|recurring|payment:<id>|method:<iban> \
+    xcrun simctl launch booted cash.sto.app
+
+then `xcrun simctl io booted screenshot shot.png`.

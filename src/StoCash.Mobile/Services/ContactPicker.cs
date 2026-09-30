@@ -15,20 +15,21 @@ namespace StoCash.Mobile.Services;
 /// </summary>
 internal sealed class ContactPicker
 {
-	public async Task<string?> PickNameAsync()
+	/// <summary>A name and, when the contact has one, an email — for the payer fields.</summary>
+	public async Task<(string Name, string? Email)?> PickAsync()
 	{
 		try
 		{
 			// Fully qualified: iOS ships a Contacts namespace of its own.
 			var picker = Microsoft.Maui.ApplicationModel.Communication.Contacts.Default;
 			var contact = await picker.PickContactAsync();
-			if (contact is null)
+			var name = contact?.DisplayName?.Trim();
+			if (string.IsNullOrEmpty(name))
 			{
 				return null;
 			}
 
-			var name = contact.DisplayName?.Trim();
-			return string.IsNullOrEmpty(name) ? null : name;
+			return (name, contact!.Emails.FirstOrDefault()?.EmailAddress);
 		}
 		catch (Exception)
 		{

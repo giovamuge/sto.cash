@@ -40,4 +40,5 @@ public sealed record IssuedApiKeyResponse(ApiKeyResponse Key, string Secret);
 /// between "nobody has paid" and "nothing is being read", and the reason this
 /// is worth showing at all.
 /// </summary>
-public sealed record IngestionStatusResponse(DateTimeOffset? LastIngestedAt);
+/// <param name="DeploymentMode">"Cloud" or "SelfHosted": which onboarding steps exist.</param>
+public sealed record IngestionStatusResponse(DateTimeOffset? LastIngestedAt, string DeploymentMode);
