@@ -1,0 +1,119 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!--
+      The repository's Directory.Build.props pins every project to net10.0.
+      A MAUI head has to declare platform target frameworks instead, and the
+      singular property wins over the plural if it survives, so it is cleared
+      here rather than excluded there — the backend has no reason to know a
+      mobile app exists.
+    -->
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>net10.0-ios;net10.0-android</TargetFrameworks>
+
+    <OutputType>Exe</OutputType>
+    <RootNamespace>StoCash.Mobile</RootNamespace>
+    <AssemblyName>StoCash.Mobile</AssemblyName>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <ValidateXcodeVersion>false</ValidateXcodeVersion>
+
+    <ApplicationTitle>sto.cash</ApplicationTitle>
+    <ApplicationId>cash.sto.app</ApplicationId>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+
+    <!--
+      The trim/AOT analyzers run on every platform, not just the ones that can
+      publish AOT: a reflection-based dependency has to be caught while it is
+      being added, not at the first iOS release build.
+    -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+
+    <!--
+      Native AOT is an Apple-platform capability in .NET 10; Android publishes
+      trimmed and Mono-AOT'd instead. Declaring it per-platform keeps that fact
+      visible here rather than surprising someone at release time.
+    -->
+    <PublishAot Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'"
+      >true</PublishAot>
+
+    <!--
+      The installed workload band ships 10.0.20, but CommunityToolkit.Maui.Markup
+      needs >= 10.0.41. Raising MauiVersion pulls the newer Controls package on
+      top of the same workload, which is the supported way to do it — and it is
+      set once here so every MAUI reference below stays on one version.
+    -->
+    <MauiVersion>10.0.41</MauiVersion>
+
+    <SupportedOSPlatformVersion
+      Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'"
+      >15.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion
+      Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'"
+      >21.0</SupportedOSPlatformVersion>
+
+    <!--
+      There is no XAML in this project and the build should not go looking for
+      any: turning the default items off makes the rule structural rather than
+      a habit, and skips the XAML compilation step entirely.
+    -->
+    <EnableDefaultXamlItems>false</EnableDefaultXamlItems>
+  </PropertyGroup>
+
+  <!--
+    Size and startup, Release only, so a debug build keeps its symbols and its
+    fast inner loop. ILLink is what .NET MAUI's performance guidance points at
+    for size: it drops the members nothing reaches.
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>full</TrimMode>
+
+    <!-- Exception text becomes resource keys; nothing user-facing reads it. -->
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <EventSourceSupport>false</EventSourceSupport>
+    <MetadataUpdaterSupport>false</MetadataUpdaterSupport>
+
+    <!--
+      InvariantGlobalization is deliberately NOT set. It is the usual next
+      entry on a size-reduction list, and it would break this app: the language
+      is chosen from CultureInfo.CurrentUICulture, which under invariant mode
+      reports the invariant culture on every device and pins everyone to
+      Italian. See Strings.Select.
+    -->
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release' and $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+    <!--
+      Android cannot publish Native AOT, so it gets the nearest equivalent:
+      a startup profile compiled ahead of time, with the IL that produced it
+      stripped back out afterwards.
+    -->
+    <AndroidEnableProfiledAot>true</AndroidEnableProfiledAot>
+    <AndroidStripILAfterAOT>true</AndroidStripILAfterAOT>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <MauiImage Include="Resources\Images\*" />
+    <MauiFont Include="Resources\Fonts\*" />
+    <MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls" VersionOverride="$(MauiVersion)" />
+    <PackageReference Include="CommunityToolkit.Maui.Markup" Version="7.0.*" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.*" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Shapes is needed by every rounded surface; declared once, as the rest
+         of the repository declares its shared usings. -->
+    <Using Include="Microsoft.Maui.Controls.Shapes" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\StoCash.Mobile.Client\StoCash.Mobile.Client.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,16 @@
+<Solution>
+  <!--
+    Separate from StoCash.slnx on purpose. A solution containing a MAUI head
+    cannot be restored or built without the MAUI workload, and the API, the
+    worker and every test project have no reason to require it — CI included.
+    Same repository, same src/ and tests/ layout, two entry points.
+  -->
+  <Folder Name="/src/">
+    <Project Path="src/StoCash.Domain/StoCash.Domain.csproj" />
+    <Project Path="src/StoCash.Mobile.Client/StoCash.Mobile.Client.csproj" />
+    <Project Path="src/StoCash.Mobile/StoCash.Mobile.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/StoCash.Mobile.Client.Tests/StoCash.Mobile.Client.Tests.csproj" />
+  </Folder>
+</Solution>
