@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server"
 
+import { AvatarField } from "@/app/(app)/link/avatar-field"
 import { ProfileForm } from "@/app/(app)/link/profile-form"
 import { QuickAdd } from "@/app/(app)/payout-methods/quick-add"
 import { SharePanel } from "@/components/share/share-panel"
@@ -8,7 +9,7 @@ import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { Section } from "@/components/ui/section"
 import { me } from "@/lib/api/auth"
 import { listPayoutAccounts } from "@/lib/api/payouts"
-import { getProfile } from "@/lib/api/profile"
+import { getOwnAvatar, getProfile } from "@/lib/api/profile"
 import { publicUrl } from "@/lib/public-url"
 
 /**
@@ -29,6 +30,7 @@ export default async function LinkPage({
 		searchParams,
 	])
 	const url = profile ? publicUrl(`/${profile.slug}`) : null
+	const avatar = profile?.hasAvatar ? await getOwnAvatar() : null
 
 	return (
 		<>
@@ -78,6 +80,12 @@ export default async function LinkPage({
 					</Section>
 				) : (
 					<>
+						{profile ? (
+							<AvatarField
+								avatar={avatar}
+								name={profile.displayName}
+							/>
+						) : null}
 						{profile ? (
 							<div className="flex flex-wrap gap-2">
 								<Badge

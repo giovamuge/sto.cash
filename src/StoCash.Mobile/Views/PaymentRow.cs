@@ -1,47 +1,97 @@
+using StoCash.Domain.Payments;
 using StoCash.Mobile.Client.Contracts;
 using StoCash.Mobile.Ui;
+using StoCash.Mobile.Ui.Behaviors;
 using StoCash.Mobile.Ui.Components;
+using StoCash.Mobile.Ui.Localization;
 
 namespace StoCash.Mobile.Views;
 
 /// <summary>
-/// One request, as the console's ledger shows it: what it is for and who owes
-/// it on the left, how much and where it stands on the right. The token is the
-/// fallback title, not the headline — people remember "dinner with Luca", not
+/// One line of the ledger, the shape of a banking app's transactions: what it
+/// is for and who owes it on the left, how much and where it stands on the
+/// right, the state in its colour. A recurring request is a line of the same
+/// shape, marked ↻, with how often and when next in place of the payer. The
+/// token is the fallback title — people remember "dinner with Luca", not
 /// PAYX7K29Q4M.
+///
+/// One Grid of plain labels; the whole line is the target and dims under the
+/// finger. Built per item, so it holds nothing it does not draw.
 /// </summary>
 internal static class PaymentRow
 {
-	internal static View Build()
+	internal static View Build(Action<object> open)
 	{
 		var host = new ContentView();
 		host.BindingContextChanged += (_, _) =>
 		{
-			if (host.BindingContext is PaymentResponse payment)
+			host.Content = host.BindingContext switch
 			{
-				host.Content = Render(payment);
-			}
+				PaymentResponse payment => Render(payment),
+				ScheduleResponse schedule => Render(schedule),
+				_ => null,
+			};
 		};
-		return host;
+		host.GestureRecognizers.Add(
+			new TapGestureRecognizer
+			{
+				Command = new Command(() =>
+				{
+					if (host.BindingContext is { } item)
+					{
+						open(item);
+					}
+				}),
+			}
+		);
+		return NativePress.Highlight(host);
 	}
 
 	private static View Render(PaymentResponse payment)
 	{
-		var title = payment.Description ?? payment.PayerName ?? payment.Token;
-		var detail = string.Join(
-			" · ",
-			new[]
-			{
-				payment.Description is null ? null : payment.PayerName,
-				payment.DueDate is { } due ? $"→ {Money.Date(due)}" : null,
-				payment.ScheduleId is null ? null : "↻",
-			}.Where(part => part is not null)
+		var payer = payment.Description is null ? null : payment.PayerName;
+		var due = payment.DueDate is { } date ? Money.Date(date) : null;
+		var detail = string.Join(" · ", new[] { payer, due }.Where(part => part is not null));
+		if (payment.ScheduleId is not null)
+		{
+			detail = detail.Length == 0 ? "↻" : $"↻ {detail}";
+		}
+
+		return Line(
+			payment.Description ?? payment.PayerName ?? payment.Token,
+			detail,
+			Money.Format(payment.Amount, payment.Currency),
+			payment.Status == PaymentStatus.Paid ? Theme.Role.Success : null,
+			Strings.Web($"payments.statusLabel.{payment.Status}"),
+			StatusBadge.Color(payment.Status)
+		);
+	}
+
+	private static View Render(ScheduleResponse schedule) =>
+		Line(
+			$"↻ {schedule.Description ?? schedule.PayerName ?? Strings.Web("recurring.untitled")}",
+			ScheduleText.Line(schedule),
+			Money.Format(schedule.Amount, schedule.Currency),
+			null,
+			Strings.Web($"recurring.status.{schedule.Status}"),
+			ScheduleText.Color(schedule.Status)
 		);
 
+	private static Grid Line(
+		string title,
+		string detail,
+		string amount,
+		Color? amountColor,
+		string state,
+		Color stateColor
+	)
+	{
 		var cell = new Grid
 		{
 			ColumnSpacing = 12,
-			RowSpacing = 4,
+			RowSpacing = 3,
+			Padding = new Thickness(Theme.Metric.Gutter, 14, Theme.Metric.Gutter, 0),
+			BackgroundColor = Theme.Role.Background,
 			ColumnDefinitions =
 			[
 				new ColumnDefinition(GridLength.Star),
@@ -51,58 +101,36 @@ internal static class PaymentRow
 			[
 				new RowDefinition(GridLength.Auto),
 				new RowDefinition(GridLength.Auto),
+				new RowDefinition(new GridLength(14)),
+				new RowDefinition(GridLength.Auto),
 			],
 		};
 
-		cell.Add(
-			new Label
-			{
-				Text = title,
-				TextColor = Theme.Ink.Default,
-				FontFamily = Theme.Type.SansBold,
-				FontSize = 15,
-				LineBreakMode = LineBreakMode.TailTruncation,
-			},
-			0,
-			0
-		);
-		cell.Add(
-			new Label
-			{
-				Text = detail,
-				TextColor = Theme.Ink.I600,
-				FontFamily = Theme.Type.Sans,
-				FontSize = 12,
-				LineBreakMode = LineBreakMode.TailTruncation,
-			},
-			0,
-			1
-		);
-		cell.Add(
-			new Label
-			{
-				Text = Money.Format(payment.Amount, payment.Currency),
-				TextColor = Theme.Ink.Default,
-				FontFamily = Theme.Type.MonoBold,
-				FontSize = 15,
-				HorizontalTextAlignment = TextAlignment.End,
-			},
-			1,
-			0
-		);
-		var badge = StatusBadge.For(payment.Status);
-		badge.HorizontalOptions = LayoutOptions.End;
-		cell.Add(badge, 1, 1);
-
-		return new Border
+		var name = Typography.Headline(title);
+		name.LineBreakMode = LineBreakMode.TailTruncation;
+		cell.Add(name, 0, 0);
+		if (detail.Length > 0)
 		{
-			BackgroundColor = Theme.Paper.P50,
-			Stroke = Theme.Ink.Default,
-			StrokeThickness = Theme.Metric.BorderThin,
-			StrokeShape = new RoundRectangle { CornerRadius = Theme.Metric.RadiusControl },
-			Padding = new Thickness(14, 12),
-			Margin = new Thickness(0, 0, 0, 8),
-			Content = cell,
-		};
+			var sub = Typography.Subhead(detail);
+			sub.LineBreakMode = LineBreakMode.TailTruncation;
+			cell.Add(sub, 0, 1);
+		}
+
+		var figure = Typography.Headline(amount, amountColor);
+		figure.FontFamily = Theme.Type.MonoBold;
+		figure.HorizontalTextAlignment = TextAlignment.End;
+		cell.Add(figure, 1, 0);
+
+		var status = Typography.Footnote(state, stateColor);
+		status.FontFamily = Theme.Type.SansBold;
+		status.HorizontalTextAlignment = TextAlignment.End;
+		cell.Add(status, 1, 1);
+
+		var separator = new BoxView { HeightRequest = 0.5, Color = Theme.Role.Separator };
+		cell.Add(separator, 0, 3);
+		Grid.SetColumnSpan(separator, 2);
+
+		SemanticProperties.SetDescription(cell, $"{title}, {amount}, {state}");
+		return cell;
 	}
 }

@@ -71,8 +71,14 @@ public sealed class OAuthFlowService(
 		var now = timeProvider.GetUtcNow();
 
 		// The provider check matters: without it a state issued for one
-		// provider could be replayed against another's callback.
-		if (pending is null || pending.Provider != provider || !pending.TryConsume(now))
+		// provider could be replayed against another's callback. The purpose
+		// likewise: a mailbox grant's state must not sign anyone in.
+		if (
+			pending is null
+			|| pending.Provider != provider
+			|| pending.Purpose != OAuthPurpose.SignIn
+			|| !pending.TryConsume(now)
+		)
 		{
 			return ExternalSignInOutcome.Failed(ExternalSignInResult.InvalidState);
 		}
@@ -105,7 +111,7 @@ public sealed class OAuthFlowService(
 	/// would turn the callback into an open redirect, handing an attacker a
 	/// link that starts on sto.cash and ends wherever they like.
 	/// </summary>
-	private static string? SafeReturnUrl(string? returnUrl) =>
+	internal static string? SafeReturnUrl(string? returnUrl) =>
 		!string.IsNullOrWhiteSpace(returnUrl)
 		&& returnUrl.StartsWith('/')
 		&& !returnUrl.StartsWith("//", StringComparison.Ordinal)

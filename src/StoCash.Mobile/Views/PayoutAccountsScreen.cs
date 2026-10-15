@@ -9,19 +9,22 @@ using StoCash.Mobile.ViewModels;
 namespace StoCash.Mobile.Views;
 
 /// <summary>
-/// Where the money arrives — the console's Accounts page. Adding comes first,
-/// because an owner with no account cannot ask anyone for anything: paste an
-/// IBAN or a payment link and the right form opens filled in, or pick one of
-/// four methods. Each account then says whether payments into it are noticed
-/// on their own.
+/// Where the money arrives, as a list: one row per account saying what it is
+/// and whether payments into it are noticed on their own. Everything you can
+/// do to an account is on its own page, a tap away — the list stays a list.
+/// Adding is the last row, and starts a short flow rather than a form here.
 /// </summary>
 internal sealed class PayoutAccountsScreen(
 	PayoutAccountsViewModel model,
-	Func<PayoutMethodSheet> sheet,
-	Func<ConnectScreen> connect
+	Func<AddAccountPage> add,
+	Func<AccountScreen> account
 ) : Screen
 {
-	private readonly VerticalStackLayout _accounts = new() { Spacing = 10 };
+	private readonly VerticalStackLayout _page = new()
+	{
+		Spacing = 32,
+		Padding = new Thickness(Theme.Metric.Gutter, 16, Theme.Metric.Gutter, 32),
+	};
 
 	protected override string? Heading => Strings.Web("payoutMethods.title");
 
@@ -30,307 +33,81 @@ internal sealed class PayoutAccountsScreen(
 	protected override View Build()
 	{
 		model.Changed += Render;
-
-		return new ScrollView
-		{
-			Content = new VerticalStackLayout
-			{
-				Spacing = 20,
-				Padding = new Thickness(Forms.Gutter, 12, Forms.Gutter, 32),
-				Children =
-				{
-					Forms.Note(Strings.Web("payoutMethods.subtitle")),
-					Surfaces.Section(Strings.Web("payoutMethods.add.title"), QuickAdd()),
-					Surfaces.Section(Strings.Web("payoutMethods.yourAccounts"), _accounts),
-				},
-			},
-		};
-	}
-
-	/// <summary>
-	/// Two doors into the same form. A paste is a complete value, so it opens
-	/// the form at once; typing is not — "paypal.me/a" is a prefix — so while
-	/// typing the recognised method is offered and confirmed with a tap.
-	/// </summary>
-	private View QuickAdd()
-	{
-		var hint = Forms.Note(Strings.Web("payoutMethods.quick.hint"));
-		hint.FontSize = 12;
-
-		var suggestion = Buttons.Honey(string.Empty, new Command(() => { }));
-		suggestion.IsVisible = false;
-
-		var paste = Inputs.Entry(
-			Strings.Web("payoutMethods.quick.placeholder"),
-			keyboard: Keyboard.Url
-		);
-		paste.TextChanged += async (_, args) =>
-		{
-			var text = args.NewTextValue ?? "";
-			var detected = PayoutInput.Detect(text);
-			var pasted = text.Length - (args.OldTextValue ?? "").Length > 3;
-
-			if (detected is not null && pasted)
-			{
-				paste.Text = string.Empty;
-				await OpenAsync(detected.Kind, detected.Value);
-				return;
-			}
-
-			suggestion.IsVisible = detected is not null;
-			if (detected is not null)
-			{
-				var method = Strings.Web(
-					$"payoutMethods.kind.{PayoutMethodSheet.Key(detected.Kind)}"
-				);
-				suggestion.Text =
-					$"{Strings.Web("payoutMethods.quick.continue", ("method", method))} →";
-				suggestion.Command = new Command(async () =>
-				{
-					paste.Text = string.Empty;
-					await OpenAsync(detected.Kind, detected.Value);
-				});
-			}
-
-			hint.Text =
-				text.Trim().Length > 6 && detected is null
-					? Strings.Web("payoutMethods.quick.unrecognised")
-					: Strings.Web("payoutMethods.quick.hint");
-		};
-
-		var tiles = Tiles.Layout([
-			.. PayoutKinds.All.Select(kind =>
-				(View)
-					Tiles.Build(
-						Marks.Method(kind, 30),
-						Strings.Web($"payoutMethods.kind.{PayoutMethodSheet.Key(kind)}"),
-						null,
-						async () => await OpenAsync(kind, null)
-					)
-			),
-		]);
-
-		return new VerticalStackLayout
-		{
-			Spacing = 10,
-			Children =
-			{
-				Surfaces.MicroLabel(Strings.Web("payoutMethods.quick.label")),
-				Inputs.Field(paste),
-				suggestion,
-				hint,
-				tiles,
-			},
-		};
-	}
-
-	private Task OpenAsync(PayoutKind kind, string? value, PayoutAccountResponse? editing = null)
-	{
-		var page = sheet();
-		page.Prepare(kind, value, editing, model.OwnerName);
-		return Present(page, model.RefreshAsync);
+		Render();
+		return new ScrollView { Content = _page };
 	}
 
 	private void Render()
 	{
-		_accounts.Children.Clear();
+		_page.Children.Clear();
 
 		if (model.Error is { } error)
 		{
-			_accounts.Children.Add(Notices.Error(error));
+			_page.Children.Add(Notices.Error(error));
 		}
 
-		if (model.Accounts.Count == 0)
-		{
-			_accounts.Children.Add(Forms.Note(Strings.Web("payoutMethods.empty")));
-			return;
-		}
-
-		foreach (var account in model.Accounts)
-		{
-			_accounts.Children.Add(Card(account));
-		}
-	}
-
-	private View Card(PayoutAccountResponse account)
-	{
-		var kind = PayoutKinds.Of(account);
-		var body = new VerticalStackLayout { Spacing = 10 };
-
-		var name = new HorizontalStackLayout
-		{
-			Spacing = 8,
-			Children =
-			{
-				new Label
-				{
-					Text = account.DisplayName,
-					TextColor = Theme.Ink.Default,
-					FontFamily = Theme.Type.SansBold,
-					FontSize = 16,
-					VerticalOptions = LayoutOptions.Center,
-				},
-			},
-		};
-		if (account.IsDefault)
-		{
-			name.Children.Add(
-				Pills.Badge(
-					$"★ {Strings.Web("payoutMethods.default")}",
-					Theme.Honey,
-					Theme.Ink.Default
-				)
-			);
-		}
-
-		var header = new Grid
-		{
-			ColumnSpacing = 12,
-			ColumnDefinitions =
-			[
-				new ColumnDefinition(GridLength.Auto),
-				new ColumnDefinition(GridLength.Star),
-			],
-		};
-		header.Add(Marks.Method(kind), 0, 0);
-		header.Add(
-			new VerticalStackLayout { Spacing = 2, Children = { name, Summary(account, kind) } },
-			1,
-			0
-		);
-		body.Children.Add(header);
-
-		if (kind == PayoutKind.Bank)
-		{
-			body.Children.Add(Detection(account));
-		}
-
-		var actions = new HorizontalStackLayout { Spacing = 8 };
-		actions.Children.Add(
-			Buttons.Outline(
-				Strings.Web("payoutMethods.edit"),
-				new Command(async () => await OpenAsync(kind, null, account))
+		_page.Children.Add(
+			Rows.Group(
+				null,
+				Strings.Web(
+					model.Accounts.Count == 0
+						? "payoutMethods.subtitle"
+						: "payoutMethods.add.choose"
+				),
+				[
+					.. model.Accounts.Select(Row),
+					Rows.Action(
+						$"+ {Strings.Web("payoutMethods.add.title")}",
+						() => _ = add().ShowAsync(this, model.OwnerName)
+					),
+				]
 			)
 		);
-		if (!account.IsDefault)
-		{
-			actions.Children.Add(
-				Buttons.Outline(
-					$"☆ {Strings.Web("payoutMethods.makeDefault")}",
-					new Command(async () => await model.SetDefaultAsync(account.Id))
-				)
-			);
-		}
-		body.Children.Add(actions);
-		body.Children.Add(
-			Confirm.Build(
-				Strings.Web("payoutMethods.remove"),
-				Strings.Web("payoutMethods.removeConfirm"),
-				Strings.Web("payoutMethods.keep"),
-				() => model.DeleteAsync(account.Id)
-			)
-		);
-
-		return new Border
-		{
-			BackgroundColor = Theme.Paper.P50,
-			Stroke = Theme.Ink.Default,
-			StrokeThickness = Theme.Metric.BorderThin,
-			StrokeShape = new RoundRectangle { CornerRadius = 16 },
-			Padding = 14,
-			Content = body,
-		};
 	}
 
-	private static View Summary(PayoutAccountResponse account, PayoutKind kind)
+	private View Row(PayoutAccountResponse item)
 	{
-		if (account.Iban is { } iban)
-		{
-			var bank = BankDirectory.FromIban(iban)?.Name;
-			return new VerticalStackLayout
+		var kind = PayoutKinds.Of(item);
+		var title = item.IsDefault
+			? $"{item.DisplayName} · {Strings.Web("payoutMethods.default")}"
+			: item.DisplayName;
+		return Rows.Row(
+			title,
+			Summary(item, kind),
+			leading: Marks.Method(kind, 30),
+			trailing: State(model.DetectionFor(item.Id)),
+			tapped: () =>
 			{
-				Children =
-				{
-					new Label
-					{
-						Text = string.Join(
-							" · ",
-							new[] { bank, account.HolderName }.Where(part =>
-								!string.IsNullOrEmpty(part)
-							)
-						),
-						TextColor = Theme.Ink.I700,
-						FontFamily = Theme.Type.Sans,
-						FontSize = 12,
-					},
-					new Label
-					{
-						Text = IbanText.Format(iban),
-						TextColor = Theme.Ink.Default,
-						FontFamily = Theme.Type.Mono,
-						FontSize = 12,
-					},
-				},
-			};
-		}
-
-		var link = PaymentLinks.For(kind, PayoutKinds.HandleOf(account) ?? "");
-		var label = new Label
-		{
-			Text = $"{PaymentLinks.Display(link)} ↗",
-			TextColor = Theme.Ink.Default,
-			FontFamily = Theme.Type.Mono,
-			FontSize = 12,
-			TextDecorations = TextDecorations.Underline,
-		};
-		label.GestureRecognizers.Add(
-			new TapGestureRecognizer
-			{
-				Command = new Command(async () => await Launcher.Default.OpenAsync(link)),
+				var screen = account();
+				screen.AccountId = item.Id;
+				_ = Nav.PushAsync(this, Chrome.Detail(screen));
 			}
 		);
-		return label;
 	}
 
 	/// <summary>
-	/// Whether money arriving here is noticed. An account with no watched sender
-	/// collects payments that never reconcile, and this is the one place that
-	/// says so next to the account it concerns.
+	/// The last four digits are what people recognise an IBAN by; the whole
+	/// number is on the account's page.
 	/// </summary>
-	private View Detection(PayoutAccountResponse account)
+	internal static string Summary(PayoutAccountResponse item, PayoutKind kind)
 	{
-		var detection = model.DetectionFor(account.Id);
-		if (detection.Connected.Count > 0)
+		if (item.Iban is { Length: > 4 } iban)
 		{
-			return Notices.Success(
-				Strings.Web(
-					"payoutMethods.detection.on",
-					("sources", string.Join(", ", detection.Connected))
-				)
-			);
+			var bank = BankDirectory.FromIban(iban)?.Name;
+			var tail = $"•••• {iban[^4..]}";
+			return bank is null ? tail : $"{bank} {tail}";
 		}
 
-		var pending = detection.Pending > 0;
-		return new VerticalStackLayout
-		{
-			Spacing = 8,
-			Children =
-			{
-				Notices.Info(
-					Strings.Web(
-						pending ? "payoutMethods.detection.pending" : "payoutMethods.detection.off"
-					)
-				),
-				Buttons.Honey(
-					$"{Strings.Web(pending ? "payoutMethods.detection.resume" : "payoutMethods.detection.enable")} →",
-					new Command(async () =>
-					{
-						var screen = connect();
-						screen.Start(accountId: account.Id);
-						await Navigation.PushAsync(Chrome.Detail(screen));
-					})
-				),
-			},
-		};
+		return PaymentLinks.Display(PaymentLinks.For(kind, PayoutKinds.HandleOf(item) ?? ""));
+	}
+
+	/// <summary>Whether money into a bank account is noticed, in a word and a color.</summary>
+	internal static View State(Detection detection)
+	{
+		var (key, color) =
+			detection.Connected.Count > 0 ? ("on", Theme.Role.Success)
+			: detection.Pending > 0 ? ("pending", Theme.Role.Warning)
+			: ("off", Theme.Role.Tertiary);
+		return Pills.Badge(Strings.Web($"payoutMethods.detection.short.{key}"), color);
 	}
 }

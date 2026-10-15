@@ -94,17 +94,20 @@ app.UseAuthorization();
 app.MapPublicPaymentEndpoints();
 app.MapPublicProfileEndpoints();
 app.MapAuthEndpoints();
+app.MapAccountEndpoints();
 app.MapExternalAuthEndpoints();
 app.MapApiKeyEndpoints();
 app.MapWebhookEndpoints();
 app.MapPaymentEndpoints();
 app.MapPayoutAccountEndpoints();
+app.MapWalletEndpoints();
 app.MapProfileEndpoints();
 app.MapScheduleEndpoints();
 app.MapConnectedMailboxEndpoints();
 app.MapNotificationSourceEndpoints();
 app.MapExtractionTemplateEndpoints();
 app.MapIngestionStatusEndpoints();
+app.MapInboundEmailEndpoints();
 
 if (app.Environment.IsDevelopment())
 {

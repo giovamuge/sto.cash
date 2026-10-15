@@ -1,9 +1,11 @@
 import { getFormatter, getTranslations } from "next-intl/server"
 
 import {
+	deleteAccountAction,
 	signOutAction,
 	signOutEverywhereAction,
 } from "@/app/(app)/actions"
+import { ConfirmSubmit } from "@/components/confirm-submit"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { revokeApiKeyAction } from "@/app/(app)/settings/actions"
 import { ApiKeyForm } from "@/app/(app)/settings/api-key-form"
@@ -167,6 +169,23 @@ export default async function SettingsPage() {
 					)}
 
 					<ApiKeyForm />
+				</Section>
+
+				<Section
+					title={t("deleteAccount.title").toUpperCase()}
+				>
+					<div className="flex flex-col gap-3 p-4">
+						<p className="text-[13px] text-ink-700">
+							{t("deleteAccount.hint")}
+						</p>
+						<ConfirmSubmit
+							action={deleteAccountAction}
+							fields={{}}
+							label={t("deleteAccount.submit")}
+							confirm={t("deleteAccount.confirm")}
+							keep={t("deleteAccount.keep")}
+						/>
+					</div>
 				</Section>
 			</PageBody>
 		</>

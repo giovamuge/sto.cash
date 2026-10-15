@@ -12,6 +12,7 @@ export type PublicProfile = {
 	displayName: string
 	message: string | null
 	methods: PublicPayee[]
+	hasAvatar?: boolean
 }
 
 export type PublicProfileResult =
@@ -59,6 +60,39 @@ export async function getPublicProfile(
 	return {
 		kind: "found",
 		profile: (await response.json()) as PublicProfile,
+	}
+}
+
+/**
+ * The profile picture as a data URL, read under the same access as the page,
+ * or null. Inlined rather than linked: the picture of a page behind a code
+ * needs the access header, which an <img> cannot send.
+ */
+export async function getPublicAvatar(
+	slug: string,
+	accessToken: string | undefined,
+): Promise<string | null> {
+	try {
+		const response = await fetch(
+			`${BASE_URL}/u/${encodeURIComponent(slug)}/avatar`,
+			{
+				headers: accessToken
+					? { "X-Profile-Access": accessToken }
+					: {},
+				cache: "no-store",
+			},
+		)
+		if (!response.ok) {
+			return null
+		}
+		const type = response.headers.get("content-type") ?? ""
+		if (type !== "image/png" && type !== "image/jpeg") {
+			return null
+		}
+		const bytes = Buffer.from(await response.arrayBuffer())
+		return `data:${type};base64,${bytes.toString("base64")}`
+	} catch {
+		return null
 	}
 }
 

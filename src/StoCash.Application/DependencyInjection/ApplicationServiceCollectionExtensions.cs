@@ -11,6 +11,7 @@ using StoCash.Application.Profiles;
 using StoCash.Application.Reconciliation;
 using StoCash.Application.Schedules;
 using StoCash.Application.Security;
+using StoCash.Application.Wallet;
 using StoCash.Application.Webhooks;
 
 namespace StoCash.Application.DependencyInjection;
@@ -30,6 +31,10 @@ public static class ApplicationServiceCollectionExtensions
 		services
 			.AddOptions<SecurityOptions>()
 			.Bind(configuration.GetSection(SecurityOptions.SectionName));
+
+		services
+			.AddOptions<WalletOptions>()
+			.Bind(configuration.GetSection(WalletOptions.SectionName));
 
 		services
 			.AddOptions<CollectionOptions>()
@@ -98,6 +103,8 @@ public static class ApplicationServiceCollectionExtensions
 
 		services.AddScoped<PaymentService>();
 		services.AddScoped<PayoutAccountService>();
+		services.AddSingleton<PassSigner>();
+		services.AddScoped<WalletPassService>();
 		services.AddScoped<PayeeProfileService>();
 		services.AddScoped<ScheduleService>();
 		services.AddScoped<OccurrenceIssuer>();
@@ -109,7 +116,8 @@ public static class ApplicationServiceCollectionExtensions
 		// The ingest domain and server key are decoded once, not per message.
 		services.AddSingleton<IngestAddressFactory>();
 		services.AddScoped<ConnectedMailboxService>();
-		services.AddScoped<DirectMailboxService>();
+		services.AddScoped<GmailConnectionService>();
+		services.AddScoped<AccountDeletionService>();
 		// The key is decoded once; the protector holds nothing else.
 		services.AddSingleton<SecretProtector>();
 		services.AddScoped<IngestAddressBackfill>();

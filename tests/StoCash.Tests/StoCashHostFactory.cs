@@ -29,6 +29,9 @@ public sealed class StoCashHostFactory : WebApplicationFactory<Program>, IDispos
 
 	public const string IngestDomain = "in.test.sto.cash";
 
+	/// <summary>What the inbound relay signs with; see InboundRelayTests.</summary>
+	public const string RelaySecret = "test-relay-secret";
+
 	protected override void ConfigureWebHost(IWebHostBuilder builder)
 	{
 		builder.UseEnvironment(Environments.Development);
@@ -42,6 +45,7 @@ public sealed class StoCashHostFactory : WebApplicationFactory<Program>, IDispos
 		builder.UseSetting("Deployment:Mode", "Cloud");
 		builder.UseSetting("Ingest:Domain", IngestDomain);
 		builder.UseSetting("Ingest:ServerKey", "test-ingest-server-key");
+		builder.UseSetting("Ingest:RelaySecret", RelaySecret);
 
 		builder.ConfigureServices(services =>
 		{

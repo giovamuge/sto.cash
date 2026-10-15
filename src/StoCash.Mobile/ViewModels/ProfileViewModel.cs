@@ -65,6 +65,25 @@ internal sealed class ProfileViewModel(StoCashApiClient api, ISessionFlow flow)
 		await flow.LeftAsync();
 	}
 
+	/// <summary>
+	/// Unlike signing out, a failure is not swallowed: the person must not be
+	/// sent to the sign-in screen believing their account is gone when it is not.
+	/// </summary>
+	public async Task DeleteAccountAsync()
+	{
+		try
+		{
+			await api.DeleteAccountAsync();
+		}
+		catch (Exception)
+		{
+			Error = "common.genericError";
+			return;
+		}
+
+		await flow.LeftAsync();
+	}
+
 	public async Task SignOutEverywhereAsync()
 	{
 		try

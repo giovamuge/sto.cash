@@ -29,6 +29,8 @@ type Params = {
 	account?: string
 	confirmed?: string
 	probe?: string
+	/** What Google's round trip came back with, when it was not a success. */
+	gmail?: string
 }
 
 /**
@@ -111,6 +113,7 @@ export default async function ConnectPage({
 							)}
 							account={account}
 							selfHosted={selfHosted}
+							gmail={params.gmail}
 						/>
 					) : null}
 					{step === "forward" && mailbox ? (

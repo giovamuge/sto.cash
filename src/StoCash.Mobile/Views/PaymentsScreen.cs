@@ -1,4 +1,3 @@
-using StoCash.Domain.Payments;
 using StoCash.Mobile.Client.Contracts;
 using StoCash.Mobile.Ui;
 using StoCash.Mobile.Ui.Behaviors;
@@ -10,105 +9,99 @@ using StoCash.Mobile.ViewModels;
 namespace StoCash.Mobile.Views;
 
 /// <summary>
-/// The ledger: filter along the top, payments in the middle, create at the
-/// bottom. Tapping a row opens it.
+/// The requests: what needs a person on top, a filter, the list, and one
+/// action at the bottom. A new owner sees the three steps to a first request
+/// instead of an empty list. Recurring requests are a filter of the same
+/// list, and the requests they issue carry ↻ in it.
 /// </summary>
-internal sealed class PaymentsScreen(
+internal sealed partial class PaymentsScreen(
 	PaymentsViewModel model,
-	Func<RequestSheet> sheet,
+	Func<RequestPage> sheet,
 	Func<PaymentDetailScreen> detail,
-	Func<RecurringScreen> recurring,
-	Func<ScheduleScreen> schedule
+	Func<ScheduleScreen> schedule,
+	Func<AddAccountPage> addAccount,
+	Func<ConnectScreen> connect
 ) : Screen
 {
 	protected override string? Heading => Strings.Web("payments.title");
 
-	/// <summary>
-	/// The task is returned rather than awaited: there is nothing to do after
-	/// it, so awaiting would only build a state machine to hand back the same
-	/// result.
-	/// </summary>
-	internal override ValueTask OnShownAsync() => new(model.RefreshAsync());
+	private BarButton? _add;
 
-	protected override View Build()
+	/// <summary>The request page last opened, until what it made is shown.</summary>
+	private RequestPage? _opened;
+
+	internal override async ValueTask OnShownAsync()
 	{
-		var list = BuildList();
-
-		var refresh = new RefreshView { Content = list, RefreshColor = Theme.Ember };
-		refresh.SetBinding(
-			RefreshView.IsRefreshingProperty,
-			static (PaymentsViewModel vm) => vm.Busy,
-			mode: BindingMode.OneWay
-		);
-		refresh.Command = model.RefreshCommand;
-
-		var create = Buttons.Cta(
-			$"+ {Strings.Web("payments.new")}",
-			new Command(async () => await NewRequestAsync())
-		);
-
-		var layout = new Grid
-		{
-			BindingContext = model,
-			Padding = new Thickness(Theme.Metric.Gutter, 12),
-			RowSpacing = 12,
-			// One definition per row that is actually used. A view assigned to
-			// a row that was never defined is clamped into the last one, which
-			// puts it on top of whatever is already there.
-			RowDefinitions =
-			[
-				new RowDefinition(GridLength.Star),
-				new RowDefinition(GridLength.Auto),
-			],
-		};
-
-		layout.Add(refresh);
-		layout.Add(create);
-		Grid.SetRow((BindableObject)refresh, 0);
-		Grid.SetRow((BindableObject)create, 1);
-
-		return layout;
+		await model.RefreshAsync();
+		await ShowCreatedAsync();
 	}
 
-	private CollectionView BuildList()
+	/// <summary>
+	/// The list is the whole screen: a ScrollView as the page's root, holding
+	/// the header and the rows, with the Add button in the bar.
+	///
+	/// Not a CollectionView, and nothing around the scroll view: on iOS 26 the
+	/// large title only moves into a translucent bar when the page's root is
+	/// the scroll view itself. A CollectionView loses the title outright
+	/// (dotnet/maui#33037), and a ScrollView inside a grid or a RefreshView
+	/// keeps it large but never shows the compact one — each checked in the
+	/// simulator. Pull-to-refresh is UIKit's own control on that scroll view
+	/// (<see cref="PullToRefresh"/>), and the rows are a bindable stack,
+	/// rebuilt only when the ledger changed (<see cref="PaymentsViewModel.Items"/>).
+	/// </summary>
+	protected override View Build()
 	{
-		var list = new CollectionView
-		{
-			ItemTemplate = new DataTemplate(PaymentRow.Build),
-			SelectionMode = SelectionMode.Single,
-
-			// The filters scroll with the list rather than sitting in a fixed
-			// strip above it: on iOS whatever qualifies a list leaves with the
-			// large title, which the navigation bar now draws itself.
-			Header = new VerticalStackLayout
-			{
-				Spacing = 10,
-				Padding = new Thickness(0, 0, 0, 10),
-				Children = { Review(), Recurring(), Filters() },
-			},
-			EmptyView = Forms.Note(Strings.Web("payments.empty")),
-		};
-
-		list.SetBinding(
-			ItemsView.ItemsSourceProperty,
-			static (PaymentsViewModel vm) => vm.Payments
+		var rows = new VerticalStackLayout();
+		BindableLayout.SetItemTemplate(rows, new DataTemplate(() => PaymentRow.Build(Open)));
+		rows.SetBinding(
+			BindableLayout.ItemsSourceProperty,
+			static (PaymentsViewModel vm) => vm.Items
 		);
 
-		// Selection is a navigation, not a state: the row is cleared straight
-		// away so coming back does not show one still highlighted.
-		list.SelectionChanged += async (_, args) =>
+		var scroll = new ScrollView
 		{
-			if (args.CurrentSelection.FirstOrDefault() is not PaymentResponse payment)
+			BindingContext = model,
+			BackgroundColor = Theme.Role.Background,
+			Content = new VerticalStackLayout
 			{
-				return;
-			}
-
-			list.SelectedItem = null;
-
-			await OpenAsync(payment.Id, created: false);
+				Padding = new Thickness(0, 0, 0, 24),
+				Children = { Header(), rows, More() },
+			},
 		};
 
-		return list;
+		PullToRefresh.Attach(scroll, model.RefreshAsync);
+		// The next page is asked for well before the end shows: by the time
+		// the finger gets there, the rows are usually in.
+		scroll.Scrolled += (_, args) =>
+		{
+			if (args.ScrollY + scroll.Height >= scroll.ContentSize.Height - 600)
+			{
+				_ = model.LoadMoreAsync();
+			}
+		};
+		_add = new BarButton(this, Strings.Web("payments.new"), NewRequestAsync);
+		model.PropertyChanged += (_, args) =>
+		{
+			if (args.PropertyName == nameof(PaymentsViewModel.CanCreate))
+			{
+				_add.IsVisible = model.CanCreate;
+			}
+		};
+		return scroll;
+	}
+
+	private void Open(object item)
+	{
+		if (item is PaymentResponse payment)
+		{
+			_ = OpenAsync(payment.Id, created: false);
+		}
+		else if (item is ScheduleResponse recurring)
+		{
+			var screen = schedule();
+			screen.ScheduleId = recurring.Id;
+			_ = Nav.PushAsync(this, Chrome.Detail(screen));
+		}
 	}
 
 	private Task OpenAsync(Guid id, bool created)
@@ -116,111 +109,39 @@ internal sealed class PaymentsScreen(
 		var screen = detail();
 		screen.PaymentId = id;
 		screen.JustCreated = created;
-		return Navigation.PushAsync(Chrome.Detail(screen));
+		return Nav.PushAsync(this, Chrome.Detail(screen));
 	}
 
 	/// <summary>
-	/// After the sheet closes, straight to what was made: the payment with its
-	/// link to send, or the recurring request with its first instalment.
+	/// Opens the new-request page. What it created is read back when this
+	/// screen reappears (<see cref="ShowCreatedAsync"/>), so the owner lands
+	/// straight on what was made: the payment with its link to send, or the
+	/// recurring request with its first instalment.
 	/// </summary>
-	private async Task NewRequestAsync()
+	private Task NewRequestAsync()
 	{
-		var page = sheet();
-		await Present(
-			page,
-			async () =>
-			{
-				await model.RefreshAsync();
-				if (page.Model.CreatedPayment is { } payment)
-				{
-					await OpenAsync(payment.Id, created: true);
-				}
-				else if (page.Model.CreatedSchedule is { } created)
-				{
-					var screen = schedule();
-					screen.ScheduleId = created.Id;
-					screen.JustCreated = true;
-					await Navigation.PushAsync(Chrome.Detail(screen));
-				}
-			}
-		);
+		_opened = sheet();
+		return _opened.ShowAsync(this);
 	}
 
-	/// <summary>The one number an owner must not miss, drawn in the alert colour.</summary>
-	private View Review()
+	private async Task ShowCreatedAsync()
 	{
-		var banner = Buttons.Danger(
-			string.Empty,
-			model.ShowCommand,
-			Domain.Payments.PaymentStatus.NeedsReview
-		);
-		banner.SetBinding(Button.TextProperty, static (PaymentsViewModel vm) => vm.ReviewBanner);
-		banner.SetBinding(
-			VisualElement.IsVisibleProperty,
-			static (PaymentsViewModel vm) => vm.HasReview
-		);
-		return banner;
-	}
-
-	private View Recurring() =>
-		Buttons.Outline(
-			$"↻ {Strings.Web("payments.recurringLink")} →",
-			new Command(async () => await Navigation.PushAsync(Chrome.Detail(recurring())))
-		);
-
-	/// <summary>
-	/// The states worth filtering by, in the order the console lists them.
-	/// Scrolls horizontally because five pills do not fit a narrow phone, and
-	/// truncating the last one would hide the review queue.
-	/// </summary>
-	private View Filters()
-	{
-		var row = new HorizontalStackLayout { Spacing = 8 };
-
-		foreach (var (label, status) in Choices())
+		if (_opened?.Model is not { } created)
 		{
-			var button = new Button
-			{
-				Text = label,
-				BackgroundColor = Colors.Transparent,
-				TextColor = Theme.Ink.I600,
-				BorderColor = Theme.Ink.Default,
-				BorderWidth = Theme.Metric.BorderThin,
-				CornerRadius = 14,
-				HeightRequest = 28,
-				Padding = new Thickness(10, 0),
-				FontFamily = Theme.Type.Mono,
-				FontSize = 11,
-				Command = model.ShowCommand,
-				CommandParameter = status,
-			};
-
-			button.Behaviors.Add(new PressFeedbackBehavior { Haptic = false });
-			row.Children.Add(button);
+			return;
 		}
 
-		return new ScrollView
+		_opened = null;
+		if (created.CreatedPayment is { } payment)
 		{
-			Orientation = ScrollOrientation.Horizontal,
-			HorizontalScrollBarVisibility = ScrollBarVisibility.Never,
-			Content = row,
-		};
-	}
-
-	private static IEnumerable<(string Label, PaymentStatus? Status)> Choices()
-	{
-		yield return (Strings.Web("payments.filter.all"), null);
-		foreach (
-			var status in new[]
-			{
-				PaymentStatus.Pending,
-				PaymentStatus.Paid,
-				PaymentStatus.NeedsReview,
-				PaymentStatus.Expired,
-			}
-		)
+			await OpenAsync(payment.Id, created: true);
+		}
+		else if (created.CreatedSchedule is { } recurring)
 		{
-			yield return (Strings.Web($"payments.filter.{status}"), status);
+			var screen = schedule();
+			screen.ScheduleId = recurring.Id;
+			screen.JustCreated = true;
+			await Nav.PushAsync(this, Chrome.Detail(screen));
 		}
 	}
 }

@@ -7,12 +7,22 @@ using StoCash.Mobile.ViewModels;
 namespace StoCash.Mobile.Views;
 
 /// <summary>
-/// Who is signed in, how they appear to payers, integrations, and the way out —
-/// the console's Settings, section for section.
+/// The console's Settings as iOS Settings is laid out: who is signed in on
+/// top, a row per subject that drills in, the ways out at the bottom with the
+/// destructive one alone in its own group. No field is edited on this page.
 /// </summary>
-internal sealed class SettingsScreen(ProfileViewModel model) : Screen
+internal sealed class SettingsScreen(
+	ProfileViewModel model,
+	Func<ProfileScreen> profile,
+	Func<DevelopersScreen> developers,
+	Func<DetectionScreen> mailboxes
+) : Screen
 {
-	private readonly VerticalStackLayout _page = new() { Spacing = 16 };
+	private readonly VerticalStackLayout _page = new()
+	{
+		Spacing = 32,
+		Padding = new Thickness(Theme.Metric.Gutter, 16, Theme.Metric.Gutter, 32),
+	};
 
 	protected override string? Heading => Strings.Web("settings.title");
 
@@ -22,22 +32,11 @@ internal sealed class SettingsScreen(ProfileViewModel model) : Screen
 		Render();
 	}
 
-	protected override View Build() =>
-		new ScrollView
-		{
-			Content = _page,
-			Padding = new Thickness(Forms.Gutter, 12, Forms.Gutter, 32),
-		};
+	protected override View Build() => new ScrollView { Content = _page };
 
-	private void Render(bool saved = false)
+	private void Render()
 	{
 		_page.Children.Clear();
-		_page.Children.Add(Forms.Note(Strings.Web("settings.subtitle")));
-
-		if (saved)
-		{
-			_page.Children.Add(Notices.Success(Strings.Web("settings.saved")));
-		}
 
 		if (model.Error is { } error)
 		{
@@ -49,144 +48,91 @@ internal sealed class SettingsScreen(ProfileViewModel model) : Screen
 			return;
 		}
 
-		var name = Inputs.Entry("Mario Rossi");
-		name.Text = user.DisplayName;
-		var callback = Inputs.Entry(
-			"https://example.com/paid?token={token}",
-			keyboard: Keyboard.Url
-		);
-		callback.Text = user.DefaultCallbackUrl;
-
+		var name = user.DisplayName is { Length: > 0 } display ? display : user.Email;
 		_page.Children.Add(
-			Surfaces.Section(
-				Strings.Web("settings.profile"),
-				new VerticalStackLayout
-				{
-					Spacing = 8,
-					Children =
-					{
-						Pills.Badge(
-							Strings.Web(
-								user.EmailVerified
-									? "settings.emailVerified"
-									: "settings.emailNotVerified"
-							),
-							user.EmailVerified ? Theme.Moss : Theme.Paper.P50,
-							user.EmailVerified ? Theme.Paper.P50 : Theme.Ink.Default
-						),
-						Surfaces.MicroLabel(Strings.Web("settings.email")),
-						Surfaces.Body(user.Email),
-						Surfaces.MicroLabel(Strings.Web("settings.displayName")),
-						Inputs.Field(name),
-						Forms.Note(Strings.Web("settings.displayNameHint")),
-						Surfaces.MicroLabel(Strings.Web("settings.callbackUrl")),
-						Inputs.Field(callback),
-						Forms.Note(Strings.Web("settings.callbackUrlHint")),
-						Buttons.Cta(
-							Strings.Web("common.save"),
-							new Command(async () =>
-							{
-								await model.SaveAsync(name.Text ?? "", callback.Text ?? "");
-								Render(saved: model.Error is null);
-							})
-						),
-					},
-				}
+			Rows.Group(
+				null,
+				null,
+				Rows.Row(
+					name,
+					user.Email,
+					leading: Rows.Icon(name[..1].ToUpperInvariant(), Theme.Role.Accent),
+					tapped: () => Push(profile())
+				)
 			)
 		);
 
-		_page.Children.Add(Surfaces.Section(Strings.Web("settings.apiKeys.title"), Keys()));
-
 		_page.Children.Add(
-			Buttons.Outline(
-				Strings.Web("settings.signOut"),
-				new Command(async () => await model.SignOutAsync())
+			Rows.Group(
+				null,
+				null,
+				Rows.Row(
+					Strings.Web("common.language"),
+					leading: Rows.Icon("A", Theme.Role.Accent),
+					trailing: Typography.Body(AppLanguage.Name, Theme.Role.Secondary),
+					tapped: () => _ = AppLanguage.ChooseAsync(this)
+				),
+				Rows.Row(
+					Strings.Web("settings.mailboxes"),
+					Strings.Web("settings.mailboxesHint"),
+					leading: Rows.Icon("@", Theme.Role.Success),
+					tapped: () => Push(mailboxes())
+				),
+				Rows.Row(
+					Strings.Web("settings.developers"),
+					Strings.Web("settings.developersHint"),
+					leading: Rows.Icon("{}", Theme.Role.Secondary),
+					tapped: () => Push(developers())
+				)
 			)
 		);
+
 		_page.Children.Add(
-			Buttons.Danger(
-				Strings.Web("settings.signOutEverywhere"),
-				new Command(async () => await model.SignOutEverywhereAsync())
+			Rows.Group(
+				null,
+				null,
+				Rows.Action(Strings.Web("settings.signOut"), () => _ = model.SignOutAsync()),
+				Rows.Action(
+					Strings.Web("settings.signOutEverywhere"),
+					() => _ = model.SignOutEverywhereAsync()
+				)
+			)
+		);
+
+		_page.Children.Add(
+			Rows.Group(
+				null,
+				Strings.Web("settings.deleteAccount.hint"),
+				Rows.Action(
+					Strings.Web("settings.deleteAccount.submit"),
+					() => _ = DeleteAccountAsync(),
+					destructive: true
+				)
 			)
 		);
 	}
 
-	private View Keys()
+	private void Push(Screen screen) => _ = Nav.PushAsync(this, Chrome.Detail(screen));
+
+	/// <summary>
+	/// Deleting the account from inside the app — required wherever an
+	/// account can be created (Apple HIG, App Review). Confirmed with an
+	/// action sheet, the destructive choice marked as such.
+	/// </summary>
+	private async Task DeleteAccountAsync()
 	{
-		var body = new VerticalStackLayout
-		{
-			Spacing = 8,
-			Children = { Forms.Note(Strings.Web("settings.apiKeys.hint")) },
-		};
-
-		if (model.IssuedSecret is { } secret)
-		{
-			body.Children.Add(Notices.Alert(Strings.Web("settings.apiKeys.secretOnce")));
-			body.Children.Add(
-				Buttons.Honey(
-					$"{Strings.Web("common.copy")}: {secret[..Math.Min(12, secret.Length)]}…",
-					new Command(async () =>
-					{
-						await Clipboard.Default.SetTextAsync(secret);
-						await Feedback.CopiedAsync();
-					})
-				)
-			);
-		}
-
-		if (model.Keys.Count == 0)
-		{
-			body.Children.Add(Forms.Note(Strings.Web("settings.apiKeys.empty")));
-		}
-
-		foreach (var key in model.Keys)
-		{
-			var line =
-				$"{key.Name} · {key.KeyPreview}… · {Strings.Web("settings.apiKeys.lastUsed")} "
-				+ (
-					key.LastUsedAt is { } used
-						? Money.DateTime(used)
-						: Strings.Web("settings.apiKeys.never")
-				);
-			body.Children.Add(Forms.Note(line));
-			body.Children.Add(
-				key.RevokedAt is null
-					? Confirm.Build(
-						Strings.Web("settings.apiKeys.revoke"),
-						Strings.Web("settings.apiKeys.revoke") + "?",
-						Strings.Web("common.cancel"),
-						async () =>
-						{
-							await model.RevokeKeyAsync(key.Id);
-							Render();
-						}
-					)
-					: Pills.Badge(
-						Strings.Web("settings.apiKeys.revoked"),
-						Theme.Ink.Default,
-						Theme.Paper.P50
-					)
-			);
-		}
-
-		var name = Inputs.Entry(Strings.Web("settings.apiKeys.name"));
-		body.Children.Add(Inputs.Field(name));
-		body.Children.Add(
-			Buttons.Outline(
-				Strings.Web("settings.apiKeys.create"),
-				new Command(async () =>
-				{
-					if (string.IsNullOrWhiteSpace(name.Text))
-					{
-						return;
-					}
-
-					await model.CreateKeyAsync(name.Text);
-					Render();
-				})
-			)
+		var delete = Strings.Web("settings.deleteAccount.submit");
+		var choice = await DisplayActionSheetAsync(
+			Strings.Web("settings.deleteAccount.confirm"),
+			Strings.Web("settings.deleteAccount.keep"),
+			delete
 		);
+		if (choice != delete)
+		{
+			return;
+		}
 
-		return body;
+		await model.DeleteAccountAsync();
+		Render();
 	}
 }

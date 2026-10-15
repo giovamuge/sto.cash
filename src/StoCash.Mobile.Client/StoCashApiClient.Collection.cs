@@ -43,9 +43,17 @@ public sealed partial class StoCashApiClient
 
 	public Task<IReadOnlyList<ScheduleResponse>> ListSchedulesAsync(
 		CancellationToken cancellationToken = default
+	) => ListSchedulesAsync(null, cancellationToken);
+
+	/// <summary>One page of the recurring requests; null reads all of them.</summary>
+	public Task<IReadOnlyList<ScheduleResponse>> ListSchedulesAsync(
+		ListPage? page,
+		CancellationToken cancellationToken = default
 	) =>
 		GetAsync(
-			"/schedules",
+			page is { } wanted
+				? $"/schedules?offset={wanted.Offset}&limit={wanted.Limit}"
+				: "/schedules",
 			StoCashJsonContext.Default.IReadOnlyListScheduleResponse,
 			cancellationToken
 		);

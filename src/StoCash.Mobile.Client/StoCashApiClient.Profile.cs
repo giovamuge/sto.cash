@@ -65,4 +65,11 @@ public sealed partial class StoCashApiClient
 			StoCashJsonContext.Default.SlugAvailabilityResponse,
 			cancellationToken
 		);
+
+	/// <summary>
+	/// Deletes the account and everything it owns. Only a session may do it —
+	/// the API refuses an API key — and there is no undo.
+	/// </summary>
+	public Task DeleteAccountAsync(CancellationToken cancellationToken = default) =>
+		CommandAsync(HttpMethod.Delete, "/auth/me", null, cancellationToken);
 }

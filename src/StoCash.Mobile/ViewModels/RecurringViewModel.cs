@@ -7,15 +7,11 @@ namespace StoCash.Mobile.ViewModels;
 /// <summary>Every recurring request, and one of them in detail with its instalments.</summary>
 internal sealed class RecurringViewModel(StoCashApiClient api, ISessionFlow flow)
 {
-	public IReadOnlyList<ScheduleResponse> Schedules { get; private set; } = [];
-
 	public ScheduleResponse? Schedule { get; private set; }
 
 	public IReadOnlyList<PaymentResponse> Occurrences { get; private set; } = [];
 
 	public string? Error { get; private set; }
-
-	public Task LoadListAsync() => RunAsync(async () => Schedules = await api.ListSchedulesAsync());
 
 	public Task LoadAsync(Guid id) =>
 		RunAsync(async () =>

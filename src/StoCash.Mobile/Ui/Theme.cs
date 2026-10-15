@@ -34,6 +34,62 @@ internal static class Theme
 	public static readonly Color Honey = Color.FromArgb("#ffc94d"); // headers, hover
 	public static readonly Color Moss = Color.FromArgb("#5c8a3d"); // paid, connected
 
+	/// <summary>Amber dark enough to read as text on paper (Honey itself is a fill).</summary>
+	public static readonly Color HoneyInk = Color.FromArgb("#8a5a00");
+
+	/// <summary>
+	/// Destruction and failure only. Ember600 sits too close to the Ember
+	/// accent to tell "Sign out" from "Delete account" at a glance, so the
+	/// phone uses a true red for the one meaning that must never be confused.
+	/// </summary>
+	public static readonly Color Crimson = Color.FromArgb("#c8102e");
+
+	/// <summary>
+	/// The roles the interface speaks in, mapped onto the palette once, so a
+	/// screen says "secondary text" or "success" and never picks a swatch.
+	/// Color carries meaning here and only here: Accent is the primary action,
+	/// Success is money in, Warning is waiting on someone, Danger is attention.
+	/// </summary>
+	public static class Role
+	{
+		public static readonly Color Background = Paper.P100;
+		public static readonly Color Surface = Paper.P50;
+		public static readonly Color Fill = Paper.P200;
+		public static readonly Color Separator = Paper.P300;
+		public static readonly Color Label = Ink.Default;
+		public static readonly Color Secondary = Ink.I700;
+		public static readonly Color Tertiary = Ink.I600;
+		public static readonly Color Accent = Ember;
+		public static readonly Color Success = Moss;
+		public static readonly Color Warning = HoneyInk;
+		public static readonly Color Danger = Crimson;
+	}
+
+	/// <summary>
+	/// Apple's iOS text styles at the default (Large) size, in points — the
+	/// HIG's hierarchy, applied to the brand face. .NET MAUI scales every one
+	/// of them with Dynamic Type (FontAutoScalingEnabled is on by default).
+	/// </summary>
+	public static class TextSize
+	{
+		public const double LargeTitle = 34;
+		public const double Title1 = 28;
+		public const double Title2 = 22;
+		public const double Title3 = 20;
+		public const double Headline = 17;
+		public const double Body = 17;
+		public const double Callout = 16;
+		public const double Subhead = 15;
+		public const double Footnote = 13;
+		public const double Caption = 12;
+
+		/// <summary>
+		/// Not an Apple text style: the one figure a screen is about — an
+		/// amount on its own page. Still scales with Dynamic Type.
+		/// </summary>
+		public const double Display = 56;
+	}
+
 	/// <summary>
 	/// Border weight and corner radii, matching the web theme's borderWidth.3
 	/// and its section/card radii.

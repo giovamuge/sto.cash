@@ -13,6 +13,15 @@ internal sealed class GoogleTokenResponse
 	/// stack out of this assembly entirely.
 	/// </summary>
 	public string? IdToken { get; set; }
+
+	/// <summary>Only on a Gmail grant: sign-in never asks for offline access.</summary>
+	public string? RefreshToken { get; set; }
+
+	/// <summary>Space-separated scopes actually granted, which may be fewer than asked.</summary>
+	public string? Scope { get; set; }
+
+	/// <summary><c>invalid_grant</c> when a refresh token has been revoked or expired.</summary>
+	public string? Error { get; set; }
 }
 
 /// <summary>The claims StoCash reads out of Google's identity token.</summary>

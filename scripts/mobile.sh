@@ -5,6 +5,12 @@
 #   scripts/mobile.sh ios [device-name]      default: iPhone 16e
 #   scripts/mobile.sh android [avd-name]     default: the first AVD
 #   scripts/mobile.sh ios --logs             follow the app log after launch
+#   scripts/mobile.sh ios-device             the paired iPhone, on this Wi-Fi
+#
+# ios-device points the app at this Mac's LAN address (the API must listen
+# on it: dotnet run ... --urls http://0.0.0.0:5145). Signing is whatever
+# Xcode has for cash.sto.app, or STOCASH_CODESIGN_KEY and
+# STOCASH_PROVISION when several identities would match.
 #
 # Deliberately a script and not only a VS Code task: the same command has to
 # work from a bare terminal, from CI, and from an editor nobody has configured
@@ -103,6 +109,36 @@ run_android() {
 	fi
 }
 
+run_ios_device() {
+	command -v xcrun >/dev/null || die "Xcode command line tools are not installed."
+
+	local udid host
+	udid="$(xcrun devicectl list devices 2>/dev/null \
+		| awk '(/available \(paired\)/ || /  connected  /) && /iPhone/ { for (i = 1; i <= NF; i++) if (length($i) == 36 && $i ~ /^[0-9A-F-]+$/) { print $i; exit } }')"
+	[ -n "$udid" ] || die "No paired iPhone available. Connect it, unlock it, and trust this Mac."
+	host="$(ipconfig getifaddr en0 || ipconfig getifaddr en1 || true)"
+	[ -n "$host" ] || die "This Mac has no Wi-Fi/Ethernet address for the phone to reach."
+
+	step "building $CONFIGURATION for ios-arm64, API at http://$host:5145"
+	local signing=()
+	[ -n "${STOCASH_CODESIGN_KEY:-}" ] && signing+=("-p:CodesignKey=$STOCASH_CODESIGN_KEY")
+	[ -n "${STOCASH_PROVISION:-}" ] && signing+=("-p:CodesignProvision=$STOCASH_PROVISION")
+	dotnet build "$PROJECT" -f net10.0-ios -c "$CONFIGURATION" \
+		-p:RuntimeIdentifier=ios-arm64 -p:StoCashHost="$host" \
+		${signing[@]+"${signing[@]}"} -v quiet --nologo
+
+	local app
+	app="$(find "$ROOT/src/StoCash.Mobile/bin/$CONFIGURATION" -maxdepth 4 \
+		-name 'StoCash.Mobile.app' -type d -path '*ios-arm64*' | head -1)"
+	[ -n "$app" ] || die "Build produced no .app bundle."
+
+	step "installing on $udid"
+	xcrun devicectl device install app --device "$udid" "$app" >/dev/null
+
+	step "launching (unlock the phone if this fails)"
+	xcrun devicectl device process launch --device "$udid" --terminate-existing "$BUNDLE_ID"
+}
+
 TARGET="${1:-}"
 shift || true
 
@@ -118,6 +154,7 @@ export FOLLOW_LOGS="${FOLLOW_LOGS:-0}"
 
 case "$TARGET" in
 	ios) run_ios "$DEVICE" ;;
+	ios-device) run_ios_device ;;
 	android) run_android "$DEVICE" ;;
-	*) die "Usage: scripts/mobile.sh {ios|android} [device] [--logs] [--release]" ;;
+	*) die "Usage: scripts/mobile.sh {ios|ios-device|android} [device] [--logs] [--release]" ;;
 esac

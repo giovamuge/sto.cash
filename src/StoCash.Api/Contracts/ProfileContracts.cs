@@ -31,10 +31,11 @@ public sealed record ProfileResponse(
 	IReadOnlyList<Guid> PayoutAccountIds,
 	bool IsPublished,
 	bool RequiresPasscode,
-	DateTimeOffset UpdatedAt
+	DateTimeOffset UpdatedAt,
+	bool HasAvatar = false
 )
 {
-	public static ProfileResponse FromDomain(PayeeProfile profile) =>
+	public static ProfileResponse FromDomain(PayeeProfile profile, bool hasAvatar = false) =>
 		new(
 			profile.Slug,
 			profile.DisplayName,
@@ -42,7 +43,8 @@ public sealed record ProfileResponse(
 			profile.PayoutAccountIds,
 			profile.IsPublished,
 			profile.RequiresPasscode,
-			profile.UpdatedAt
+			profile.UpdatedAt,
+			hasAvatar
 		);
 }
 
@@ -55,17 +57,20 @@ public sealed record PublicProfileResponse(
 	string Slug,
 	string DisplayName,
 	string? Message,
-	IReadOnlyList<PublicPayeeResponse> Methods
+	IReadOnlyList<PublicPayeeResponse> Methods,
+	bool HasAvatar = false
 )
 {
 	public static PublicProfileResponse FromDomain(
 		PayeeProfile profile,
-		IReadOnlyList<PayoutAccount> accounts
+		IReadOnlyList<PayoutAccount> accounts,
+		bool hasAvatar = false
 	) =>
 		new(
 			profile.Slug,
 			profile.DisplayName,
 			profile.Message,
-			[.. accounts.Select(PublicPayeeResponse.FromDomain)]
+			[.. accounts.Select(PublicPayeeResponse.FromDomain)],
+			hasAvatar
 		);
 }

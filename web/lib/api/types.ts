@@ -77,8 +77,11 @@ export type ConnectedMailbox = {
 	provider: FilterFormat
 	/** Forwarding through the owner's filter, or read directly with an app password. */
 	method: "Forwarding" | "Direct"
-	/** Where this mailbox's filter must forward to. */
-	ingestAddress: string
+	/**
+	 * Where this mailbox's filter must forward to. Null for a direct (Gmail
+	 * API) connection, which forwards nothing.
+	 */
+	ingestAddress: string | null
 	state: EmailConnectionState
 	/**
 	 * The code Google mailed to the ingest address, once it has arrived. Gmail

@@ -7,16 +7,18 @@ import { PasscodeGate } from "@/app/[slug]/passcode-gate"
 import { ProfileMethods } from "@/app/[slug]/profile-methods"
 import { PayerServiceUnavailable } from "@/app/pay/[token]/service-unavailable"
 import { Messages } from "@/components/messages"
-import { Button } from "@/components/ui/button"
 import {
+	getPublicAvatar,
 	getPublicProfile,
 	profileCookieName,
 } from "@/lib/api/public-profile"
-import { parseAmount } from "@/lib/money"
+import { PublicCard } from "@/components/public-card"
 
 /**
- * sto.cash/{slug}: how to pay someone, with no amount and no payment behind
- * it. Public by default; behind a six-digit code when the owner set one.
+ * sto.cash/{slug}: how to pay someone — their coordinates and nothing else.
+ * No amount, by design: an amount belongs to a request, and a request has its
+ * own link (/pay/{token}) with the amount already in it. Public by default;
+ * behind a six-digit code when the owner set one.
  *
  * Never indexed. A page listing someone's IBAN is meant for the people they
  * send it to, not for whoever searches their name.
@@ -27,15 +29,10 @@ export const metadata: Metadata = {
 
 export default async function ProfilePage({
 	params,
-	searchParams,
 }: {
 	params: Promise<{ slug: string }>
-	searchParams: Promise<{ importo?: string }>
 }) {
-	const [{ slug: raw }, { importo }] = await Promise.all([
-		params,
-		searchParams,
-	])
+	const { slug: raw } = await params
 	const slug = raw.toLowerCase()
 	if (slug !== raw) {
 		redirect(`/${slug}`)
@@ -55,93 +52,65 @@ export default async function ProfilePage({
 		notFound()
 	}
 
-	const parsed = importo ? parseAmount(importo) : null
-	const amount = parsed !== null && parsed > 0 ? parsed : undefined
+	const avatar =
+		result.kind === "found" && result.profile.hasAvatar
+			? await getPublicAvatar(slug, token)
+			: null
 
 	return (
-		<main className="flex min-h-dvh items-center justify-center px-4 py-8">
-			<div className="anim-enter w-full max-w-[520px] overflow-hidden rounded-card border-3 border-ink bg-paper-50">
-				<header className="flex items-center justify-between gap-3 border-b-3 border-ink bg-paper-200 px-6 py-5">
-					<span className="text-lg font-bold">
-						sto<span className="text-ember">.cash</span>
+		<PublicCard
+			aside={
+				<span className="font-mono text-xs text-ink-600">
+					/{slug}
+				</span>
+			}
+			footer={t("footer")}
+		>
+			{result.kind === "locked" ? (
+				<div className="flex flex-col items-center gap-2 px-5 py-10">
+					<span aria-hidden="true" className="text-3xl">
+						🔒
 					</span>
-					<span className="font-mono text-[11px] text-ink-600">
-						/{slug}
-					</span>
-				</header>
-
-				{result.kind === "locked" ? (
-					<div className="flex flex-col items-center gap-2 px-6 py-8">
-						<span aria-hidden="true" className="text-3xl">
-							🔒
-						</span>
-						<p className="max-w-[36ch] pb-2 text-center text-xs text-ink-700">
-							{t("lockedHint")}
-						</p>
-						<Messages namespaces={["profilePage"]}>
-							<PasscodeGate slug={slug} />
-						</Messages>
-					</div>
-				) : (
-					<>
-						<div className="flex flex-col items-center gap-2 px-6 pb-2 pt-6 text-center">
-							<span className="flex h-[72px] w-[72px] items-center justify-center rounded-full border-3 border-ink bg-ember text-2xl font-bold text-white">
+					<p className="max-w-[36ch] pb-2 text-center text-sm text-ink-700">
+						{t("lockedHint")}
+					</p>
+					<Messages namespaces={["profilePage"]}>
+						<PasscodeGate slug={slug} />
+					</Messages>
+				</div>
+			) : (
+				<>
+					<div className="flex flex-col items-center gap-2 px-5 pb-1 pt-7 text-center">
+						{avatar ? (
+							// eslint-disable-next-line @next/next/no-img-element -- a data URL, nothing to optimise
+							<img
+								src={avatar}
+								alt=""
+								className="h-20 w-20 rounded-full border-3 border-ink object-cover"
+							/>
+						) : (
+							<span className="flex h-20 w-20 items-center justify-center rounded-full border-3 border-ink bg-ember text-3xl font-bold text-white">
 								{result.profile.displayName
 									.trim()
 									.charAt(0)
 									.toUpperCase()}
 							</span>
-							<h1 className="text-xl font-bold">
-								{result.profile.displayName}
-							</h1>
-							{result.profile.message ? (
-								<p className="max-w-[40ch] text-sm text-ink-700">
-									{result.profile.message}
-								</p>
-							) : null}
-						</div>
+						)}
+						<h1 className="text-2xl font-bold">
+							{result.profile.displayName}
+						</h1>
+						{result.profile.message ? (
+							<p className="max-w-[40ch] text-[15px] text-ink-700">
+								{result.profile.message}
+							</p>
+						) : null}
+					</div>
 
-						<form
-							className="mx-6 mt-3 flex items-end gap-2"
-							method="get"
-						>
-							<label className="flex flex-1 flex-col gap-1">
-								<span className="micro-label">
-									{t("amount")}
-								</span>
-								<input
-									name="importo"
-									defaultValue={
-										amount
-											?.toFixed(2)
-											.replace(".", ",") ?? ""
-									}
-									inputMode="decimal"
-									placeholder={t(
-										"amountPlaceholder",
-									)}
-									className="h-11 rounded-xl border-2 border-ink bg-paper-100 px-3 font-mono text-lg font-bold outline-none focus:ring-2 focus:ring-ink"
-								/>
-							</label>
-							<Button
-								type="submit"
-								variant="outline"
-								className="h-11"
-							>
-								{t("apply")}
-							</Button>
-						</form>
-						<ProfileMethods
-							methods={result.profile.methods}
-							amount={amount}
-						/>
-					</>
-				)}
-
-				<p className="border-t-2 border-dashed border-paper-400 px-6 py-3 text-center text-[10px] text-paper-600">
-					{t("footer")}
-				</p>
-			</div>
-		</main>
+					<ProfileMethods
+						methods={result.profile.methods}
+					/>
+				</>
+			)}
+		</PublicCard>
 	)
 }

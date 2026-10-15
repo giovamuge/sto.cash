@@ -17,9 +17,8 @@ public sealed class MailboxCredentialConfiguration : IEntityTypeConfiguration<Ma
 			.HasForeignKey<MailboxCredential>(credential => credential.MailboxId)
 			.OnDelete(DeleteBehavior.Cascade);
 
-		builder.Property(credential => credential.Host).IsRequired().HasMaxLength(253);
-		builder.Property(credential => credential.Username).IsRequired().HasMaxLength(254);
-		builder.Property(credential => credential.ProtectedPassword).IsRequired();
+		builder.Property(credential => credential.AccountEmail).IsRequired().HasMaxLength(254);
+		builder.Property(credential => credential.ProtectedRefreshToken).IsRequired();
 		builder.Property(credential => credential.LastError).HasMaxLength(200);
 		builder.Ignore(credential => credential.IsActive);
 	}

@@ -24,9 +24,26 @@ public sealed partial class StoCashApiClient
 	public async Task<IReadOnlyList<PaymentResponse>> ListPaymentsAsync(
 		PaymentStatus? status = null,
 		CancellationToken cancellationToken = default
+	) => await ListPaymentsAsync(status, null, cancellationToken).ConfigureAwait(false);
+
+	/// <summary>One page of the ledger, newest first; null reads all of it.</summary>
+	public async Task<IReadOnlyList<PaymentResponse>> ListPaymentsAsync(
+		PaymentStatus? status,
+		ListPage? page,
+		CancellationToken cancellationToken = default
 	)
 	{
-		var path = status is { } filter ? $"/payments?status={filter}" : "/payments";
+		var query = new List<string>(3);
+		if (status is { } filter)
+		{
+			query.Add($"status={filter}");
+		}
+		if (page is { } wanted)
+		{
+			query.Add($"offset={wanted.Offset}");
+			query.Add($"limit={wanted.Limit}");
+		}
+		var path = query.Count == 0 ? "/payments" : $"/payments?{string.Join('&', query)}";
 		var response = await SendAsync(HttpMethod.Get, path, null, true, cancellationToken)
 			.ConfigureAwait(false);
 

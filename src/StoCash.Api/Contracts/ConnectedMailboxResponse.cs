@@ -6,7 +6,8 @@ namespace StoCash.Api.Contracts;
 /// <param name="IngestAddress">
 /// Where this mailbox's filter must forward to. Derived from the mailbox id,
 /// unique to it, and the only thing that says whose message just arrived — so
-/// it is returned on every read rather than shown once.
+/// it is returned on every read rather than shown once. Null for a direct
+/// (Gmail API) connection, which forwards nothing and has no address to use.
 /// </param>
 /// <param name="ForwardingConfirmationCode">
 /// The code Google mailed to that address, once it has arrived. Gmail will not
@@ -23,7 +24,7 @@ public sealed record ConnectedMailboxResponse(
 	string Address,
 	FilterFormat Provider,
 	MailboxMethod Method,
-	string IngestAddress,
+	string? IngestAddress,
 	EmailConnectionState State,
 	string? ForwardingConfirmationCode,
 	string? ForwardingConfirmationUrl,
@@ -43,7 +44,7 @@ public sealed record ConnectedMailboxResponse(
 			mailbox.Address,
 			mailbox.Provider,
 			mailbox.Method,
-			mailbox.IngestAddressOn(domain),
+			mailbox.Method == MailboxMethod.Forwarding ? mailbox.IngestAddressOn(domain) : null,
 			mailbox.State,
 			mailbox.ForwardingConfirmationCode,
 			mailbox.ForwardingConfirmationUrl,

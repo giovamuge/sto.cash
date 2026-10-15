@@ -14,36 +14,30 @@ export function getConnectedMailbox(id: string) {
 	return apiFetch<ConnectedMailbox>(`/connected-mailboxes/${id}`)
 }
 
-export type DirectPreset = {
-	host: string | null
-	port: number | null
-	appPasswordHelp: string | null
-}
-
+/** A directly connected Gmail inbox: which Google account granted read access. */
 export type DirectStatus = {
-	host: string
-	username: string
+	accountEmail: string
 	lastPolledAt: string | null
 	lastError: string | null
 	paused: boolean
 }
 
-export function getDirectPreset(address: string) {
-	return apiFetch<DirectPreset>(
-		`/connected-mailboxes/direct/preset?address=${encodeURIComponent(address)}`,
-	)
-}
-
-/** Tests the login, then stores the app password encrypted. Never read back. */
-export function connectDirect(input: {
-	address: string
-	password: string
-	host?: string
+/**
+ * Google's consent page for read-only Gmail access. The browser is sent there;
+ * Google sends it back to `/mailboxes/google/callback`. No password is ever
+ * typed into sto.cash.
+ */
+export function authorizeGmail(input: {
+	returnUrl: string
+	loginHint?: string
 }) {
-	return apiFetch<ConnectedMailbox>("/connected-mailboxes/direct", {
-		method: "POST",
-		body: input,
-	})
+	return apiFetch<{ url: string }>(
+		"/connected-mailboxes/gmail/authorize",
+		{
+			method: "POST",
+			body: input,
+		},
+	)
 }
 
 export function getDirectStatus(id: string) {

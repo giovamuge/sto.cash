@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using StoCash.Domain.Notifications;
 using StoCash.Domain.Payments;
 using StoCash.Mobile.Client;
 using StoCash.Mobile.Client.Contracts;
@@ -9,10 +10,37 @@ using StoCash.Mobile.Ui.Localization;
 
 namespace StoCash.Mobile.ViewModels;
 
+/// <summary>What the ledger is showing: one of the filters, or the review queue.</summary>
+internal enum Ledger
+{
+	All,
+	Pending,
+	Paid,
+	Recurring,
+	Review,
+}
+
 internal sealed partial class PaymentsViewModel(StoCashApiClient api, ISessionFlow flow)
 	: ObservableObject
 {
-	public ObservableCollection<PaymentResponse> Payments { get; } = [];
+	/// <summary>Rows per page: more than a screen, few enough to draw at once.</summary>
+	internal const int PageSize = 30;
+
+	/// <summary>
+	/// Payments, or — under the Recurring filter — the recurring requests
+	/// themselves: one list, two kinds of row, loaded a page at a time as the
+	/// list is scrolled. A collection rather than a list replaced whole, so a
+	/// new page adds its rows and draws nothing already on screen; and a visit
+	/// that finds the same first page keeps every page already loaded.
+	/// </summary>
+	public ObservableCollection<object> Items { get; } = [];
+
+	/// <summary>Whether the server may have more rows after the last page read.</summary>
+	public bool HasMore { get; private set; }
+
+	/// <summary>A next page is on its way; the list shows a spinner at its end.</summary>
+	[ObservableProperty]
+	public partial bool LoadingMore { get; set; }
 
 	/// <summary>Payments waiting on a person, whatever filter is showing.</summary>
 	[ObservableProperty]
@@ -25,28 +53,38 @@ internal sealed partial class PaymentsViewModel(StoCashApiClient api, ISessionFl
 	public string ReviewBanner =>
 		Ui.Localization.Strings.Web("payments.reviewBanner", ("count", ReviewCount));
 
-	[ObservableProperty]
-	public partial bool Busy { get; set; }
+	/// <summary>A read is in flight, whoever started it. Never drawn: the pull draws its own spinner.</summary>
+	public bool Busy { get; private set; }
 
 	/// <summary>
-	/// Null is "all". The filter is part of the read rather than a client-side
-	/// slice, so a long ledger does not travel over the network to be thrown
-	/// away on the phone.
+	/// The first-run checklist, or null once there is a request to show. Only
+	/// read while the ledger is empty, so an established owner pays nothing
+	/// for it.
 	/// </summary>
 	[ObservableProperty]
-	public partial PaymentStatus? Filter { get; set; }
+	[NotifyPropertyChangedFor(nameof(CanCreate))]
+	public partial Setup? Setup { get; set; }
+
+	/// <summary>A request needs an account to be paid into; until then the checklist leads.</summary>
+	public bool CanCreate => Setup is null || Setup.HasAccount;
+
+	/// <summary>
+	/// The filter is part of the read rather than a client-side slice, so a
+	/// long ledger does not travel over the network to be thrown away.
+	/// </summary>
+	[ObservableProperty]
+	public partial Ledger View { get; set; }
 
 	[ObservableProperty]
 	public partial string? Error { get; set; }
 
 	[RelayCommand]
-	internal async Task ShowAsync(PaymentStatus? status)
+	internal async Task ShowAsync(Ledger view)
 	{
-		Filter = status;
+		View = view;
 		await RefreshAsync();
 	}
 
-	[RelayCommand]
 	internal async Task RefreshAsync()
 	{
 		if (Busy)
@@ -59,17 +97,21 @@ internal sealed partial class PaymentsViewModel(StoCashApiClient api, ISessionFl
 
 		try
 		{
-			var payments = await api.ListPaymentsAsync(Filter);
-			ReviewCount =
-				Filter == PaymentStatus.NeedsReview
-					? payments.Count
-					: (await api.ListPaymentsAsync(PaymentStatus.NeedsReview)).Count;
+			// Independent reads, in flight together.
+			var first = new ListPage(0, PageSize);
+			var page = ReadPageAsync(first);
+			var review = api.ListPaymentsAsync(PaymentStatus.NeedsReview);
+			await Task.WhenAll(page, review);
 
-			Payments.Clear();
-			foreach (var payment in payments)
+			var items = await page;
+			ReviewCount = (await review).Count;
+			Setup = View == Ledger.All && items.Count == 0 ? await ReadSetupAsync() : null;
+			if (!StartsWith(Items, items))
 			{
-				Payments.Add(payment);
+				Items.Clear();
+				Append(items);
 			}
+			OnPropertyChanged(nameof(Items));
 		}
 		catch (ApiException failure) when (failure.IsUnauthorized)
 		{
@@ -92,3 +134,6 @@ internal sealed partial class PaymentsViewModel(StoCashApiClient api, ISessionFl
 		}
 	}
 }
+
+/// <summary>Where a new owner stands on the way to their first request.</summary>
+internal sealed record Setup(bool HasAccount, bool HasDetection);

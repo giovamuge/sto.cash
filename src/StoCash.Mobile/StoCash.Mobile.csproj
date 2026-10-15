@@ -8,7 +8,16 @@
       mobile app exists.
     -->
     <TargetFramework></TargetFramework>
-    <TargetFrameworks>net10.0-ios;net10.0-android</TargetFrameworks>
+    <!--
+      One solution builds everything, so each platform head is included only
+      where it can actually be built: iOS on a Mac, Android where an Android
+      SDK is configured (the same ANDROID_HOME scripts/mobile.sh requires).
+      Otherwise a machine without the Android SDK could not build the
+      solution at all — which is what a second solution used to work around.
+    -->
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx'))">net10.0-ios</TargetFrameworks>
+    <TargetFrameworks Condition="'$(ANDROID_HOME)$(ANDROID_SDK_ROOT)$(AndroidSdkDirectory)' != ''"
+      >$(TargetFrameworks);net10.0-android</TargetFrameworks>
 
     <OutputType>Exe</OutputType>
     <RootNamespace>StoCash.Mobile</RootNamespace>
@@ -45,6 +54,14 @@
       set once here so every MAUI reference below stays on one version.
     -->
     <MauiVersion>10.0.41</MauiVersion>
+
+    <!--
+      Where the debug app finds the API and the console. localhost suits the
+      simulator, which shares the Mac's network; a phone needs the Mac's LAN
+      address instead (scripts/mobile.sh ios-device passes it). Carried as
+      assembly metadata so no source changes between the two.
+    -->
+    <StoCashHost Condition="'$(StoCashHost)' == ''">localhost</StoCashHost>
 
     <SupportedOSPlatformVersion
       Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'"
@@ -95,7 +112,14 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!--
+      The coin (docs/brand/coin.png): the icon on a paper ground, as iOS
+      wants it opaque and Android's adaptive mask needs it inside the safe
+      zone. The in-app copy is drawn at 48 pt, so that is its base size.
+    -->
+    <MauiIcon Include="Resources\AppIcon\appicon.png" />
     <MauiImage Include="Resources\Images\*" />
+    <MauiImage Update="Resources\Images\brand_coin.png" BaseSize="48,48" />
     <MauiFont Include="Resources\Fonts\*" />
     <MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
@@ -116,4 +140,22 @@
   <ItemGroup>
     <ProjectReference Include="..\StoCash.Mobile.Client\StoCash.Mobile.Client.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="StoCash.ApiBaseUrl" Value="http://$(StoCashHost):5145" />
+    <AssemblyMetadata Include="StoCash.WebBaseUrl" Value="http://$(StoCashHost):3000" />
+  </ItemGroup>
+  <!--
+    The iOS SDK's _CompileAppManifest only re-runs when the build settings,
+    fonts or partial manifests change — not when Info.plist itself is
+    edited, so an edit could sit unbuilt in obj/ indefinitely (it did: the
+    launch colour, the languages and the local-network permission never
+    reached the simulator build). Listing the file as one of its inputs
+    makes an edit rebuild the manifest like any other source.
+  -->
+  <Target Name="StoCashTrackInfoPlist" BeforeTargets="_CompileAppManifest"
+    Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
+    <ItemGroup>
+      <_CompileAppManifestInputFile Include="$(MSBuildProjectDirectory)/Platforms/iOS/Info.plist" />
+    </ItemGroup>
+  </Target>
 </Project>

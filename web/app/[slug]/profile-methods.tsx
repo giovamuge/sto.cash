@@ -23,16 +23,15 @@ const HANDLES: readonly {
 ]
 
 /**
- * Every way to pay this person, one tab each. With an amount typed on the
- * page the transfer QR and the PayPal link carry it; without one, the QR is
- * still valid and the payer's banking app asks for the amount itself.
+ * Every way to pay this person, one tab each — the coordinates only. A
+ * profile link has no amount: that belongs to a request, whose own link
+ * (/pay/{token}) carries it. The transfer QR is valid without one, and the
+ * payer's banking app asks for the amount itself.
  */
 export async function ProfileMethods({
 	methods,
-	amount,
 }: {
 	methods: readonly PublicPayee[]
-	amount?: number
 }) {
 	const t = await getTranslations("pay")
 	const common = await getTranslations("common")
@@ -45,7 +44,6 @@ export async function ProfileMethods({
 			const qr = await renderEpcQrSvg({
 				holderName: payee.holderName,
 				iban: payee.iban,
-				amount,
 				reference: "",
 				bic: payee.bic,
 			})
@@ -54,9 +52,9 @@ export async function ProfileMethods({
 				id: `iban-${index}`,
 				label: bank?.name ?? t("methodBank"),
 				panel: (
-					<div className="flex flex-col items-center gap-3.5 px-6 pb-7 pt-5">
+					<div className="flex flex-col items-center gap-4 px-5 pb-6 pt-5">
 						<Qr svg={qr} caption={t("qrUnavailable")} />
-						<dl className="flex w-full flex-col gap-2">
+						<dl className="flex w-full flex-col divide-y divide-paper-300">
 							<DetailRow
 								label={t("holder")}
 								value={payee.holderName}
@@ -64,6 +62,7 @@ export async function ProfileMethods({
 							<DetailRow
 								label={t("iban")}
 								mono
+								stacked
 								value={
 									<span className="font-bold">
 										{formatIban(payee.iban)}
@@ -97,12 +96,12 @@ export async function ProfileMethods({
 				continue
 			}
 
-			const href = handleLink(handle.method, value, amount)
+			const href = handleLink(handle.method, value)
 			tabs.push({
 				id: `${handle.method}-${index}`,
 				label: handle.label,
 				panel: (
-					<div className="flex flex-col items-center gap-3.5 px-6 pb-7 pt-5">
+					<div className="flex flex-col items-center gap-4 px-5 pb-6 pt-5">
 						<Qr
 							svg={await renderLinkQrSvg(href)}
 							caption={t("qrUnavailable")}

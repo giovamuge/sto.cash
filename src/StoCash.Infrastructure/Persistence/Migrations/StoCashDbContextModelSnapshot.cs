@@ -15,7 +15,7 @@ namespace StoCash.Infrastructure.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.11");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.12");
 
             modelBuilder.Entity("StoCash.Domain.Mailboxes.ConnectedMailbox", b =>
                 {
@@ -109,13 +109,13 @@ namespace StoCash.Infrastructure.Migrations
                     b.Property<Guid>("MailboxId")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("AccountEmail")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("ConsecutiveFailures")
                         .HasColumnType("INTEGER");
-
-                    b.Property<string>("Host")
-                        .IsRequired()
-                        .HasMaxLength(253)
-                        .HasColumnType("TEXT");
 
                     b.Property<string>("LastError")
                         .HasMaxLength(200)
@@ -124,20 +124,12 @@ namespace StoCash.Infrastructure.Migrations
                     b.Property<DateTimeOffset?>("LastPolledAt")
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("Port")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<byte[]>("ProtectedPassword")
+                    b.Property<byte[]>("ProtectedRefreshToken")
                         .IsRequired()
                         .HasColumnType("BLOB");
 
-                    b.Property<bool>("UseSsl")
+                    b.Property<long>("WatchFrom")
                         .HasColumnType("INTEGER");
-
-                    b.Property<string>("Username")
-                        .IsRequired()
-                        .HasMaxLength(254)
-                        .HasColumnType("TEXT");
 
                     b.HasKey("MailboxId");
 
@@ -487,6 +479,28 @@ namespace StoCash.Infrastructure.Migrations
                     b.ToTable("PayeeProfiles");
                 });
 
+            modelBuilder.Entity("StoCash.Domain.Profiles.ProfileAvatar", b =>
+                {
+                    b.Property<Guid>("ProfileId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("BLOB");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ProfileId");
+
+                    b.ToTable("ProfileAvatars");
+                });
+
             modelBuilder.Entity("StoCash.Domain.Schedules.PaymentSchedule", b =>
                 {
                     b.Property<Guid>("Id")
@@ -568,6 +582,15 @@ namespace StoCash.Infrastructure.Migrations
                     b.HasOne("StoCash.Domain.Payments.Payment", null)
                         .WithMany()
                         .HasForeignKey("PaymentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("StoCash.Domain.Profiles.ProfileAvatar", b =>
+                {
+                    b.HasOne("StoCash.Domain.Profiles.PayeeProfile", null)
+                        .WithOne()
+                        .HasForeignKey("StoCash.Domain.Profiles.ProfileAvatar", "ProfileId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

@@ -7,94 +7,106 @@ using StoCash.Mobile.Ui.Navigation;
 
 namespace StoCash.Mobile.Views;
 
-/// <summary>Chasing the payment, and what happened on its link.</summary>
+/// <summary>The facts of a request, chasing it, and what happened on its link — as grouped rows.</summary>
 internal sealed partial class PaymentDetailScreen
 {
-	/// <summary>
-	/// When it falls due, which emails have gone out, and the one thing only
-	/// the owner can do — say it was paid in a way nothing could see.
-	/// </summary>
-	private View Collection(PaymentResponse payment)
-	{
-		var body = new VerticalStackLayout { Spacing = 10 };
-
-		if (payment.DueDate is { } due)
-		{
-			body.Children.Add(
-				Forms.Note($"{Strings.Web("collection.dueDate")}: {Money.Date(due)}")
-			);
-		}
-
-		if (payment.ScheduleId is { } scheduleId)
-		{
-			body.Children.Add(
-				Buttons.Outline(
-					$"↻ {Strings.Web("collection.partOfSchedule")}",
-					new Command(async () =>
+	/// <summary>The reference to put in the transfer, and the request's dates.</summary>
+	private View Details(PaymentResponse payment) =>
+		Rows.Group(
+			null,
+			Strings.Web("payments.tokenInstructions"),
+			Rows.Value(
+				Strings.Web("payments.token"),
+				payment.Token,
+				() => _ = Clipboard.Default.SetTextAsync(payment.Token),
+				mono: true
+			),
+			payment.ScheduleId is { } scheduleId
+				? Rows.Row(
+					Strings.Web("collection.partOfSchedule"),
+					tapped: () =>
 					{
 						var screen = schedule();
 						screen.ScheduleId = scheduleId;
-						await Navigation.PushAsync(Chrome.Detail(screen));
-					})
-				)
-			);
-		}
-
-		body.Children.Add(
-			Forms.Note(
-				payment is { RemindersEnabled: true, PayerEmail: { } email }
-					? Strings.Web("collection.remindersOn", ("email", email))
-					: Strings.Web("collection.remindersOff")
-			)
-		);
-
-		foreach (var notice in model.Notices)
-		{
-			body.Children.Add(
-				Forms.Note(
-					$"• {Strings.Web($"collection.kind.{notice.Kind}")} — {Money.DateTime(notice.SentAt)}"
-				)
-			);
-		}
-
-		if (payment.Status is PaymentStatus.Pending or PaymentStatus.NeedsReview)
-		{
-			body.Children.Add(
-				Confirm.Build(
-					Strings.Web("collection.markPaid"),
-					Strings.Web("collection.markPaidConfirm"),
-					Strings.Web("collection.keep"),
-					async () =>
-					{
-						await model.MarkPaidAsync();
-						Render();
+						_ = Nav.PushAsync(this, Chrome.Detail(screen));
 					}
 				)
-			);
-		}
-
-		return Surfaces.Section(Strings.Web("collection.title"), body);
-	}
-
-	private View Activity()
-	{
-		var body = new VerticalStackLayout { Spacing = 6 };
-		body.Children.Add(Forms.Note(Strings.Web("activity.hint")));
-		if (model.Activity.Count == 0)
-		{
-			body.Children.Add(Forms.Note(Strings.Web("activity.empty")));
-		}
-
-		foreach (var entry in model.Activity)
-		{
-			var method = entry.Method is { } used ? $" · {Strings.Web($"activity.{used}")}" : "";
-			body.Children.Add(
-				Forms.Note(
-					$"• {Strings.Web($"activity.{entry.Kind}")}{method} — {Money.DateTime(entry.OccurredAt)}"
+				: null,
+			payment.DueDate is { } due
+				? Rows.Value(
+					Typography.Sentence(Strings.Web("collection.dueDate")),
+					Money.Date(due)
 				)
-			);
+				: null,
+			Rows.Value(Strings.Web("payments.created"), Money.DateTime(payment.CreatedAt)),
+			payment.PaidAt is { } paid
+				? Rows.Value(Strings.Web("payments.paidAt"), Money.DateTime(paid))
+				: Rows.Value(Strings.Web("payments.expires"), Money.DateTime(payment.ExpiresAt))
+		);
+
+	/// <summary>
+	/// Which emails have gone out, and the one thing only the owner can do —
+	/// say it was paid in a way nothing could see.
+	/// </summary>
+	private View Collection(PaymentResponse payment)
+	{
+		var open = payment.Status is PaymentStatus.Pending or PaymentStatus.NeedsReview;
+		return Rows.Group(
+			Strings.Web("collection.title"),
+			payment is { RemindersEnabled: true, PayerEmail: { } email }
+				? Strings.Web("collection.remindersOn", ("email", email))
+				: Strings.Web("collection.remindersOff"),
+			[
+				.. model.Notices.Select(notice =>
+					Rows.Row(
+						Strings.Web($"collection.kind.{notice.Kind}"),
+						Money.DateTime(notice.SentAt)
+					)
+				),
+				open
+					? Rows.Action(Strings.Web("collection.markPaid"), () => _ = MarkPaidAsync())
+					: null,
+			]
+		);
+	}
+
+	private async Task MarkPaidAsync()
+	{
+		var paid = Strings.Web("collection.markPaid");
+		var choice = await DisplayActionSheetAsync(
+			Strings.Web("collection.markPaidConfirm"),
+			Strings.Web("common.cancel"),
+			null,
+			paid
+		);
+		if (choice != paid)
+		{
+			return;
 		}
 
-		return Surfaces.Section(Strings.Web("activity.title"), body);
+		await model.MarkPaidAsync();
+		Render();
 	}
+
+	private View Activity() =>
+		Rows.Group(
+			Strings.Web("activity.title"),
+			Strings.Web("activity.hint"),
+			model.Activity.Count == 0
+				? [Rows.Row(Strings.Web("activity.empty"), titleColor: Theme.Role.Secondary)]
+				:
+				[
+					.. model.Activity.Select(entry =>
+						Rows.Row(
+							Strings.Web($"activity.{entry.Kind}")
+								+ (
+									entry.Method is { } used
+										? $" · {Strings.Web($"activity.{used}")}"
+										: ""
+								),
+							Money.DateTime(entry.OccurredAt)
+						)
+					),
+				]
+		);
 }

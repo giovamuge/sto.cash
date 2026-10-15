@@ -29,6 +29,14 @@ export function signOut() {
 	return apiFetch<void>("/auth/sign-out", { method: "POST" })
 }
 
+/**
+ * Deletes the account and everything it owns. Only a session may do it — the
+ * API refuses an API key — and there is no undo.
+ */
+export function deleteAccount() {
+	return apiFetch<void>("/auth/me", { method: "DELETE" })
+}
+
 export function signOutEverywhere() {
 	return apiFetch<{ revoked: number }>(
 		"/auth/sign-out-everywhere",

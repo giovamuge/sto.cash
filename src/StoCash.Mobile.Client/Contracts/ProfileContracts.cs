@@ -7,7 +7,8 @@ public sealed record ProfileResponse(
 	IReadOnlyList<Guid> PayoutAccountIds,
 	bool IsPublished,
 	bool RequiresPasscode,
-	DateTimeOffset UpdatedAt
+	DateTimeOffset UpdatedAt,
+	bool HasAvatar = false
 );
 
 public sealed record SaveProfileRequest(

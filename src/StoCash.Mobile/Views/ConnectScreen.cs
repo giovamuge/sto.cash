@@ -1,5 +1,6 @@
 using StoCash.Mobile.Client.Rules;
 using StoCash.Mobile.Ui;
+using StoCash.Mobile.Ui.Behaviors;
 using StoCash.Mobile.Ui.Components;
 using StoCash.Mobile.Ui.Localization;
 using StoCash.Mobile.Ui.Navigation;
@@ -18,6 +19,9 @@ internal sealed partial class ConnectScreen(ConnectViewModel model) : Screen
 	private readonly ContentView _body = new();
 	private bool _visible;
 
+	/// <summary>The step last drawn, so a change of step slides and a reload does not.</summary>
+	private ConnectStep? _drawn;
+
 	protected override string? Heading => Strings.Web("banks.connect");
 
 	/// <summary>Called by whoever pushes the screen, before it appears.</summary>
@@ -28,7 +32,7 @@ internal sealed partial class ConnectScreen(ConnectViewModel model) : Screen
 		new ScrollView
 		{
 			Content = _body,
-			Padding = new Thickness(Forms.Gutter, 8, Forms.Gutter, 32),
+			Padding = new Thickness(Theme.Metric.Gutter, 8, Theme.Metric.Gutter, 32),
 		};
 
 	internal override async ValueTask OnShownAsync()
@@ -91,7 +95,7 @@ internal sealed partial class ConnectScreen(ConnectViewModel model) : Screen
 
 		var page = new VerticalStackLayout
 		{
-			Spacing = 14,
+			Spacing = 16,
 			Children =
 			{
 				Steps.Bar(
@@ -104,14 +108,8 @@ internal sealed partial class ConnectScreen(ConnectViewModel model) : Screen
 					],
 					step == ConnectStep.Done ? steps.Count : Math.Max(0, IndexOf(steps, step))
 				),
-				new Label
-				{
-					Text = Strings.Web($"connect.steps.{key}.title"),
-					TextColor = Theme.Ink.Default,
-					FontFamily = Theme.Type.SansBold,
-					FontSize = 24,
-				},
-				Forms.Note(Strings.Web($"connect.steps.{key}.subtitle")),
+				Typography.Title2(Strings.Web($"connect.steps.{key}.title")),
+				Typography.Subhead(Strings.Web($"connect.steps.{key}.subtitle")),
 			},
 		};
 
@@ -132,18 +130,11 @@ internal sealed partial class ConnectScreen(ConnectViewModel model) : Screen
 			}
 		);
 
-		_body.Content = page;
-	}
-
-	private static int IndexOf(IReadOnlyList<ConnectStep> steps, ConnectStep step)
-	{
-		for (var index = 0; index < steps.Count; index++)
+		if (_drawn is { } previous && previous != step)
 		{
-			if (steps[index] == step)
-			{
-				return index;
-			}
+			StepTransition.Play(_body, forward: step > previous);
 		}
-		return 0;
+		_drawn = step;
+		_body.Content = page;
 	}
 }

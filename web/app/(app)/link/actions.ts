@@ -100,3 +100,53 @@ export async function saveProfileAction(
 	revalidatePath("/link")
 	redirect("/link?saved=1")
 }
+
+const AVATAR_TYPES = ["image/jpeg", "image/png"]
+const AVATAR_MAX_BYTES = 512 * 1024
+
+/**
+ * The profile photo. The browser has already scaled it down; this checks the
+ * size and type again because a server action is reachable without the
+ * browser, and the API checks the bytes once more.
+ */
+export async function uploadAvatarAction(
+	formData: FormData,
+): Promise<ProfileState> {
+	const file = formData.get("avatar")
+	if (
+		!(file instanceof File) ||
+		file.size === 0 ||
+		file.size > AVATAR_MAX_BYTES ||
+		!AVATAR_TYPES.includes(file.type)
+	) {
+		return { error: "link.avatar.invalid" }
+	}
+
+	try {
+		await profiles.setProfileAvatar(
+			new Uint8Array(await file.arrayBuffer()),
+			file.type,
+		)
+	} catch (error) {
+		return {
+			error:
+				error instanceof ApiError && error.status === 400
+					? "link.avatar.invalid"
+					: "link.avatar.failed",
+		}
+	}
+
+	revalidatePath("/link")
+	return {}
+}
+
+export async function removeAvatarAction(): Promise<ProfileState> {
+	try {
+		await profiles.removeProfileAvatar()
+	} catch {
+		return { error: "link.avatar.failed" }
+	}
+
+	revalidatePath("/link")
+	return {}
+}

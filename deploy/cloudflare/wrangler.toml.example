@@ -1,0 +1,14 @@
+# Copy to wrangler.toml, fill in, then:
+#   npx wrangler deploy
+#   npx wrangler secret put INGEST_SECRET     # same value as Ingest__RelaySecret
+# and in the dashboard: Email → Email Routing → Routing rules → Catch-all →
+# action "Send to a Worker" → stocash-inbound.
+name = "stocash-inbound"
+main = "email-worker.js"
+compatibility_date = "2026-09-01"
+
+[vars]
+INGEST_URL = "https://api.stocash.example/inbound/email"
+# Optional but recommended: a verified Email Routing destination that keeps a
+# copy of anything StoCash could not take.
+# FALLBACK_TO = "ops@stocash.example"

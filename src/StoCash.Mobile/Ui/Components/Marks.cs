@@ -46,7 +46,9 @@ internal static class Marks
 				VerticalOptions = LayoutOptions.Center,
 			};
 
-		return new Border
+		// Always beside the method's name, so to VoiceOver it is decoration:
+		// reading "R" or a bank glyph before "Revolut" only adds noise.
+		var mark = new Border
 		{
 			BackgroundColor = fill,
 			Stroke = Theme.Ink.Default,
@@ -58,5 +60,8 @@ internal static class Marks
 			Content = content,
 			VerticalOptions = LayoutOptions.Center,
 		};
+		AutomationProperties.SetIsInAccessibleTree(mark, false);
+		AutomationProperties.SetExcludedWithChildren(mark, true);
+		return mark;
 	}
 }
