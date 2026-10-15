@@ -9,6 +9,7 @@ import {
 } from "@/app/(app)/sidebar-nav"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import type { User } from "@/lib/api/types"
+import { Wordmark } from "@/components/ui/wordmark"
 
 export type NavCounts = {
 	payments: number
@@ -79,7 +80,7 @@ export async function Sidebar({
 					href="/payments"
 					className="text-[22px] font-bold leading-none tracking-[-0.02em] no-underline"
 				>
-					sto<span className="text-ember">.cash</span>
+					<Wordmark />
 				</Link>
 				<Link
 					href="/settings"
@@ -98,7 +99,7 @@ export async function Sidebar({
 						href="/payments"
 						className="block text-[26px] font-bold leading-none tracking-[-0.02em] no-underline"
 					>
-						sto<span className="text-ember">.cash</span>
+						<Wordmark />
 					</Link>
 					<p className="mt-2.5 text-[10px] uppercase tracking-[0.14em] text-ink-600">
 						{t("tagline")}

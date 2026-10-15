@@ -14,42 +14,30 @@ namespace StoCash.Mobile.Services;
 /// Using the app is what keeps it alive. What this handles is the day it has
 /// not been used for long enough.
 ///
-/// The screen factories are Func-typed so the container can build this before
-/// the screens that depend on it — the graph is genuinely circular (a screen
-/// needs a view model, which needs this, which opens screens) and laziness is
-/// what breaks it.
-///
-/// Crossing the boundary replaces the window's page outright rather than
-/// pushing: signed out is not a step back from signed in, and leaving the tab
-/// bar on screen behind a sign-in form would say it was.
+/// Each side of the boundary gets its own DI scope, thrown away when it is
+/// crossed: nothing one account loaded can show up, however briefly, under
+/// the next account on the same phone — which singletons used to allow. The
+/// gate decides which scope is current, so it alone resolves pages from it.
 /// </summary>
-internal sealed class SessionGate : ISessionFlow
+internal sealed partial class SessionGate(ISessionStore session, IServiceScopeFactory scopes)
+	: ISessionFlow
 {
-	private readonly ISessionStore _session;
-	private readonly Func<SignInScreen> _signIn;
-	private readonly Func<PaymentsScreen> _payments;
-	private readonly Func<PayoutAccountsScreen> _accounts;
-	private readonly Func<LinkScreen> _link;
-	private readonly Func<DetectionScreen> _detection;
-	private readonly Func<SettingsScreen> _settings;
+	private readonly ISessionStore _session = session;
+	private IServiceScope _scope = scopes.CreateScope();
+	private IServiceScope? _ended;
 
-	public SessionGate(
-		ISessionStore session,
-		Func<SignInScreen> signIn,
-		Func<PaymentsScreen> payments,
-		Func<PayoutAccountsScreen> accounts,
-		Func<LinkScreen> link,
-		Func<DetectionScreen> detection,
-		Func<SettingsScreen> settings
-	)
+	/// <summary>The current session's services: what the debug routes open screens from.</summary>
+	internal IServiceProvider Services => _scope.ServiceProvider;
+
+	private T Get<T>()
+		where T : notnull => _scope.ServiceProvider.GetRequiredService<T>();
+
+	/// <summary>Starts a new scope; the old one is disposed once its pages are off screen.</summary>
+	private void Renew()
 	{
-		_session = session;
-		_signIn = signIn;
-		_payments = payments;
-		_accounts = accounts;
-		_link = link;
-		_detection = detection;
-		_settings = settings;
+		_ended?.Dispose();
+		_ended = _scope;
+		_scope = scopes.CreateScope();
 	}
 
 	/// <summary>
@@ -73,46 +61,16 @@ internal sealed class SessionGate : ISessionFlow
 			&& int.TryParse(Environment.GetEnvironmentVariable("STOCASH_DEBUG_TAB"), out var tab)
 		)
 		{
-			var tabs = SignedIn();
-			tabs.CurrentPage = tabs.Children[Math.Clamp(tab, 0, tabs.Children.Count - 1)];
-			if (
-				Environment.GetEnvironmentVariable("STOCASH_DEBUG_ROUTE") is { Length: > 0 } route
-				&& DebugRoute is { } open
-			)
-			{
-				// Once. Appearing fires again every time a modal closes, so a
-				// handler left attached reopened the screen as soon as it was
-				// dismissed — an endless loop of the same sheet.
-				async void OpenOnce(object? sender, EventArgs args)
-				{
-					tabs.Appearing -= OpenOnce;
-					try
-					{
-						await Task.Delay(600);
-						await open(route, ((NavigationPage)tabs.CurrentPage).Navigation);
-					}
-					catch (Exception failure)
-					{
-						Console.WriteLine($"stocash: debug route {route} failed: {failure}");
-					}
-				}
-
-				tabs.Appearing += OpenOnce;
-			}
-			return tabs;
+			return DebugSignedIn(tab, Environment.GetEnvironmentVariable("STOCASH_DEBUG_ROUTE"));
 		}
 #endif
 
 		return await _session.ReadTokenAsync() is null ? SignedOut() : SignedIn();
 	}
 
-#if DEBUG
-	/// <summary>Development only: opens a named screen on top of the chosen tab.</summary>
-	internal Func<string, INavigation, Task>? DebugRoute { get; set; }
-#endif
-
 	public Task EnteredAsync()
 	{
+		Renew();
 		Show(SignedIn());
 		return Task.CompletedTask;
 	}
@@ -120,32 +78,47 @@ internal sealed class SessionGate : ISessionFlow
 	public async Task LeftAsync()
 	{
 		await _session.ClearAsync();
+		Renew();
 		Show(SignedOut());
 	}
 
 	/// <summary>
-	/// The five sections of the console's phone bar, each its own navigation stack so that pushing a
-	/// payment inside Payments does not disturb where Settings was left. That
-	/// is the platform's model, and the reason a tab remembers its position.
+	/// The four sections of the console's phone bar, each its own navigation
+	/// stack so that pushing a payment from Home does not disturb where
+	/// Profile was left. On iOS the tab bar and the stacks are UIKit's own
+	/// (NativeTabs — .NET MAUI's NavigationPage loses large titles on iOS 26);
+	/// elsewhere .NET MAUI's TabbedPage and NavigationPage, with the console's
+	/// bundled icons.
 	/// </summary>
-	private TabbedPage SignedIn()
+	private Page SignedIn()
 	{
-		var payments = Chrome.Stack(_payments());
-		payments.Title = Strings.Web("nav.payments");
+#if IOS
+		return new NativeRoot(() =>
+			NativeTabs.Create(
+				(Get<HomeScreen>(), Strings.Web("nav.home"), "house.fill"),
+				(
+					Get<PayoutAccountsScreen>(),
+					Strings.Web("nav.payoutMethods"),
+					"building.columns.fill"
+				),
+				(Get<PublicProfileScreen>(), Strings.Web("nav.profile"), "person.crop.circle.fill")
+			)
+		);
+#else
+		var payments = Chrome.Stack(Get<HomeScreen>());
+		payments.Title = Strings.Web("nav.home");
+		payments.IconImageSource = "tab_requests.png";
 
-		var accounts = Chrome.Stack(_accounts());
+		var accounts = Chrome.Stack(Get<PayoutAccountsScreen>());
 		accounts.Title = Strings.Web("nav.payoutMethods");
+		accounts.IconImageSource = "tab_accounts.png";
 
-		var link = Chrome.Stack(_link());
-		link.Title = Strings.Web("nav.link");
+		var profile = Chrome.Stack(Get<PublicProfileScreen>());
+		profile.Title = Strings.Web("nav.profile");
+		profile.IconImageSource = "tab_link.png";
 
-		var detection = Chrome.Stack(_detection());
-		detection.Title = Strings.Web("nav.detection");
-
-		var settings = Chrome.Stack(_settings());
-		settings.Title = Strings.Web("nav.settings");
-
-		return Chrome.Sections(payments, accounts, link, detection, settings);
+		return Chrome.Sections(payments, accounts, profile);
+#endif
 	}
 
 	/// <summary>
@@ -153,13 +126,23 @@ internal sealed class SessionGate : ISessionFlow
 	/// a real back button and the swipe gesture, rather than replacing the
 	/// screen and leaving no way back.
 	/// </summary>
-	private NavigationPage SignedOut() => Chrome.Stack(_signIn());
+	private Page SignedOut()
+	{
+#if IOS
+		return new NativeRoot(() => NativeStack.Create(Get<SignInScreen>()));
+#else
+		return Chrome.Stack(Get<SignInScreen>());
+#endif
+	}
 
-	private static void Show(Page page)
+	private void Show(Page page)
 	{
 		if (Application.Current?.Windows is [{ } window, ..])
 		{
 			window.Page = page;
 		}
+
+		_ended?.Dispose();
+		_ended = null;
 	}
 }

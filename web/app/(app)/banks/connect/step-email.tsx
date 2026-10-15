@@ -24,10 +24,12 @@ export function StepEmail({
 	mailboxes,
 	account,
 	selfHosted,
+	gmail,
 }: {
 	mailboxes: readonly ConnectedMailbox[]
 	account?: string
 	selfHosted: boolean
+	gmail?: string
 }) {
 	const t = useTranslations("connect.email")
 	const [state, action] = useActionState<ConnectState, FormData>(
@@ -36,7 +38,7 @@ export function StepEmail({
 	)
 	const suffix = account ? `&account=${account}` : ""
 	const [method, setMethod] = useState<"forward" | "direct">(
-		"forward",
+		gmail ? "direct" : "forward",
 	)
 
 	return (
@@ -93,7 +95,7 @@ export function StepEmail({
 			</fieldset>
 
 			{method === "direct" ? (
-				<DirectForm account={account} />
+				<DirectForm account={account} returned={gmail} />
 			) : (
 				<form action={action} className="flex flex-col gap-4">
 					{account ? (

@@ -9,85 +9,58 @@ namespace StoCash.Mobile.Ui.Components;
 /// </summary>
 internal static class Surfaces
 {
+	/// <summary>
+	/// A quiet card: the surface color on the page, rounded, no border. Used
+	/// for the one thing a screen is about, not to box every group.
+	/// </summary>
 	public static Border Card(View content, Color? background = null) =>
 		new()
 		{
-			BackgroundColor = background ?? Theme.Paper.P50,
-			Stroke = Theme.Ink.Default,
-			StrokeThickness = Theme.Metric.Border,
-			StrokeShape = new RoundRectangle { CornerRadius = Theme.Metric.RadiusCard },
-			Padding = 20,
+			BackgroundColor = background ?? Theme.Role.Surface,
+			StrokeThickness = 0,
+			StrokeShape = new RoundRectangle { CornerRadius = 16 },
+			Padding = 16,
 			Content = content,
 		};
 
-	public static Border Section(string title, View content)
+	/// <summary>
+	/// A titled group, the iOS inset-grouped way: a small header above, the
+	/// content on a rounded surface. The header sits outside the container,
+	/// so a group costs a line of text rather than a colored bar and a frame.
+	/// </summary>
+	public static View Section(string title, View content)
 	{
-		// The content carries its own padding rather than sitting inside a
-		// ContentView that exists only to apply it: a layout with one child is
-		// a measure and an arrange pass that draws nothing.
-		content.Margin = new Thickness(16);
+		var header = Typography.Footnote(title.ToUpperInvariant(), Theme.Role.Tertiary);
+		header.Margin = new Thickness(4, 0, 4, 6);
+		SemanticProperties.SetHeadingLevel(header, SemanticHeadingLevel.Level2);
+		SemanticProperties.SetDescription(header, title);
 
-		var header = new Label
-		{
-			Text = title.ToUpperInvariant(),
-			TextColor = Theme.Ink.Default,
-			FontFamily = Theme.Type.MonoBold,
-			FontSize = 11,
-			CharacterSpacing = 0.08,
-			Padding = new Thickness(16, 10),
-		};
-
-		var stack = new VerticalStackLayout
+		return new VerticalStackLayout
 		{
 			Children =
 			{
+				header,
 				new Border
 				{
-					BackgroundColor = Theme.Honey,
-					Stroke = Colors.Transparent,
+					BackgroundColor = Theme.Role.Surface,
 					StrokeThickness = 0,
-					Content = header,
+					StrokeShape = new RoundRectangle { CornerRadius = 14 },
+					Padding = 16,
+					Content = content,
 				},
-				content,
 			},
-		};
-
-		return new Border
-		{
-			BackgroundColor = Theme.Paper.P50,
-			Stroke = Theme.Ink.Default,
-			StrokeThickness = Theme.Metric.Border,
-			StrokeShape = new RoundRectangle { CornerRadius = Theme.Metric.RadiusSection },
-			Content = stack,
 		};
 	}
 
-	/// <summary>The uppercase micro-label above a value or a field.</summary>
-	public static Label MicroLabel(string text) =>
-		new()
-		{
-			Text = text.ToUpperInvariant(),
-			TextColor = Theme.Ink.I600,
-			FontFamily = Theme.Type.Mono,
-			FontSize = 10,
-			CharacterSpacing = 0.1,
-		};
+	/// <summary>The label above a field or a value.</summary>
+	public static Label MicroLabel(string text) => Typography.Footnote(Typography.Sentence(text));
 
-	public static Label Title(string text) =>
-		new()
-		{
-			Text = text,
-			TextColor = Theme.Ink.Default,
-			FontFamily = Theme.Type.SansBold,
-			FontSize = 22,
-		};
+	public static Label Title(string text)
+	{
+		var title = Typography.Title2(text);
+		SemanticProperties.SetHeadingLevel(title, SemanticHeadingLevel.Level1);
+		return title;
+	}
 
-	public static Label Body(string text) =>
-		new()
-		{
-			Text = text,
-			TextColor = Theme.Ink.I700,
-			FontFamily = Theme.Type.Sans,
-			FontSize = 14,
-		};
+	public static Label Body(string text) => Typography.Body(text);
 }

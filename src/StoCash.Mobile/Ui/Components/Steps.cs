@@ -43,12 +43,13 @@ internal static class Steps
 						: (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
 					TextColor = done ? Theme.Paper.P50 : Theme.Ink.Default,
 					FontFamily = Theme.Type.SansBold,
-					FontSize = 12,
+					FontSize = Theme.TextSize.Footnote,
 					HorizontalOptions = LayoutOptions.Center,
 					VerticalOptions = LayoutOptions.Center,
 				},
 			};
-			SemanticProperties.SetDescription(dot, labels[index]);
+			// "2/3 · Who": the dot's number is otherwise only visual.
+			SemanticProperties.SetDescription(dot, $"{index + 1}/{labels.Count} · {labels[index]}");
 			row.Add(dot, index * 2, 0);
 
 			if (index < labels.Count - 1)
@@ -71,7 +72,7 @@ internal static class Steps
 			Text = labels[Math.Min(current, labels.Count - 1)],
 			TextColor = Theme.Ink.Default,
 			FontFamily = Theme.Type.SansBold,
-			FontSize = 12,
+			FontSize = Theme.TextSize.Footnote,
 		};
 
 		return new VerticalStackLayout { Spacing = 6, Children = { row, caption } };

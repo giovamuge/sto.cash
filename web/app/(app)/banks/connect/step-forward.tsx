@@ -47,7 +47,7 @@ export async function StepForward({
 							{mailbox.ingestAddress}
 						</code>
 						<CopyButton
-							value={mailbox.ingestAddress}
+							value={mailbox.ingestAddress ?? ""}
 							label={common("copy")}
 							copiedLabel={common("copied")}
 							size="xs"

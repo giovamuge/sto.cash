@@ -1,34 +1,29 @@
 namespace StoCash.Mobile.Ui.Components;
 
-/// <summary>The console's inline messages: done, wrong, and "worth knowing".</summary>
+/// <summary>
+/// Inline status, next to what it describes (HIG, Feedback): a tinted strip in
+/// the role color, no border. Alert is the one that must not be missed.
+/// </summary>
 internal static class Notices
 {
-	public static Border Success(string text) =>
-		Build("✓ " + text, Theme.Moss.WithAlpha(0.15f), Theme.Moss, Theme.Moss);
+	public static Border Success(string text) => Build("✓ " + text, Theme.Role.Success, 0.12f);
 
-	public static Border Error(string text) =>
-		Build(text, Theme.Ember600.WithAlpha(0.1f), Theme.Ember600, Theme.Ember600);
+	public static Border Error(string text) => Build(text, Theme.Role.Danger, 0.1f);
 
-	public static Border Info(string text) =>
-		Build(text, Theme.Paper.P200, Theme.Paper.P400, Theme.Ink.I700, bold: false);
+	public static Border Info(string text) => Build(text, Theme.Role.Secondary, 0.08f);
 
-	public static Border Alert(string text) =>
-		Build(text, Theme.Ember600, Theme.Ink.Default, Theme.Paper.P50);
+	public static Border Alert(string text) => Build(text, Theme.Role.Danger, 0.16f);
 
-	private static Border Build(string text, Color fill, Color rule, Color ink, bool bold = true) =>
+	private static Border Build(string text, Color color, float tint) =>
 		new()
 		{
-			BackgroundColor = fill,
-			Stroke = rule,
-			StrokeThickness = Theme.Metric.BorderThin,
-			StrokeShape = new RoundRectangle { CornerRadius = Theme.Metric.RadiusControl },
-			Padding = new Thickness(12, 10),
-			Content = new Label
-			{
-				Text = text,
-				TextColor = ink,
-				FontFamily = bold ? Theme.Type.SansBold : Theme.Type.Sans,
-				FontSize = 13,
-			},
+			BackgroundColor = color.WithAlpha(tint),
+			StrokeThickness = 0,
+			StrokeShape = new RoundRectangle { CornerRadius = 12 },
+			Padding = new Thickness(14, 12),
+			Content = Typography.Subhead(
+				text,
+				color == Theme.Role.Secondary ? Theme.Role.Label : color
+			),
 		};
 }

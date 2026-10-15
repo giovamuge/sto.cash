@@ -9,7 +9,7 @@ namespace StoCash.Api.Endpoints;
 /// The owner's public profile: one per account, edited as a whole. The public
 /// side of the same page is <see cref="PublicProfileEndpoints"/>.
 /// </summary>
-public static class ProfileEndpoints
+public static partial class ProfileEndpoints
 {
 	public static IEndpointRouteBuilder MapProfileEndpoints(this IEndpointRouteBuilder app)
 	{
@@ -19,6 +19,9 @@ public static class ProfileEndpoints
 		group.MapPut("/", SaveAsync);
 		group.MapPut("/passcode", SetPasscodeAsync);
 		group.MapGet("/slug-availability", CheckSlugAsync);
+		group.MapGet("/avatar", GetAvatarAsync);
+		group.MapPut("/avatar", SetAvatarAsync);
+		group.MapDelete("/avatar", RemoveAvatarAsync);
 
 		return app;
 	}
@@ -31,7 +34,9 @@ public static class ProfileEndpoints
 		var profile = await service.GetAsync(principal.RequireUserId());
 		return profile is null
 			? TypedResults.NotFound()
-			: TypedResults.Ok(ProfileResponse.FromDomain(profile));
+			: TypedResults.Ok(
+				ProfileResponse.FromDomain(profile, await service.HasAvatarAsync(profile.Id))
+			);
 	}
 
 	private static async Task<IResult> SaveAsync(
@@ -53,7 +58,12 @@ public static class ProfileEndpoints
 
 		return result.Status switch
 		{
-			SaveProfileStatus.Saved => TypedResults.Ok(ProfileResponse.FromDomain(result.Profile!)),
+			SaveProfileStatus.Saved => TypedResults.Ok(
+				ProfileResponse.FromDomain(
+					result.Profile!,
+					await service.HasAvatarAsync(result.Profile!.Id)
+				)
+			),
 			SaveProfileStatus.SlugTaken => TypedResults.Conflict(new { error = "slug_taken" }),
 			SaveProfileStatus.InvalidAccounts => TypedResults.BadRequest(
 				new { error = "invalid_accounts" }

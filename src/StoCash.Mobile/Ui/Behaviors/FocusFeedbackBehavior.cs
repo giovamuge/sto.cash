@@ -24,15 +24,19 @@ internal sealed class FocusFeedbackBehavior(Border frame) : Behavior<Entry>
 		base.OnDetachingFrom(entry);
 	}
 
+	// Shared brushes: focusing a field allocates nothing.
+	private static readonly SolidColorBrush Focused = new(Theme.Role.Accent);
+	private static readonly SolidColorBrush Resting = new(Theme.Role.Separator);
+
 	private void OnFocused(object? sender, FocusEventArgs e)
 	{
-		frame.Stroke = new SolidColorBrush(Theme.Ember);
-		frame.StrokeThickness = Theme.Metric.Border;
+		frame.Stroke = Focused;
+		frame.StrokeThickness = 2;
 	}
 
 	private void OnUnfocused(object? sender, FocusEventArgs e)
 	{
-		frame.Stroke = new SolidColorBrush(Theme.Ink.Default);
-		frame.StrokeThickness = Theme.Metric.BorderThin;
+		frame.Stroke = Resting;
+		frame.StrokeThickness = 1;
 	}
 }

@@ -13,7 +13,11 @@ namespace StoCash.Mobile.ViewModels;
 /// applied to what the server says, so leaving and coming back — here or on
 /// the web — lands on the same step.
 /// </summary>
-internal sealed class ConnectViewModel(StoCashApiClient api, ISessionFlow flow)
+internal sealed class ConnectViewModel(
+	StoCashApiClient api,
+	ISessionFlow flow,
+	GmailConsent consent
+)
 {
 	public ConnectedMailboxResponse? Mailbox { get; private set; }
 
@@ -131,35 +135,35 @@ internal sealed class ConnectViewModel(StoCashApiClient api, ISessionFlow flow)
 			)
 		);
 
-	public async Task<string?> ConnectDirectAsync(string address, string password, string? host)
+	/// <summary>
+	/// Sends the owner to Google's consent screen and, when they grant
+	/// read-only access, carries on with the mailbox it created. No password
+	/// is typed on the phone. Null when connected or when they closed the
+	/// sheet; otherwise the key of what went wrong.
+	/// </summary>
+	public async Task<string?> ConnectGmailAsync(string? loginHint)
 	{
 		try
 		{
-			Use(
-				await api.ConnectDirectAsync(
-					new ConnectDirectMailboxRequest(
-						address.Trim(),
-						password,
-						string.IsNullOrWhiteSpace(host) ? null : host.Trim()
-					)
+			var start = await api.AuthorizeGmailAsync(
+				new GmailAuthorizeRequest(
+					GmailConsent.ReturnPath,
+					string.IsNullOrWhiteSpace(loginHint) ? null : loginHint.Trim()
 				)
 			);
-			return null;
+			var outcome = await consent.RequestAsync(new Uri(start.Url));
+			if (outcome.MailboxId is { } id)
+			{
+				Use(await api.GetMailboxAsync(id));
+				return null;
+			}
+
+			return outcome.Error is { } error ? $"connect.direct.errors.{error}" : null;
 		}
 		catch (ApiException failure)
 			when (failure.Status == System.Net.HttpStatusCode.NotImplemented)
 		{
 			return "connect.direct.errors.disabled";
-		}
-		catch (ApiException failure)
-		{
-			return failure.Error switch
-			{
-				"auth_failed" => "connect.direct.errors.auth",
-				"host_required" => "connect.direct.errors.host",
-				"unreachable" => "connect.direct.errors.unreachable",
-				_ => "connect.direct.errors.invalid",
-			};
 		}
 		catch (ApiUnavailableException)
 		{

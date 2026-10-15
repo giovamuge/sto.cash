@@ -1,5 +1,6 @@
 using StoCash.Domain.Schedules;
 using StoCash.Mobile.Client;
+using StoCash.Mobile.Client.Contracts;
 using StoCash.Mobile.Ui;
 using StoCash.Mobile.Ui.Components;
 using StoCash.Mobile.Ui.Localization;
@@ -13,12 +14,16 @@ namespace StoCash.Mobile.Views;
 /// issued so far — each an ordinary request with its own link, opened like
 /// any other.
 /// </summary>
-internal sealed class ScheduleScreen(RecurringViewModel model, Func<PaymentDetailScreen> detail)
-	: Screen
+internal sealed partial class ScheduleScreen(
+	RecurringViewModel model,
+	Func<PaymentDetailScreen> detail
+) : Screen
 {
-	private readonly VerticalStackLayout _page = new() { Spacing = 16 };
-
-	protected override string? Heading => Strings.Web("recurring.title");
+	private readonly VerticalStackLayout _page = new()
+	{
+		Spacing = 28,
+		Padding = new Thickness(Theme.Metric.Gutter, 8, Theme.Metric.Gutter, 32),
+	};
 
 	internal Guid ScheduleId { get; set; }
 
@@ -30,12 +35,7 @@ internal sealed class ScheduleScreen(RecurringViewModel model, Func<PaymentDetai
 		Render();
 	}
 
-	protected override View Build() =>
-		new ScrollView
-		{
-			Content = _page,
-			Padding = new Thickness(Forms.Gutter, 12, Forms.Gutter, 32),
-		};
+	protected override View Build() => new ScrollView { Content = _page };
 
 	private void Render()
 	{
@@ -50,28 +50,8 @@ internal sealed class ScheduleScreen(RecurringViewModel model, Func<PaymentDetai
 			return;
 		}
 
-		_page.Children.Add(
-			new VerticalStackLayout
-			{
-				Spacing = 6,
-				Children =
-				{
-					Surfaces.Title(schedule.Description ?? Strings.Web("recurring.untitled")),
-					Forms.Note(
-						string.Join(
-							" · ",
-							new[]
-							{
-								Money.Format(schedule.Amount, schedule.Currency),
-								Strings.Web($"recurring.every.{schedule.Frequency}"),
-								schedule.PayerName,
-							}.Where(part => part is not null)
-						)
-					),
-					ScheduleText.Badge(schedule.Status),
-				},
-			}
-		);
+		Title = schedule.Description ?? Strings.Web("recurring.untitled");
+		_page.Children.Add(Summary(schedule));
 
 		if (JustCreated)
 		{
@@ -87,87 +67,65 @@ internal sealed class ScheduleScreen(RecurringViewModel model, Func<PaymentDetai
 			);
 		}
 
-		var plan = new VerticalStackLayout
-		{
-			Spacing = 8,
-			Children =
-			{
-				Forms.Note(
-					$"{Strings.Web("recurring.nextDue")}: {(schedule.NextDueDate is { } next ? Money.Date(next) : "—")}"
-				),
-				Forms.Note(
-					$"{Strings.Web("recurring.progress")}: "
-						+ (
-							schedule.Occurrences is { } total
-								? Strings.Web(
-									"recurring.ofTotal",
-									("done", schedule.GeneratedCount),
-									("total", total)
-								)
-								: Strings.Web(
-									"recurring.openEnded",
-									("done", schedule.GeneratedCount)
-								)
-						)
-				),
-				Forms.Note(
-					schedule.PayerEmail is { } email
-						? Strings.Web("recurring.emailsTo", ("email", email))
-						: Strings.Web("recurring.emailsOff")
-				),
-			},
-		};
-
+		_page.Children.Add(Plan(schedule));
 		if (schedule.Status != ScheduleStatus.Ended)
 		{
-			var active = schedule.Status == ScheduleStatus.Active;
-			plan.Children.Add(
-				Buttons.Outline(
-					Strings.Web(active ? "recurring.pause" : "recurring.resume"),
-					new Command(async () =>
-					{
-						await model.ChangeAsync(
-							active ? ScheduleChange.Pause : ScheduleChange.Resume
-						);
-						Render();
-					})
-				)
-			);
-			plan.Children.Add(
-				Confirm.Build(
-					Strings.Web("recurring.end"),
-					Strings.Web("recurring.endConfirm"),
-					Strings.Web("recurring.keep"),
-					async () =>
-					{
-						await model.ChangeAsync(ScheduleChange.End);
-						Render();
-					}
-				)
-			);
+			_page.Children.Add(Actions(schedule.Status == ScheduleStatus.Active));
 		}
 
-		_page.Children.Add(Surfaces.Section(Strings.Web("recurring.plan"), plan));
-
-		var list = new VerticalStackLayout();
-		foreach (var payment in model.Occurrences)
+		if (model.Occurrences.Count > 0)
 		{
-			var row = PaymentRow.Build();
-			row.BindingContext = payment;
-			row.GestureRecognizers.Add(
-				new TapGestureRecognizer
-				{
-					Command = new Command(async () =>
-					{
-						var screen = detail();
-						screen.PaymentId = payment.Id;
-						await Navigation.PushAsync(Chrome.Detail(screen));
-					}),
-				}
+			_page.Children.Add(
+				Rows.Group(
+					Strings.Web("payments.ledgerTitle"),
+					null,
+					[.. model.Occurrences.Select(Occurrence)]
+				)
 			);
-			list.Children.Add(row);
 		}
+	}
 
-		_page.Children.Add(Surfaces.Section(Strings.Web("payments.ledgerTitle"), list));
+	private View Actions(bool active) =>
+		Rows.Group(
+			null,
+			null,
+			Rows.Action(
+				Strings.Web(active ? "recurring.pause" : "recurring.resume"),
+				() => _ = ChangeAsync(active ? ScheduleChange.Pause : ScheduleChange.Resume)
+			),
+			Rows.Action(Strings.Web("recurring.end"), () => _ = EndAsync(), destructive: true)
+		);
+
+	private View Occurrence(Client.Contracts.PaymentResponse payment) =>
+		Rows.Row(
+			payment.DueDate is { } due ? Money.Date(due) : Money.DateTime(payment.CreatedAt),
+			Money.Format(payment.Amount, payment.Currency),
+			trailing: StatusBadge.For(payment.Status),
+			tapped: () =>
+			{
+				var screen = detail();
+				screen.PaymentId = payment.Id;
+				_ = Nav.PushAsync(this, Chrome.Detail(screen));
+			}
+		);
+
+	private async Task ChangeAsync(ScheduleChange change)
+	{
+		await model.ChangeAsync(change);
+		Render();
+	}
+
+	private async Task EndAsync()
+	{
+		var end = Strings.Web("recurring.end");
+		var choice = await DisplayActionSheetAsync(
+			Strings.Web("recurring.endConfirm"),
+			Strings.Web("recurring.keep"),
+			end
+		);
+		if (choice == end)
+		{
+			await ChangeAsync(ScheduleChange.End);
+		}
 	}
 }

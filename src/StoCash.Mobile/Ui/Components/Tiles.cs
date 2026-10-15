@@ -11,7 +11,8 @@ internal static class Tiles
 		string title,
 		string? subtitle,
 		Action tapped,
-		bool selected = false
+		bool selected = false,
+		bool drillsIn = false
 	)
 	{
 		var text = new VerticalStackLayout
@@ -25,7 +26,7 @@ internal static class Tiles
 					Text = title,
 					TextColor = Theme.Ink.Default,
 					FontFamily = Theme.Type.SansBold,
-					FontSize = 14,
+					FontSize = Theme.TextSize.Headline,
 				},
 			},
 		};
@@ -38,7 +39,7 @@ internal static class Tiles
 					Text = subtitle,
 					TextColor = Theme.Ink.I700,
 					FontFamily = Theme.Type.Sans,
-					FontSize = 12,
+					FontSize = Theme.TextSize.Subhead,
 				}
 			);
 		}
@@ -62,34 +63,35 @@ internal static class Tiles
 			Grid.SetColumnSpan(text, 2);
 		}
 
+		// A row that opens another page carries the disclosure indicator, the
+		// HIG's sign that a tap navigates rather than acts.
+		if (drillsIn)
+		{
+			row.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+			var chevron = new Label
+			{
+				Text = "›",
+				TextColor = Theme.Ink.I600,
+				FontFamily = Theme.Type.SansBold,
+				FontSize = 24,
+				VerticalOptions = LayoutOptions.Center,
+			};
+			AutomationProperties.SetIsInAccessibleTree(chevron, false);
+			row.Add(chevron, 2, 0);
+		}
+
 		var tile = new Border
 		{
-			BackgroundColor = selected ? Theme.Honey : Theme.Paper.P50,
-			Stroke = Theme.Ink.Default,
-			StrokeThickness = Theme.Metric.BorderThin,
+			BackgroundColor = selected ? Theme.Role.Accent.WithAlpha(0.12f) : Theme.Role.Surface,
+			Stroke = selected ? Theme.Role.Accent : Colors.Transparent,
+			StrokeThickness = selected ? 2 : 0,
 			StrokeShape = new RoundRectangle { CornerRadius = 14 },
 			Padding = new Thickness(12, 12),
 			Content = row,
 		};
-		tile.GestureRecognizers.Add(
-			new TapGestureRecognizer
-			{
-				Command = new Command(() =>
-				{
-					try
-					{
-						HapticFeedback.Default.Perform(HapticFeedbackType.Click);
-					}
-					catch (FeatureNotSupportedException)
-					{
-						// No haptics; the tap still counts.
-					}
-					tapped();
-				}),
-			}
-		);
+		tile.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(tapped) });
 		SemanticProperties.SetDescription(tile, title);
-		return tile;
+		return Behaviors.NativePress.Highlight(tile);
 	}
 
 	/// <summary>Two tiles per row, the way the console lays them out on a phone.</summary>

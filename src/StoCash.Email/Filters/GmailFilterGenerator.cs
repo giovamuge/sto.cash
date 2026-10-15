@@ -65,26 +65,12 @@ public sealed class GmailFilterGenerator : IMailFilterGenerator
 	}
 
 	/// <summary>
-	/// Gmail search syntax, kept as short as valid: {a b c} is the documented
-	/// shorthand for (a OR b OR c), and from:@domain needs no parentheses
-	/// around a single value. Only multi-word keywords need quoting.
+	/// The bank's own term (<see cref="GmailSearchTerm"/>), or the verification
+	/// marker — same filter, two ways in.
 	/// </summary>
-	private static string BuildQuery(string senderPattern, IReadOnlyList<string> contentKeywords)
-	{
-		var fromClause = $"from:{senderPattern}";
-		var markerClause = $"subject:\"{FilterMarker.VerifyMarker}\"";
-
-		if (contentKeywords.Count == 0)
-		{
-			return $"{fromClause} OR {markerClause}";
-		}
-
-		var keywordGroup = "{" + string.Join(' ', contentKeywords.Select(QuoteIfMultiWord)) + "}";
-		return $"({fromClause} {keywordGroup}) OR {markerClause}";
-	}
-
-	private static string QuoteIfMultiWord(string keyword) =>
-		keyword.Contains(' ') ? $"\"{keyword}\"" : keyword;
+	private static string BuildQuery(string senderPattern, IReadOnlyList<string> contentKeywords) =>
+		$"{GmailSearchTerm.For(senderPattern, contentKeywords)} OR "
+		+ $"subject:\"{FilterMarker.VerifyMarker}\"";
 
 	/// <summary>
 	/// Every attribute here is single-quote delimited, so only '&amp;', '&lt;',

@@ -11,7 +11,7 @@ namespace StoCash.Infrastructure.Persistence.Auth;
 /// The cost is that adding a column means touching the mapper — which is the
 /// honest trade for a data path that a Native AOT build can follow end to end.
 /// </summary>
-public sealed class UserStore(SqliteConnectionFactory connections)
+public sealed partial class UserStore(SqliteConnectionFactory connections)
 {
 	private const string Columns =
 		"Id, Email, DisplayName, PasswordHash, CreatedAt, RegisteredAt, EmailVerifiedAt, "

@@ -43,30 +43,20 @@ public sealed partial class StoCashApiClient
 			cancellationToken
 		);
 
-	public Task<MailProviderPresetResponse> GetDirectPresetAsync(
-		string address,
-		CancellationToken cancellationToken = default
-	) =>
-		GetAsync(
-			$"/connected-mailboxes/direct/preset?address={Uri.EscapeDataString(address)}",
-			StoCashJsonContext.Default.MailProviderPresetResponse,
-			cancellationToken
-		);
-
 	/// <summary>
-	/// Tests the login, then stores the password encrypted. Refusals carry
-	/// "auth_failed", "host_required" or "unreachable" in <see cref="ApiException.Error"/>.
+	/// Google's consent page for read-only Gmail access, to open in the
+	/// system browser. No password is ever sent from the phone.
 	/// </summary>
-	public Task<ConnectedMailboxResponse> ConnectDirectAsync(
-		ConnectDirectMailboxRequest request,
+	public Task<GmailAuthorizeResponse> AuthorizeGmailAsync(
+		GmailAuthorizeRequest request,
 		CancellationToken cancellationToken = default
 	) =>
 		WriteAsync(
 			HttpMethod.Post,
-			"/connected-mailboxes/direct",
+			"/connected-mailboxes/gmail/authorize",
 			request,
-			StoCashJsonContext.Default.ConnectDirectMailboxRequest,
-			StoCashJsonContext.Default.ConnectedMailboxResponse,
+			StoCashJsonContext.Default.GmailAuthorizeRequest,
+			StoCashJsonContext.Default.GmailAuthorizeResponse,
 			cancellationToken
 		);
 

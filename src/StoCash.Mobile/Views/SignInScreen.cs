@@ -43,26 +43,35 @@ internal sealed class SignInScreen(SignInViewModel model, Func<RegisterScreen> r
 			static (SignInViewModel vm) => vm.HasError
 		);
 
-		var wordmark = new Label
+		// The coin beside the name, as on the console and the home screen.
+		var wordmark = new HorizontalStackLayout
 		{
-			Text = "sto.cash",
-			TextColor = Theme.Ink.Default,
-			FontFamily = Theme.Type.SansBold,
-			FontSize = 40,
+			Spacing = 10,
 			Margin = new Thickness(0, 96, 0, 0),
+			Children =
+			{
+				new Image
+				{
+					Source = "brand_coin.png",
+					WidthRequest = 40,
+					HeightRequest = 40,
+					VerticalOptions = LayoutOptions.Center,
+				},
+				Typography.LargeTitle("sto.cash"),
+			},
 		};
+		SemanticProperties.SetDescription(wordmark, "sto.cash");
 
-		var tagline = new Label
-		{
-			Text = Strings.Get(Strings.AppTagline),
-			TextColor = Theme.Ink.I700,
-			FontFamily = Theme.Type.Sans,
-			FontSize = 16,
-			Margin = new Thickness(0, 6, 0, 34),
-		};
+		var tagline = Typography.Callout(Strings.Get(Strings.AppTagline), Theme.Role.Secondary);
+		tagline.Margin = new Thickness(0, 6, 0, 12);
 
-		var cta = Buttons.Cta($"{Strings.Get(Strings.AuthSignIn)} →", model.SubmitCommand);
-		cta.Margin = new Thickness(0, 8, 0, 10);
+		var signUp = Buttons.Plain(
+			Strings.Get(Strings.AuthNoAccount),
+			new Command(async () => await Nav.PushAsync(this, Chrome.Detail(register())))
+		);
+		signUp.HorizontalOptions = LayoutOptions.Center;
+
+		var cta = Buttons.Cta($"{Strings.Get(Strings.AuthSignIn)}", model.SubmitCommand);
 
 		var page = Forms.Page(
 			wordmark,
@@ -72,14 +81,11 @@ internal sealed class SignInScreen(SignInViewModel model, Func<RegisterScreen> r
 			Inputs.Reveal(password),
 			error,
 			cta,
-			Buttons.Outline(
-				Strings.Get(Strings.AuthNoAccount),
-				new Command(async () => await Navigation.PushAsync(Chrome.Detail(register())))
-			)
+			signUp
 		);
 
 		page.BindingContext = model;
-		page.Padding = new Thickness(Forms.Gutter, 0);
+		page.Padding = new Thickness(Theme.Metric.Gutter, 0);
 		return page;
 	}
 }

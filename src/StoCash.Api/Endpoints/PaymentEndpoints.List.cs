@@ -18,6 +18,8 @@ public static partial class PaymentEndpoints
 	/// </summary>
 	private static async Task<IResult> ListAsync(
 		PaymentStatus? status,
+		int? offset,
+		int? limit,
 		ClaimsPrincipal principal,
 		StoCashDbContext db
 	)
@@ -36,6 +38,8 @@ public static partial class PaymentEndpoints
 		// Sorted here because SQLite cannot ORDER BY a DateTimeOffset column.
 		payments.Sort(static (left, right) => right.CreatedAt.CompareTo(left.CreatedAt));
 
-		return TypedResults.Ok(payments.Select(PaymentResponse.FromDomain));
+		return TypedResults.Ok(
+			Paging.Of(payments, offset, limit).Select(PaymentResponse.FromDomain)
+		);
 	}
 }

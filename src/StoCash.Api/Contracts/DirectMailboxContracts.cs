@@ -2,24 +2,20 @@ using StoCash.Domain.Mailboxes;
 
 namespace StoCash.Api.Contracts;
 
-/// <param name="Password">
-/// An app password, not the account password: Gmail, iCloud and Yahoo issue
-/// one per application, and revoking it cuts StoCash off without touching the
-/// account. Sent once, stored encrypted, never returned.
-/// </param>
-/// <param name="Host">Only for providers StoCash does not recognise from the address.</param>
-public sealed record ConnectDirectMailboxRequest(
-	string Address,
-	string Password,
-	string? Host = null,
-	int? Port = null,
-	string? Username = null
-);
+/// <param name="ReturnUrl">Site-relative page to land on afterwards; anything else is ignored.</param>
+/// <param name="LoginHint">The Gmail address, so Google preselects that account.</param>
+public sealed record GmailAuthorizeRequest(string? ReturnUrl = null, string? LoginHint = null);
 
-/// <param name="Paused">Polling stopped after repeated refused logins; reconnect to resume.</param>
+/// <param name="Url">Google's consent page. The client sends the browser there.</param>
+public sealed record GmailAuthorizeResponse(string Url);
+
+/// <param name="Status">connected · scope_not_granted · rejected · invalid_state</param>
+public sealed record GmailCallbackResponse(string Status, string? ReturnUrl, Guid? MailboxId);
+
+/// <param name="AccountEmail">The Google account that granted read access.</param>
+/// <param name="Paused">Access was revoked or refused repeatedly; reconnect to resume.</param>
 public sealed record DirectMailboxStatusResponse(
-	string Host,
-	string Username,
+	string AccountEmail,
 	DateTimeOffset? LastPolledAt,
 	string? LastError,
 	bool Paused
@@ -27,14 +23,9 @@ public sealed record DirectMailboxStatusResponse(
 {
 	public static DirectMailboxStatusResponse FromDomain(MailboxCredential credential) =>
 		new(
-			credential.Host,
-			credential.Username,
+			credential.AccountEmail,
 			credential.LastPolledAt,
 			credential.LastError,
 			!credential.IsActive
 		);
 }
-
-/// <param name="Host">Null when the provider is not recognised; the caller must ask.</param>
-/// <param name="AppPasswordHelp">Where to create the app password, for that provider.</param>
-public sealed record MailProviderPresetResponse(string? Host, int? Port, string? AppPasswordHelp);

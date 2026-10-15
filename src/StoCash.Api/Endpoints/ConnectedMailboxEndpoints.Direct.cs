@@ -1,89 +1,79 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
-using StoCash.Application.Configuration;
 using StoCash.Application.Mailboxes;
 using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Api.Endpoints;
 
 /// <summary>
-/// Connecting an inbox directly with an app password — the opt-in alternative
-/// to forwarding. The password travels once, in this request body, and is
-/// never returned by any route.
+/// Connecting a Gmail inbox directly, with the owner's consent on Google's own
+/// screen — the opt-in alternative to forwarding. No password ever reaches
+/// StoCash: the owner grants read-only access, and can withdraw it from their
+/// Google account.
+///
+/// The callback is anonymous by necessity, like sign-in's: Google sends the
+/// browser back without a StoCash credential, and the single-use state carries
+/// who asked. The console receives the browser and calls it server-side.
 /// </summary>
 public static partial class ConnectedMailboxEndpoints
 {
 	private static void MapDirect(RouteGroupBuilder group)
 	{
-		group.MapGet("/direct/preset", Preset);
-		group.MapPost("/direct", ConnectDirectAsync);
+		group.MapPost("/gmail/authorize", AuthorizeGmailAsync);
+		group.MapGet("/gmail/callback", GmailCallbackAsync).AllowAnonymous();
 		group.MapGet("/{id:guid}/direct", DirectStatusAsync);
 		group.MapDelete("/{id:guid}/direct", DisconnectDirectAsync);
 	}
 
-	private static IResult Preset(string address)
-	{
-		var preset = MailProviderPresets.For(address);
-		return TypedResults.Ok(
-			new MailProviderPresetResponse(preset?.Host, preset?.Port, preset?.AppPasswordHelp)
-		);
-	}
-
-	private static async Task<IResult> ConnectDirectAsync(
-		ConnectDirectMailboxRequest request,
+	private static async Task<IResult> AuthorizeGmailAsync(
+		GmailAuthorizeRequest request,
 		ClaimsPrincipal principal,
-		DirectMailboxService service,
-		IngestAddressFactory addresses,
-		IOptions<IngestOptions> options,
-		TimeProvider timeProvider
+		GmailConnectionService gmail
 	)
 	{
-		if (
-			string.IsNullOrWhiteSpace(request.Address)
-			|| string.IsNullOrWhiteSpace(request.Password)
-		)
-		{
-			return TypedResults.BadRequest(new { error = "invalid" });
-		}
+		var url = await gmail.StartAsync(
+			principal.RequireUserId(),
+			request.ReturnUrl,
+			request.LoginHint
+		);
 
-		DirectConnectResult result;
-		try
-		{
-			result = await service.ConnectAsync(
-				principal.RequireUserId(),
-				request.Address,
-				request.Password,
-				request.Host,
-				request.Port,
-				request.Username
-			);
-		}
-		catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
-		{
-			return TypedResults.BadRequest(new { error = "invalid" });
-		}
-
-		return result.Status switch
-		{
-			DirectConnectStatus.Connected => TypedResults.Created(
-				$"/connected-mailboxes/{result.Mailbox!.Id}",
-				Render(result.Mailbox, addresses, options, timeProvider)
-			),
-			DirectConnectStatus.AuthenticationFailed => TypedResults.BadRequest(
-				new { error = "auth_failed" }
-			),
-			DirectConnectStatus.HostRequired => TypedResults.BadRequest(
-				new { error = "host_required" }
-			),
-			DirectConnectStatus.NotConfigured => TypedResults.Problem(
-				"Direct connections need Security__EncryptionKey.",
+		return url is null
+			? TypedResults.Problem(
+				"Gmail connection needs OAuth__Google and Security__EncryptionKey.",
 				statusCode: StatusCodes.Status501NotImplemented
-			),
-			_ => TypedResults.BadRequest(new { error = "unreachable" }),
+			)
+			: TypedResults.Ok(new GmailAuthorizeResponse(url));
+	}
+
+	private static async Task<IResult> GmailCallbackAsync(
+		string? code,
+		string? state,
+		string? error,
+		GmailConnectionService gmail
+	)
+	{
+		// The owner declined on Google's screen: routine, not a fault.
+		if (error is { Length: > 0 } || code is not { Length: > 0 } || state is not { Length: > 0 })
+		{
+			return TypedResults.BadRequest(new GmailCallbackResponse("declined", null, null));
+		}
+
+		var outcome = await gmail.CompleteAsync(code, state);
+		var status = outcome.Status switch
+		{
+			GmailConnectStatus.Connected => "connected",
+			GmailConnectStatus.ScopeNotGranted => "scope_not_granted",
+			GmailConnectStatus.Rejected => "rejected",
+			GmailConnectStatus.NotConfigured => "not_configured",
+			_ => "invalid_state",
 		};
+		var body = new GmailCallbackResponse(status, outcome.ReturnUrl, outcome.MailboxId);
+
+		return outcome.Status == GmailConnectStatus.Connected
+			? TypedResults.Ok(body)
+			: TypedResults.BadRequest(body);
 	}
 
 	private static async Task<IResult> DirectStatusAsync(
@@ -109,9 +99,9 @@ public static partial class ConnectedMailboxEndpoints
 	private static async Task<IResult> DisconnectDirectAsync(
 		Guid id,
 		ClaimsPrincipal principal,
-		DirectMailboxService service
+		GmailConnectionService gmail
 	) =>
-		await service.DisconnectAsync(principal.RequireUserId(), id)
+		await gmail.DisconnectAsync(principal.RequireUserId(), id)
 			? TypedResults.NoContent()
 			: TypedResults.NotFound();
 }

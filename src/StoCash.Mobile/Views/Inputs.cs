@@ -10,18 +10,18 @@ namespace StoCash.Mobile.Views;
 /// </summary>
 internal static class Inputs
 {
-	private const double Height = 52;
+	private const double Height = 50;
 
 	/// <summary>The same frame around any control — a date picker, a picker.</summary>
 	public static Border Frame(View control) =>
 		new()
 		{
-			BackgroundColor = Theme.Paper.P50,
-			Stroke = Theme.Ink.Default,
-			StrokeThickness = Theme.Metric.BorderThin,
+			BackgroundColor = Theme.Role.Surface,
+			Stroke = Theme.Role.Separator,
+			StrokeThickness = 1,
 			StrokeShape = new RoundRectangle { CornerRadius = Theme.Metric.RadiusControl },
 			Padding = new Thickness(14, 0),
-			HeightRequest = Height,
+			MinimumHeightRequest = Height,
 			Content = control,
 		};
 
@@ -29,12 +29,12 @@ internal static class Inputs
 	{
 		var frame = new Border
 		{
-			BackgroundColor = Theme.Paper.P50,
-			Stroke = Theme.Ink.Default,
-			StrokeThickness = Theme.Metric.BorderThin,
+			BackgroundColor = Theme.Role.Surface,
+			Stroke = Theme.Role.Separator,
+			StrokeThickness = 1,
 			StrokeShape = new RoundRectangle { CornerRadius = Theme.Metric.RadiusControl },
 			Padding = new Thickness(14, 0),
-			HeightRequest = Height,
+			MinimumHeightRequest = Height,
 			Content = entry,
 		};
 
@@ -60,7 +60,7 @@ internal static class Inputs
 			PlaceholderColor = Theme.Paper.P600,
 			TextColor = Theme.Ink.Default,
 			FontFamily = Theme.Type.Sans,
-			FontSize = 16,
+			FontSize = Theme.TextSize.Body,
 			IsPassword = password,
 			IsTextPredictionEnabled = false,
 			IsSpellCheckEnabled = false,
@@ -79,12 +79,12 @@ internal static class Inputs
 		{
 			Text = Strings.Get(Strings.CommonShow),
 			BackgroundColor = Colors.Transparent,
-			TextColor = Theme.Ink.I600,
 			BorderWidth = 0,
 			Padding = 0,
-			HeightRequest = 28,
-			FontFamily = Theme.Type.Mono,
-			FontSize = 11,
+			MinimumHeightRequest = 44,
+			FontFamily = Theme.Type.Sans,
+			FontSize = Theme.TextSize.Footnote,
+			TextColor = Theme.Role.Accent,
 			HorizontalOptions = LayoutOptions.End,
 		};
 

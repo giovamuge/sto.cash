@@ -1,6 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server"
 
 import { DetailRow, Qr } from "@/app/pay/[token]/method-parts"
+import { formatIban } from "@/lib/banks/from-iban"
 import {
 	MethodTabs,
 	type MethodTab,
@@ -63,19 +64,31 @@ export async function PaymentMethods({
 			id: "bank",
 			label: t("methodBank"),
 			panel: (
-				<div className="flex flex-col items-center gap-3.5 px-6 pb-7 pt-5">
+				<div className="flex flex-col items-center gap-4 px-5 pb-6 pt-5">
 					<Qr
 						svg={qr || null}
 						caption={t("qrUnavailable")}
 					/>
 
-					<dl className="flex w-full flex-col gap-2">
+					<dl className="flex w-full flex-col divide-y divide-paper-300">
+						{payee.holderName ? (
+							<DetailRow
+								label={t("holder")}
+								value={
+									<span className="font-bold">
+										{payee.holderName}
+									</span>
+								}
+							/>
+						) : null}
+
 						<DetailRow
 							label={t("iban")}
 							mono
+							stacked
 							value={
 								<span className="font-bold">
-									{payee.iban}
+									{formatIban(payee.iban)}
 								</span>
 							}
 							action={
@@ -87,17 +100,6 @@ export async function PaymentMethods({
 								/>
 							}
 						/>
-
-						{payee.holderName ? (
-							<DetailRow
-								label={t("holder")}
-								value={
-									<span className="font-bold">
-										{payee.holderName}
-									</span>
-								}
-							/>
-						) : null}
 
 						<DetailRow
 							label={t("causale")}
@@ -212,10 +214,10 @@ async function handleTab({
 		id,
 		label,
 		panel: (
-			<div className="flex flex-col items-center gap-3.5 px-6 pb-7 pt-5">
+			<div className="flex flex-col items-center gap-4 px-5 pb-6 pt-5">
 				<Qr svg={qr} caption={t("qrUnavailable")} />
 
-				<dl className="flex w-full flex-col gap-2">
+				<dl className="flex w-full flex-col divide-y divide-paper-300">
 					{amountInLink ? null : (
 						<DetailRow
 							label={t("amountToEnter")}

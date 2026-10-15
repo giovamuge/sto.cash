@@ -8,6 +8,8 @@
     <Project Path="src/StoCash.Api/StoCash.Api.csproj" />
     <Project Path="src/StoCash/StoCash.csproj" />
     <Project Path="src/StoCash.Worker/StoCash.Worker.csproj" />
+    <Project Path="src/StoCash.Mobile.Client/StoCash.Mobile.Client.csproj" />
+    <Project Path="src/StoCash.Mobile/StoCash.Mobile.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/StoCash.TestSupport/StoCash.TestSupport.csproj" />

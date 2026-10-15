@@ -28,6 +28,18 @@ public sealed class IngestOptions
 	public string ServerKey { get; set; } = string.Empty;
 
 	/// <summary>
+	/// Shared with the inbound relay (the Cloudflare Email Worker in
+	/// deploy/cloudflare) that pushes each message to <c>POST /inbound/email</c>
+	/// with an HMAC over the envelope recipient and the raw message. Empty
+	/// disables that route, leaving IMAP as the only way in.
+	///
+	/// Separate from <see cref="ServerKey"/> on purpose: one derives addresses
+	/// and rotating it retires them all; this only authenticates a hop, and
+	/// rotating it costs nothing but a redeploy of the relay.
+	/// </summary>
+	public string RelaySecret { get; set; } = string.Empty;
+
+	/// <summary>
 	/// How long a mailbox may sit waiting for Google's forwarding confirmation
 	/// before StoCash says something is probably wrong rather than merely slow.
 	///

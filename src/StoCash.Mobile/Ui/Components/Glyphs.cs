@@ -1,5 +1,4 @@
 using System.Windows.Input;
-using StoCash.Mobile.Ui.Behaviors;
 
 namespace StoCash.Mobile.Ui.Components;
 
@@ -21,13 +20,11 @@ internal static class Glyphs
 			BorderWidth = 0,
 			CornerRadius = 0,
 			Padding = 0,
-			WidthRequest = 40,
-			HeightRequest = 40,
+			MinimumWidthRequest = 44,
+			MinimumHeightRequest = 44,
 			FontFamily = Theme.Type.SansBold,
 			FontSize = 26,
 		};
-
-		button.Behaviors.Add(new PressFeedbackBehavior());
 		return button;
 	}
 }

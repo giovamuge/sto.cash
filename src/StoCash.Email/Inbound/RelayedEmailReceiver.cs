@@ -1,0 +1,62 @@
+using Microsoft.Extensions.Logging;
+using MimeKit;
+using StoCash.Application.NotificationSources;
+using StoCash.Email.Ingestion;
+using StoCash.Email.Parsing;
+
+namespace StoCash.Email.Inbound;
+
+/// <summary>
+/// One message pushed by the inbound relay: the raw MIME, and the envelope
+/// recipient the relay's MX accepted it for.
+///
+/// This is the path the redesign asked for (docs/REDESIGN.md §2.4): the
+/// recipient is the SMTP envelope's, handed over signed, rather than read back
+/// out of <c>Delivered-To</c>/<c>X-Original-To</c> headers that anyone able to
+/// mail the ingestion inbox directly could have written themselves. The
+/// message's own headers are never consulted for attribution here.
+///
+/// Attribution runs before the message is parsed: mail for an address nobody
+/// holds — the catch-all's dictionary traffic — costs one indexed lookup and
+/// no MIME or PDF work. After that it is the same
+/// <see cref="EmailIngestionPipeline"/> the IMAP poller runs.
+/// </summary>
+public sealed class RelayedEmailReceiver(
+	NotificationSourceResolver sourceResolver,
+	EmailIngestionPipeline pipeline,
+	ILogger<RelayedEmailReceiver> logger
+)
+{
+	public async Task<MessageIngestionResult> ReceiveAsync(
+		Stream rawMime,
+		string envelopeRecipient,
+		CancellationToken cancellationToken
+	)
+	{
+		var scope = await sourceResolver.LoadScopeForAsync(envelopeRecipient, cancellationToken);
+		if (!scope.Attribute(envelopeRecipient).IsUsable)
+		{
+			logger.LogInformation(
+				"Discarded a relayed message for {Recipient}: not a live ingest address",
+				envelopeRecipient
+			);
+			return MessageIngestionResult.Unattributable;
+		}
+
+		var mime = await MimeMessage.LoadAsync(rawMime, cancellationToken);
+		var (message, unreadable) = await MimeEmail.ReadAsync(
+			mime,
+			envelopeRecipient,
+			cancellationToken
+		);
+		if (unreadable > 0)
+		{
+			logger.LogWarning(
+				"Could not extract text from {Count} PDF attachment(s) on a relayed message",
+				unreadable
+			);
+		}
+
+		return await pipeline.ProcessAsync(message, scope, cancellationToken);
+	}
+}

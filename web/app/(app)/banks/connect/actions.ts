@@ -6,10 +6,8 @@ import { z } from "zod"
 
 import { ApiError } from "@/lib/api/client"
 import {
-	connectDirect,
+	authorizeGmail,
 	connectMailbox,
-	getDirectPreset,
-	type DirectPreset,
 } from "@/lib/api/connected-mailboxes"
 import * as sources from "@/lib/api/notification-sources"
 
@@ -67,72 +65,36 @@ export async function connectMailboxAction(
 	)
 }
 
-/** Which server, and where to make an app password, for the address typed. */
-export async function directPresetAction(
-	address: string,
-): Promise<DirectPreset> {
-	try {
-		return await getDirectPreset(address)
-	} catch {
-		return { host: null, port: null, appPasswordHelp: null }
-	}
-}
-
-const directSchema = z.object({
-	address: z.string().trim().email(),
-	password: z.string().min(4).max(200),
-	host: z.string().trim().min(3).max(253).optional(),
-})
-
 /**
- * Tests the login and stores the app password encrypted. The password is
- * passed straight through to the API and never kept, logged or returned here.
+ * Sends the owner to Google to grant read-only access to their Gmail. Google
+ * brings them back to `/mailboxes/google/callback`, which lands them on this
+ * page with the new mailbox, so the flow carries on at choosing the bank.
  */
-export async function connectDirectAction(
+export async function connectGmailAction(
 	_previous: ConnectState,
 	formData: FormData,
 ): Promise<ConnectState> {
-	const parsed = directSchema.safeParse({
-		address: formData.get("address"),
-		password: formData.get("password"),
-		host: text(formData.get("host")),
-	})
-	if (!parsed.success) {
-		return { error: "connect.direct.errors.invalid" }
-	}
+	const account = text(formData.get("account"))
+	const returnUrl = account
+		? `/banks/connect?account=${encodeURIComponent(account)}`
+		: "/banks/connect"
 
-	let mailbox
+	let url
 	try {
-		mailbox = await connectDirect(parsed.data)
+		;({ url } = await authorizeGmail({
+			returnUrl,
+			loginHint: text(formData.get("address")),
+		}))
 	} catch (error) {
-		return { error: directError(error) }
+		return {
+			error:
+				error instanceof ApiError && error.status === 501
+					? "connect.direct.errors.disabled"
+					: "common.genericError",
+		}
 	}
 
-	redirect(
-		withAccount(
-			new URLSearchParams({ mailbox: mailbox.id }),
-			formData,
-		),
-	)
-}
-
-function directError(error: unknown): string {
-	if (!(error instanceof ApiError)) {
-		return "common.genericError"
-	}
-	if (error.status === 501) {
-		return "connect.direct.errors.disabled"
-	}
-	switch (error.detail) {
-		case "auth_failed":
-			return "connect.direct.errors.auth"
-		case "host_required":
-			return "connect.direct.errors.host"
-		case "unreachable":
-			return "connect.direct.errors.unreachable"
-		default:
-			return "connect.direct.errors.invalid"
-	}
+	redirect(url)
 }
 
 const sourceSchema = z.object({

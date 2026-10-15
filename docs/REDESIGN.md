@@ -241,6 +241,13 @@ disqualified.
 Start with catch-all + IMAP: it changes nothing in the worker and leaves the
 path to direct SMTP open.
 
+**Decided (2026-09-30): Cloudflare Email Routing + an Email Worker**, the
+inbound-service row without the vendor lock: the catch-all hands each message
+to a Worker that POSTs the raw MIME and `message.to` (the envelope recipient)
+to `/inbound/email`, HMAC-signed over both. Raw MIME is preserved for DKIM/ARC,
+the recipient is authoritative rather than read from headers, and it is free.
+Catch-all + IMAP stays for SelfHosted. See deploy/cloudflare.
+
 A catch-all attracts dictionary attacks. The unguessable local part is the
 defence, plus silent drop on unknown addresses and a per-address rate limit.
 

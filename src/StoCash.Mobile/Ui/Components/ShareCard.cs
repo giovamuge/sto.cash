@@ -4,24 +4,35 @@ using StoCash.Mobile.Ui.Localization;
 namespace StoCash.Mobile.Ui.Components;
 
 /// <summary>
-/// A link ready to send — the console's SharePanel on a phone: the link
-/// itself, copy, the system share sheet (WhatsApp, Messages, Mail and every
-/// other app the owner has, in one tap), and a QR for the payer standing in
-/// front of them. Dark, like every output the console hands back, so it never
-/// reads as another form to fill in.
+/// A link ready to send — the console's SharePanel on a phone: a QR for the
+/// payer standing in front of you, the link itself, then one prominent Share
+/// (WhatsApp, Messages, Mail and every other app, through the system sheet)
+/// and a quiet Copy under it. A light card on the page, so the filled Share
+/// button is the one thing on it that reads as an action.
 /// </summary>
 internal static class ShareCard
 {
-	public static View Build(string title, string url, string subject, string message, string? hint)
+	public static View Build(
+		string? title,
+		string url,
+		string subject,
+		string message,
+		string? hint
+	)
 	{
-		var link = new Label
+		var qr = new Image
 		{
-			Text = url,
-			TextColor = Theme.Honey,
-			FontFamily = Theme.Type.MonoBold,
-			FontSize = 14,
-			LineBreakMode = LineBreakMode.CharacterWrap,
+			Source = ImageSource.FromStream(() => new MemoryStream(LinkQr.Png(url))),
+			WidthRequest = 180,
+			HeightRequest = 180,
+			HorizontalOptions = LayoutOptions.Center,
 		};
+		SemanticProperties.SetDescription(qr, Strings.Web("share.qr"));
+
+		var link = Typography.Callout(url, Theme.Role.Accent);
+		link.FontFamily = Theme.Type.Mono;
+		link.HorizontalTextAlignment = TextAlignment.Center;
+		link.LineBreakMode = LineBreakMode.CharacterWrap;
 		link.GestureRecognizers.Add(
 			new TapGestureRecognizer
 			{
@@ -29,16 +40,7 @@ internal static class ShareCard
 			}
 		);
 
-		var copy = Buttons.Cta(
-			Strings.Web("share.copyLink"),
-			new Command(async () =>
-			{
-				await Clipboard.Default.SetTextAsync(url);
-				await Feedback.CopiedAsync();
-			})
-		);
-
-		var share = Buttons.Honey(
+		var share = Buttons.Cta(
 			Strings.Web("share.share"),
 			new Command(async () =>
 				await Share.Default.RequestAsync(
@@ -53,90 +55,36 @@ internal static class ShareCard
 			)
 		);
 
-		var qr = new Image
-		{
-			Source = ImageSource.FromStream(() => new MemoryStream(LinkQr.Png(url))),
-			WidthRequest = 170,
-			HeightRequest = 170,
-			HorizontalOptions = LayoutOptions.Center,
-		};
-		SemanticProperties.SetDescription(qr, Strings.Web("share.qr"));
-
-		var body = new VerticalStackLayout
-		{
-			Spacing = 12,
-			Padding = 16,
-			Children =
+		var copy = Buttons.Plain(
+			Strings.Web("share.copyLink"),
+			new Command(async () =>
 			{
-				link,
-				new Grid
-				{
-					ColumnSpacing = 10,
-					ColumnDefinitions =
-					[
-						new ColumnDefinition(GridLength.Star),
-						new ColumnDefinition(GridLength.Star),
-					],
-					Children = { copy, share },
-				},
-				new Border
-				{
-					BackgroundColor = Theme.Paper.P50,
-					StrokeShape = new RoundRectangle { CornerRadius = 14 },
-					Stroke = Theme.Paper.P100,
-					StrokeThickness = Theme.Metric.Border,
-					Padding = 6,
-					HorizontalOptions = LayoutOptions.Center,
-					Content = qr,
-				},
-			},
-		};
-		Grid.SetColumn(share, 1);
+				await Clipboard.Default.SetTextAsync(url);
+				await Feedback.CopiedAsync();
+			})
+		);
+		copy.HorizontalOptions = LayoutOptions.Center;
 
+		var body = new VerticalStackLayout { Spacing = 12, Children = { qr, link } };
+		if (title is not null)
+		{
+			var heading = Typography.Headline(title);
+			heading.HorizontalTextAlignment = TextAlignment.Center;
+			SemanticProperties.SetHeadingLevel(heading, SemanticHeadingLevel.Level2);
+			body.Children.Insert(0, heading);
+		}
 		if (hint is not null)
 		{
-			body.Children.Insert(
-				1,
-				new Label
-				{
-					Text = hint,
-					TextColor = Theme.Paper.P300,
-					FontFamily = Theme.Type.Sans,
-					FontSize = 12,
-				}
-			);
+			var note = Typography.Footnote(hint);
+			note.HorizontalTextAlignment = TextAlignment.Center;
+			body.Children.Add(note);
 		}
+		// Text and the button under it are different things: a clear gap.
+		share.Margin = new Thickness(0, 12, 0, 0);
+		body.Children.Add(share);
+		body.Children.Add(copy);
 
-		return new Border
-		{
-			BackgroundColor = Theme.Ink.Default,
-			Stroke = Theme.Ink.Default,
-			StrokeThickness = Theme.Metric.Border,
-			StrokeShape = new RoundRectangle { CornerRadius = Theme.Metric.RadiusSection },
-			Shadow = new Shadow
-			{
-				Brush = new SolidColorBrush(Theme.Honey),
-				Offset = new Point(4, 4),
-				Radius = 0,
-				Opacity = 1f,
-			},
-			Content = new VerticalStackLayout
-			{
-				Children =
-				{
-					new Label
-					{
-						Text = title.ToUpperInvariant(),
-						TextColor = Theme.Paper.P100,
-						FontFamily = Theme.Type.MonoBold,
-						FontSize = 11,
-						CharacterSpacing = 0.08,
-						Padding = new Thickness(16, 12, 16, 0),
-					},
-					body,
-				},
-			},
-		};
+		return Surfaces.Card(body);
 	}
 }
 

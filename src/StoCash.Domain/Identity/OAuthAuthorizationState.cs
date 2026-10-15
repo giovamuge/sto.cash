@@ -28,6 +28,19 @@ public sealed class OAuthAuthorizationState
 	/// </summary>
 	public string? ReturnUrl { get; private set; }
 
+	/// <summary>
+	/// Signing in, or granting read access to a mailbox. Checked on the way
+	/// back so a state issued for one cannot complete the other.
+	/// </summary>
+	public OAuthPurpose Purpose { get; private set; }
+
+	/// <summary>
+	/// The account that started a mailbox grant — the grant is attached to it
+	/// on the way back, when the callback itself carries no credential. Null
+	/// for a sign-in, which by definition starts without one.
+	/// </summary>
+	public Guid? UserId { get; private set; }
+
 	public DateTimeOffset CreatedAt { get; private set; }
 	public DateTimeOffset ExpiresAt { get; private set; }
 	public DateTimeOffset? ConsumedAt { get; private set; }
@@ -39,6 +52,24 @@ public sealed class OAuthAuthorizationState
 		string? returnUrl,
 		DateTimeOffset now,
 		TimeSpan lifetime
+	) => Issue(provider, returnUrl, now, lifetime, OAuthPurpose.SignIn, null);
+
+	/// <summary>A grant of read access to the caller's own mailbox.</summary>
+	public static IssuedAuthorizationState IssueForMailbox(
+		AuthProvider provider,
+		Guid userId,
+		string? returnUrl,
+		DateTimeOffset now,
+		TimeSpan lifetime
+	) => Issue(provider, returnUrl, now, lifetime, OAuthPurpose.MailboxAccess, userId);
+
+	private static IssuedAuthorizationState Issue(
+		AuthProvider provider,
+		string? returnUrl,
+		DateTimeOffset now,
+		TimeSpan lifetime,
+		OAuthPurpose purpose,
+		Guid? userId
 	)
 	{
 		if (lifetime <= TimeSpan.Zero)
@@ -59,6 +90,8 @@ public sealed class OAuthAuthorizationState
 			StateHash = CredentialToken.Hash(stateToken),
 			CodeVerifier = pkce.Verifier,
 			ReturnUrl = returnUrl,
+			Purpose = purpose,
+			UserId = userId,
 			CreatedAt = now,
 			ExpiresAt = now + lifetime,
 		};
@@ -96,7 +129,9 @@ public sealed class OAuthAuthorizationState
 		string? returnUrl,
 		DateTimeOffset createdAt,
 		DateTimeOffset expiresAt,
-		DateTimeOffset? consumedAt
+		DateTimeOffset? consumedAt,
+		OAuthPurpose purpose = OAuthPurpose.SignIn,
+		Guid? userId = null
 	) =>
 		new()
 		{
@@ -105,6 +140,8 @@ public sealed class OAuthAuthorizationState
 			StateHash = stateHash,
 			CodeVerifier = codeVerifier,
 			ReturnUrl = returnUrl,
+			Purpose = purpose,
+			UserId = userId,
 			CreatedAt = createdAt,
 			ExpiresAt = expiresAt,
 			ConsumedAt = consumedAt,

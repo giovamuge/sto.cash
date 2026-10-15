@@ -54,10 +54,17 @@ public static class ScheduleEndpoints
 		}
 	}
 
-	private static async Task<IResult> ListAsync(ClaimsPrincipal principal, ScheduleService service)
+	private static async Task<IResult> ListAsync(
+		int? offset,
+		int? limit,
+		ClaimsPrincipal principal,
+		ScheduleService service
+	)
 	{
 		var schedules = await service.ListAsync(principal.RequireUserId());
-		return TypedResults.Ok(schedules.Select(ScheduleResponse.FromDomain));
+		return TypedResults.Ok(
+			Paging.Of(schedules, offset, limit).Select(ScheduleResponse.FromDomain)
+		);
 	}
 
 	private static async Task<IResult> GetAsync(

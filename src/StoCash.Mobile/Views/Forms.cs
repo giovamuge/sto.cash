@@ -16,15 +16,21 @@ namespace StoCash.Mobile.Views;
 /// layout containers measuring and arranging each other; built as one grid
 /// with a row per line, it is one.
 /// </summary>
-internal static class Forms
+internal static partial class Forms
 {
 	internal const double Gutter = 24;
 
 	/// <summary>Space between a label and the input it names.</summary>
 	private const double LabelGap = 8;
 
-	/// <summary>Space between one field and the next.</summary>
-	private const double FieldGap = 18;
+	/// <summary>Space above a field's label: a new subject.</summary>
+	private const double SubjectGap = 22;
+
+	/// <summary>A hint or status under the field it explains.</summary>
+	private const double HintGap = 6;
+
+	/// <summary>Above a filled button: text and the action it leads to are apart.</summary>
+	private const double ActionGap = 28;
 
 	/// <summary>
 	/// A line of a form: either a labelled input, or a bare view that stands on
@@ -45,96 +51,54 @@ internal static class Forms
 
 	internal static Field Labelled(string label, View field) => new(label, field);
 
-	internal static Label Error() =>
-		new()
-		{
-			TextColor = Theme.Ember600,
-			FontFamily = Theme.Type.Sans,
-			FontSize = 14,
-			Margin = new Thickness(0, 0, 0, 12),
-		};
-
-	internal static Label Heading(string text) =>
-		new()
-		{
-			Text = text,
-			TextColor = Theme.Ink.Default,
-			FontFamily = Theme.Type.SansBold,
-			FontSize = 30,
-			Margin = new Thickness(0, 0, 0, 24),
-		};
-
-	/// <summary>An explanation under a heading, or an empty-state line.</summary>
-	internal static Label Note(string text) =>
-		new()
-		{
-			Text = text,
-			TextColor = Theme.Ink.I700,
-			FontFamily = Theme.Type.Sans,
-			FontSize = 14,
-		};
-
-	/// <summary>
-	/// A two-way bound entry, wired by hand.
-	///
-	/// The compiled-binding generator only accepts property access on both
-	/// sides, so a setter written as a statement is rejected at build time.
-	/// Doing it explicitly keeps the binding AOT-safe without a converter or a
-	/// reflection-based path.
-	/// </summary>
-	internal static Entry Bound<TModel>(
-		string placeholder,
-		Func<TModel, string> read,
-		Action<TModel, string> write,
-		bool password = false,
-		bool email = false
-	)
-		where TModel : class
-	{
-		var entry = Inputs.Entry(placeholder, password, email);
-
-		entry.TextChanged += (sender, args) =>
-		{
-			if (((Entry)sender!).BindingContext is TModel model)
-			{
-				write(model, args.NewTextValue ?? string.Empty);
-			}
-		};
-
-		entry.BindingContextChanged += (sender, _) =>
-		{
-			if (((Entry)sender!).BindingContext is TModel model)
-			{
-				((Entry)sender).Text = read(model);
-			}
-		};
-
-		return entry;
-	}
-
 	/// <summary>
 	/// Every line of the form as a row of a single grid: a labelled field
 	/// contributes two rows, a bare view one. Gaps are margins on the content
 	/// rather than empty views between rows, since a spacer is an element the
 	/// layout pass measures and arranges in order to draw nothing.
 	/// </summary>
-	internal static ScrollView Page(params Field[] fields)
+	internal static ScrollView Page(params Field[] fields) =>
+		new() { Padding = new Thickness(Gutter, 20), Content = Stack(fields) };
+
+	/// <summary>The same form without its own scroll view, for a screen that already scrolls.</summary>
+	internal static Grid Stack(params Field[] fields)
 	{
 		var grid = new Grid { RowSpacing = 0 };
 
 		foreach (var field in fields)
 		{
+			var first = grid.RowDefinitions.Count == 0;
 			if (field.Label is { } label)
 			{
-				Place(grid, Surfaces.MicroLabel(label));
-				Space(field.Content, LabelGap, FieldGap);
+				var heading = Surfaces.MicroLabel(label);
+				Space(heading, first ? 0 : SubjectGap, 0);
+				Place(grid, heading);
+				Space(field.Content, LabelGap, 0);
+			}
+			else if (!first)
+			{
+				Space(field.Content, GapAbove(field.Content), 0);
 			}
 
 			Place(grid, field.Content);
 		}
 
-		return new ScrollView { Padding = new Thickness(Gutter, 20), Content = grid };
+		return grid;
 	}
+
+	/// <summary>
+	/// The one rule for vertical rhythm, by what the line is: a hint sits close
+	/// under its field, a text button closer still, a filled button well apart
+	/// from the text above it, anything else as a new subject.
+	/// </summary>
+	private static double GapAbove(View view) =>
+		view switch
+		{
+			Button { BackgroundColor: { Alpha: 0 } } => 2,
+			Button => ActionGap,
+			Label => HintGap,
+			_ => SubjectGap,
+		};
 
 	/// <summary>Appends a row sized to its content and puts the view in it.</summary>
 	private static void Place(Grid grid, View child)

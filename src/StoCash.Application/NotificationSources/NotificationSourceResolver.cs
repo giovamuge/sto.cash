@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using StoCash.Application.Configuration;
 using StoCash.Application.Mailboxes;
+using StoCash.Domain.Mailboxes;
 using StoCash.Domain.Notifications;
 using StoCash.Infrastructure.Persistence;
 
@@ -39,6 +40,55 @@ public sealed class NotificationSourceResolver(
 		}
 
 		var mailboxes = await dbContext.ConnectedMailboxes.ToListAsync(cancellationToken);
+
+		return new NotificationSourceScope(mailboxes, sources, addresses.Domain);
+	}
+
+	/// <summary>
+	/// The scope for one message whose recipient is already known — a pushed
+	/// message rather than a poll cycle. Loads the one mailbox that address
+	/// names (an indexed lookup on its local part) and that mailbox's sources,
+	/// instead of every row of both tables for a single message.
+	///
+	/// Forwarding mailboxes only: a directly connected one has an address as an
+	/// internal label and nothing should ever be delivered to it.
+	///
+	/// An address that does not resolve yields an empty scope, which
+	/// <see cref="NotificationSourceScope.Attribute"/> then reports as
+	/// unattributable — the same answer the full scope would have given.
+	/// </summary>
+	public async Task<NotificationSourceScope> LoadScopeForAsync(
+		string recipient,
+		CancellationToken cancellationToken = default
+	)
+	{
+		if (deploymentOptions.Value.Mode == DeploymentMode.SelfHosted)
+		{
+			return await LoadScopeAsync(cancellationToken);
+		}
+
+		var resolution = addresses.Resolve(recipient);
+		if (resolution.Status != IngestAddressStatus.Resolved)
+		{
+			return new NotificationSourceScope([], [], addresses.Domain);
+		}
+
+		var mailboxes = await dbContext
+			.ConnectedMailboxes.Where(mailbox =>
+				mailbox.IngestLocalPart == resolution.LocalPart
+				&& mailbox.Method == MailboxMethod.Forwarding
+			)
+			.ToListAsync(cancellationToken);
+
+		if (mailboxes.Count == 0)
+		{
+			return new NotificationSourceScope([], [], addresses.Domain);
+		}
+
+		var mailboxId = mailboxes[0].Id;
+		var sources = await dbContext
+			.NotificationSources.Where(source => source.ConnectedMailboxId == mailboxId)
+			.ToListAsync(cancellationToken);
 
 		return new NotificationSourceScope(mailboxes, sources, addresses.Domain);
 	}

@@ -2,7 +2,7 @@ import { NextRequest } from "next/server"
 import { describe, expect, it } from "vitest"
 
 import { SESSION_COOKIE, SESSION_EXPIRED } from "@/lib/session"
-import { proxy } from "@/proxy"
+import { config, proxy } from "@/proxy"
 
 /**
  * Which routes the proxy lets through, and to whom.
@@ -71,6 +71,9 @@ describe("signed out", () => {
 		"/pay/PAYX7K29Q4M",
 		"/api/pay/PAYX7K29Q4M",
 		"/auth/callback",
+		// Google's return from a Gmail grant, possibly opened from the phone
+		// app with no console session; the single-use state authenticates it.
+		"/mailboxes/google/callback",
 	])("lets a visitor reach %s", (pathname) => {
 		expect(destination(pathname)).toBeNull()
 	})
@@ -131,5 +134,25 @@ describe("a session the API has rejected", () => {
 
 	it("still bounces an ordinary visit to sign-in", () => {
 		expect(destination("/signin", true)).toBe("/")
+	})
+})
+
+describe("the matcher", () => {
+	// The pattern Next applies before the proxy runs at all; anchored as Next
+	// anchors it.
+	const runs = (pathname: string) =>
+		config.matcher.some((pattern) =>
+			new RegExp(`^${pattern}$`).test(pathname),
+		)
+
+	it("leaves the brand images to anyone, a payer included", () => {
+		expect(runs("/icon.png")).toBe(false)
+		expect(runs("/apple-icon.png")).toBe(false)
+		expect(runs("/brand/coin.png")).toBe(false)
+	})
+
+	it("still guards the console, and a profile that happens to be called brand", () => {
+		expect(runs("/payments")).toBe(true)
+		expect(runs("/brand")).toBe(true)
 	})
 })

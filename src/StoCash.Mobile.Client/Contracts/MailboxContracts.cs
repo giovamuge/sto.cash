@@ -8,7 +8,7 @@ public sealed record ConnectedMailboxResponse(
 	string Address,
 	FilterFormat Provider,
 	MailboxMethod Method,
-	string IngestAddress,
+	string? IngestAddress,
 	EmailConnectionState State,
 	string? ForwardingConfirmationCode,
 	string? ForwardingConfirmationUrl,
@@ -19,21 +19,18 @@ public sealed record ConnectedMailboxResponse(
 
 public sealed record CreateConnectedMailboxRequest(string Address, FilterFormat Provider);
 
-/// <summary>Sent once; the API stores the password encrypted and never returns it.</summary>
-public sealed record ConnectDirectMailboxRequest(
-	string Address,
-	string Password,
-	string? Host = null,
-	int? Port = null,
-	string? Username = null
-);
+/// <param name="ReturnUrl">
+/// The console page Google's round trip lands on. From the phone that is
+/// <c>/mailboxes/connected</c>: the browser has no console session, and the app
+/// picks the new mailbox up by itself when the owner comes back to it.
+/// </param>
+public sealed record GmailAuthorizeRequest(string? ReturnUrl = null, string? LoginHint = null);
+
+public sealed record GmailAuthorizeResponse(string Url);
 
 public sealed record DirectMailboxStatusResponse(
-	string Host,
-	string Username,
+	string AccountEmail,
 	DateTimeOffset? LastPolledAt,
 	string? LastError,
 	bool Paused
 );
-
-public sealed record MailProviderPresetResponse(string? Host, int? Port, string? AppPasswordHelp);

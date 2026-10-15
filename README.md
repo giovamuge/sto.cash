@@ -66,6 +66,13 @@ never sees anything you did not forward.
 bank  →  your mailbox  →  your filter  ──forwards──►  StoCash's mailbox
 ```
 
+Each connected mailbox gets its own address on the ingest domain, derived
+from the mailbox id — nothing is created per customer. The domain's MX can be
+Cloudflare Email Routing (free): one catch-all rule hands every message to a
+small Email Worker that pushes it to StoCash with the address it was actually
+delivered to, signed ([`deploy/cloudflare`](deploy/cloudflare/)). That address
+is what says whose the message is.
+
 Both paths end at the same parser; which one you use is
 [`Deployment__Mode`](#core). The filter is generated for you — **Gmail**
 (importable XML) and **Sieve** (Dovecot, Fastmail, …), plus plain-text
@@ -176,20 +183,18 @@ One invariant, and everything else follows from it:
 
 Self-hosting, the operator is you: it is your mailbox, your credentials, your
 disk. Hosted, the operator is StoCash — and by default it has no access to your
-mailbox at all, only to the messages your own filter chose to forward. There is
-no Gmail OAuth and no Outlook OAuth, in either direction.
+mailbox at all, only to the messages your own filter chose to forward.
 
-**One opt-in exception: direct connection.** If you would rather not set up a
-filter, you can connect your inbox with an **app password** (Gmail, iCloud,
-Yahoo, Libero, Virgilio — not Outlook/Hotmail, which no longer accept one). It
-is tested with a read-only login before anything is stored, kept only as
-AES-256-GCM ciphertext under a key that lives in the environment
-(`Security__EncryptionKey`), never logged and never returned. The inbox is
-opened read-only, only mail from your banks that also contains their keywords
-("bonifico", "accredito") is ever requested from the server, and nothing from
-before you connected is read. Revoke the app password, or disconnect, and the
-credential is gone. Five refused logins in a row pause polling instead of
-getting your account locked.
+**One opt-in exception: connecting Gmail directly.** If you would rather not
+set up a filter, you can grant StoCash **read-only** access to your Gmail on
+Google's own consent screen (`gmail.readonly`, through the Gmail API). No
+password is ever typed into StoCash. The grant is kept only as AES-256-GCM
+ciphertext under a key that lives in the environment
+(`Security__EncryptionKey`), never logged and never returned. Google is asked
+only for mail from your banks that also contains their keywords ("bonifico",
+"accredito"), received after you connected — nothing from before is read.
+Disconnect here, or revoke access from your Google account, and reading stops;
+a revoked grant disconnects the mailbox rather than being retried.
 
 What is stored:
 
@@ -199,7 +204,7 @@ What is stored:
 | Payment token | Attachments |
 | Payer IBAN (only if you opt in) | Message contents beyond the extracted fields |
 | Payer email (only if you ask for reminders) | The content of the reminders sent |
-| App password, encrypted (only if you connect directly) | Your account password, any OAuth token |
+| Gmail read-only grant, encrypted (only if you connect directly) | Any password for your mailbox |
 | Last-processed mailbox UID | A per-message log |
 
 The mailbox is never modified: messages are not marked `\Seen`, not moved and
@@ -385,7 +390,7 @@ Nested keys use a double underscore: `Email:Imap:Password` →
 | `Payments__Expiration` | `30.00:00:00` | How long a request with no due date stays payable and matchable. |
 | `Payments__FallbackMatchWindow` | `30.00:00:00` | How far back a payment stays a tokenless candidate. A payment with a due date stays one until it expires. |
 | `Payments__OverdueGrace` | `30.00:00:00` | How long past its due date a request stays payable. |
-| `Security__EncryptionKey` | — | **Secret.** Base64 of 32 random bytes (`openssl rand -base64 32`). Encrypts app passwords of directly connected inboxes; unset disables direct connection. |
+| `Security__EncryptionKey` | — | **Secret.** Base64 of 32 random bytes (`openssl rand -base64 32`). Encrypts the Gmail grants of directly connected inboxes; unset disables direct connection. |
 | `Collections__RemindDaysBefore` | `2` | Days before the due date the reminder goes. |
 | `Collections__OverdueEveryDays` | `3` | Days between overdue notices. |
 | `Collections__MaxOverdue` | `3` | Overdue notices before the owner is told instead. |
@@ -490,6 +495,15 @@ password.
 Leave a provider's credentials blank and it is simply not offered — there is no
 separate switch to flip.
 
+The Google client also serves the **Gmail direct connection**. In Google Cloud
+Console: enable the Gmail API, add the `gmail.readonly` scope to the consent
+screen, and register **both** redirect URIs on the console's origin —
+`{OAuth__RedirectBaseUrl}/auth/google/callback` (sign-in) and
+`{OAuth__RedirectBaseUrl}/mailboxes/google/callback` (Gmail). `gmail.readonly`
+is a restricted scope: until Google verifies the app (OAuth review plus a yearly
+CASA security assessment) it works only for up to 100 test users you list, and
+their access expires every 7 days.
+
 ---
 
 ## Authentication
@@ -529,24 +543,30 @@ through a provider that already verified the address skips it.
 | `GET /auth/providers` · `/auth/{provider}/start` · `/callback` | External sign-in |
 | `POST /api-keys` · `GET /api-keys` · `POST /api-keys/{id}/revoke` | API keys |
 | `GET /webhooks/secret` · `POST /webhooks/secret/rotate` | Callback signing key |
-| `POST /payments` · `GET /payments` · `/payments/{id}` | Payments, newest first (accepts `description`, `callbackUrl`) |
+| `POST /payments` · `GET /payments` · `/payments/{id}` | Payments, newest first (accepts `description`, `callbackUrl`; `?offset=&limit=` reads a page, at most 100) |
 | `POST /payments/{id}/confirm-paid` · `/dismiss-review` | Manual review |
 | `POST /connected-mailboxes` · `GET` · `/{id}` | Mailboxes, and their ingest addresses |
 | `POST /notification-sources` · `GET` · `/{id}` · `/{id}/filter` | Bank onboarding |
 | `POST /notification-sources/{id}/send-probe` | "I have installed the filter" |
 | `POST /notification-sources/{id}/templates` · `GET` · `DELETE` | Extraction templates |
 | `POST /payout-accounts` · `GET` · `PUT /{id}` · `/{id}/default` · `DELETE /{id}` | Where money arrives |
+| `GET /payout-accounts/{id}/wallet-pass` · `GET /wallet/status` | The account as an Apple Wallet pass (501 without a Pass Type ID certificate) |
 | `GET /payments/{id}/activity` | What happened on the payment's link |
 | `POST /payments/{id}/mark-paid` · `GET /payments/{id}/notices` | Settle by hand; the emails a payment caused |
-| `POST /schedules` · `GET` · `/{id}` · `/{id}/payments` · `POST /{id}/pause` · `/resume` · `/end` | Recurring requests |
+| `POST /schedules` · `GET` · `/{id}` · `/{id}/payments` · `POST /{id}/pause` · `/resume` · `/end` | Recurring requests (`GET` also pages with `?offset=&limit=`) |
 | `GET /profile` · `PUT /profile` · `PUT /profile/passcode` · `GET /profile/slug-availability` | The owner's public link |
-| `GET /u/{slug}` · `POST /u/{slug}/unlock` | **Public** — the profile page, and its optional security code |
+| `GET /profile/avatar` · `PUT` · `DELETE` | The profile photo: a JPEG or PNG body, at most 512 KB (413 beyond) |
+| `GET /u/{slug}` · `/u/{slug}/avatar` · `POST /u/{slug}/unlock` | **Public** — the profile page, its photo, and its optional security code |
 | `GET /pay/{token}` · `POST /pay/{token}/events` | **Public** — the payer's view and their activity, rate limited |
+| `POST /inbound/email` | **Relay only** — raw MIME pushed by the Cloudflare Email Worker, HMAC-signed |
 | `POST /dev/email/simulate` · `/dev/email/send-test` | **Development only** |
 
-Everything except sign-up, sign-in, the OAuth entry points and the payer view
-requires a bearer credential, and every response is scoped to the calling
-account.
+Everything except sign-up, sign-in, the OAuth entry points, the payer view and
+the relay route requires a bearer credential, and every response is scoped to
+the calling account. The relay route authenticates the relay instead: an
+HMAC (`Ingest__RelaySecret`) over the envelope recipient and every byte of the
+message, checked before anything reads the body. It is disabled while that
+secret is blank.
 
 `GET /pay/{token}` is the one route an anonymous caller can read from. It
 returns a hand-built minimal projection — amount, currency, status, expiry, and
@@ -569,7 +589,7 @@ npx newman run postman/StoCash.postman_collection.json \
   --env-var baseUrl=http://localhost:5145
 ```
 
-77 requests, 131 assertions. The dev-only folders need
+145 requests, 233 assertions. The dev-only folders need
 `ASPNETCORE_ENVIRONMENT=Development`.
 
 ---
@@ -816,6 +836,16 @@ refused, as is an IBAN with no holder name or with wrong check digits (ISO 13616
 mod-97), because none of them could produce a page a payer can act on. Deleting
 the default hands the role to the oldest remaining account.
 
+Every account has a **code a payer can scan** (`PayoutCode`, in the domain):
+for a bank account the EPC "GiroCode" that pre-fills a SEPA transfer in the
+payer's banking app — no amount, they type it — and for PayPal, Revolut and
+Satispay the payment link. The phone shows it on the account's card, and
+`GET /payout-accounts/{id}/wallet-pass` puts the same code on an **Apple
+Wallet pass**: a generic pass, signed (detached PKCS #7) with the operator's
+Pass Type ID certificate and Apple's WWDR intermediate, labelled in Italian
+and English. Without the `Wallet__*` settings the route answers 501 and
+`GET /wallet/status` says so, so no client offers a button that fails.
+
 ### Due dates, reminders and recurring requests
 
 A request may carry a **due date** and the **payer's email**. With both, the
@@ -846,9 +876,11 @@ which a forged copy could swap.
 `sto.cash/{slug}` is a permanent page listing how to pay someone, with no
 amount and no payment behind it — the "send what you like" case a payment
 link cannot cover. The owner picks the name, which accounts it shows and in
-what order, and an optional line for the visitor. The transfer QR is emitted
-without an amount (EPC069-12 allows it; the banking app asks), unless the
-visitor types one on the page.
+what order, and an optional line for the visitor. It shows the coordinates
+and nothing else: the transfer QR is emitted without an amount (EPC069-12
+allows it; the banking app asks). An amount belongs to a request, and a
+request has its own link, `sto.cash/pay/{token}`, with the amount and the
+reference already in its QR.
 
 It is open to anyone holding the link unless the owner sets a **six-digit
 security code**. A protected page discloses nothing — not even the owner's

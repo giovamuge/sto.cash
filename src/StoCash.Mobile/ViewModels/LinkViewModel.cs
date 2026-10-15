@@ -16,7 +16,11 @@ public enum PasscodeChoice
 /// The owner's permanent link — the console's /link. Holds a draft the screen
 /// edits in place; the code is never read back, only whether one is set.
 /// </summary>
-internal sealed class LinkViewModel(StoCashApiClient api, ISessionFlow flow, PublicLinks links)
+internal sealed partial class LinkViewModel(
+	StoCashApiClient api,
+	ISessionFlow flow,
+	PublicLinks links
+)
 {
 	public ProfileResponse? Profile { get; private set; }
 

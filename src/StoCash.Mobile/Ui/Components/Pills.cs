@@ -1,99 +1,105 @@
-using StoCash.Mobile.Ui.Behaviors;
-
 namespace StoCash.Mobile.Ui.Components;
 
-/// <summary>
-/// Small rounded labels and choices — the console's badges and segmented
-/// pills. Status is never colour alone: every badge carries its own text.
-/// </summary>
+/// <summary>Status badges and segmented choices.</summary>
 internal static class Pills
 {
-	public static Border Badge(string text, Color fill, Color ink) =>
+	/// <summary>
+	/// A status, in its role color on a faint tint of the same color — read at
+	/// a glance, never shouting. Sentence case: capitals add noise, not meaning.
+	/// </summary>
+	public static Border Badge(string text, Color color) =>
 		new()
 		{
-			BackgroundColor = fill,
-			Stroke = Theme.Ink.Default,
-			StrokeThickness = Theme.Metric.BorderThin,
+			BackgroundColor = color.WithAlpha(0.14f),
+			StrokeThickness = 0,
 			StrokeShape = new RoundRectangle { CornerRadius = Theme.Metric.RadiusPill },
-			Padding = new Thickness(8, 2),
+			Padding = new Thickness(9, 3),
 			HorizontalOptions = LayoutOptions.Start,
 			VerticalOptions = LayoutOptions.Center,
-			Content = new Label
-			{
-				Text = text.ToUpperInvariant(),
-				TextColor = ink,
-				FontFamily = Theme.Type.SansBold,
-				FontSize = 10,
-			},
+			Content = Typography.Caption(text, color, bold: true),
 		};
 
 	/// <summary>
-	/// A row of mutually exclusive choices; the chosen one is ink-filled. Wraps
-	/// onto a second line rather than scrolling, so every option stays visible
-	/// while the choice is made.
+	/// A segmented control (HIG: closely related choices, at most five on
+	/// iPhone): a quiet track, the selected segment raised on the surface.
 	/// </summary>
 	public static View Choice<T>(
 		IReadOnlyList<(T Value, string Label)> options,
 		T selected,
 		Action<T> changed
+	) => Choice(options, selected, changed, out _);
+
+	/// <param name="select">Moves the selection from code, without raising <paramref name="changed"/>.</param>
+	public static View Choice<T>(
+		IReadOnlyList<(T Value, string Label)> options,
+		T selected,
+		Action<T> changed,
+		out Action<T> select
 	)
 	{
-		var row = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
-		var buttons = new List<(T Value, Button Button)>(options.Count);
+		var row = new Grid { ColumnSpacing = 2 };
+		var buttons = new Button[options.Count];
 
 		void Paint(T current)
 		{
-			foreach (var (value, button) in buttons)
+			for (var index = 0; index < buttons.Length; index++)
 			{
-				var on = EqualityComparer<T>.Default.Equals(value, current);
-				button.BackgroundColor = on ? Theme.Ink.Default : Theme.Paper.P50;
-				button.TextColor = on ? Theme.Paper.P100 : Theme.Ink.Default;
+				var on = EqualityComparer<T>.Default.Equals(options[index].Value, current);
+				buttons[index].BackgroundColor = on ? Theme.Role.Surface : Colors.Transparent;
+				buttons[index].FontFamily = on ? Theme.Type.SansBold : Theme.Type.Sans;
 			}
 		}
 
-		foreach (var (value, label) in options)
+		for (var index = 0; index < options.Count; index++)
 		{
+			var (value, label) = options[index];
+			row.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
 			var button = new Button
 			{
 				Text = label,
-				BorderColor = Theme.Ink.Default,
-				BorderWidth = Theme.Metric.BorderThin,
-				CornerRadius = 16,
-				HeightRequest = 34,
-				Padding = new Thickness(12, 0),
-				Margin = new Thickness(0, 0, 8, 8),
-				FontFamily = Theme.Type.SansBold,
-				FontSize = 12,
+				TextColor = Theme.Role.Label,
+				BorderWidth = 0,
+				CornerRadius = 9,
+				MinimumHeightRequest = 36,
+				Padding = new Thickness(4, 0),
+				FontSize = Theme.TextSize.Footnote,
+				LineBreakMode = LineBreakMode.TailTruncation,
 			};
 			button.Clicked += (_, _) =>
 			{
 				Paint(value);
 				changed(value);
 			};
-			button.Behaviors.Add(new PressFeedbackBehavior());
-			buttons.Add((value, button));
-			row.Children.Add(button);
+			buttons[index] = button;
+			row.Add(button, index, 0);
 		}
 
 		Paint(selected);
-		return row;
+		select = Paint;
+		return new Border
+		{
+			BackgroundColor = Theme.Role.Fill,
+			StrokeThickness = 0,
+			StrokeShape = new RoundRectangle { CornerRadius = 11 },
+			Padding = 2,
+			Content = row,
+		};
 	}
 }
 
-/// <summary>A payment's state, filled the way the console fills it.</summary>
 internal static class StatusBadge
 {
 	public static Border For(Domain.Payments.PaymentStatus status) =>
-		Pills.Badge(
-			Localization.Strings.Web($"payments.statusLabel.{status}"),
-			status switch
-			{
-				Domain.Payments.PaymentStatus.Paid => Theme.Moss,
-				Domain.Payments.PaymentStatus.NeedsReview or Domain.Payments.PaymentStatus.Failed =>
-					Theme.Ember600,
-				Domain.Payments.PaymentStatus.Expired => Theme.Ink.Default,
-				_ => Theme.Paper.P50,
-			},
-			status == Domain.Payments.PaymentStatus.Pending ? Theme.Ink.Default : Theme.Paper.P50
-		);
+		Pills.Badge(Localization.Strings.Web($"payments.statusLabel.{status}"), Color(status));
+
+	/// <summary>The one place a payment state becomes a color.</summary>
+	public static Color Color(Domain.Payments.PaymentStatus status) =>
+		status switch
+		{
+			Domain.Payments.PaymentStatus.Paid => Theme.Role.Success,
+			Domain.Payments.PaymentStatus.NeedsReview or Domain.Payments.PaymentStatus.Failed =>
+				Theme.Role.Danger,
+			Domain.Payments.PaymentStatus.Pending => Theme.Role.Warning,
+			_ => Theme.Role.Tertiary,
+		};
 }

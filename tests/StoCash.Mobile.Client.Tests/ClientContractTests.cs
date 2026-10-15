@@ -9,15 +9,34 @@ public class ClientContractTests
 	[Fact]
 	public async Task A_refusal_carries_the_APIs_own_reason()
 	{
-		var handler = new StubHttp(HttpStatusCode.BadRequest, """{"error":"auth_failed"}""");
+		var handler = new StubHttp(HttpStatusCode.BadRequest, """{"error":"invalid"}""");
 
 		var failure = await Assert.ThrowsAsync<ApiException>(() =>
-			StubHttp
-				.Client(handler)
-				.ConnectDirectAsync(new ConnectDirectMailboxRequest("a@gmail.com", "x"))
+			StubHttp.Client(handler).CreatePaymentAsync(new CreatePaymentRequest(1m, "EUR"))
 		);
 
-		Assert.Equal("auth_failed", failure.Error);
+		Assert.Equal("invalid", failure.Error);
+	}
+
+	/// <summary>
+	/// The phone asks for Google's consent page and the return that hands the
+	/// outcome back to the app; it never sends a password.
+	/// </summary>
+	[Fact]
+	public async Task Connecting_gmail_asks_for_the_consent_page_and_the_apps_return()
+	{
+		var handler = new StubHttp(
+			HttpStatusCode.OK,
+			"""{"url":"https://accounts.google.com/o/oauth2/v2/auth?x=1"}"""
+		);
+
+		var start = await StubHttp
+			.Client(handler)
+			.AuthorizeGmailAsync(new GmailAuthorizeRequest("/mailboxes/app", "a@gmail.com"));
+
+		Assert.StartsWith("https://accounts.google.com/", start.Url);
+		Assert.Contains("\"returnUrl\":\"/mailboxes/app\"", handler.LastBody);
+		Assert.DoesNotContain("password", handler.LastBody, StringComparison.OrdinalIgnoreCase);
 	}
 
 	[Fact]

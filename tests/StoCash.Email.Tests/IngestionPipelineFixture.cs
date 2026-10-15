@@ -4,6 +4,7 @@ using StoCash.Application.Mailboxes;
 using StoCash.Application.NotificationSources;
 using StoCash.Application.Reconciliation;
 using StoCash.Domain.Mailboxes;
+using StoCash.Email.Inbound;
 using StoCash.Email.Ingestion;
 
 namespace StoCash.Email.Tests;
@@ -86,6 +87,22 @@ internal sealed class IngestionPipelineFixture : IDisposable
 		return await Pipeline(mode, resolver)
 			.ProcessAsync(message, await resolver.LoadScopeAsync());
 	}
+
+	/// <summary>A raw message pushed by the relay, attributed by its signed recipient.</summary>
+	internal async Task<MessageIngestionResult> RelayAsync(string rawMime, string recipient)
+	{
+		var resolver = Resolver(DeploymentMode.Cloud);
+		var receiver = new RelayedEmailReceiver(
+			resolver,
+			Pipeline(DeploymentMode.Cloud, resolver),
+			NullLogger<RelayedEmailReceiver>.Instance
+		);
+
+		using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(rawMime));
+		return await receiver.ReceiveAsync(stream, recipient, CancellationToken.None);
+	}
+
+	internal Task SaveAsync() => _database.Context.SaveChangesAsync();
 
 	internal async Task<ConnectedMailbox> ReloadAsync(Guid id) =>
 		(await _database.Context.ConnectedMailboxes.FindAsync(id))!;

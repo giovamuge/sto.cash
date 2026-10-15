@@ -45,6 +45,12 @@ internal sealed partial class PayoutAccountsViewModel(StoCashApiClient api, ISes
 		);
 	}
 
+	/// <summary>The connected source reporting on an account, if there is one.</summary>
+	public NotificationSourceResponse? ConnectedSourceFor(Guid accountId) =>
+		Sources.FirstOrDefault(source =>
+			source.PayoutAccountId == accountId && source.State == EmailConnectionState.Connected
+		);
+
 	internal async Task RefreshAsync()
 	{
 		await RunAsync(async () =>

@@ -24,6 +24,9 @@ public static class PublicProfileEndpoints
 			.MapGet("/{slug}", GetAsync)
 			.RequireRateLimiting(PublicPaymentEndpoints.RateLimitPolicy);
 		group.MapPost("/{slug}/unlock", UnlockAsync).RequireRateLimiting(UnlockRateLimitPolicy);
+		group
+			.MapGet("/{slug}/avatar", GetAvatarAsync)
+			.RequireRateLimiting(PublicPaymentEndpoints.RateLimitPolicy);
 
 		return app;
 	}
@@ -39,7 +42,11 @@ public static class PublicProfileEndpoints
 		return lookup.Status switch
 		{
 			PublicProfileStatus.Open => TypedResults.Ok(
-				PublicProfileResponse.FromDomain(lookup.Profile!, lookup.Accounts!)
+				PublicProfileResponse.FromDomain(
+					lookup.Profile!,
+					lookup.Accounts!,
+					await service.HasAvatarAsync(lookup.Profile!.Id)
+				)
 			),
 			PublicProfileStatus.NeedsPasscode => TypedResults.Json(
 				new { requiresPasscode = true },
@@ -47,6 +54,22 @@ public static class PublicProfileEndpoints
 			),
 			_ => TypedResults.NotFound(),
 		};
+	}
+
+	/// <summary>
+	/// The picture, under the same rule as the page: published, and opened with
+	/// the code when there is one. Anything else answers as if there were none.
+	/// </summary>
+	private static async Task<IResult> GetAvatarAsync(
+		string slug,
+		HttpRequest request,
+		PayeeProfileService service
+	)
+	{
+		var avatar = await service.GetPublicAvatarAsync(slug, request.Headers[AccessHeader]);
+		return avatar is null
+			? TypedResults.NotFound()
+			: TypedResults.File(avatar.Content, avatar.ContentType, lastModified: avatar.UpdatedAt);
 	}
 
 	private static async Task<IResult> UnlockAsync(

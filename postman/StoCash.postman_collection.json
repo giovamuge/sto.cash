@@ -131,6 +131,22 @@
 			"key": "webhook_secret",
 			"value": "",
 			"type": "string"
+		},
+		{
+			"key": "relay_secret",
+			"value": "development-only-relay-secret-not-a-secret"
+		},
+		{
+			"key": "relay_payment_id",
+			"value": ""
+		},
+		{
+			"key": "relay_payment_token",
+			"value": ""
+		},
+		{
+			"key": "wallet_available",
+			"value": ""
 		}
 	],
 	"item": [
@@ -1518,6 +1534,92 @@
 							}
 						}
 					]
+				},
+				{
+					"name": "List payments - one page",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payments?offset=0&limit=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments"
+							],
+							"query": [
+								{
+									"key": "offset",
+									"value": "0"
+								},
+								{
+									"key": "limit",
+									"value": "1"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('A page holds at most the limit', function () {",
+									"    pm.expect(pm.response.json().length).to.be.at.most(1);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "List payments - a page past the end is empty",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payments?offset=100000&limit=5",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments"
+							],
+							"query": [
+								{
+									"key": "offset",
+									"value": "100000"
+								},
+								{
+									"key": "limit",
+									"value": "5"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Nothing left to read', function () {",
+									"    pm.expect(pm.response.json()).to.have.lengthOf(0);",
+									"});"
+								]
+							}
+						}
+					]
 				}
 			]
 		},
@@ -1817,6 +1919,49 @@
 							}
 						}
 					]
+				},
+				{
+					"name": "List schedules - one page",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/schedules?offset=0&limit=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"schedules"
+							],
+							"query": [
+								{
+									"key": "offset",
+									"value": "0"
+								},
+								{
+									"key": "limit",
+									"value": "1"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('A page holds at most the limit', function () {",
+									"    pm.expect(pm.response.json().length).to.be.at.most(1);",
+									"});"
+								]
+							}
+						}
+					]
 				}
 			]
 		},
@@ -2036,26 +2181,29 @@
 					}
 				},
 				{
-					"name": "Direct connection preset (Gmail)",
+					"name": "Connect Gmail - Google's consent page",
 					"request": {
-						"method": "GET",
-						"header": [],
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
 						"url": {
-							"raw": "{{baseUrl}}/connected-mailboxes/direct/preset?address=anna@gmail.com",
+							"raw": "{{baseUrl}}/connected-mailboxes/gmail/authorize",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
 								"connected-mailboxes",
-								"direct",
-								"preset"
-							],
-							"query": [
-								{
-									"key": "address",
-									"value": "anna@gmail.com"
-								}
+								"gmail",
+								"authorize"
 							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"returnUrl\": \"/banks/connect\", \"loginHint\": \"anna@gmail.com\"}"
 						}
 					},
 					"event": [
@@ -2064,41 +2212,53 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test('Status code is 200', function () {",
-									"    pm.response.to.have.status(200);",
+									"// Read-only access through Google's own consent screen: no password route exists.",
+									"// 501 when this installation has no Google client or encryption key.",
+									"pm.test('200 with the consent page, or 501 when not configured', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 501]);",
 									"});",
-									"",
-									"pm.test('Knows Gmail and where to make an app password', function () {",
-									"    const preset = pm.response.json();",
-									"    pm.expect(preset.host).to.eql('imap.gmail.com');",
-									"    pm.expect(preset.appPasswordHelp).to.include('myaccount.google.com');",
-									"});"
+									"if (pm.response.code === 200) {",
+									"    pm.test('Asks Google for read-only Gmail, offline, with PKCE', function () {",
+									"        const url = pm.response.json().url;",
+									"        pm.expect(url).to.match(/^https:\\/\\/accounts\\.google\\.com\\//);",
+									"        pm.expect(decodeURIComponent(url)).to.include('https://www.googleapis.com/auth/gmail.readonly');",
+									"        pm.expect(url).to.include('access_type=offline');",
+									"        pm.expect(url).to.include('code_challenge=');",
+									"    });",
+									"}"
 								]
 							}
 						}
 					]
 				},
 				{
-					"name": "Direct connection preset (Outlook is not offered)",
+					"name": "Connect Gmail - a forged callback connects nothing (400)",
 					"request": {
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/connected-mailboxes/direct/preset?address=anna@outlook.com",
+							"raw": "{{baseUrl}}/connected-mailboxes/gmail/callback?code=abc&state=oa_forged",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
 								"connected-mailboxes",
-								"direct",
-								"preset"
+								"gmail",
+								"callback"
 							],
 							"query": [
 								{
-									"key": "address",
-									"value": "anna@outlook.com"
+									"key": "code",
+									"value": "abc"
+								},
+								{
+									"key": "state",
+									"value": "oa_forged"
 								}
 							]
+						},
+						"auth": {
+							"type": "noauth"
 						}
 					},
 					"event": [
@@ -2107,12 +2267,13 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test('Status code is 200', function () {",
-									"    pm.response.to.have.status(200);",
+									"// Anonymous by necessity (Google sends the browser back without a credential),",
+									"// so a state nobody issued must attach nothing to anyone.",
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
 									"});",
-									"",
-									"pm.test('No host: Outlook refuses passwords over IMAP', function () {",
-									"    pm.expect(pm.response.json().host).to.eql(null);",
+									"pm.test('Refused as an invalid state (or not configured here)', function () {",
+									"    pm.expect(pm.response.json().status).to.be.oneOf(['invalid_state', 'not_configured']);",
 									"});"
 								]
 							}
@@ -2120,7 +2281,7 @@
 					]
 				},
 				{
-					"name": "Direct connection - no password (400)",
+					"name": "The old app-password route is gone",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -2141,12 +2302,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"address\": \"anna@gmail.com\",\n  \"password\": \"\"\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
+							"raw": "{\"address\": \"anna@gmail.com\", \"password\": \"abcd efgh ijkl mnop\"}"
 						}
 					},
 					"event": [
@@ -2155,8 +2311,8 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test('Status code is 400', function () {",
-									"    pm.response.to.have.status(400);",
+									"pm.test('No route takes a mailbox password', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([404, 405]);",
 									"});"
 								]
 							}
@@ -3250,6 +3406,113 @@
 							}
 						}
 					]
+				},
+				{
+					"name": "Wallet status",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/wallet/status",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"wallet",
+								"status"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Says whether passes can be signed', function () {",
+									"    const body = pm.response.json();",
+									"    pm.expect(body.available).to.be.a('boolean');",
+									"    pm.collectionVariables.set('wallet_available', String(body.available));",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Wallet pass",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payout-accounts/{{payout_account_id}}/wallet-pass",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payout-accounts",
+								"{{payout_account_id}}",
+								"wallet-pass"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const available = pm.collectionVariables.get('wallet_available') === 'true';",
+									"",
+									"pm.test('A signed pass when certificates are configured, 501 otherwise', function () {",
+									"    if (available) {",
+									"        pm.response.to.have.status(200);",
+									"        pm.expect(pm.response.headers.get('Content-Type')).to.include('application/vnd.apple.pkpass');",
+									"    } else {",
+									"        pm.response.to.have.status(501);",
+									"    }",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Wallet pass - unknown account (404, or 501 without certificates)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payout-accounts/00000000-0000-0000-0000-000000000000/wallet-pass",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payout-accounts",
+								"00000000-0000-0000-0000-000000000000",
+								"wallet-pass"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const available = pm.collectionVariables.get('wallet_available') === 'true';",
+									"",
+									"pm.test('An account that is not yours is not found', function () {",
+									"    pm.response.to.have.status(available ? 404 : 501);",
+									"});"
+								]
+							}
+						}
+					]
 				}
 			]
 		},
@@ -3430,6 +3693,142 @@
 								"exec": [
 									"pm.test('Status code is 400', function () {",
 									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Profile photo - not an image (400)",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "image/jpeg"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/profile/avatar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"profile",
+								"avatar"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "not an image"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test('Says why', function () {",
+									"    pm.expect(pm.response.json().error).to.eql('invalid_image');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Profile photo - none yet (404)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/profile/avatar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"profile",
+								"avatar"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Public profile photo - none (404)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/u/{{profile_slug}}/avatar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"u",
+								"{{profile_slug}}",
+								"avatar"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Remove profile photo - none to remove (404)",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/profile/avatar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"profile",
+								"avatar"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
 									"});"
 								]
 							}
@@ -5196,6 +5595,292 @@
 			]
 		},
 		{
+			"name": "Inbound relay",
+			"description": "POST /inbound/email as the Cloudflare Email Worker calls it: raw MIME, the envelope recipient, and an HMAC over both. Attribution comes from the signed recipient, never from the message's own headers.",
+			"item": [
+				{
+					"name": "Relay - a payment for the relay to settle",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payments",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"amount\": 3.5, \"currency\": \"EUR\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('201', () => pm.response.to.have.status(201));",
+									"pm.collectionVariables.set('relay_payment_id', pm.response.json().id);",
+									"pm.collectionVariables.set('relay_payment_token', pm.response.json().token);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Relay a signed message (202)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "message/rfc822"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/inbound/email",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"inbound",
+								"email"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": ""
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.variables.unset('relay_recipient');",
+									"pm.variables.unset('relay_signing_secret');",
+									"// Signs exactly as deploy/cloudflare/email-worker.js does:",
+									"// HMAC-SHA256(secret, `${unixSeconds}.${recipient}.${hex(sha256(raw))}`).",
+									"const recipient = pm.variables.replaceIn(pm.variables.get('relay_recipient') || '{{ingest_address}}');",
+									"const token = pm.variables.get('relay_payment_token') || '';",
+									"const raw = [",
+									"  'From: notifications@testbank.example',",
+									"  'Subject: Payment received',",
+									"  'Content-Type: text/plain',",
+									"  '',",
+									"  'Amount: 3.50 EUR',",
+									"  'Token: ' + token,",
+									"  ''",
+									"].join('\\r\\n');",
+									"pm.request.body.update(raw);",
+									"const timestamp = Math.floor(Date.now() / 1000).toString();",
+									"const digest = CryptoJS.SHA256(CryptoJS.enc.Utf8.parse(raw)).toString(CryptoJS.enc.Hex);",
+									"const secret = pm.variables.get('relay_signing_secret') || pm.collectionVariables.get('relay_secret');",
+									"const signature = CryptoJS.HmacSHA256(`${timestamp}.${recipient}.${digest}`, secret).toString(CryptoJS.enc.Hex);",
+									"pm.request.headers.upsert({ key: 'X-StoCash-Recipient', value: recipient });",
+									"pm.request.headers.upsert({ key: 'X-StoCash-Timestamp', value: timestamp });",
+									"pm.request.headers.upsert({ key: 'X-StoCash-Signature', value: signature });"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('202 Accepted', () => pm.response.to.have.status(202));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "The relayed payment is Paid",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payments/{{relay_payment_id}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								"{{relay_payment_id}}"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Paid', () => pm.expect(pm.response.json().status).to.eql('Paid'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Relay - wrong signature (401)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "message/rfc822"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/inbound/email",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"inbound",
+								"email"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": ""
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.variables.set('relay_signing_secret', 'not-the-relay');",
+									"// Signs exactly as deploy/cloudflare/email-worker.js does:",
+									"// HMAC-SHA256(secret, `${unixSeconds}.${recipient}.${hex(sha256(raw))}`).",
+									"const recipient = pm.variables.replaceIn(pm.variables.get('relay_recipient') || '{{ingest_address}}');",
+									"const token = pm.variables.get('relay_payment_token') || '';",
+									"const raw = [",
+									"  'From: notifications@testbank.example',",
+									"  'Subject: Payment received',",
+									"  'Content-Type: text/plain',",
+									"  '',",
+									"  'Amount: 3.50 EUR',",
+									"  'Token: ' + token,",
+									"  ''",
+									"].join('\\r\\n');",
+									"pm.request.body.update(raw);",
+									"const timestamp = Math.floor(Date.now() / 1000).toString();",
+									"const digest = CryptoJS.SHA256(CryptoJS.enc.Utf8.parse(raw)).toString(CryptoJS.enc.Hex);",
+									"const secret = pm.variables.get('relay_signing_secret') || pm.collectionVariables.get('relay_secret');",
+									"const signature = CryptoJS.HmacSHA256(`${timestamp}.${recipient}.${digest}`, secret).toString(CryptoJS.enc.Hex);",
+									"pm.request.headers.upsert({ key: 'X-StoCash-Recipient', value: recipient });",
+									"pm.request.headers.upsert({ key: 'X-StoCash-Timestamp', value: timestamp });",
+									"pm.request.headers.upsert({ key: 'X-StoCash-Signature', value: signature });"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('401', () => pm.response.to.have.status(401));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Relay - an address nobody holds (accepted, then discarded)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "message/rfc822"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/inbound/email",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"inbound",
+								"email"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": ""
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.variables.unset('relay_signing_secret');",
+									"pm.variables.set('relay_recipient', 'v1aaaaaaaaaaaaa@in.localhost.sto.cash');",
+									"// Signs exactly as deploy/cloudflare/email-worker.js does:",
+									"// HMAC-SHA256(secret, `${unixSeconds}.${recipient}.${hex(sha256(raw))}`).",
+									"const recipient = pm.variables.replaceIn(pm.variables.get('relay_recipient') || '{{ingest_address}}');",
+									"const token = pm.variables.get('relay_payment_token') || '';",
+									"const raw = [",
+									"  'From: notifications@testbank.example',",
+									"  'Subject: Payment received',",
+									"  'Content-Type: text/plain',",
+									"  '',",
+									"  'Amount: 3.50 EUR',",
+									"  'Token: ' + token,",
+									"  ''",
+									"].join('\\r\\n');",
+									"pm.request.body.update(raw);",
+									"const timestamp = Math.floor(Date.now() / 1000).toString();",
+									"const digest = CryptoJS.SHA256(CryptoJS.enc.Utf8.parse(raw)).toString(CryptoJS.enc.Hex);",
+									"const secret = pm.variables.get('relay_signing_secret') || pm.collectionVariables.get('relay_secret');",
+									"const signature = CryptoJS.HmacSHA256(`${timestamp}.${recipient}.${digest}`, secret).toString(CryptoJS.enc.Hex);",
+									"pm.request.headers.upsert({ key: 'X-StoCash-Recipient', value: recipient });",
+									"pm.request.headers.upsert({ key: 'X-StoCash-Timestamp', value: timestamp });",
+									"pm.request.headers.upsert({ key: 'X-StoCash-Signature', value: signature });"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Always accepted once signed: refusing risks the relay bouncing it, and a",
+									"// bounce can switch off a real customer's Gmail forwarding.",
+									"pm.test('202 Accepted', () => pm.response.to.have.status(202));"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
 			"name": "Public — payer view",
 			"description": "The only route reachable without an account. What it does NOT return matters as much as what it does.",
 			"item": [
@@ -5745,6 +6430,133 @@
 						},
 						"auth": {
 							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Sign the throwaway account in again",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/sign-in",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"sign-in"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{throwaway_email}}\",\n  \"password\": \"{{user_password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.collectionVariables.set('throwaway_session',",
+									"    pm.response.json().token);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Delete the throwaway account (204)",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{throwaway_session}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/me",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"me"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Deleted outright — data, sessions, API keys — not deactivated.",
+									"pm.test('Status code is 204', function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "The deleted account's session is dead (401)",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{throwaway_session}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/me",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"me"
+							]
 						}
 					},
 					"event": [

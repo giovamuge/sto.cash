@@ -16,7 +16,15 @@ const AUTH_ROUTES = ["/signin", "/signup", "/verify-email"]
  * external sign-in impossible, and bouncing the event route would silently
  * drop every payer's activity.
  */
-const ANONYMOUS_ROUTES = ["/pay", "/api/pay", "/api/auth", "/auth"]
+const ANONYMOUS_ROUTES = [
+	"/pay",
+	"/api/pay",
+	"/api/auth",
+	"/auth",
+	// Google's return from a Gmail grant: the state authenticates it, and a
+	// grant started from the phone app arrives with no console session.
+	"/mailboxes",
+]
 
 /**
  * Whether a path is, or is inside, one of `routes`.
@@ -93,7 +101,11 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-	// Everything except Next's own assets and the favicon. Running this on
-	// static files would cost a function invocation per image.
-	matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+	// Everything except Next's own assets and the brand images (the coin, as
+	// favicon, home-screen icon and in the wordmark). Running this on static
+	// files would cost a function invocation per image — and would send a
+	// payer with no session to sign in for the coin on their payment page.
+	matcher: [
+		"/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|brand/).*)",
+	],
 }

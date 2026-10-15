@@ -18,9 +18,11 @@ internal sealed partial class PaymentDetailScreen(
 	Func<ScheduleScreen> schedule
 ) : Screen
 {
-	private readonly VerticalStackLayout _page = new() { Spacing = 16 };
-
-	protected override string? Heading => Strings.Web("payments.title");
+	private readonly VerticalStackLayout _page = new()
+	{
+		Spacing = 28,
+		Padding = new Thickness(Theme.Metric.Gutter, 8, Theme.Metric.Gutter, 32),
+	};
 
 	internal Guid PaymentId { get; set; }
 
@@ -33,12 +35,7 @@ internal sealed partial class PaymentDetailScreen(
 		Render();
 	}
 
-	protected override View Build() =>
-		new ScrollView
-		{
-			Content = _page,
-			Padding = new Thickness(Forms.Gutter, 12, Forms.Gutter, 32),
-		};
+	protected override View Build() => new ScrollView { Content = _page };
 
 	private void Render()
 	{
@@ -55,37 +52,8 @@ internal sealed partial class PaymentDetailScreen(
 		}
 
 		var amount = Money.Format(payment.Amount, payment.Currency);
-		_page.Children.Add(
-			new VerticalStackLayout
-			{
-				Spacing = 6,
-				Children =
-				{
-					new Label
-					{
-						Text = payment.Description ?? amount,
-						TextColor = Theme.Ink.Default,
-						FontFamily = Theme.Type.SansBold,
-						FontSize = 28,
-					},
-					new Label
-					{
-						Text = string.Join(
-							" · ",
-							new[]
-							{
-								payment.Description is null ? null : amount,
-								payment.PayerName,
-							}.Where(part => part is not null)
-						),
-						TextColor = Theme.Ink.I700,
-						FontFamily = Theme.Type.Sans,
-						FontSize = 14,
-					},
-					StatusBadge.For(payment.Status),
-				},
-			}
-		);
+		Title = payment.Description ?? payment.PayerName ?? payment.Token;
+		_page.Children.Add(Summary(payment, amount));
 
 		if (JustCreated)
 		{
@@ -102,7 +70,7 @@ internal sealed partial class PaymentDetailScreen(
 			_page.Children.Add(Review());
 		}
 
-		_page.Children.Add(Token(payment));
+		_page.Children.Add(Details(payment));
 		_page.Children.Add(Collection(payment));
 		_page.Children.Add(Activity());
 	}
@@ -122,86 +90,35 @@ internal sealed partial class PaymentDetailScreen(
 			Strings.Web("share.requestHint")
 		);
 
-	private View Review() =>
-		Surfaces.Section(
-			Strings.Web("payments.reviewStrip"),
+	/// <summary>The one decision waiting on the owner, with the preferred answer filled.</summary>
+	private View Review()
+	{
+		var dismiss = Buttons.Plain(
+			Typography.Sentence(Strings.Web("payments.review.dismiss")),
+			new Command(async () =>
+			{
+				await model.DismissAsync();
+				Render();
+			})
+		);
+		dismiss.HorizontalOptions = LayoutOptions.Center;
+		return Surfaces.Card(
 			new VerticalStackLayout
 			{
-				Spacing = 10,
+				Spacing = 12,
 				Children =
 				{
-					Forms.Note(Strings.Web("payments.review.explain")),
-					Buttons.Honey(
-						Strings.Web("payments.review.confirm"),
+					Typography.Headline(Strings.Web("payments.reviewTitle"), Theme.Role.Danger),
+					Typography.Subhead(Strings.Web("payments.review.explain")),
+					Buttons.Cta(
+						Typography.Sentence(Strings.Web("payments.review.confirm")),
 						new Command(async () =>
 						{
 							await model.ConfirmAsync();
 							Render();
 						})
 					),
-					Buttons.Outline(
-						Strings.Web("payments.review.dismiss"),
-						new Command(async () =>
-						{
-							await model.DismissAsync();
-							Render();
-						})
-					),
-				},
-			}
-		);
-
-	private static View Token(PaymentResponse payment)
-	{
-		var token = new Label
-		{
-			Text = payment.Token,
-			TextColor = Theme.Ember,
-			FontFamily = Theme.Type.MonoBold,
-			FontSize = 20,
-			VerticalOptions = LayoutOptions.Center,
-		};
-		var copy = Buttons.Outline(
-			Strings.Web("common.copy"),
-			new Command(async () =>
-			{
-				await Clipboard.Default.SetTextAsync(payment.Token);
-				await Feedback.CopiedAsync();
-			})
-		);
-		var row = new Grid
-		{
-			ColumnDefinitions =
-			[
-				new ColumnDefinition(GridLength.Star),
-				new ColumnDefinition(GridLength.Auto),
-			],
-		};
-		row.Add(token, 0, 0);
-		row.Add(copy, 1, 0);
-
-		var dates = string.Join(
-			"\n",
-			new[]
-			{
-				$"{Strings.Web("payments.created")}: {Money.DateTime(payment.CreatedAt)}",
-				$"{Strings.Web("payments.expires")}: {Money.DateTime(payment.ExpiresAt)}",
-				payment.PaidAt is { } paid
-					? $"{Strings.Web("payments.paidAt")}: {Money.DateTime(paid)}"
-					: null,
-			}.Where(line => line is not null)
-		);
-
-		return Surfaces.Section(
-			Strings.Web("payments.token"),
-			new VerticalStackLayout
-			{
-				Spacing = 8,
-				Children =
-				{
-					row,
-					Forms.Note(Strings.Web("payments.tokenInstructions")),
-					Forms.Note(dates),
+					dismiss,
 				},
 			}
 		);

@@ -41,17 +41,20 @@ internal sealed class RegisterScreen(RegisterViewModel model) : Screen
 			static (RegisterViewModel vm) => vm.HasError
 		);
 
+		var signIn = Buttons.Plain(
+			Strings.Get(Strings.AuthHaveAccount),
+			new Command(async () => await Nav.PopAsync(this))
+		);
+		signIn.HorizontalOptions = LayoutOptions.Center;
+
 		var page = Forms.Page(
 			Forms.Heading(Strings.Get(Strings.AuthSignUp)),
 			Forms.Labelled(Strings.Get(Strings.CommonEmail), Inputs.Field(email)),
 			Forms.Labelled(Strings.Get(Strings.CommonPassword), Inputs.Field(password)),
 			Forms.Labelled(Strings.Get(Strings.AuthDisplayName), Inputs.Field(name)),
 			error,
-			Buttons.Cta($"{Strings.Get(Strings.AuthSignUp)} →", model.SubmitCommand),
-			Buttons.Outline(
-				Strings.Get(Strings.AuthHaveAccount),
-				new Command(async () => await Navigation.PopAsync())
-			)
+			Buttons.Cta(Strings.Get(Strings.AuthSignUp), model.SubmitCommand),
+			signIn
 		);
 
 		page.BindingContext = model;

@@ -2,9 +2,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using StoCash.Application.Abstractions;
 using StoCash.Email.Configuration;
-using StoCash.Email.Direct;
 using StoCash.Email.Filters;
+using StoCash.Email.Gmail;
 using StoCash.Email.Imap;
+using StoCash.Email.Inbound;
 using StoCash.Email.Ingestion;
 using StoCash.Email.Parsing;
 using StoCash.Email.Receiving;
@@ -48,16 +49,19 @@ public static class EmailServiceCollectionExtensions
 		services.AddSingleton<IMailboxEmailReceiver, ImapEmailReceiver>();
 		services.AddScoped<MailboxCheckpointStore>();
 
-		// Customers' own inboxes: a short connection each, per run, never held.
-		services.AddSingleton<DirectImapClientFactory>();
-		services.AddScoped<IDirectMailboxReceiver, DirectMailboxReceiver>();
-		services.AddScoped<IMailboxConnectionTester, ImapMailboxConnectionTester>();
+		// Customers' own Gmail inboxes, read through the Gmail API with the
+		// read-only grant they gave. Not the operational mailbox above.
+		services
+			.AddHttpClient<GmailApiClient>()
+			.ConfigureHttpClient(client => client.Timeout = TimeSpan.FromSeconds(30));
+		services.AddScoped<IDirectMailboxReceiver, GmailMailboxReceiver>();
 
 		// Ingestion is a job, not a resident service: nothing here starts a
 		// timer or a background loop. The worker process (or, later, a push
 		// endpoint) calls EmailIngestionRunner once and exits.
 		services.AddScoped<EmailIngestionPipeline>();
 		services.AddScoped<EmailIngestionRunner>();
+		services.AddScoped<RelayedEmailReceiver>();
 
 		services.AddSingleton<IMailFilterGenerator, GmailFilterGenerator>();
 		services.AddSingleton<IMailFilterGenerator, SieveFilterGenerator>();

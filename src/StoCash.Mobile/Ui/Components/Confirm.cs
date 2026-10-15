@@ -22,7 +22,7 @@ internal static class Confirm
 						Text = question,
 						TextColor = Theme.Ink.Default,
 						FontFamily = Theme.Type.SansBold,
-						FontSize = 13,
+						FontSize = Theme.TextSize.Footnote,
 					},
 					new Grid
 					{

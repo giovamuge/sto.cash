@@ -53,7 +53,8 @@ namespace StoCash.Mobile.Client.Json;
 [JsonSerializable(typeof(ConnectedMailboxResponse))]
 [JsonSerializable(typeof(IReadOnlyList<ConnectedMailboxResponse>))]
 [JsonSerializable(typeof(CreateConnectedMailboxRequest))]
-[JsonSerializable(typeof(ConnectDirectMailboxRequest))]
+[JsonSerializable(typeof(GmailAuthorizeRequest))]
+[JsonSerializable(typeof(GmailAuthorizeResponse))]
 [JsonSerializable(typeof(DirectMailboxStatusResponse))]
-[JsonSerializable(typeof(MailProviderPresetResponse))]
+[JsonSerializable(typeof(WalletStatusResponse))]
 internal sealed partial class StoCashJsonContext : JsonSerializerContext;

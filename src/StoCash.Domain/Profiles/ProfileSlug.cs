@@ -27,6 +27,7 @@ public static class ProfileSlug
 			"link",
 			"login",
 			"logout",
+			"mailboxes",
 			"new",
 			"pay",
 			"payments",

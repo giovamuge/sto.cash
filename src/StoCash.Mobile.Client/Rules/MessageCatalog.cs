@@ -31,8 +31,9 @@ public sealed class MessageCatalog
 	public IEnumerable<string> Keys => _messages.Keys;
 
 	/// <summary>Italian for an Italian device, English for everything else.</summary>
+	/// <summary>English for English, Italian otherwise — the web console's default.</summary>
 	public static MessageCatalog For(CultureInfo culture) =>
-		culture.TwoLetterISOLanguageName == "it" ? Italian.Value : English.Value;
+		culture.TwoLetterISOLanguageName == "en" ? English.Value : Italian.Value;
 
 	public static MessageCatalog Language(string code) =>
 		code == "it" ? Italian.Value : English.Value;
