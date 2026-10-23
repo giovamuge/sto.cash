@@ -9,7 +9,7 @@ const CONTROL =
 export function Input({
 	className,
 	...props
-}: React.InputHTMLAttributes<HTMLInputElement>) {
+}: React.ComponentProps<"input">) {
 	return <input className={cn(CONTROL, className)} {...props} />
 }
 

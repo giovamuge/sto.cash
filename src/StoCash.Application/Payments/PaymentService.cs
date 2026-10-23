@@ -13,7 +13,7 @@ namespace StoCash.Application.Payments;
 /// throwing: "this payment is not awaiting review" is a routine, caller-
 /// driven condition that maps to an HTTP status, not an exceptional one.
 /// </summary>
-public sealed class PaymentService(
+public sealed partial class PaymentService(
 	StoCashDbContext dbContext,
 	TimeProvider timeProvider,
 	IOptions<PaymentOptions> options
@@ -43,6 +43,8 @@ public sealed class PaymentService(
 		string? callbackUrl = null,
 		Guid? payoutAccountId = null,
 		string? payerName = null,
+		string? description = null,
+		PaymentCollection? collection = null,
 		CancellationToken cancellationToken = default
 	)
 	{
@@ -55,12 +57,18 @@ public sealed class PaymentService(
 			currency,
 			token,
 			now,
-			options.Value.Expiration,
+			ExpirationFor(collection?.DueDate, now),
 			expectedPayerIban,
 			callbackUrl,
 			payoutAccountId,
-			payerName
+			payerName,
+			description
 		);
+
+		if (collection is not null)
+		{
+			payment.AttachCollection(collection);
+		}
 
 		dbContext.Payments.Add(payment);
 		await dbContext.SaveChangesAsync(cancellationToken);

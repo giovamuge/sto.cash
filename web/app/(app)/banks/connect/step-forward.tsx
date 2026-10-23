@@ -1,0 +1,99 @@
+import { getTranslations } from "next-intl/server"
+
+import { AutoRefresh } from "@/components/auto-refresh"
+import { CopyButton } from "@/components/copy-button"
+import { ButtonLink } from "@/components/ui/button"
+import type { ConnectedMailbox } from "@/lib/api/types"
+
+const GMAIL_FORWARDING =
+	"https://mail.google.com/mail/u/0/#settings/fwdandpop"
+
+/**
+ * Google's own gate: Gmail forwards nothing to an address until the address
+ * has proved it receives mail. Google sends it a code; StoCash intercepts the
+ * code on this mailbox's address and shows it here, so the user copies it
+ * back without ever needing access to that inbox.
+ */
+export async function StepForward({
+	mailbox,
+	next,
+}: {
+	mailbox: ConnectedMailbox
+	next: string
+}) {
+	const t = await getTranslations("connect.forward")
+	const common = await getTranslations("common")
+	const code = mailbox.forwardingConfirmationCode
+
+	return (
+		<div className="flex flex-col gap-5 p-4 sm:p-6">
+			<ol className="flex list-decimal flex-col gap-3 pl-5 text-sm">
+				<li>
+					{t("openSettings")}{" "}
+					<ButtonLink
+						href={GMAIL_FORWARDING}
+						target="_blank"
+						rel="noopener noreferrer"
+						variant="outline"
+						size="xs"
+					>
+						{t("openGmail")} ↗
+					</ButtonLink>
+				</li>
+				<li>
+					{t("addAddress")}
+					<div className="mt-2 flex flex-wrap items-center gap-2 rounded-[14px] border-2 border-ink bg-paper-200 p-2.5">
+						<code className="min-w-0 flex-1 break-all font-mono text-[13px] font-bold">
+							{mailbox.ingestAddress}
+						</code>
+						<CopyButton
+							value={mailbox.ingestAddress ?? ""}
+							label={common("copy")}
+							copiedLabel={common("copied")}
+							size="xs"
+						/>
+					</div>
+				</li>
+				<li>{t("waitCode")}</li>
+			</ol>
+
+			{code ? (
+				<div className="anim-pop flex flex-col items-center gap-3 rounded-[14px] border-3 border-ink bg-honey p-4 text-center">
+					<span className="micro-label">
+						{t("codeArrived")}
+					</span>
+					<div className="flex items-center gap-3">
+						<code className="font-mono text-3xl font-extrabold tracking-[0.08em]">
+							{code}
+						</code>
+						<CopyButton
+							value={code}
+							label={common("copy")}
+							copiedLabel={common("copied")}
+							size="sm"
+						/>
+					</div>
+					<p className="max-w-[48ch] text-[11px]">
+						{t("pasteCode")}
+					</p>
+					<p className="max-w-[48ch] rounded-xl bg-paper-50 px-3 py-2 text-[11px] font-bold">
+						⚠ {t("doNotForwardAll")}
+					</p>
+					<ButtonLink href={next}>{t("done")} →</ButtonLink>
+				</div>
+			) : mailbox.forwardingBlocked ? (
+				<p className="rounded-[14px] border-2 border-ember-600 bg-ember-600/10 p-3 text-xs font-bold text-ember-600">
+					{t("blocked")}
+				</p>
+			) : (
+				<div className="flex items-center gap-3 rounded-[14px] border-2 border-dashed border-paper-400 bg-paper-100 p-4">
+					<span className="anim-blink text-moss">●</span>
+					<p className="text-xs text-ink-700">
+						{t("waiting")}
+					</p>
+					<AutoRefresh />
+				</div>
+			)}
+		</div>
+	)
+}

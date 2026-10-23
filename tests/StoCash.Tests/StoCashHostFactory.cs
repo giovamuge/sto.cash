@@ -27,12 +27,25 @@ public sealed class StoCashHostFactory : WebApplicationFactory<Program>, IDispos
 	/// </summary>
 	public FakeEmailSender Emails { get; } = new();
 
+	public const string IngestDomain = "in.test.sto.cash";
+
+	/// <summary>What the inbound relay signs with; see InboundRelayTests.</summary>
+	public const string RelaySecret = "test-relay-secret";
+
 	protected override void ConfigureWebHost(IWebHostBuilder builder)
 	{
 		builder.UseEnvironment(Environments.Development);
 		builder.UseSetting("ConnectionStrings:Default", $"Data Source={_databasePath}");
 		builder.UseSetting("Email:Imap:Enabled", "false");
 		builder.UseSetting("Email:Smtp:Enabled", "false");
+
+		// Cloud is what the ingest address exists for, and the smoke tests are
+		// the only place composition itself is exercised — so the host boots in
+		// the mode that actually wires it.
+		builder.UseSetting("Deployment:Mode", "Cloud");
+		builder.UseSetting("Ingest:Domain", IngestDomain);
+		builder.UseSetting("Ingest:ServerKey", "test-ingest-server-key");
+		builder.UseSetting("Ingest:RelaySecret", RelaySecret);
 
 		builder.ConfigureServices(services =>
 		{

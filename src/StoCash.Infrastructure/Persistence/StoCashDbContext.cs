@@ -3,6 +3,8 @@ using StoCash.Domain.Mailboxes;
 using StoCash.Domain.Notifications;
 using StoCash.Domain.Payments;
 using StoCash.Domain.Payouts;
+using StoCash.Domain.Profiles;
+using StoCash.Domain.Schedules;
 using StoCash.Infrastructure.Persistence.Configurations;
 
 namespace StoCash.Infrastructure.Persistence;
@@ -22,18 +24,30 @@ public sealed class StoCashDbContext(DbContextOptions<StoCashDbContext> options)
 {
 	public DbSet<Payment> Payments => Set<Payment>();
 	public DbSet<NotificationSource> NotificationSources => Set<NotificationSource>();
+	public DbSet<ConnectedMailbox> ConnectedMailboxes => Set<ConnectedMailbox>();
 	public DbSet<MailboxCheckpoint> MailboxCheckpoints => Set<MailboxCheckpoint>();
 	public DbSet<ExtractionTemplate> ExtractionTemplates => Set<ExtractionTemplate>();
 	public DbSet<PayoutAccount> PayoutAccounts => Set<PayoutAccount>();
 	public DbSet<PaymentLinkEvent> PaymentLinkEvents => Set<PaymentLinkEvent>();
+	public DbSet<PayeeProfile> PayeeProfiles => Set<PayeeProfile>();
+	public DbSet<ProfileAvatar> ProfileAvatars => Set<ProfileAvatar>();
+	public DbSet<PaymentNotice> PaymentNotices => Set<PaymentNotice>();
+	public DbSet<PaymentSchedule> PaymentSchedules => Set<PaymentSchedule>();
+	public DbSet<MailboxCredential> MailboxCredentials => Set<MailboxCredential>();
 
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
 	{
 		modelBuilder.ApplyConfiguration(new PaymentConfiguration());
 		modelBuilder.ApplyConfiguration(new NotificationSourceConfiguration());
+		modelBuilder.ApplyConfiguration(new ConnectedMailboxConfiguration());
 		modelBuilder.ApplyConfiguration(new MailboxCheckpointConfiguration());
 		modelBuilder.ApplyConfiguration(new ExtractionTemplateConfiguration());
 		modelBuilder.ApplyConfiguration(new PayoutAccountConfiguration());
 		modelBuilder.ApplyConfiguration(new PaymentLinkEventConfiguration());
+		modelBuilder.ApplyConfiguration(new PayeeProfileConfiguration());
+		modelBuilder.ApplyConfiguration(new ProfileAvatarConfiguration());
+		modelBuilder.ApplyConfiguration(new PaymentNoticeConfiguration());
+		modelBuilder.ApplyConfiguration(new PaymentScheduleConfiguration());
+		modelBuilder.ApplyConfiguration(new MailboxCredentialConfiguration());
 	}
 }

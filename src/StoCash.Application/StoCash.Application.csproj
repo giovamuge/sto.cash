@@ -18,5 +18,16 @@
     <!-- Outbound HTTP for payment callbacks: IHttpClientFactory gives pooled,
          correctly-disposed handlers rather than a socket leak per call. -->
     <PackageReference Include="Microsoft.Extensions.Http" Version="10.*" />
+    <!-- Signs Apple Wallet passes (PKCS #7, detached). Verified on nuget.org:
+         official ID, owners Microsoft and dotnetframework, verified prefix. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The pass's icon and logo, generated from the wordmark in Space Grotesk. -->
+    <EmbeddedResource
+      Include="Wallet\Assets\*.png"
+      LogicalName="StoCash.Wallet.%(Filename)%(Extension)"
+    />
   </ItemGroup>
 </Project>

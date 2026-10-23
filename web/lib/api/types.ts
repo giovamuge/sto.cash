@@ -24,6 +24,13 @@ export type Payment = {
 	payoutAccountId: string | null
 	/** The owner's own label for who owes this. Never shown to the payer. */
 	payerName: string | null
+	/** What the payment is for, in the owner's words. Shown to the payer. */
+	description: string | null
+	/** ISO date (yyyy-mm-dd). */
+	dueDate: string | null
+	payerEmail: string | null
+	remindersEnabled: boolean
+	scheduleId: string | null
 }
 
 export type CreatePaymentInput = {
@@ -33,6 +40,10 @@ export type CreatePaymentInput = {
 	callbackUrl?: string | null
 	payoutAccountId?: string | null
 	payerName?: string | null
+	description?: string | null
+	dueDate?: string | null
+	payerEmail?: string | null
+	reminders?: boolean
 }
 
 export type User = {
@@ -55,13 +66,47 @@ export type EmailConnectionState =
 
 export type FilterFormat = "Gmail" | "Sieve" | "Manual"
 
+/**
+ * One mailbox a user has connected, and the ingest address StoCash derived for
+ * it. The address is per mailbox rather than per bank on purpose: every Gmail
+ * forwarding destination costs a full Google verification round trip.
+ */
+export type ConnectedMailbox = {
+	id: string
+	address: string
+	provider: FilterFormat
+	/** Forwarding through the owner's filter, or read directly with an app password. */
+	method: "Forwarding" | "Direct"
+	/**
+	 * Where this mailbox's filter must forward to. Null for a direct (Gmail
+	 * API) connection, which forwards nothing.
+	 */
+	ingestAddress: string | null
+	state: EmailConnectionState
+	/**
+	 * The code Google mailed to the ingest address, once it has arrived. Gmail
+	 * forwards nothing to a destination until this has been pasted back into
+	 * its settings, so showing it is what unblocks onboarding.
+	 */
+	forwardingConfirmationCode: string | null
+	forwardingConfirmationUrl: string | null
+	/**
+	 * The confirmation has not arrived in far longer than Google takes —
+	 * usually a Workspace tenant that forbids external forwarding, where
+	 * nothing ever fails visibly.
+	 */
+	forwardingBlocked: boolean
+	createdAt: string
+	verifiedAt: string | null
+}
+
 export type NotificationSource = {
 	id: string
+	connectedMailboxId: string
 	displayName: string
 	senderPattern: string
 	contentKeywords: string[]
 	filterFormat: FilterFormat
-	mailboxAddress: string
 	state: EmailConnectionState
 	amountLabel: string | null
 	ibanLabel: string | null
@@ -73,10 +118,10 @@ export type NotificationSource = {
 }
 
 export type CreateNotificationSourceInput = {
+	connectedMailboxId: string
 	displayName: string
 	senderPattern: string
 	filterFormat: FilterFormat
-	mailboxAddress: string
 	contentKeywords?: string[] | null
 	amountLabel?: string | null
 	ibanLabel?: string | null

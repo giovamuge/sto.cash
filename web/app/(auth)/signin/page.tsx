@@ -11,10 +11,10 @@ import { ProviderButtons } from "@/app/(auth)/provider-buttons"
 export default async function SignInPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ next?: string }>
+	searchParams: Promise<{ next?: string; deleted?: string }>
 }) {
 	const t = await getTranslations("auth.signIn")
-	const { next } = await searchParams
+	const { next, deleted } = await searchParams
 
 	// A provider that is not configured is absent from this list, so the UI
 	// only ever offers buttons that will actually work.
@@ -23,6 +23,14 @@ export default async function SignInPage({
 	return (
 		<Card className="space-y-5">
 			<h2 className="text-xl font-extrabold">{t("title")}</h2>
+			{deleted ? (
+				<p
+					role="status"
+					className="rounded-[14px] border-2 border-ink bg-paper-200 p-3 text-sm"
+				>
+					{t("accountDeleted")}
+				</p>
+			) : null}
 
 			<AuthForm action={signInAction} submitLabel={t("submit")}>
 				<input

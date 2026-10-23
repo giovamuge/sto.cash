@@ -3,7 +3,7 @@ using StoCash.Api.Contracts;
 using StoCash.Application.Abstractions;
 using StoCash.Application.Messaging;
 using StoCash.Application.NotificationSources;
-using StoCash.Application.Reconciliation;
+using StoCash.Email.Ingestion;
 using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Api.Endpoints;
@@ -27,20 +27,9 @@ public static class DevelopmentEndpoints
 			async (
 				SimulateEmailRequest request,
 				IEmailReceiver receiver,
-				IEmailParser parser,
-				ReconciliationService reconciliation,
-				NotificationSourceVerificationService verification,
-				NotificationSourceResolver sourceResolver
-			) =>
-				await SimulateAsync(
-					request,
-					receiver,
-					parser,
-					reconciliation,
-					verification,
-					sourceResolver,
-					timeProvider
-				)
+				NotificationSourceResolver sourceResolver,
+				EmailIngestionPipeline pipeline
+			) => await SimulateAsync(request, receiver, sourceResolver, pipeline, timeProvider)
 		);
 
 		email.MapPost("/send-test", SendTestAsync);
@@ -55,44 +44,51 @@ public static class DevelopmentEndpoints
 	}
 
 	/// <summary>
-	/// Simulates a forwarded notification through the same steps the
-	/// background poller uses, so what is exercised here is the real path.
+	/// Simulates a forwarded notification by handing it to the very pipeline
+	/// the background poller uses — not a re-implementation of it. Attribution
+	/// is a security rule, and a second copy of it here is exactly how the dev
+	/// path would come to disagree with the real one.
 	/// </summary>
 	private static async Task<IResult> SimulateAsync(
 		SimulateEmailRequest request,
 		IEmailReceiver receiver,
-		IEmailParser parser,
-		ReconciliationService reconciliation,
-		NotificationSourceVerificationService verification,
 		NotificationSourceResolver sourceResolver,
+		EmailIngestionPipeline pipeline,
 		TimeProvider timeProvider
 	)
 	{
 		var receivedAt = request.ReceivedAt ?? timeProvider.GetUtcNow();
-		var rawInput = new RawEmailInput(request.From, request.Subject, request.Body, receivedAt);
+		var rawInput = new RawEmailInput(
+			request.From,
+			request.Subject,
+			request.Body,
+			receivedAt,
+			request.DeliveredTo
+		);
 
-		var message = receiver.Receive(rawInput);
+		var scope = await sourceResolver.LoadScopeAsync();
+		var result = await pipeline.ProcessAsync(receiver.Receive(rawInput), scope);
 
-		if (await verification.TryHandleAsync(message))
+		return result.Outcome switch
 		{
-			return TypedResults.Ok(new { handled = "verification-probe" });
-		}
-
-		var match = await sourceResolver.ResolveAsync(message.From);
-		var notification = parser.Parse(message, match.Source, match.Templates);
-
-		if (notification is null)
-		{
-			return TypedResults.BadRequest(
+			MessageIngestionOutcome.VerificationProbe => TypedResults.Ok(
+				new { handled = "verification-probe" }
+			),
+			MessageIngestionOutcome.ForwardingConfirmation => TypedResults.Ok(
+				new { handled = "forwarding-confirmation" }
+			),
+			MessageIngestionOutcome.Unattributable => TypedResults.BadRequest(
+				new
+				{
+					error = "deliveredTo is not a live ingest address, so the message "
+						+ "belongs to no account.",
+				}
+			),
+			MessageIngestionOutcome.NotParseable => TypedResults.BadRequest(
 				new { error = "Could not extract a payment notification from the message." }
-			);
-		}
-
-		// Same attribution rule as the real ingestion path: the matched source
-		// says whose notification this is, and without one the tokenless
-		// fallbacks refuse to run.
-		var result = await reconciliation.ReconcileAsync(notification, match.Source?.OwnerUserId);
-		return TypedResults.Ok(ReconciliationResponse.FromResult(result));
+			),
+			_ => TypedResults.Ok(ReconciliationResponse.FromResult(result.Reconciliation!.Value)),
+		};
 	}
 
 	private static async Task<IResult> SendTestAsync(

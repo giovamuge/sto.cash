@@ -16,6 +16,18 @@ export async function signOutAction() {
 	redirect("/signin")
 }
 
+/**
+ * Deletes the account outright — data, sessions, API keys, Gmail grants —
+ * then drops the cookie of a session that no longer exists. Unlike sign-out,
+ * a failure is not swallowed: the person must not be told their account is
+ * gone when it is not.
+ */
+export async function deleteAccountAction() {
+	await auth.deleteAccount()
+	await endSession()
+	redirect("/signin?deleted=1")
+}
+
 export async function signOutEverywhereAction() {
 	await auth.signOutEverywhere().catch(() => undefined)
 	await endSession()

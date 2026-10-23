@@ -9,81 +9,32 @@ The product is privacy-first and designed to eventually support self-hosting.
 
 ---
 
-# Current MVP
+# Redesign in progress
 
-The first goal is to validate the core payment reconciliation idea.
+`docs/REDESIGN.md` is the source of truth for in-flight redesign work, and
+`docs/TASKS.md` is the sequenced plan. Read them before changing anything in
+reconciliation, notification sources, email ingestion or payouts. They are
+referenced, not imported, because they are large and only relevant to that
+work.
 
-The MVP must be able to:
-
-1. Create a payment.
-2. Generate a cryptographically secure payment token.
-3. Persist the payment using EF Core and SQLite.
-4. Receive a simulated email notification.
-5. Parse the notification.
-6. Match the notification against a pending payment.
-7. Change the payment state from Pending to Paid.
-
-Do not implement real payment-provider integrations yet.
-
-Real email infrastructure (IMAP receiving, SMTP sending) is now in scope,
-starting with a generic configurable IMAP/SMTP adapter (see Email architecture).
-
-Do not implement authentication yet.
-
-Do not implement an LLM yet.
+Security invariant, `Cloud` mode: tenant attribution comes from the ingest
+address the message was delivered to, never from the `From` header. The `From`
+header is a check, never an identifier. This does not apply in `SelfHosted`
+mode, where the operator owns the mailbox.
 
 ---
 
-# Technology
+# Scope
 
-- .NET 10
-- ASP.NET Core
-- Entity Framework Core 10
-- SQLite
-- C#
-- Docker
-
-The application is a modular monolith: one deployable process, split across
-several assemblies so the layer boundaries are enforced by the compiler
-rather than by convention.
-
-Entry-point assembly (the deployed unit):
-
-StoCash
-
-Root namespace:
-
-StoCash
+Do not implement real payment-provider integrations yet.
 
 ---
 
 # Naming
 
-Product:
-
-sto.cash
-
-.NET assembly:
-
-StoCash
-
-Root namespace:
-
-StoCash
-
-Docker image:
-
-stocash
-
-SQLite database:
-
-stocash.db
-
-Docker volume:
-
-stocash-data
-
-Avoid unnecessary punctuation in technical identifiers.
+The product is sto.cash; every technical identifier (assembly, namespace,
+Docker image, database, volume) is StoCash/stocash. Avoid unnecessary
+punctuation in technical identifiers.
 
 ---
 
@@ -112,7 +63,7 @@ Rules:
 
 ## Ports and adapters
 
-Interfaces belong to the layer that *needs* the capability, implementations
+Interfaces belong to the layer that _needs_ the capability, implementations
 to the layer that provides it. Every port lives in
 StoCash.Application/Abstractions/ and is implemented in StoCash.Email:
 
@@ -169,7 +120,7 @@ Payment states:
   a tokenless signal that could not pick one candidate over another, and the
   interpretation gate — a message whose amount matches but which reads as a
   rejection, a debit or a fee, or which was understood too weakly to act on.
-  The second applies to the token path too: a token makes the *lookup* exact,
+  The second applies to the token path too: a token makes the _lookup_ exact,
   it does not make a rejection notice a payment confirmation.
 
 Email connection states:
@@ -220,10 +171,13 @@ StoCash must NOT access the end user's personal mailbox.
 
 Do not implement, against an end user's personal mailbox:
 
-- Gmail OAuth;
 - Outlook OAuth;
-- mailbox passwords;
-- direct mailbox access.
+- mailbox passwords (app passwords included);
+- IMAP access to it;
+- any Gmail scope broader than `gmail.readonly` —
+
+except the opt-in Gmail direct connection described below, under exactly the
+constraints listed there.
 
 The intended model is:
 
@@ -239,7 +193,32 @@ operates (e.g. an IMAP inbox StoCash owns, where users forward notifications).
 Connecting to that operational mailbox via IMAP/SMTP with a password (e.g. a
 Gmail app password) is not "accessing the user's mailbox" and is allowed. It
 is a transport adapter behind IEmailReceiver, not an exception to the rule
-above — StoCash still never connects to a mailbox owned by an end user.
+above. Neither is the Cloudflare relay (`POST /inbound/email`), which receives
+forwarded mail without any mailbox at all.
+
+**Gmail direct connection — the one owner-approved exception** (decided
+2026-09-30, replacing app passwords). A user may choose, instead of
+forwarding, to grant StoCash read access to their Gmail through Google's own
+OAuth consent screen (MailboxMethod.Direct). Forwarding stays the default and
+the recommended path. The exception holds only under all of these, and none
+may be relaxed without asking the owner:
+
+- opt-in per mailbox, through Google's consent screen; StoCash never receives
+  or stores a password, and disconnecting revokes the grant at Google and
+  deletes it;
+- scope `gmail.readonly` only, through the Gmail API — never
+  `https://mail.google.com/` (IMAP over OAuth), which also allows deletion; a
+  consent where the owner unticked Gmail is revoked, not kept;
+- the refresh token is stored only as AES-GCM ciphertext (SecretProtector, key
+  in Security__EncryptionKey, never in the database); no key or no Google
+  client disables the feature; it is never logged or returned by any route;
+- Google is asked only for messages matching a configured bank's sender AND
+  its keywords, received after the grant (GmailQuery); the history before
+  connecting is never read;
+- a revoked grant (`invalid_grant`) disconnects the mailbox instead of being
+  retried;
+- production use beyond Google's 100 test users requires Google's OAuth
+  verification for a restricted scope, including the yearly CASA assessment.
 
 Do not persist raw email content by default.
 
@@ -249,20 +228,9 @@ Extract only the information required for reconciliation.
 
 # Email architecture
 
-Email receiving and email parsing are separate concerns.
-
-Implementations:
-
-- TestEmailReceiver — push-style, used by the dev simulation endpoint and tests.
-- ImapEmailReceiver — pull-style, polls a StoCash-operated IMAP mailbox for
-  messages newer than the last one processed (tracked in the database, not
-  via \Seen). Generic and provider-agnostic: configured via host, port,
-  SSL, username and password, so it works with Gmail (via app password) or
-  any other IMAP provider without provider-specific code. No vendor API
-  (e.g. no Gmail API/OAuth) is used — plain IMAP protocol only.
-- SmtpEmailSender — generic SMTP sender behind IEmailSender, configured the
-  same way, for future outbound payment-request emails.
-- future WebhookEmailReceiver.
+Email receiving and email parsing are separate concerns. Receiver internals —
+the IMAP checkpoint, server-side search, the persistent connection, PDF text
+extraction — are in src/StoCash.Email/CLAUDE.md.
 
 Conceptually, for receiving:
 
@@ -277,60 +245,26 @@ The payment domain must not depend on IMAP, SMTP or a specific email provider.
 IMAP/SMTP-specific code stays in the Email layer behind IEmailReceiver,
 IMailboxEmailReceiver and IEmailSender.
 
-Mailbox polling is idempotent: messages are never marked \Seen; instead a
-single MailboxCheckpoint row per folder tracks only the last processed UID
-(no per-message log — just "the last one read", by id, nothing else, in
-line with the privacy/minimal-persistence rules above). The checkpoint only
-advances past a message once it has been handled successfully, so a failed
-cycle naturally retries it on the next poll. Reconciliation itself is also
-idempotent regardless of how many times a notification is processed.
+One mailbox, many customers, so which address inside it a message was
+delivered to is what says whose the message is. ConnectedMailbox (Domain)
+owns one derived ingest address per connected mailbox — a version prefix
+plus the first eight bytes of HMACSHA256(Ingest:ServerKey, mailboxId),
+base32-encoded on the Ingest:Domain catch-all. Nothing is provisioned; the
+address is a pure function of the mailbox id and the inbound direction is an
+indexed lookup on the stored local part, since an HMAC cannot be inverted.
+IngestAddress.Resolve distinguishes three outcomes and the middle one is
+the point: an address issued under a rotated key is Retired, not Unknown, so
+its owner can be told to redo the setup rather than have their mail silently
+dropped. ImapMessageReader reads the recipient from Delivered-To, then
+X-Original-To, then the envelope To — in that order, because the receiving
+MTA prepends its own Delivered-To and a forwarded message carries the
+customer's own inbox further down the chain.
 
-For performance, each poll only searches UIDs above the checkpoint (a UID
-range SEARCH), not the whole mailbox — cost stays proportional to new mail,
-not mailbox history. The first time a folder is seen (no checkpoint row
-yet), the checkpoint is bootstrapped to the folder's current tip instead of
-backfilling every pre-existing message — connecting an established mailbox
-starts watching from "now", not replaying its history. If UidValidity
-changes (the server reassigned UIDs), the checkpoint resets to the new tip
-the same way, since old UIDs are no longer comparable. Before downloading a
-candidate message's full body, its envelope (From/Subject) is checked
-cheaply: only messages matching a registered NotificationSource's
-SenderPattern, or carrying the verification marker, are fetched in full and
-returned; the rest still advance the checkpoint and are skipped before
-body/PDF parsing. This mirrors the same OR condition already enforced
-upstream by the generated Gmail/Sieve filters.
-
-ImapEmailReceiver is a singleton holding one persistent, authenticated
-IMAP connection reused across poll cycles — connecting and authenticating
-every cycle is unnecessary read/write overhead against the mail server. A
-cycle reconnects only when the existing connection actually isn't usable
-(never connected yet, dropped by the server, or a command fails with a
-connection-level error), retried once. Access is serialized (ImapClient
-isn't safe for concurrent use); each cycle still opens its own short-lived
-DbContext scope via IServiceScopeFactory, since a singleton cannot hold a
-scoped DbContext directly. A whole cycle (connect/search/fetch) is bounded
-by ImapReceiverOptions.CycleTimeout so a stalled connection can't hang the
-background service indefinitely.
-
-The operational mailbox is the single ingestion point regardless of how a
-given account's notifications reach it: forwarded there by the user's own
-mailbox filter, or received there directly (e.g. the provider's
-notification address configured to this mailbox instead). Both are plain
-IMAP mail to ImapEmailReceiver — no structural distinction between the two;
-which one a given NotificationSource uses is just how its SenderPattern
-traffic arrives, not a different code path.
-
-Many bank notification emails never echo the transfer causale/reference back
-in the email body — some only attach a PDF receipt ("contabile") that does
-contain it. To handle this, ImapEmailReceiver extracts the text layer from
-PDF attachments (PdfTextExtractor, text-layer only, no OCR — stays
-deterministic) and DeterministicEmailParser tries body, then subject, then
-each attachment text in order, stopping at the first one containing a token.
-Amount/provider are read from that same source text, not always the body.
-
-Payment tokens are plain alphanumeric (no punctuation) specifically so they
-survive being typed into a causale/reference field that strips special
-characters; see "Payment token" above.
+The unit is the mailbox, not the source: every Gmail forwarding destination
+costs a full Google verification round trip, so one address per source would
+charge a user three verifications for three banks. The address only has to
+answer whose message this is; which bank it is is resolved afterwards, among
+that account's own sources.
 
 IMAP/SMTP credentials, and any other secret, must never be committed to the
 repository. Use a local .env file (gitignored, loaded only in development)
@@ -369,88 +303,55 @@ filter for their own mailbox, and verify it actually works, without
 StoCash ever touching that mailbox via API/OAuth (same privacy rule as
 elsewhere).
 
-Each source can optionally override where its own notifications carry the
-amount/IBAN (AmountLabel/IbanLabel, e.g. Fineco's real notifications use
-"Importo:", not the built-in "Amount:"/"Importo:" DeterministicEmailParser
-already tries for everyone) — set at creation, per source, so each person
-configures their own bank's wording without a code change. Left unset for
-providers the built-in generic extraction already covers (the intent of
-"except for specific services... handled by the service itself"). The
-caller (EmailIngestionPipeline, and the dev /email/simulate endpoint)
-resolves which source a message's sender matches
-(NotificationSource.MatchesSender — the same substring rule used to build
-its Gmail/Sieve filter), fetches that source's ExtractionTemplates, and
-passes both into IEmailParser.Parse; the parser itself stays DB-free.
+Per-source extraction labels and ExtractionTemplates are in
+src/StoCash.Email/Parsing/CLAUDE.md; the generated Gmail/Sieve filter formats
+in src/StoCash.Email/Filters/CLAUDE.md. Every generated filter matches the
+source's sender OR the [StoCash-Verify] marker, and the Gmail one must set
+shouldNeverSpam — Gmail silently never forwards mail it filed as spam.
 
-A single AmountLabel/IbanLabel assumes one fixed notification structure per
-bank, which real bank notifications don't guarantee — the same bank sends
-structurally different formats depending on transaction type (e.g. "bonifico
-istantaneo" vs "bonifico SEPA"). ExtractionTemplate (Domain) covers this: a
-source can have zero or more of them, each a real, self-anonymized
-notification example the user pastes at onboarding with {{amount}}/{{iban}}/
-{{token}} placeholders marking where those fields appear.
-NotificationTemplateCompiler (Email) derives a label for each recognized
-placeholder from the text immediately preceding it on the same line (bounded
-to the current line/gap, not the whole paste, so it stays robust to dates/
-names elsewhere in the email varying between messages) — the exact same kind
-of label as AmountLabel/IbanLabel, reusing DeterministicEmailParser's
-BuildLabeledRegex as-is. Matching precedence, tried per field independently:
-pooled template-derived labels (every configured template, in creation
-order) → the source's own AmountLabel/IbanLabel → the built-in generic
-pattern. Matching is per-field, not per-whole-template: a message can pull
-its amount label from one template and its IBAN label from another — there's
-no need to classify "which variant is this" first. A misconfigured or
-non-matching label can never make matching worse than not configuring one,
-since the generic pattern is always the final fallback.
-
-BodyText is user-provided configuration entered once during onboarding
-(expected to be anonymized by the user before pasting) — the same category
-as the already-stored SenderPattern/ContentKeywords, not a new exception to
-"don't persist raw email content by default" below.
-
-Two importable filter formats, chosen deliberately because neither needs
-OAuth against the end user's mailbox:
-
-- Gmail — GmailFilterXmlGenerator builds an Atom feed (Settings → Filters
-  → Import filters). Schema verified against a real, confirmed-working
-  Gmail export: id/updated required at both feed and entry level, plus an
-  author block — Atom (RFC 4287) requires them, and Gmail's import
-  silently rejects a file missing them.
-- Sieve (RFC 5228) — SieveFilterGenerator builds a plain-text script for
-  self-hosted/Sieve-capable providers (e.g. Dovecot+ManageSieve, Fastmail).
-- Any other provider — plain-text manual instructions (criteria + forward
-  address), no generated file.
-
-Every generated filter matches the source's own sender pattern OR a fixed
-subject marker ([StoCash-Verify]) — same filter, two ways in. Optional
-ContentKeywords narrow the sender match further (sender AND any of these
-keywords in the body) for banks whose notifications need more than a bare
-domain match; Gmail expresses this via a hasTheWord query, Sieve via the
-RFC 5173 body extension (only required when keywords are set).
-
-Keep the Gmail hasTheWord query as short as valid Gmail search syntax
-allows: {a b c} is documented shorthand for (a OR b OR c) — use it instead
-of spelling out OR between every keyword — and from:@domain needs no
-parentheses around a single value. Only quote a keyword if it's a
-multi-word phrase. XML attributes here are single-quote delimited, so
-escape only &, <, >, and ' — not " (double quotes stay raw and unescaped,
-matching real Gmail exports; they're not the attribute delimiter).
+Sender matching is anchored and scoped, and both halves matter. Anchored:
+MatchesSender compares the pattern against the From address's own domain as
+a whole label, or against the whole address when the pattern names one — an
+unanchored Contains made "@intesasanpaolo.com" match
+"noreply@intesasanpaolo.com.attacker.tld", a domain anybody can register.
+Scoped: only the sources belonging to the mailbox the message was delivered
+to are considered, so two customers of the same bank cannot collide. The
+From header is a check, never an identifier.
 
 Verification is an active OTP self-test, not a wait for real traffic — in
-Cloud mode (see Deployment modes above). create sends a random code as a
-probe email (marker + code) to the provided MailboxAddress; if the filter
+Cloud mode (see Deployment modes above). A random code is sent as a probe
+email (marker + code) to the mailbox the source belongs to; if the filter
 works, it round-trips back to StoCash's own IMAP mailbox;
-EmailIngestionPipeline checks every incoming message for a pending
-code before payment parsing runs, and flips the source to Connected on
-match. Gmail only executes forwardTo for a destination address already
-verified via Gmail's own native forwarding flow — filter import alone is
-not sufficient, and that prerequisite must be surfaced to the user.
+EmailIngestionPipeline checks every incoming message for a pending code
+before payment parsing runs, and flips the source to Connected on match.
+
+The probe is sent by POST /notification-sources/{id}/send-probe, not by
+create. Order is the whole point: at creation the user has not been shown
+the filter, let alone imported it, so a probe sent then is never forwarded
+and verification hangs — which is what the default path used to do. The
+sequence Google imposes is: create the ConnectedMailbox (no probe) → user
+adds its ingest address in Gmail → Google mails a confirmation code to that
+address, which ForwardingConfirmationService intercepts and stores on the
+mailbox so it can be shown to the right person → user pastes it into Gmail
+→ user imports the filter → send-probe. Steps up to the paste happen once
+per mailbox; a second bank re-enters at the filter import.
+
+Gmail only executes forwardTo for a destination address already verified
+through that flow, so the confirmation is a hard prerequisite rather than a
+nicety. A Workspace tenant may forbid external forwarding outright, in which
+case the confirmation never arrives and nothing fails visibly; a mailbox
+Pending past IngestOptions.ForwardingConfirmationTimeout is reported as
+forwardingBlocked rather than left Pending for ever.
+
+Google's confirmation runs before source matching and never reaches
+reconciliation: it is Google talking about a mailbox, not a bank talking
+about money.
 
 In SelfHosted mode, NotificationSourceService skips this entirely: a
 source is created already Connected and no probe email is sent — there is
 no untrusted forwarding hop to prove, since the operator's own IMAP
-credentials already establish mailbox access. ResendVerificationAsync is a
-no-op in this mode.
+credentials already establish mailbox access. SendProbeAsync is a no-op in
+this mode.
 
 ---
 
@@ -486,7 +387,12 @@ Keep the payment state model simple.
 
 # Reconciliation
 
-The payment token is the primary reconciliation mechanism.
+Reconciliation has two mechanisms of equal standing. The payment token is the
+fast path, available when the bank echoes the reference back; multi-signal
+agreement is the normal path when it does not, which in Italy is the prevailing
+case rather than the exception. Neither is a degraded form of the other, and the
+default weights say so: Iban 3, Amount 2.5, Reference 2, Counterparty 1.5,
+Date 1, Currency 0.5 — the reference is not even the highest-weighted signal.
 
 A parsed notification may contain:
 
@@ -500,6 +406,14 @@ A parsed notification may contain:
 
 A valid token must match an existing pending payment.
 
+In Cloud mode it must also belong to the account the message was delivered
+to. The token proves _which_ payment is meant, not that a payment happened,
+and it is not secret: it goes in the transfer reference and is rendered on
+/pay/{token}, so the payer holds it. A mismatch returns TokenOwnerMismatch
+rather than TokenNotFound — the distinction separates a typo from someone
+forging a notification for a payment they owe. SelfHosted skips the check:
+the operator owns the ingestion mailbox, so everything in it is theirs.
+
 When amount and currency are available, validate them as well.
 
 ## Fallback reconciliation (no token)
@@ -511,7 +425,7 @@ notification's IBAN or matches its amount and currency exactly, and was created
 within PaymentOptions.FallbackMatchWindow and has not expired.
 
 Those candidates are ranked together by CandidateScorer rather than resolved by
-ordered tiers. The score is the weighted share of the *notification's own*
+ordered tiers. The score is the weighted share of the _notification's own_
 signals the payment agrees with — IBAN, amount, currency, counterparty name,
 transaction date, and a degraded token found in the causale. The denominator is
 fixed by the notification, not by the candidate, so every candidate is judged
@@ -549,7 +463,7 @@ kind is treated as no opinion, so a misclassification costs at most a manual
 confirmation. TransactionKind.Unknown — what a purely deterministic parse
 produces — never blocks anything.
 
-The token path keeps its exact, unconditional *lookup*, and a message carrying
+The token path keeps its exact, unconditional _lookup_, and a message carrying
 a token is never Ignored: the strictest verdict available to it is Review. But
 it is no longer unconditional in what it may do — a notification saying the
 transfer was rejected must not settle the payment it names, however exact the
@@ -590,78 +504,12 @@ The parser must be deterministic. Do not use an LLM, and never let any parser
 decide by itself that a payment is Paid — a parser reports what it found and
 how sure it is; ReconciliationService decides.
 
-Parsing is hybrid, split by what each half is actually good at. Both halves
-run on every message and are merged by NotificationMerge:
-
-- Deterministic (StoCash.Email/Parsing/Text/) finds everything with a shape:
-  amounts in either convention (1.250,00 and 1,250.00) with a currency symbol
-  or ISO code on either side, dates (numeric, ISO, spelled-out, with optional
-  time), IBANs, transaction identifiers (TRN/CRO/...), the causale, the
-  counterparty cue, and the payment token. HTML is flattened to text first
-  (PlainTextExtractor) — block tags become newlines, because the line a number
-  sits on is what bounds its context.
-- Semantic (StoCash.Email/Parsing/Semantic/) decides what those values *mean*:
-  which amount is the transaction rather than the balance or the commission,
-  which date is the movement's, and what kind of event the message announces
-  (TransactionKind: Credit/Debit/Refund/Fee/Rejected/BalanceUpdate/
-  NotATransaction/Unknown).
-
-DeterministicEmailParser is unchanged and still the authority on configured
-labels and ExtractionTemplates: an explicit label is a user stating where their
-bank puts things and nothing inferred may overrule it. The single exception is
-the one thing a label cannot check about itself — when the interpretation
-recognised the labelled number as a fee or a balance *and* identified a
-different number as the transaction, the interpretation wins ("Importo
-commissioni" matches an "Importo" label perfectly).
-
-## The semantic model
-
-Nearest-prototype classification over character 4-grams, word unigrams and word
-bigrams, TF-IDF weighted, cosine similarity, fitted at construction from
-corpora that live in the repository (IntentPrototypes, AmountRolePrototypes,
-DateRolePrototypes — Italian and English). Adding a bank's wording means adding
-a line to one of those lists, and it improves every source at once. That is the
-point: do not add a per-bank parser or a per-phrasing regex.
-
-Deliberately *not* a transformer (MiniLM / E5-small / BGE-small). Those need
-ONNX Runtime plus a downloaded model file, ~150-250 MB resident and 10-40 ms
-per inference; the ingestion worker is a `docker run --rm` per systemd tick, so
-it would pay the model load on every run and never amortise it. The task here
-is a closed set of intents over banking vocabulary in two languages, which is
-where lexical features are strong. What produces the context sensitivity is not
-the encoder but where it is applied: every candidate is classified from a
-window bounded by the sentence *and* by its neighbouring candidates, so
-"Commissione di 2 EUR sul bonifico di 50 EUR" gives each amount only the words
-that qualify it. Trailing context is weighted well below leading context.
-
-Measured (see Performance below): ~230 KB resident, 225 us to train the
-classifiers and 205 us to interpret a realistic notification in steady state,
-against 1.5 us for the deterministic parser alone. No model file, no download,
-no native dependency. Do not quote figures here — they belong in the benchmark
-results, which are the ones that get re-run.
-
-The encoder sits behind its own seam (NGramFeatures -> NGramVectorizer ->
-SparseVector -> PrototypeClassifier). Introducing an ONNX sentence encoder
-later is one class and changes nothing above it. Do not spread the encoder's
-representation beyond that seam.
-
-Out-of-vocabulary features are dropped rather than kept at a default weight:
-they can only contribute zero to a similarity, so keeping them would inflate
-the query's norm and depress every score in proportion to how much unrelated
-prose surrounded the candidate.
-
-## Confidence
-
-PaymentNotification carries a NotificationConfidence (overall plus per-field:
-kind, amount, counterparty, reference), all in [0, 1]. Its default is
-`Certain`, so a notification built the old way — and the token path — behaves
-exactly as before. Every threshold is configurable
-(SemanticParsingOptions, ReconciliationOptions); none is a literal at a call
-site.
-
-Every failure mode must cost a manual confirmation rather than a wrong one. A
-classification has to be confident before it may block a match, and a message
-naming a specific payment by token is never silently dropped.
+Parsing is hybrid — deterministic extraction plus a semantic n-gram
+classifier; its internals, the model's design constraints and the confidence
+contract are in src/StoCash.Email/Parsing/CLAUDE.md. Every failure mode must
+cost a manual confirmation rather than a wrong one: a classification has to be
+confident before it may block a match, and a message naming a specific payment
+by token is never silently dropped.
 
 ---
 
@@ -726,29 +574,7 @@ Do not introduce low-level optimizations merely because they are possible.
 
 Use profiling and benchmarks when optimization becomes necessary.
 
-bench/StoCash.Benchmarks (BenchmarkDotNet) covers the reconciliation path:
-parsing a notification, matching it against a SQLite database by candidate
-count, and the cost a worker tick pays before it does any work. It sits outside
-tests/ on purpose — tests/ mirrors src/ one-to-one, and a benchmark is not a
-test of anything.
-
-Two rules for it, both learned by getting them wrong:
-
-- `-- --check` asserts every benchmark reaches the branch its name claims. A
-  benchmark whose fixture stops producing an ambiguous match still reports a
-  clean timing, of the wrong code, and nothing else would notice.
-- The fixture clears the EF change tracker after seeding. Leaving it full made
-  the token path appear to scale with the number of pending payments, because
-  SaveChanges walks the tracker — a property of the fixture, not of the code.
-
-Reconciliation is not repeatable (settling a payment twice measures
-AlreadyPaid), so those benchmarks run one invocation per iteration and rebuild
-between them. That is noisy by construction: report medians, and treat the
-allocation figures — which are deterministic — as the sturdier signal.
-
-Results live in README.md under Performance -> Benchmarks, and are expected to
-be re-run and updated when that path changes. Do not restate them anywhere
-else; two copies of a number drift.
+Benchmark rules are in bench/CLAUDE.md; results live only in README.md.
 
 ---
 
@@ -846,7 +672,7 @@ Keep the AOT-friendly habits everywhere regardless:
 Generics are not the hazard here, and should not be avoided in the name of
 AOT: a generic instantiated over types known at compile time is exactly what
 ILC pre-generates. Reflection and runtime codegen are the hazard. Where a
-generic *is* worth avoiding it is for a different reason — see
+generic _is_ worth avoiding it is for a different reason — see
 PrototypeClassifier, which reduces its labels to dense indices so classifying
 never reaches for `EqualityComparer<T>`, and halves its similarity work in the
 process.
@@ -894,6 +720,11 @@ and are mapped only when the environment is Development.
 
 Swagger UI (Swashbuckle) is available at /swagger in Development only.
 
+The mobile app (src/StoCash.Mobile, .NET MAUI, with its typed client in
+src/StoCash.Mobile.Client) has its own constraints — no XAML, native
+navigation, AOT on iOS — in src/StoCash.Mobile/CLAUDE.md. It must offer the same
+features as the web console and follow the same visual design.
+
 ---
 
 # Docker
@@ -907,11 +738,6 @@ drift apart in dependency versions:
   image;
 - `stocash-worker` (target `worker`) — the one-shot ingestion job, on the
   smaller runtime base image (it serves no HTTP and is started on every tick).
-
-```bash
-docker build --target api    -t stocash:latest        .
-docker build --target worker -t stocash-worker:latest .
-```
 
 Persistent data:
 
@@ -1046,14 +872,7 @@ Prefer unit tests for domain logic and integration tests for EF Core behavior.
 
 tests/ mirrors src/ one-to-one. A test project references exactly the one
 assembly it covers, so a test cannot accidentally depend on a layer its
-subject does not:
-
-    src/StoCash.Domain          → tests/StoCash.Domain.Tests
-    src/StoCash.Infrastructure  → tests/StoCash.Infrastructure.Tests
-    src/StoCash.Application     → tests/StoCash.Application.Tests
-    src/StoCash.Email           → tests/StoCash.Email.Tests
-    src/StoCash.Api             → tests/StoCash.Api.Tests
-    src/StoCash                 → tests/StoCash.Tests
+subject does not.
 
 Plus tests/StoCash.TestSupport: shared fakes and helpers
 (SqliteTestDatabase, FakeTimeProvider, FakeEmailSender, MinimalPdfBuilder).
@@ -1072,26 +891,6 @@ its csproj, so test files start at the first test.
 
 ---
 
-# Development strategy
-
-Build a vertical slice first.
-
-First implementation:
-
-Create Payment
-→ secure token
-→ SQLite
-→ simulated email
-→ parser
-→ reconciliation
-→ Pending → Paid
-
-The vertical slice above is validated. Real email infrastructure (generic
-IMAP/SMTP adapter) is now being implemented on top of it, without changing
-the reconciliation layer.
-
----
-
 # Code style
 
 These rules are mechanical and non-negotiable. They are enforced by
@@ -1100,12 +899,8 @@ rather than waiting for review.
 
 ## Formatting
 
-- Indentation is **tabs**, width 4. Never spaces.
-- Maximum line width is **100 columns** (a tab counts as 4).
-- File-scoped namespaces. Usings outside the namespace.
-- LF line endings, UTF-8, final newline, no trailing whitespace.
-
-CSharpier is the formatter and reads these settings from .editorconfig:
+CSharpier is the formatter; it reads tabs, the 100-column limit, LF and the
+rest from .editorconfig:
 
 ```bash
 dotnet tool restore

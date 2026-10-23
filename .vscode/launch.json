@@ -2,6 +2,24 @@
 	"version": "0.2.0",
 	"configurations": [
 		{
+			"name": "Mobile (iOS simulator)",
+			"type": "maui",
+			"request": "launch",
+			"project": "${workspaceFolder}/src/StoCash.Mobile/StoCash.Mobile.csproj",
+			"targetFramework": "net10.0-ios",
+			"configuration": "Debug",
+			"targetPlatformIdentifier": "ios"
+		},
+		{
+			"name": "Mobile (Android emulator)",
+			"type": "maui",
+			"request": "launch",
+			"project": "${workspaceFolder}/src/StoCash.Mobile/StoCash.Mobile.csproj",
+			"targetFramework": "net10.0-android",
+			"configuration": "Debug",
+			"targetPlatformIdentifier": "android"
+		},
+		{
 			"name": "API",
 			"type": "coreclr",
 			"request": "launch",

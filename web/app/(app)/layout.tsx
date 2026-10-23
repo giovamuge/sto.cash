@@ -9,6 +9,7 @@ import { SESSION_EXPIRED } from "@/lib/session"
 import { ApiError, ApiUnavailableError } from "@/lib/api/client"
 import { me } from "@/lib/api/auth"
 import { listPayments } from "@/lib/api/payments"
+import { listNotificationSources } from "@/lib/api/notification-sources"
 import { listPayoutAccounts } from "@/lib/api/payouts"
 
 export default async function AppLayout({
@@ -45,9 +46,10 @@ export default async function AppLayout({
 	// The sidebar counts what the pages below it list, and both reads are
 	// deduplicated per request, so this costs no extra round trip. Failure is
 	// swallowed: a broken count must not take down the page it decorates.
-	const [payments, accounts] = await Promise.all([
+	const [payments, accounts, sources] = await Promise.all([
 		listPayments().catch(() => []),
 		listPayoutAccounts().catch(() => []),
+		listNotificationSources().catch(() => []),
 	])
 
 	return (
@@ -57,13 +59,14 @@ export default async function AppLayout({
 				counts={{
 					payments: payments.length,
 					accounts: accounts.length,
+					sources: sources.length,
 					review: payments.filter(
 						(payment) => payment.status === "NeedsReview",
 					).length,
 				}}
 			/>
 
-			<main className="flex min-w-0 flex-col">
+			<main className="flex min-w-0 flex-col pb-20 md:pb-0">
 				{user.emailVerified ? null : (
 					<div className="border-b-3 border-ink bg-honey px-6 py-2 text-center text-xs font-bold md:px-8">
 						{verify("banner")}{" "}
@@ -77,7 +80,10 @@ export default async function AppLayout({
 					namespaces={[
 						"common",
 						"payments",
+						"request",
 						"banks",
+						"connect",
+						"link",
 						"payoutMethods",
 						"settings",
 					]}

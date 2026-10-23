@@ -6,6 +6,7 @@ import {
 	dismissReviewAction,
 } from "@/app/(app)/payments/actions"
 import { PaymentActivity } from "@/app/(app)/payments/[id]/activity"
+import { CollectionPanel } from "@/app/(app)/payments/[id]/collection-panel"
 import { CopyButton } from "@/components/copy-button"
 import { PollStatus } from "@/components/poll-status"
 import { PaymentStatusBadge } from "@/components/ui/badge"
@@ -14,16 +15,24 @@ import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { Section } from "@/components/ui/section"
 import { ApiError } from "@/lib/api/client"
 import { getPayment } from "@/lib/api/payments"
+import { SharePanel } from "@/components/share/share-panel"
+import { publicUrl } from "@/lib/public-url"
 
 export default async function PaymentPage({
 	params,
+	searchParams,
 }: {
 	params: Promise<{ id: string }>
+	searchParams: Promise<{ created?: string }>
 }) {
 	const t = await getTranslations("payments")
+	const share = await getTranslations("share")
 	const common = await getTranslations("common")
 	const format = await getFormatter()
-	const { id } = await params
+	const [{ id }, { created }] = await Promise.all([
+		params,
+		searchParams,
+	])
 
 	const payment = await getPayment(id).catch((error) => {
 		// A payment belonging to someone else answers 404 as well — the API
@@ -34,11 +43,23 @@ export default async function PaymentPage({
 		throw error
 	})
 
+	const amount = format.number(payment.amount, {
+		style: "currency",
+		currency: payment.currency,
+	})
+
 	return (
 		<>
 			<PageHeader
-				title={payment.token}
-				subtitle={payment.payerName ?? undefined}
+				title={payment.description ?? amount}
+				subtitle={
+					[
+						payment.description ? amount : null,
+						payment.payerName,
+					]
+						.filter(Boolean)
+						.join(" · ") || undefined
+				}
 				aside={<PollStatus />}
 			/>
 
@@ -64,6 +85,33 @@ export default async function PaymentPage({
 					) : null}
 				</div>
 
+				{created ? (
+					<p
+						role="status"
+						className="anim-pop rounded-xl border-2 border-moss bg-moss/15 px-3 py-2 text-xs font-bold text-moss"
+					>
+						✓ {t("createdBanner")}
+					</p>
+				) : null}
+
+				{payment.status === "Pending" ? (
+					<SharePanel
+						title={share("requestTitle")}
+						url={publicUrl(`/pay/${payment.token}`)}
+						subject={share("requestSubject", { amount })}
+						message={
+							payment.description
+								? share("requestMessageFor", {
+										amount,
+										description:
+											payment.description,
+									})
+								: share("requestMessage", { amount })
+						}
+						hint={share("requestHint")}
+					/>
+				) : null}
+
 				<Section
 					title={t("token").toUpperCase()}
 					aside={
@@ -79,10 +127,7 @@ export default async function PaymentPage({
 								{t("amount")}
 							</div>
 							<div className="font-mono text-3xl font-extrabold tabular-nums">
-								{format.number(payment.amount, {
-									style: "currency",
-									currency: payment.currency,
-								})}
+								{amount}
 							</div>
 						</div>
 						<div className="flex-1 border-l-2 border-ink pl-5">
@@ -194,6 +239,8 @@ export default async function PaymentPage({
 						</div>
 					</Section>
 				) : null}
+
+				<CollectionPanel payment={payment} />
 
 				<PaymentActivity id={payment.id} />
 			</PageBody>

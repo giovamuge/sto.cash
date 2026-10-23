@@ -13,6 +13,10 @@ namespace StoCash.Application.NotificationSources;
 /// caller from also trying to parse it as a payment notification, regardless
 /// of whether the code still matches a pending source (e.g. already verified,
 /// or unknown).
+///
+/// The code lookup is scoped to the account the message was attributed to. A
+/// probe that arrives on one customer's ingest address must not be able to
+/// mark another customer's source Connected, however the code got into it.
 /// </summary>
 public sealed partial class NotificationSourceVerificationService(
 	StoCashDbContext dbContext,
@@ -20,8 +24,14 @@ public sealed partial class NotificationSourceVerificationService(
 	ILogger<NotificationSourceVerificationService> logger
 )
 {
+	/// <param name="ownerUserId">
+	/// The account the ingest address attributed this message to, or null in
+	/// SelfHosted mode where the operator owns the mailbox and there is only
+	/// one set of sources to look in.
+	/// </param>
 	public async Task<bool> TryHandleAsync(
 		EmailMessage message,
+		Guid? ownerUserId = null,
 		CancellationToken cancellationToken = default
 	)
 	{
@@ -38,13 +48,19 @@ public sealed partial class NotificationSourceVerificationService(
 
 		var code = match.Value;
 		var source = await dbContext.NotificationSources.SingleOrDefaultAsync(
-			candidate => candidate.VerificationCode == code,
+			candidate =>
+				candidate.VerificationCode == code
+				&& (ownerUserId == null || candidate.OwnerUserId == ownerUserId),
 			cancellationToken
 		);
 
 		if (source is null)
 		{
-			logger.LogWarning("Received a verification probe with an unknown code {Code}", code);
+			logger.LogWarning(
+				"Received a verification probe with a code {Code} that no source of the "
+					+ "attributed account claims",
+				code
+			);
 			return true;
 		}
 

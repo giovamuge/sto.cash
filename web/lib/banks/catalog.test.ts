@@ -47,3 +47,13 @@ describe("bank catalog", () => {
 		expect(findBank("not-a-bank")).toBeUndefined()
 	})
 })
+
+describe("sender patterns", () => {
+	// Sender matching compares whole domain labels, so a truncated pattern
+	// ("@paypal.") matches nothing and the bank's mail is silently dropped.
+	it.each(
+		BANK_CATALOG.map((bank) => [bank.id, bank.senderPattern]),
+	)("%s names a whole domain", (_, pattern) => {
+		expect(pattern).toMatch(/^@?[a-z0-9-]+(\.[a-z0-9-]+)+$/)
+	})
+})

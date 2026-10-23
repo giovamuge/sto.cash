@@ -5,13 +5,17 @@
 	},
 	"nav": {
 		"tagline": "reconciliation console",
-		"payments": "Payments",
+		"payments": "Requests",
 		"payoutMethods": "Accounts",
 		"review": "Review",
 		"settings": "Settings",
 		"signOut": "Sign out",
 		"lastMail": "LAST MAIL {age} AGO",
-		"noMailYet": "NO MAIL YET"
+		"noMailYet": "NO MAIL YET",
+		"detection": "Detection",
+		"link": "Your link",
+		"home": "Home",
+		"profile": "Profile"
 	},
 	"common": {
 		"save": "Save",
@@ -27,9 +31,12 @@
 		"genericError": "Something went wrong. Try again.",
 		"language": "Language",
 		"unavailableTitle": "Service unreachable",
-		"unavailableBody": "We cannot reach sto.cash right now. Try again shortly — nothing has been lost.",
+		"unavailableBody": "sto.cash can't be reached right now. Try again shortly — nothing has been lost.",
 		"retry": "Try again",
-		"signOut": "Sign out"
+		"signOut": "Sign out",
+		"discardTitle": "Discard your changes?",
+		"discardChanges": "Discard changes",
+		"keepEditing": "Keep editing"
 	},
 	"auth": {
 		"signIn": {
@@ -39,7 +46,8 @@
 			"submit": "Sign in",
 			"noAccount": "No account yet?",
 			"signUpLink": "Create one",
-			"failed": "Wrong email or password."
+			"failed": "Wrong email or password.",
+			"accountDeleted": "Account deleted. All your data has been erased."
 		},
 		"signUp": {
 			"title": "Create an account",
@@ -59,7 +67,7 @@
 		},
 		"verifyEmail": {
 			"title": "Confirm your email",
-			"pending": "We sent you a link. Open it to confirm the address.",
+			"pending": "A link is on its way to you. Open it to confirm the address.",
 			"verified": "Address confirmed.",
 			"invalid": "This link is invalid, already used, or expired.",
 			"resend": "Send again",
@@ -68,12 +76,12 @@
 		}
 	},
 	"payments": {
-		"title": "Payments",
-		"subtitle": "Create a payment, get an opaque token, watch it settle. State is the whole product: Pending, Paid, Failed, Expired, Needs review.",
+		"title": "Requests",
+		"subtitle": "Ask for money with a link. When the payment arrives, the request closes itself.",
 		"reviewTitle": "Review queue",
-		"reviewSubtitle": "Where ambiguous fallback matches go. Two candidates is not a match — it is a question for a human.",
+		"reviewSubtitle": "Payments that could match more than one request, or were read with little certainty. You confirm the right one: sto.cash never guesses.",
 		"reviewStrip": "NEEDS REVIEW — MANUAL CONFIRMATION",
-		"empty": "No payments yet. Create one to get a token to hand to the payer.",
+		"empty": "No requests yet. Create one: it takes ten seconds.",
 		"rows": "{count} rows",
 		"amount": "Amount",
 		"amountWithCurrency": "amount ({currency})",
@@ -89,14 +97,14 @@
 		"createdAgo": "Created {age} ago",
 		"expires": "Expires",
 		"paidAt": "Paid",
-		"expectedIban": "expected payer IBAN — optional, enables fallback tier 1",
+		"expectedIban": "payer's IBAN",
 		"expectedIbanHint": "Recording it lets a notification with no token still match.",
 		"create": "Create",
 		"advancedShow": "Advanced: currency, IBAN ▾",
 		"advancedHide": "Hide advanced ▴",
 		"tokenIssued": "token issued (opaque, CSPRNG)",
 		"tokenCanonical": "Canonical (stored + matched)",
-		"tokenInstructions": "Put it in the transfer reference. Plain alphanumeric, so reference fields cannot strip it.",
+		"tokenInstructions": "Put it in the transfer reference.",
 		"amountPositive": "Amount must be greater than zero.",
 		"confirmShort": "CONFIRM",
 		"dismissShort": "DISMISS",
@@ -118,7 +126,7 @@
 			"NeedsReview": "Needs review"
 		},
 		"review": {
-			"explain": "More than one payment matched this notification, so none was chosen automatically.",
+			"explain": "More than one request matches this payment: you choose.",
 			"confirm": "CONFIRM PAID",
 			"dismiss": "DISMISS",
 			"empty": "Queue empty. Ambiguous fallback matches land here instead of being guessed.",
@@ -141,17 +149,24 @@
 					"body": "More than one candidate. Flag, do not guess."
 				}
 			}
-		}
+		},
+		"new": "New request",
+		"ledgerTitle": "Your requests",
+		"createdBanner": "Request created. Now send it to whoever owes you.",
+		"reviewBanner": "{count, plural, one {# payment to confirm} other {# payments to confirm}}",
+		"recurringLink": "Recurring",
+		"emptyFilter": "Nothing here.",
+		"reviewHint": "Tap to confirm them"
 	},
 	"banks": {
-		"title": "Notification sources",
-		"subtitle": "Register a sender to watch, export a filter for your own mailbox, prove it works with an OTP round-trip. StoCash never connects to your mailbox.",
+		"title": "Detection",
+		"subtitle": "Banks whose payments sto.cash recognises, from the notifications you forward.",
 		"detailSubtitle": "The filter to import, and the notification formats this sender uses.",
 		"backToAccounts": "Back to Accounts",
 		"backToSources": "Back to sources",
 		"registeredSenders": "Registered senders",
 		"senderStrip": "Sender",
-		"empty": "No sender registered yet.",
+		"empty": "No bank connected. Connect one and requests close on their own.",
 		"pick": "Pick your bank",
 		"pickHint": "These values are a starting point: check them against a real notification before saving.",
 		"custom": "Another provider",
@@ -160,13 +175,14 @@
 		"senderPatternHint": "Part of the address notifications come from.",
 		"contentKeywords": "content keywords (one per line, optional)",
 		"contentKeywordsHint": "Narrows the filter to payment mail only.",
+		"ingestAddress": "forward to this address",
 		"mailboxAddress": "your mailbox address (probe target)",
 		"mailboxAddressHint": "The address where this provider notifications arrive.",
 		"linkedAccount": "linked account",
 		"linkedAccountHint": "Which account this sender reports on. Shown on the account, never used for matching.",
 		"noLinkedAccount": "No linked account",
 		"filterFormat": "filter format",
-		"register": "REGISTER + PROBE",
+		"register": "REGISTER SOURCE",
 		"getFilter": "GET FILTER",
 		"advanced": "Advanced labels",
 		"advancedHint": "Only if this provider words things differently from Amount/IBAN.",
@@ -175,9 +191,9 @@
 		"debtorLabel": "sender label",
 		"overrides": "overrides",
 		"genericExtraction": "generic extraction only",
-		"awaitingProbe": "OTP awaiting round-trip",
-		"awaitingProbeHint": "A code was emailed to your mailbox with the [StoCash-Verify] marker. Import the filter and it will round-trip back here on its own.",
-		"resendProbe": "SEND AGAIN",
+		"awaitingProbe": "Filter not proven yet",
+		"awaitingProbeHint": "Import the filter above first. Then send the probe: it carries a [StoCash-Verify] code that has to come back through the filter, which is what proves it works.",
+		"resendProbe": "I HAVE IMPORTED THE FILTER — SEND PROBE",
 		"state": {
 			"Pending": "Awaiting verification",
 			"Connected": "Connected",
@@ -199,11 +215,31 @@
 			"empty": "No format configured. These are only needed when automatic extraction is not enough.",
 			"delete": "Delete",
 			"noPlaceholder": "The text must contain at least one placeholder."
+		},
+		"confirmationTitle": "Google's forwarding code",
+		"confirmationHint": "Google mailed this code to your ingest address. Paste it into Gmail (Settings → Forwarding and POP/IMAP) to finish verifying the address — Gmail forwards nothing until you do.",
+		"confirmationOpen": "OPEN GOOGLE'S LINK",
+		"confirmationWaiting": "Waiting for Google's forwarding code. Add the ingest address above in Gmail's forwarding settings and it will appear here.",
+		"forwardingBlocked": "Google's confirmation still has not arrived. If this is a Workspace account, your administrator may be blocking forwarding to external addresses.",
+		"connect": "Connect a bank",
+		"finish": "Finish",
+		"direct": {
+			"badge": "CONNECTED DIRECTLY",
+			"healthy": "Read-only: only the notifications of the banks below are read.",
+			"paused": "Google revoked access. Disconnect and connect Gmail again.",
+			"disconnect": "Disconnect",
+			"disconnectConfirm": "Gmail access is revoked and deleted.",
+			"keep": "No",
+			"reconnectHint": "This mailbox isn't connected: payments aren't detected.",
+			"reconnect": "Reconnect"
+		},
+		"forwarding": {
+			"badge": "FORWARDING"
 		}
 	},
 	"settings": {
 		"title": "Settings",
-		"subtitle": "Profile, callback delivery and API keys.",
+		"subtitle": "Profile, language, integrations and API keys.",
 		"email": "email",
 		"displayName": "name",
 		"displayNameHint": "The name payers will see.",
@@ -212,7 +248,7 @@
 		"signOutEverywhere": "Sign out everywhere",
 		"signedOutEverywhere": "Sessions ended: {count}",
 		"callbackUrl": "callback URL",
-		"callbackUrlHint": "Called when a payment is reconciled. It applies to all your payments — set it once.",
+		"callbackUrlHint": "Called on every reconciled payment.",
 		"callbackPlaceholders": "Available placeholders:",
 		"callbackUrlInvalid": "That URL is not valid. It must start with http:// or https://.",
 		"saved": "Changes saved.",
@@ -235,7 +271,20 @@
 			"hint": "How your accounts will look, on a sample €{amount} payment. Scan the QR with your own banking app to check it is right.",
 			"reference": "Reference",
 			"qrUnavailable": "QR unavailable: the account holder is missing."
-		}
+		},
+		"profile": "Profile",
+		"signOut": "Sign out",
+		"deleteAccount": {
+			"title": "Delete account",
+			"hint": "Deletes requests, accounts, banks, link and API keys, and revokes Gmail. Can't be undone.",
+			"submit": "Delete account",
+			"confirm": "Delete the account for good?",
+			"keep": "No, keep it"
+		},
+		"developers": "Developers",
+		"developersHint": "Callback URL and API keys",
+		"mailboxes": "Connected mailboxes",
+		"mailboxesHint": "Gmail and forwarding used to detect payments"
 	},
 	"pay": {
 		"kicker": "payment request",
@@ -254,55 +303,501 @@
 		"open": "OPEN",
 		"pasteToken": "If possible, add the reference above as the payment note.",
 		"qrUnavailable": "No QR available for this method.",
-		"noMethods": "Whoever sent you this link has not configured an account yet."
+		"noMethods": "Whoever sent you this link has not configured an account yet.",
+		"amountToEnter": "amount to enter",
+		"dueBy": "due by {date}"
 	},
 	"activity": {
 		"title": "Link activity",
 		"empty": "The link has not been opened yet.",
-		"hint": "Nothing identifying the payer is recorded: only what happened, and when.",
+		"hint": "Nothing about the payer is recorded, only what happened.",
 		"Opened": "Link opened",
 		"MethodSelected": "Method chosen",
 		"TokenCopied": "Reference copied",
 		"SepaTransfer": "Bank transfer",
 		"PayPal": "PayPal",
-		"Satispay": "Satispay"
+		"Satispay": "Satispay",
+		"Revolut": "Revolut"
 	},
 	"payoutMethods": {
 		"title": "Accounts",
-		"subtitle": "The accounts you accept payments into, and the senders whose mail confirms them.",
-		"empty": "No account yet. Add one to start creating payments.",
+		"subtitle": "Where your money arrives. Payers see only these.",
+		"empty": "No account yet. Paste your IBAN or a payment link above.",
 		"yourAccounts": "Your accounts",
-		"type": "type",
 		"default": "Default",
-		"makeDefault": "SET DEFAULT",
+		"makeDefault": "Set as default",
+		"edit": "Edit",
 		"remove": "Remove",
-		"requestPayment": "REQUEST PAYMENT",
-		"displayName": "label",
-		"displayNamePlaceholder": "Business account",
+		"removeConfirm": "Remove this account?",
+		"keep": "No, keep it",
+		"openLink": "Open the link to check it",
+		"displayName": "account name",
 		"iban": "IBAN",
-		"ibanHint": "We identify the bank from the IBAN — no need to find it in a list.",
-		"recognised": "Bank identified: {bank}",
-		"holderName": "holder",
-		"bic": "BIC",
-		"paypalHandle": "handle",
+		"ibanHint": "The bank is recognised from the IBAN.",
+		"ibanValid": "Valid IBAN",
+		"ibanWrongDigits": "Invalid IBAN: check the digits.",
+		"holderName": "account holder",
+		"bic": "BIC / SWIFT",
+		"bicToggle": "Need a BIC too? (only for transfers from abroad)",
+		"paypalHandle": "PayPal link or username",
 		"paypalHandleHint": "Your paypal.me link, or just the username.",
-		"satispayHandle": "handle",
-		"satispayHandleHint": "Your Satispay username or profile link.",
-		"qrReady": "Payers see a QR that pre-fills the transfer, reference already in place.",
-		"qrUnavailable": "Add the account holder to generate the transfer QR code.",
-		"linkOnly": "Link only: this method carries no transfer QR.",
-		"invalid": "At least one payment method is required, and an IBAN needs an account holder.",
-		"sourcesForAccount": "notification sources for this account",
-		"addSource": "ADD SOURCE",
-		"noSources": "No source linked yet. Payments here will not reconcile on their own.",
+		"paypalPlaceholder": "paypal.me/mariorossi",
+		"revolutHandle": "Revolut link or Revtag",
+		"revolutHandleHint": "Your revolut.me link, or your Revtag (@name).",
+		"revolutPlaceholder": "revolut.me/mariorossi",
+		"satispayHandle": "Satispay link or username",
+		"satispayHandleHint": "Your Satispay profile link, or the username.",
+		"satispayPlaceholder": "@mariorossi",
+		"invalid": "Check the details: a valid IBAN and a holder are needed.",
 		"kind": {
-			"iban": "Bank · IBAN",
+			"iban": "Bank",
 			"paypal": "PayPal",
+			"revolut": "Revolut",
 			"satispay": "Satispay"
 		},
 		"add": {
-			"title": "New account",
-			"submit": "ADD ACCOUNT"
+			"title": "Add an account",
+			"submit": "Save account",
+			"choose": "Payers see only these accounts."
+		},
+		"quick": {
+			"label": "paste an IBAN or a link",
+			"placeholder": "IT60 X054… or paypal.me/… revolut.me/…",
+			"hint": "Bank, PayPal, Revolut or Satispay is recognised on its own. Or pick below.",
+			"unrecognised": "Type not recognised: pick it below.",
+			"continue": "Continue with {method}"
+		},
+		"detection": {
+			"on": "Payments detected automatically from {sources}",
+			"off": "Not detected: you mark payments yourself.",
+			"pending": "Automatic detection is being set up: one step left.",
+			"enable": "Turn on detection",
+			"resume": "Finish",
+			"short": {
+				"on": "Automatic",
+				"off": "Manual",
+				"pending": "Unfinished"
+			},
+			"title": "Automatic detection"
+		},
+		"kindHint": {
+			"iban": "Bank transfer to your IBAN",
+			"paypal": "Your paypal.me link",
+			"revolut": "Your revolut.me link or Revtag",
+			"satispay": "Your Satispay profile"
+		},
+		"code": {
+			"scanBank": "Scan with a banking app: IBAN and holder fill in by themselves.",
+			"scanLink": "Scan with the camera to open the payment page.",
+			"walletFailed": "Couldn't add it to Wallet. Try again."
 		}
+	},
+	"request": {
+		"title": "New request",
+		"subtitle": "How much and what for: you get a link to send whoever owes you.",
+		"needAccount": "First you need somewhere to receive the money. It takes seconds.",
+		"firstAccount": "Where do you want to receive the money?",
+		"close": "Close",
+		"steps": {
+			"amount": "Amount",
+			"who": "Who pays",
+			"share": "Send"
+		},
+		"amount": "how much you're owed",
+		"currency": "currency",
+		"description": "what for",
+		"descriptionHint": "The payer sees it.",
+		"descriptionPlaceholder": "Saturday dinner, March rent…",
+		"next": "Next",
+		"change": "change",
+		"payerName": "who owes it",
+		"payerNameHint": "Just for you: the payer never sees it.",
+		"payerNamePlaceholder": "Luca",
+		"account": "where you receive",
+		"advanced": "Know the payer's IBAN? It helps recognise the transfer",
+		"expectedIban": "payer's IBAN",
+		"expectedIbanHint": "Recognises the transfer when the reference is missing.",
+		"create": "Create and share",
+		"repeat": {
+			"label": "when",
+			"once": "Once",
+			"Weekly": "Every week",
+			"Monthly": "Every month",
+			"Yearly": "Every year"
+		},
+		"dueDate": "due by",
+		"dueDateHint": "Optional. Reminders and overdue notices are timed from it.",
+		"firstDate": "first payment on",
+		"firstDateHint": "Later due dates follow from this one.",
+		"occurrences": "how many times",
+		"occurrencesHint": "Empty = until you stop it.",
+		"payerEmail": "payer's email",
+		"payerEmailHint": "Optional. With it, the request and the reminders are sent for you.",
+		"reminders": "Email the request and reminders",
+		"remindersHint": "They get the link now and a receipt once paid.",
+		"remindersHintDue": "They get the link, a reminder before the due date, follow-ups and a receipt.",
+		"createRecurring": "Create recurring request",
+		"errors": {
+			"email": "The payer's email doesn't look right.",
+			"dueDate": "Check the date.",
+			"firstDate": "The first payment date is required."
+		},
+		"addDate": "Add a due date",
+		"removeDate": "Remove the due date",
+		"pickContact": "Choose from contacts",
+		"whatFor": "What for?",
+		"payerNameRow": "Who pays",
+		"payerEmailRow": "Payer's email",
+		"remindersRow": "Email reminders",
+		"repeatRow": "Repeat",
+		"dueRow": "Due date",
+		"firstRow": "First payment",
+		"timesRow": "How many times",
+		"forever": "Until you stop it",
+		"receiveRow": "Pay into",
+		"none": "None",
+		"createShort": "Create",
+		"timesPrompt": "Leave empty to keep going until you stop it.",
+		"ibanPrompt": "Helps recognise the transfer when the reference is missing."
+	},
+	"share": {
+		"requestTitle": "Link to send",
+		"requestSubject": "Payment request for {amount}",
+		"requestMessage": "Hi! Here's the link to pay me {amount}:",
+		"requestMessageFor": "Hi! Here's the link to pay me {amount} for {description}:",
+		"requestHint": "Whoever opens it picks how to pay. No account needed.",
+		"copyLink": "Copy link",
+		"copied": "Copied!",
+		"share": "Share…",
+		"whatsapp": "WhatsApp",
+		"email": "Email",
+		"qr": "QR code of the link",
+		"profileTitle": "Your link",
+		"profileSubject": "How to pay {name}",
+		"profileMessage": "Here's where you can pay me:",
+		"profileHint": "Open to anyone with the link.",
+		"profileHintProtected": "Protected: send the 6-digit code too, separately."
+	},
+	"connect": {
+		"close": "Close",
+		"steps": {
+			"email": {
+				"label": "Email",
+				"title": "Which email gets the notifications?",
+				"subtitle": "The address your bank writes to when you receive a transfer."
+			},
+			"forward": {
+				"label": "Forwarding",
+				"title": "Allow forwarding in Gmail",
+				"subtitle": "Gmail asks for confirmation before forwarding. Once only."
+			},
+			"bank": {
+				"label": "Bank",
+				"title": "Which bank do you want to connect?",
+				"subtitle": "Pick who sends the notifications: the rest is automatic."
+			},
+			"filter": {
+				"label": "Filter",
+				"title": "Import the filter",
+				"subtitle": "It forwards only this bank's notifications to sto.cash. Nothing else."
+			},
+			"verify": {
+				"label": "Check",
+				"title": "Checking…",
+				"subtitle": "A test email has to come back through the filter."
+			},
+			"done": {
+				"label": "Done",
+				"title": "Connected!",
+				"subtitle": "From now on, payments arriving here are recognised on their own."
+			}
+		},
+		"email": {
+			"existing": "use a mailbox already connected",
+			"address": "your email",
+			"addressHint": "The one your bank's notifications go to.",
+			"provider": "which email do you use?",
+			"submit": "Continue",
+			"invalid": "Check the email address.",
+			"providers": {
+				"Gmail": {
+					"name": "Gmail or Google Workspace",
+					"hint": "A ready-made filter you import in one click."
+				},
+				"Sieve": {
+					"name": "Fastmail or other Sieve mail",
+					"hint": "A script to paste into your rules."
+				},
+				"Manual": {
+					"name": "Other (Outlook, iCloud…)",
+					"hint": "The exact rule to create."
+				}
+			},
+			"method": "how do notifications reach sto.cash?",
+			"methods": {
+				"forward": {
+					"name": "Automatic forwarding (recommended)",
+					"hint": "A filter forwards only your bank's notifications."
+				},
+				"direct": {
+					"name": "Connect the mailbox",
+					"hint": "Authorise Gmail read-only, on Google's own screen."
+				}
+			}
+		},
+		"forward": {
+			"openSettings": "Open Gmail's forwarding settings.",
+			"openGmail": "Open Gmail",
+			"addAddress": "Press “Add a forwarding address” and paste this address:",
+			"waitCode": "Google will send a code: it shows up here.",
+			"waiting": "Waiting for Google's code… it usually arrives within a minute.",
+			"codeArrived": "Google's confirmation code",
+			"pasteCode": "Paste it in Gmail and tap “Verify”.",
+			"doNotForwardAll": "Then keep “Disable forwarding”: the filter forwards only bank notifications.",
+			"done": "Done, I pasted it",
+			"blocked": "The code never arrived. Work accounts may block forwarding: ask your admin, or pick “Other”."
+		},
+		"bank": {
+			"pick": "who sends the notifications",
+			"other": "Another bank",
+			"name": "name",
+			"submit": "Continue",
+			"details": "Details: writes from {sender}",
+			"sender": "sender address",
+			"senderHint": "The notifications' sender, e.g. @bank.com.",
+			"keywords": "keywords",
+			"keywordsHint": "Only emails with one of these words, comma-separated.",
+			"invalid": "A name and the address the bank writes from are required."
+		},
+		"filter": {
+			"gmail": {
+				"download": "Download the filter.",
+				"downloadButton": "Download filter",
+				"open": "Open Gmail → Settings → Filters and Blocked Addresses.",
+				"openButton": "Open filters",
+				"import": "Tap “Import filters”, pick the file, then “Create filters”."
+			},
+			"sieve": "Add this script to your mailbox's Sieve rules:",
+			"manual": "Create a forwarding rule in your mailbox with these criteria:",
+			"privacy": "The filter forwards only this bank's payment emails.",
+			"done": "I imported the filter"
+		},
+		"verify": {
+			"waiting": "Waiting for the test email to come back.",
+			"hint": "Usually under a minute. If not, check the filter and forwarding.",
+			"backToFilter": "Review the filter",
+			"resend": "Send the test again"
+		},
+		"done": {
+			"message": "{bank} is connected: requests close on their own.",
+			"newRequest": "Create a request",
+			"anotherBank": "Connect another bank"
+		},
+		"direct": {
+			"intro": "Authorise sto.cash on Google — no password.",
+			"address": "your Gmail address",
+			"addressHint": "Optional: Google will preselect this account.",
+			"promise": {
+				"readOnly": "Read-only: nothing sent, moved or deleted.",
+				"onlyMatching": "Only your bank's emails, received after connecting.",
+				"encrypted": "The authorisation is stored encrypted and never shown.",
+				"revoke": "Disconnect any time, here or on Google."
+			},
+			"submit": "Continue with Google",
+			"errors": {
+				"disabled": "Direct connection isn't enabled on this installation. Use automatic forwarding.",
+				"declined": "You cancelled on Google. No access was granted.",
+				"scope_not_granted": "Gmail read access is needed: try again and tick the box.",
+				"rejected": "Google didn't confirm the authorisation. Try again.",
+				"invalid_state": "The link expired or was already used. Try again from here.",
+				"not_configured": "Direct connection isn't enabled on this installation. Use automatic forwarding."
+			}
+		}
+	},
+	"profilePage": {
+		"codeLabel": "Enter the security code",
+		"open": "Open",
+		"lockedHint": "This page is protected. Whoever sent it to you also gave you a 6-digit code.",
+		"errors": {
+			"wrong": "Wrong code. Try again.",
+			"locked": "Too many attempts. Try again in a few minutes.",
+			"unavailable": "Service unreachable, try again shortly."
+		},
+		"footer": "Page made with sto.cash — no middleman, the money goes straight to whoever receives it."
+	},
+	"link": {
+		"title": "Your link",
+		"subtitle": "One page with every way to pay you. For your bio, a chat or a QR.",
+		"firstAccount": "First add where to receive money",
+		"saved": "Saved.",
+		"hiddenNotice": "Page hidden: the link shows “not found”.",
+		"steps": {
+			"link": "The link",
+			"show": "What to show",
+			"protect": "Protection"
+		},
+		"slug": "your link",
+		"slugStatus": {
+			"current": "✓ This is your current link",
+			"short": "At least 3 characters: letters, digits and dashes.",
+			"checking": "Checking…",
+			"available": "✓ Available",
+			"taken": "Already taken: try a variant.",
+			"invalid": "Can't be used: pick another."
+		},
+		"displayName": "display name",
+		"displayNameHint": "How people opening the link will see you.",
+		"accounts": "accounts to show",
+		"message": "message",
+		"messageHint": "One line for the payer.",
+		"messagePlaceholder": "Thanks! Put what it's for in the reference.",
+		"published": "Page visible",
+		"next": "Next",
+		"create": "Create the link",
+		"passcode": {
+			"title": "security code",
+			"open": "Open to anyone with the link",
+			"protect": "Ask for a code",
+			"keep": "Keep the code",
+			"change": "Change code",
+			"remove": "Remove the code",
+			"label": "6-digit code",
+			"openHint": "Anyone with the link sees your details.",
+			"protectedHint": "Without the code nothing shows. 5 wrong tries lock it for 15 minutes."
+		},
+		"status": {
+			"published": "Visible",
+			"hidden": "Hidden",
+			"protected": "Code required",
+			"open": "Open"
+		},
+		"errors": {
+			"invalid": "Check the details: the link and name are required.",
+			"noAccounts": "Pick at least one account to show.",
+			"passcode": "The code must be 6 digits.",
+			"taken": "That link is taken: pick another."
+		},
+		"edit": "Edit link",
+		"row": {
+			"visibility": "Visibility",
+			"access": "Access"
+		},
+		"address": "Address",
+		"avatar": {
+			"title": "Profile photo",
+			"add": "Add a photo",
+			"change": "Change photo",
+			"remove": "Remove photo",
+			"invalid": "Use a JPEG or PNG photo.",
+			"failed": "Couldn't save the photo. Try again."
+		}
+	},
+	"recurring": {
+		"title": "Recurring",
+		"subtitle": "Rent, shared subscriptions, monthly fees: every due date becomes a request with its own link, sent automatically.",
+		"new": "New request",
+		"back": "Requests",
+		"empty": "No recurring requests. Pick “Every month” in a new request.",
+		"untitled": "Recurring request",
+		"every": {
+			"Weekly": "every week",
+			"Monthly": "every month",
+			"Yearly": "every year"
+		},
+		"next": "next {date}",
+		"status": {
+			"Active": "Active",
+			"Paused": "Paused",
+			"Ended": "Ended"
+		},
+		"createdIssued": "Recurring request created. The first instalment is below.",
+		"createdLater": "Recurring request created. The first request goes out before {date}.",
+		"plan": "Plan",
+		"nextDue": "next due date",
+		"progress": "instalments issued",
+		"ofTotal": "{done} of {total}",
+		"openEnded": "{done}, open-ended",
+		"emails": "emails",
+		"emailsTo": "Requests and reminders to {email}",
+		"emailsOff": "No emails: you share each instalment's link.",
+		"pause": "Pause",
+		"resume": "Resume",
+		"end": "End",
+		"endConfirm": "No new instalments will be created. Confirm?",
+		"keep": "No"
+	},
+	"collection": {
+		"title": "Due date and reminders",
+		"dueDate": "due by",
+		"partOfSchedule": "Part of a recurring request",
+		"remindersOn": "Automatic reminders and notices to {email}.",
+		"remindersOff": "No automatic reminders.",
+		"markPaid": "Mark as paid",
+		"markPaidConfirm": "Did you receive it another way (cash, another account)?",
+		"keep": "No",
+		"kind": {
+			"Request": "Request sent",
+			"Reminder": "Reminder sent",
+			"Overdue": "Overdue notice sent",
+			"Receipt": "Receipt sent",
+			"OwnerPaid": "You were told: paid",
+			"OwnerOverdue": "You were told: not paid"
+		}
+	},
+	"onboarding": {
+		"title": "Get started",
+		"account": "Add where you get paid",
+		"accountHint": "Bank, PayPal, Revolut or Satispay",
+		"detection": "Turn on automatic detection",
+		"detectionHint": "Optional: payments mark themselves paid",
+		"request": "Send your first request",
+		"requestHint": "A link to send whoever owes you",
+		"footer": "Detection is optional."
+	},
+	"home": {
+		"title": "Home",
+		"toCollect": "To collect",
+		"collected": "Collected · 30 days",
+		"requests": "Requests",
+		"recurring": "Recurring",
+		"seeAll": "See all",
+		"addCard": "Add an account",
+		"addCardHint": "Bank, PayPal, Revolut or Satispay",
+		"openCount": "{count, plural, one {# open} other {# open}}",
+		"noRequests": "No requests yet.",
+		"noRecurring": "No recurring requests.",
+		"actions": {
+			"newRequest": "New request",
+			"addAccount": "Add account",
+			"shareLink": "Your link"
+		},
+		"greeting": "Hi, {name}",
+		"greetingPlain": "Hi",
+		"paidCount": "{count, plural, one {# paid} other {# paid}}",
+		"connection": {
+			"on": "Connected",
+			"pending": "Finish setup",
+			"off": "Not connected"
+		}
+	},
+	"profile": {
+		"title": "Profile",
+		"create": "Create your link",
+		"createHint": "One page with every way to pay you, to share.",
+		"edit": "Edit profile",
+		"visible": "Page visible",
+		"visibleOff": "The link shows “not found”.",
+		"protect": "Ask for a code",
+		"protectOn": "Without the 6-digit code the page shows nothing.",
+		"changeCode": "Change code",
+		"codeTitle": "Security code",
+		"codeMessage": "6 digits, for whoever pays you.",
+		"codeInvalid": "The code must be 6 digits.",
+		"removeCode": "Remove the code",
+		"removeCodeConfirm": "Anyone with the link will see the page without a code.",
+		"photoChoose": "Choose a photo",
+		"photoRemove": "Remove photo",
+		"photoFailed": "Couldn't save the photo.",
+		"settings": "Settings"
 	}
 }

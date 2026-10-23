@@ -1,5 +1,7 @@
 import "server-only"
 
+import { cache } from "react"
+
 import { apiFetch } from "@/lib/api/client"
 import type { SignInResponse, User } from "@/lib/api/types"
 
@@ -27,6 +29,14 @@ export function signOut() {
 	return apiFetch<void>("/auth/sign-out", { method: "POST" })
 }
 
+/**
+ * Deletes the account and everything it owns. Only a session may do it — the
+ * API refuses an API key — and there is no undo.
+ */
+export function deleteAccount() {
+	return apiFetch<void>("/auth/me", { method: "DELETE" })
+}
+
 export function signOutEverywhere() {
 	return apiFetch<{ revoked: number }>(
 		"/auth/sign-out-everywhere",
@@ -36,9 +46,12 @@ export function signOutEverywhere() {
 	)
 }
 
-export function me() {
-	return apiFetch<User>("/auth/me")
-}
+/**
+ * Deduplicated per request: the layout reads it to guard the session and
+ * pages read it again for the user's name, and neither should cost a second
+ * round trip.
+ */
+export const me = cache(() => apiFetch<User>("/auth/me"))
 
 export function updateProfile(input: {
 	displayName: string | null

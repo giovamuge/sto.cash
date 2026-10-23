@@ -33,6 +33,8 @@ done
 echo "==> Installing units into ${UNIT_DIR}"
 install -m 0644 "${SCRIPT_DIR}/systemd/stocash-worker.service" "${UNIT_DIR}/"
 install -m 0644 "${SCRIPT_DIR}/systemd/stocash-worker.timer" "${UNIT_DIR}/"
+install -m 0644 "${SCRIPT_DIR}/systemd/stocash-collect.service" "${UNIT_DIR}/"
+install -m 0644 "${SCRIPT_DIR}/systemd/stocash-collect.timer" "${UNIT_DIR}/"
 
 echo "==> Setting the interval to ${INTERVAL}"
 install -d -m 0755 "${UNIT_DIR}/stocash-worker.timer.d"
@@ -59,6 +61,7 @@ systemctl daemon-reload
 
 echo "==> Enabling the timer"
 systemctl enable --now stocash-worker.timer
+systemctl enable --now stocash-collect.timer
 
 cat <<'EOF'
 
@@ -68,6 +71,8 @@ Done. Useful commands:
   systemctl status stocash-worker.timer          # timer state
   systemctl start stocash-worker.service         # run the job right now
   journalctl -u stocash-worker.service -f        # follow the logs
+  systemctl start stocash-collect.service        # send due reminders now
+  journalctl -u stocash-collect.service -f       # collection logs
   journalctl -u stocash-worker.service -p err    # errors only
 
 EOF

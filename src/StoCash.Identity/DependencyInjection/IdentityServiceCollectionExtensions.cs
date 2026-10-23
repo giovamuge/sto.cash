@@ -37,6 +37,13 @@ public static class IdentityServiceCollectionExtensions
 				.ConfigureHttpClient(ConfigureDefaults);
 		}
 
+		// Always registered, unlike sign-in: it reports IsConfigured itself, so
+		// the mailbox flow can say "not offered here" instead of failing to
+		// resolve.
+		services
+			.AddHttpClient<IGmailAuthorization, GoogleGmailAuthorization>()
+			.ConfigureHttpClient(ConfigureDefaults);
+
 		if (oauth.GitHub.IsConfigured)
 		{
 			services

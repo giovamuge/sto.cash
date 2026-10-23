@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using StoCash.Api.Authentication;
 using StoCash.Api.Endpoints;
 using StoCash.Application.DependencyInjection;
+using StoCash.Application.Mailboxes;
 using StoCash.Email.DependencyInjection;
 using StoCash.Identity.DependencyInjection;
 using StoCash.Infrastructure.Configuration;
@@ -44,6 +45,21 @@ builder.Services.AddRateLimiter(options =>
 				}
 			)
 	);
+
+	// Typing a profile's code is the one guessable thing a visitor can do.
+	// The per-profile lockout stops a distributed run; this stops one caller.
+	options.AddPolicy(
+		PublicProfileEndpoints.UnlockRateLimitPolicy,
+		context =>
+			RateLimitPartition.GetFixedWindowLimiter(
+				context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+				_ => new FixedWindowRateLimiterOptions
+				{
+					PermitLimit = 10,
+					Window = TimeSpan.FromMinutes(1),
+				}
+			)
+	);
 });
 
 // One call per layer: each assembly owns its own registrations.
@@ -64,6 +80,10 @@ using (var scope = app.Services.CreateScope())
 	var db = scope.ServiceProvider.GetRequiredService<StoCashDbContext>();
 	var connections = scope.ServiceProvider.GetRequiredService<SqliteConnectionFactory>();
 	await StoCashDatabaseInitializer.InitializeAsync(db, connections);
+
+	// Mailboxes the migration built out of the old per-source MailboxAddress
+	// have no ingest address yet: SQL could not derive one. A no-op once done.
+	await scope.ServiceProvider.GetRequiredService<IngestAddressBackfill>().RunAsync();
 }
 
 app.UseRateLimiter();
@@ -72,14 +92,22 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapPublicPaymentEndpoints();
+app.MapPublicProfileEndpoints();
 app.MapAuthEndpoints();
+app.MapAccountEndpoints();
 app.MapExternalAuthEndpoints();
 app.MapApiKeyEndpoints();
+app.MapWebhookEndpoints();
 app.MapPaymentEndpoints();
 app.MapPayoutAccountEndpoints();
+app.MapWalletEndpoints();
+app.MapProfileEndpoints();
+app.MapScheduleEndpoints();
+app.MapConnectedMailboxEndpoints();
 app.MapNotificationSourceEndpoints();
 app.MapExtractionTemplateEndpoints();
 app.MapIngestionStatusEndpoints();
+app.MapInboundEmailEndpoints();
 
 if (app.Environment.IsDevelopment())
 {

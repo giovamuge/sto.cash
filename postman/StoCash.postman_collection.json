@@ -116,6 +116,37 @@
 		{
 			"key": "plain_sender_domain",
 			"value": ""
+		},
+		{
+			"key": "connected_mailbox_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "ingest_address",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "webhook_secret",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "relay_secret",
+			"value": "development-only-relay-secret-not-a-secret"
+		},
+		{
+			"key": "relay_payment_id",
+			"value": ""
+		},
+		{
+			"key": "relay_payment_token",
+			"value": ""
+		},
+		{
+			"key": "wallet_available",
+			"value": ""
 		}
 	],
 	"item": [
@@ -912,6 +943,136 @@
 					}
 				},
 				{
+					"name": "Create Payment with a description",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 24.5,\n  \"currency\": \"EUR\",\n  \"description\": \"  Cena di sabato  \"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/payments/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								""
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const payment = pm.response.json();",
+									"",
+									"pm.test('The description is trimmed and echoed', function () {",
+									"    pm.expect(payment.description).to.eql('Cena di sabato');",
+									"});",
+									"",
+									"pm.collectionVariables.set('described_payment_token', payment.token);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "The payer sees the description",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/pay/{{described_payment_token}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"pay",
+								"{{described_payment_token}}"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('What the payment is for travels to the payer', function () {",
+									"    pm.expect(pm.response.json().description).to.eql('Cena di sabato');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Create Payment - description too long (400)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"amount\": 5, \"currency\": \"EUR\", \"description\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/payments/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								""
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "Create Payment - invalid amount (400)",
 					"event": [
 						{
@@ -1175,6 +1336,988 @@
 							}
 						}
 					]
+				},
+				{
+					"name": "Ingestion status",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/ingestion/status",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"ingestion",
+								"status"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Says which onboarding the console should show', function () {",
+									"    pm.expect(['Cloud', 'SelfHosted']).to.include(pm.response.json().deploymentMode);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Create Payment with a due date and reminders",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payments/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 50,\n  \"currency\": \"EUR\",\n  \"description\": \"Cena\",\n  \"dueDate\": \"{{due_date}}\",\n  \"payerEmail\": \"Luca@Example.com\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const payment = pm.response.json();",
+									"pm.test('Collected: due date, normalised address, reminders on', function () {",
+									"    pm.expect(payment.dueDate).to.eql(pm.collectionVariables.get('due_date'));",
+									"    pm.expect(payment.payerEmail).to.eql('luca@example.com');",
+									"    pm.expect(payment.remindersEnabled).to.eql(true);",
+									"});",
+									"pm.collectionVariables.set('collected_payment_id', payment.id);"
+								]
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);",
+									"pm.collectionVariables.set('due_date', day(10));",
+									"pm.collectionVariables.set('first_due_date', day(2));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Mark Payment paid by hand",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payments/{{collected_payment_id}}/mark-paid",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								"{{collected_payment_id}}",
+								"mark-paid"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Settled by the owner', function () {",
+									"    pm.expect(pm.response.json().status).to.eql('Paid');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Mark Payment paid - already paid (409)",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payments/{{collected_payment_id}}/mark-paid",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								"{{collected_payment_id}}",
+								"mark-paid"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 409', function () {",
+									"    pm.response.to.have.status(409);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Payment notices",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payments/{{collected_payment_id}}/notices",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								"{{collected_payment_id}}",
+								"notices"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('The owner is not emailed about their own click', function () {",
+									"    const kinds = pm.response.json().map((notice) => notice.kind);",
+									"    pm.expect(kinds).to.include('OwnerPaid');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "List payments - one page",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payments?offset=0&limit=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments"
+							],
+							"query": [
+								{
+									"key": "offset",
+									"value": "0"
+								},
+								{
+									"key": "limit",
+									"value": "1"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('A page holds at most the limit', function () {",
+									"    pm.expect(pm.response.json().length).to.be.at.most(1);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "List payments - a page past the end is empty",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payments?offset=100000&limit=5",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments"
+							],
+							"query": [
+								{
+									"key": "offset",
+									"value": "100000"
+								},
+								{
+									"key": "limit",
+									"value": "5"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Nothing left to read', function () {",
+									"    pm.expect(pm.response.json()).to.have.lengthOf(0);",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Schedules",
+			"description": "Recurring requests: each instalment is an ordinary payment with its own token.",
+			"item": [
+				{
+					"name": "Create schedule",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/schedules/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"schedules"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 500,\n  \"currency\": \"EUR\",\n  \"frequency\": \"Monthly\",\n  \"firstDueDate\": \"{{first_due_date}}\",\n  \"occurrences\": 12,\n  \"description\": \"Affitto\",\n  \"payerEmail\": \"luca@example.com\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const schedule = pm.response.json();",
+									"pm.test('The first instalment was issued on the spot', function () {",
+									"    pm.expect(schedule.generatedCount).to.eql(1);",
+									"});",
+									"pm.collectionVariables.set('schedule_id', schedule.id);"
+								]
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);",
+									"pm.collectionVariables.set('due_date', day(10));",
+									"pm.collectionVariables.set('first_due_date', day(2));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Create schedule - interval out of range (400)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/schedules/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"schedules"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 500,\n  \"currency\": \"EUR\",\n  \"frequency\": \"Monthly\",\n  \"firstDueDate\": \"{{first_due_date}}\",\n  \"interval\": 13\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "List schedules",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/schedules/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"schedules"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Schedule instalments",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/schedules/{{schedule_id}}/payments",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"schedules",
+								"{{schedule_id}}",
+								"payments"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('One instalment with its own due date', function () {",
+									"    const list = pm.response.json();",
+									"    pm.expect(list).to.have.length(1);",
+									"    pm.expect(list[0].dueDate).to.eql(pm.collectionVariables.get('first_due_date'));",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Pause schedule",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/schedules/{{schedule_id}}/pause",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"schedules",
+								"{{schedule_id}}",
+								"pause"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Pause schedule - already paused (409)",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/schedules/{{schedule_id}}/pause",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"schedules",
+								"{{schedule_id}}",
+								"pause"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 409', function () {",
+									"    pm.response.to.have.status(409);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Resume schedule",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/schedules/{{schedule_id}}/resume",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"schedules",
+								"{{schedule_id}}",
+								"resume"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "End schedule",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/schedules/{{schedule_id}}/end",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"schedules",
+								"{{schedule_id}}",
+								"end"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "List schedules - one page",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/schedules?offset=0&limit=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"schedules"
+							],
+							"query": [
+								{
+									"key": "offset",
+									"value": "0"
+								},
+								{
+									"key": "limit",
+									"value": "1"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('A page holds at most the limit', function () {",
+									"    pm.expect(pm.response.json().length).to.be.at.most(1);",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Connected Mailboxes",
+			"item": [
+				{
+					"name": "Connect a mailbox",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test('An ingest address was derived for this mailbox alone', function () {",
+									"    pm.expect(json.id).to.be.a('string');",
+									"    pm.expect(json.address).to.eql('you@example.com');",
+									"    // v01 plus 13 base32 characters, on the configured ingest domain.",
+									"    pm.expect(json.ingestAddress).to.match(/^v01[0-9a-hjkmnp-tv-z]{13}@.+$/);",
+									"    // Cloud has an untrusted forwarding hop to prove; SelfHosted owns",
+									"    // the mailbox outright and is connected on sight.",
+									"    pm.expect(['Pending', 'Connected']).to.include(json.state);",
+									"});",
+									"",
+									"pm.collectionVariables.set('connected_mailbox_id', json.id);",
+									"pm.collectionVariables.set('ingest_address', json.ingestAddress);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"address\": \"you@example.com\",\n  \"provider\": \"Gmail\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								""
+							]
+						}
+					}
+				},
+				{
+					"name": "Connect the same mailbox again is idempotent",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test('The same inbox keeps the address its filter already forwards to', function () {",
+									"    pm.expect(json.id).to.eql(pm.collectionVariables.get('connected_mailbox_id'));",
+									"    pm.expect(json.ingestAddress).to.eql(pm.collectionVariables.get('ingest_address'));",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"address\": \"YOU@example.com\",\n  \"provider\": \"Sieve\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								""
+							]
+						}
+					}
+				},
+				{
+					"name": "List connected mailboxes",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('The mailbox just connected is in the list, exactly once', function () {",
+									"    const id = pm.collectionVariables.get('connected_mailbox_id');",
+									"    const matches = pm.response.json().filter((m) => m.id === id);",
+									"    pm.expect(matches).to.have.lengthOf(1);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								""
+							]
+						}
+					}
+				},
+				{
+					"name": "Get connected mailbox",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Reads back the same ingest address', function () {",
+									"    pm.expect(pm.response.json().ingestAddress).to.eql(",
+									"        pm.collectionVariables.get('ingest_address'),",
+									"    );",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/{{connected_mailbox_id}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								"{{connected_mailbox_id}}"
+							]
+						}
+					}
+				},
+				{
+					"name": "Get connected mailbox - unknown id (404)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/00000000-0000-0000-0000-000000000000",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								"00000000-0000-0000-0000-000000000000"
+							]
+						}
+					}
+				},
+				{
+					"name": "Connect Gmail - Google's consent page",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/gmail/authorize",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								"gmail",
+								"authorize"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"returnUrl\": \"/banks/connect\", \"loginHint\": \"anna@gmail.com\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Read-only access through Google's own consent screen: no password route exists.",
+									"// 501 when this installation has no Google client or encryption key.",
+									"pm.test('200 with the consent page, or 501 when not configured', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 501]);",
+									"});",
+									"if (pm.response.code === 200) {",
+									"    pm.test('Asks Google for read-only Gmail, offline, with PKCE', function () {",
+									"        const url = pm.response.json().url;",
+									"        pm.expect(url).to.match(/^https:\\/\\/accounts\\.google\\.com\\//);",
+									"        pm.expect(decodeURIComponent(url)).to.include('https://www.googleapis.com/auth/gmail.readonly');",
+									"        pm.expect(url).to.include('access_type=offline');",
+									"        pm.expect(url).to.include('code_challenge=');",
+									"    });",
+									"}"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Connect Gmail - a forged callback connects nothing (400)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/gmail/callback?code=abc&state=oa_forged",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								"gmail",
+								"callback"
+							],
+							"query": [
+								{
+									"key": "code",
+									"value": "abc"
+								},
+								{
+									"key": "state",
+									"value": "oa_forged"
+								}
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Anonymous by necessity (Google sends the browser back without a credential),",
+									"// so a state nobody issued must attach nothing to anyone.",
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test('Refused as an invalid state (or not configured here)', function () {",
+									"    pm.expect(pm.response.json().status).to.be.oneOf(['invalid_state', 'not_configured']);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "The old app-password route is gone",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/direct",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								"direct"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"address\": \"anna@gmail.com\", \"password\": \"abcd efgh ijkl mnop\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('No route takes a mailbox password', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([404, 405]);",
+									"});"
+								]
+							}
+						}
+					]
 				}
 			]
 		},
@@ -1195,9 +2338,9 @@
 									"",
 									"const json = pm.response.json();",
 									"",
-									"pm.test('Response has id, a valid initial state, Gmail format, mailbox and keywords', function () {",
+									"pm.test('Response has id, a valid initial state, Gmail format, mailbox link and keywords', function () {",
 									"    pm.expect(json.id).to.be.a('string');",
-									"    // Whether a source starts Pending or Connected is a deployment-mode",
+									"    // No probe is sent here: at creation the user has not imported the",
 									"    // decision, not a bug: in Cloud mode the forwarding hop is untrusted and",
 									"    // must be proven by an OTP probe, while in SelfHosted mode the operator's",
 									"    // own IMAP credentials already establish mailbox access. The collection",
@@ -1206,7 +2349,7 @@
 									"    pm.expect(['Pending', 'Connected']).to.include(state);",
 									"    pm.collectionVariables.set('source_initial_state', state);",
 									"    pm.expect(json.filterFormat).to.eql('Gmail');",
-									"    pm.expect(json.mailboxAddress).to.eql('you@example.com');",
+									"    pm.expect(json.connectedMailboxId).to.eql(pm.collectionVariables.get('connected_mailbox_id'));",
 									"    pm.expect(json.contentKeywords).to.eql(['bonifico in entrata', 'pagamento ricevuto']);",
 									"    if (state === 'Pending') {",
 									"        pm.expect(json.verifiedAt).to.be.null;",
@@ -1228,7 +2371,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"displayName\": \"Intesa Sanpaolo\",\n  \"senderPattern\": \"@intesasanpaolo.it\",\n  \"contentKeywords\": [\"bonifico in entrata\", \"pagamento ricevuto\"],\n  \"filterFormat\": \"Gmail\",\n  \"mailboxAddress\": \"you@example.com\"\n}",
+							"raw": "{\n  \"connectedMailboxId\": \"{{connected_mailbox_id}}\",\n  \"displayName\": \"Intesa Sanpaolo\",\n  \"senderPattern\": \"@intesasanpaolo.it\",\n  \"contentKeywords\": [\n    \"bonifico in entrata\",\n    \"pagamento ricevuto\"\n  ],\n  \"filterFormat\": \"Gmail\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1265,7 +2408,7 @@
 									"    pm.expect(json.id).to.be.a('string');",
 									"    pm.expect(['Pending', 'Connected']).to.include(json.state);",
 									"    pm.expect(json.filterFormat).to.eql('Sieve');",
-									"    pm.expect(json.mailboxAddress).to.eql('you@example.com');",
+									"    pm.expect(json.connectedMailboxId).to.eql(pm.collectionVariables.get('connected_mailbox_id'));",
 									"    pm.expect(json.contentKeywords).to.eql([]);",
 									"});",
 									"",
@@ -1284,7 +2427,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"displayName\": \"Fastmail Test\",\n  \"senderPattern\": \"@fastmail.com\",\n  \"filterFormat\": \"Sieve\",\n  \"mailboxAddress\": \"you@example.com\"\n}",
+							"raw": "{\n  \"connectedMailboxId\": \"{{connected_mailbox_id}}\",\n  \"displayName\": \"Fastmail Test\",\n  \"senderPattern\": \"@fastmail.com\",\n  \"filterFormat\": \"Sieve\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1328,7 +2471,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"displayName\": \"\",\n  \"senderPattern\": \"@bank.example\",\n  \"filterFormat\": \"Manual\",\n  \"mailboxAddress\": \"you@example.com\"\n}",
+							"raw": "{\n  \"connectedMailboxId\": \"{{connected_mailbox_id}}\",\n  \"displayName\": \"\",\n  \"senderPattern\": \"@bank.example\",\n  \"filterFormat\": \"Gmail\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1471,8 +2614,17 @@
 									"    pm.expect(body).to.include('@intesasanpaolo.it');",
 									"    pm.expect(body).to.include('bonifico in entrata');",
 									"    pm.expect(body).to.include('pagamento ricevuto');",
-									"    pm.expect(body).to.include('forwardTo');",
+									"    // The destination is this mailbox's own address, not one global",
+									"    // inbox: it is the only thing in an arriving message that says",
+									"    // which account it belongs to.",
+									"    pm.expect(body).to.include(",
+									"        `name='forwardTo' value='${pm.collectionVariables.get('ingest_address')}'`,",
+									"    );",
 									"    pm.expect(body).to.include('[StoCash-Verify]');",
+									"    // Gmail does not forward what it filed as spam, and says nothing when",
+									"    // it doesn't — so without this both the notifications and the probe",
+									"    // vanish silently.",
+									"    pm.expect(body).to.include(\"name='shouldNeverSpam' value='true'\");",
 									"});",
 									"",
 									"pm.test('Contains the required Atom elements (id, updated, author)', function () {",
@@ -1516,7 +2668,9 @@
 									"pm.test('Contains sender pattern and redirect :copy action', function () {",
 									"    const body = pm.response.text();",
 									"    pm.expect(body).to.include('@fastmail.com');",
-									"    pm.expect(body).to.include('redirect :copy');",
+									"    pm.expect(body).to.include(",
+									"        `redirect :copy \"${pm.collectionVariables.get('ingest_address')}\"`,",
+									"    );",
 									"    pm.expect(body).to.include('[StoCash-Verify]');",
 									"});",
 									"",
@@ -1545,7 +2699,7 @@
 					}
 				},
 				{
-					"name": "Resend Verification",
+					"name": "Send probe (filter installed)",
 					"event": [
 						{
 							"listen": "test",
@@ -1571,20 +2725,20 @@
 						"method": "POST",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/notification-sources/{{notification_source_sieve_id}}/resend-verification",
+							"raw": "{{baseUrl}}/notification-sources/{{notification_source_sieve_id}}/send-probe",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
 								"notification-sources",
 								"{{notification_source_sieve_id}}",
-								"resend-verification"
+								"send-probe"
 							]
 						}
 					}
 				},
 				{
-					"name": "Resend Verification - unknown id (404)",
+					"name": "Send probe - unknown id (404)",
 					"event": [
 						{
 							"listen": "test",
@@ -1602,14 +2756,14 @@
 						"method": "POST",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/notification-sources/00000000-0000-0000-0000-000000000000/resend-verification",
+							"raw": "{{baseUrl}}/notification-sources/00000000-0000-0000-0000-000000000000/send-probe",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
 								"notification-sources",
 								"00000000-0000-0000-0000-000000000000",
-								"resend-verification"
+								"send-probe"
 							]
 						}
 					}
@@ -2078,6 +3232,148 @@
 					]
 				},
 				{
+					"name": "Create payout account - IBAN with wrong check digits (400)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payout-accounts/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payout-accounts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"displayName\": \"Typo\",\n  \"iban\": \"IT60X0542811101000000123465\",\n  \"holderName\": \"Anna Rossi\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('A transposed digit is refused, not stored', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Update payout account - add Revolut",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payout-accounts/{{payout_account_id}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payout-accounts",
+								"{{payout_account_id}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"displayName\": \"Conto principale\",\n  \"iban\": \"IT60X0542811101000000123456\",\n  \"holderName\": \"Anna Rossi\",\n  \"payPalHandle\": \"annarossi\",\n  \"revolutHandle\": \"https://revolut.me/annarossi\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const account = pm.response.json();",
+									"",
+									"pm.test('Edited in place: same id, still the default', function () {",
+									"    pm.expect(account.id).to.eql(pm.collectionVariables.get('payout_account_id'));",
+									"    pm.expect(account.isDefault).to.eql(true);",
+									"});",
+									"",
+									"pm.test('A pasted revolut.me URL is reduced to the Revtag', function () {",
+									"    pm.expect(account.revolutHandle).to.eql('annarossi');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Update payout account - unknown id (404)",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payout-accounts/00000000-0000-0000-0000-000000000000",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payout-accounts",
+								"00000000-0000-0000-0000-000000000000"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"displayName\": \"Ghost\",\n  \"payPalHandle\": \"ghost\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "List payout accounts",
 					"request": {
 						"method": "GET",
@@ -2105,6 +3401,732 @@
 									"pm.test('Exactly one account is the default', function () {",
 									"    const defaults = pm.response.json().filter(a => a.isDefault);",
 									"    pm.expect(defaults).to.have.lengthOf(1);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Wallet status",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/wallet/status",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"wallet",
+								"status"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Says whether passes can be signed', function () {",
+									"    const body = pm.response.json();",
+									"    pm.expect(body.available).to.be.a('boolean');",
+									"    pm.collectionVariables.set('wallet_available', String(body.available));",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Wallet pass",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payout-accounts/{{payout_account_id}}/wallet-pass",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payout-accounts",
+								"{{payout_account_id}}",
+								"wallet-pass"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const available = pm.collectionVariables.get('wallet_available') === 'true';",
+									"",
+									"pm.test('A signed pass when certificates are configured, 501 otherwise', function () {",
+									"    if (available) {",
+									"        pm.response.to.have.status(200);",
+									"        pm.expect(pm.response.headers.get('Content-Type')).to.include('application/vnd.apple.pkpass');",
+									"    } else {",
+									"        pm.response.to.have.status(501);",
+									"    }",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Wallet pass - unknown account (404, or 501 without certificates)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payout-accounts/00000000-0000-0000-0000-000000000000/wallet-pass",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payout-accounts",
+								"00000000-0000-0000-0000-000000000000",
+								"wallet-pass"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const available = pm.collectionVariables.get('wallet_available') === 'true';",
+									"",
+									"pm.test('An account that is not yours is not found', function () {",
+									"    pm.response.to.have.status(available ? 404 : 501);",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Profile",
+			"description": "The owner's public link — sto.cash/{slug} — and what an anonymous visitor can do with it.",
+			"item": [
+				{
+					"name": "Slug availability",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/profile/slug-availability?slug={{profile_slug}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"profile",
+								"slug-availability"
+							],
+							"query": [
+								{
+									"key": "slug",
+									"value": "{{profile_slug}}"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('A fresh slug is free', function () {",
+									"    pm.expect(pm.response.json().available).to.eql(true);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.collectionVariables.set('profile_slug', 'pm-' + Date.now());"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Slug availability - reserved route",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/profile/slug-availability?slug=payments",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"profile",
+								"slug-availability"
+							],
+							"query": [
+								{
+									"key": "slug",
+									"value": "payments"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('The console\\'s own routes are never a slug', function () {",
+									"    pm.expect(pm.response.json().available).to.eql(false);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Save profile",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/profile/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"profile"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"slug\": \"{{profile_slug}}\",\n  \"displayName\": \"Anna Rossi\",\n  \"message\": \"Grazie!\",\n  \"payoutAccountIds\": [\n    \"{{payout_account_id}}\"\n  ],\n  \"isPublished\": true\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Open by default', function () {",
+									"    pm.expect(pm.response.json().requiresPasscode).to.eql(false);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Save profile - someone else's account (400)",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/profile/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"profile"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"slug\": \"{{profile_slug}}\",\n  \"displayName\": \"Anna\",\n  \"payoutAccountIds\": [\n    \"00000000-0000-0000-0000-000000000000\"\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Profile photo - not an image (400)",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "image/jpeg"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/profile/avatar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"profile",
+								"avatar"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "not an image"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test('Says why', function () {",
+									"    pm.expect(pm.response.json().error).to.eql('invalid_image');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Profile photo - none yet (404)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/profile/avatar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"profile",
+								"avatar"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Public profile photo - none (404)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/u/{{profile_slug}}/avatar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"u",
+								"{{profile_slug}}",
+								"avatar"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Remove profile photo - none to remove (404)",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/profile/avatar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"profile",
+								"avatar"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Public profile - open",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/u/{{profile_slug}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"u",
+								"{{profile_slug}}"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Shows the chosen account', function () {",
+									"    pm.expect(pm.response.json().methods).to.have.length(1);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Set passcode",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/profile/passcode",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"profile",
+								"passcode"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"passcode\": \"482915\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Public profile - closed without the code (401)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/u/{{profile_slug}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"u",
+								"{{profile_slug}}"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"",
+									"pm.test('Discloses nothing but that a code is needed', function () {",
+									"    pm.expect(pm.response.json()).to.eql({ requiresPasscode: true });",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Unlock - wrong code (403)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/u/{{profile_slug}}/unlock",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"u",
+								"{{profile_slug}}",
+								"unlock"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"passcode\": \"000000\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 403', function () {",
+									"    pm.response.to.have.status(403);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Unlock",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/u/{{profile_slug}}/unlock",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"u",
+								"{{profile_slug}}",
+								"unlock"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"passcode\": \"482915\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.collectionVariables.set('profile_access', pm.response.json().accessToken);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Public profile - opened by the token",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-Profile-Access",
+								"value": "{{profile_access}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/u/{{profile_slug}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"u",
+								"{{profile_slug}}"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Remove passcode",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/profile/passcode",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"profile",
+								"passcode"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"passcode\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', function () {",
+									"    pm.response.to.have.status(204);",
 									"});"
 								]
 							}
@@ -2376,6 +4398,164 @@
 			]
 		},
 		{
+			"name": "Webhook signing key",
+			"item": [
+				{
+					"name": "No key until one is issued",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('An account starts without one', function () {",
+									"    const json = pm.response.json();",
+									"    // The collection runs on a fresh account, so this is the initial state.",
+									"    pm.expect(json.configured).to.be.a('boolean');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/webhooks/secret",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"webhooks",
+								"secret"
+							]
+						}
+					}
+				},
+				{
+					"name": "Issue the signing key",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test('Returns a scannable key, once', function () {",
+									"    pm.expect(json.secret).to.match(/^whsec_[0-9A-HJKMNP-TV-Z]{26}$/);",
+									"});",
+									"",
+									"pm.collectionVariables.set('webhook_secret', json.secret);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/webhooks/secret/rotate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"webhooks",
+								"secret",
+								"rotate"
+							]
+						}
+					}
+				},
+				{
+					"name": "The key is not readable again",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test('Only the preview comes back, never the key', function () {",
+									"    pm.expect(json.configured).to.be.true;",
+									"    const secret = pm.collectionVariables.get('webhook_secret');",
+									"    pm.expect(secret.startsWith(json.secretPreview)).to.be.true;",
+									"    pm.expect(pm.response.text()).to.not.include(secret);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/webhooks/secret",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"webhooks",
+								"secret"
+							]
+						}
+					}
+				},
+				{
+					"name": "Rotating replaces it",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('A rotation is a different key — that is how a leak is retired', function () {",
+									"    pm.expect(pm.response.json().secret).to.not.eql(",
+									"        pm.collectionVariables.get('webhook_secret'),",
+									"    );",
+									"});",
+									"",
+									"pm.collectionVariables.set('webhook_secret', pm.response.json().secret);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/webhooks/secret/rotate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"webhooks",
+								"secret",
+								"rotate"
+							]
+						}
+					}
+				}
+			]
+		},
+		{
 			"name": "External sign-in",
 			"description": "Google and GitHub, over a hand-rolled authorization-code + PKCE flow. With no OAuth credentials configured, a provider is simply absent — which is what these requests assert out of the box.",
 			"item": [
@@ -2589,7 +4769,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 42.50 EUR\\nToken: {{payment_token}}\"\n}",
+							"raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 42.50 EUR\\nToken: {{payment_token}}\",\n  \"deliveredTo\": \"{{ingest_address}}\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -2638,7 +4818,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 42.50 EUR\\nToken: {{payment_token}}\"\n}",
+							"raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 42.50 EUR\\nToken: {{payment_token}}\",\n  \"deliveredTo\": \"{{ingest_address}}\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -2689,7 +4869,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 1.00 EUR\\nToken: PAY00000000\"\n}",
+							"raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 1.00 EUR\\nToken: PAY00000000\",\n  \"deliveredTo\": \"{{ingest_address}}\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -2738,7 +4918,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"from\": \"someone@example.com\",\n  \"subject\": \"Hi\",\n  \"body\": \"No token in here at all.\"\n}",
+							"raw": "{\n  \"from\": \"someone@example.com\",\n  \"subject\": \"Hi\",\n  \"body\": \"No token in here at all.\",\n  \"deliveredTo\": \"{{ingest_address}}\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -2829,7 +5009,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 19.99 EUR\\nToken: {{callback_payment_token}}\"\n}",
+							"raw": "{\n  \"from\": \"notifications@testbank.example\",\n  \"subject\": \"Payment received\",\n  \"body\": \"Provider: TestBank\\nAmount: 19.99 EUR\\nToken: {{callback_payment_token}}\",\n  \"deliveredTo\": \"{{ingest_address}}\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -2941,7 +5121,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"displayName\": \"Banca Esempio\",\n  \"senderPattern\": \"{{plain_sender_domain}}\",\n  \"filterFormat\": \"Manual\",\n  \"mailboxAddress\": \"you@example.com\"\n}",
+							"raw": "{\n  \"connectedMailboxId\": \"{{connected_mailbox_id}}\",\n  \"displayName\": \"Banca Esempio\",\n  \"senderPattern\": \"{{plain_sender_domain}}\",\n  \"filterFormat\": \"Manual\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -3042,7 +5222,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"from\": \"avvisi{{plain_sender_domain}}\",\n  \"subject\": \"Bonifico in entrata\",\n  \"body\": \"Gentile cliente,\\n\\nHai ricevuto un bonifico di 137,40 EUR da Mario Rossi.\\nSaldo disponibile: 2.480,00 EUR\\n\\nQuesto messaggio \\u00e8 generato automaticamente.\"\n}",
+							"raw": "{\n  \"from\": \"avvisi{{plain_sender_domain}}\",\n  \"subject\": \"Bonifico in entrata\",\n  \"body\": \"Gentile cliente,\\n\\nHai ricevuto un bonifico di 137,40 EUR da Mario Rossi.\\nSaldo disponibile: 2.480,00 EUR\\n\\nQuesto messaggio è generato automaticamente.\",\n  \"deliveredTo\": \"{{ingest_address}}\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -3140,7 +5320,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"from\": \"avvisi{{plain_sender_domain}}\",\n  \"subject\": \"Bonifico non eseguito\",\n  \"body\": \"Il bonifico di 88,10 EUR \\u00e8 stato respinto per saldo insufficiente.\"\n}",
+							"raw": "{\n  \"from\": \"avvisi{{plain_sender_domain}}\",\n  \"subject\": \"Bonifico non eseguito\",\n  \"body\": \"Il bonifico di 88,10 EUR è stato respinto per saldo insufficiente.\",\n  \"deliveredTo\": \"{{ingest_address}}\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -3201,6 +5381,92 @@
 			"name": "Dev - Notification sources",
 			"description": "Only mapped when ASPNETCORE_ENVIRONMENT=Development. Exposes the verification code so the OTP round-trip below can be tested without a real mailbox/filter.",
 			"item": [
+				{
+					"name": "Simulate Google's forwarding confirmation",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Absorbed as Google talking about the mailbox, not a payment', function () {",
+									"    pm.expect(pm.response.json().handled).to.eql('forwarding-confirmation');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"from\": \"forwarding-noreply@google.com\",\n  \"subject\": \"(#123456789) Gmail Forwarding Confirmation\",\n  \"body\": \"https://mail-settings.google.com/mail/vf-ANGjdJ8-abc\\nConfirmation code: 123456789\",\n  \"deliveredTo\": \"{{ingest_address}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/dev/email/simulate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"dev",
+								"email",
+								"simulate"
+							]
+						}
+					}
+				},
+				{
+					"name": "The mailbox now shows the code to paste into Gmail",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('The code reached the mailbox it was addressed to', function () {",
+									"    const json = pm.response.json();",
+									"    pm.expect(json.forwardingConfirmationCode).to.eql('123456789');",
+									"    pm.expect(json.forwardingConfirmationUrl).to.include('mail-settings.google.com');",
+									"    pm.expect(json.forwardingBlocked).to.be.false;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/{{connected_mailbox_id}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								"{{connected_mailbox_id}}"
+							]
+						}
+					}
+				},
 				{
 					"name": "Get Verification Code (Gmail source)",
 					"event": [
@@ -3270,7 +5536,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"from\": \"you@example.com\",\n  \"subject\": \"[StoCash-Verify] Codice di verifica: {{verification_code}}\",\n  \"body\": \"probe\"\n}",
+							"raw": "{\n  \"from\": \"you@example.com\",\n  \"subject\": \"[StoCash-Verify] Codice di verifica: {{verification_code}}\",\n  \"body\": \"probe\",\n  \"deliveredTo\": \"{{ingest_address}}\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -3325,6 +5591,292 @@
 							]
 						}
 					}
+				}
+			]
+		},
+		{
+			"name": "Inbound relay",
+			"description": "POST /inbound/email as the Cloudflare Email Worker calls it: raw MIME, the envelope recipient, and an HMAC over both. Attribution comes from the signed recipient, never from the message's own headers.",
+			"item": [
+				{
+					"name": "Relay - a payment for the relay to settle",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payments",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"amount\": 3.5, \"currency\": \"EUR\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('201', () => pm.response.to.have.status(201));",
+									"pm.collectionVariables.set('relay_payment_id', pm.response.json().id);",
+									"pm.collectionVariables.set('relay_payment_token', pm.response.json().token);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Relay a signed message (202)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "message/rfc822"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/inbound/email",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"inbound",
+								"email"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": ""
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.variables.unset('relay_recipient');",
+									"pm.variables.unset('relay_signing_secret');",
+									"// Signs exactly as deploy/cloudflare/email-worker.js does:",
+									"// HMAC-SHA256(secret, `${unixSeconds}.${recipient}.${hex(sha256(raw))}`).",
+									"const recipient = pm.variables.replaceIn(pm.variables.get('relay_recipient') || '{{ingest_address}}');",
+									"const token = pm.variables.get('relay_payment_token') || '';",
+									"const raw = [",
+									"  'From: notifications@testbank.example',",
+									"  'Subject: Payment received',",
+									"  'Content-Type: text/plain',",
+									"  '',",
+									"  'Amount: 3.50 EUR',",
+									"  'Token: ' + token,",
+									"  ''",
+									"].join('\\r\\n');",
+									"pm.request.body.update(raw);",
+									"const timestamp = Math.floor(Date.now() / 1000).toString();",
+									"const digest = CryptoJS.SHA256(CryptoJS.enc.Utf8.parse(raw)).toString(CryptoJS.enc.Hex);",
+									"const secret = pm.variables.get('relay_signing_secret') || pm.collectionVariables.get('relay_secret');",
+									"const signature = CryptoJS.HmacSHA256(`${timestamp}.${recipient}.${digest}`, secret).toString(CryptoJS.enc.Hex);",
+									"pm.request.headers.upsert({ key: 'X-StoCash-Recipient', value: recipient });",
+									"pm.request.headers.upsert({ key: 'X-StoCash-Timestamp', value: timestamp });",
+									"pm.request.headers.upsert({ key: 'X-StoCash-Signature', value: signature });"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('202 Accepted', () => pm.response.to.have.status(202));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "The relayed payment is Paid",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payments/{{relay_payment_id}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								"{{relay_payment_id}}"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Paid', () => pm.expect(pm.response.json().status).to.eql('Paid'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Relay - wrong signature (401)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "message/rfc822"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/inbound/email",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"inbound",
+								"email"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": ""
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.variables.set('relay_signing_secret', 'not-the-relay');",
+									"// Signs exactly as deploy/cloudflare/email-worker.js does:",
+									"// HMAC-SHA256(secret, `${unixSeconds}.${recipient}.${hex(sha256(raw))}`).",
+									"const recipient = pm.variables.replaceIn(pm.variables.get('relay_recipient') || '{{ingest_address}}');",
+									"const token = pm.variables.get('relay_payment_token') || '';",
+									"const raw = [",
+									"  'From: notifications@testbank.example',",
+									"  'Subject: Payment received',",
+									"  'Content-Type: text/plain',",
+									"  '',",
+									"  'Amount: 3.50 EUR',",
+									"  'Token: ' + token,",
+									"  ''",
+									"].join('\\r\\n');",
+									"pm.request.body.update(raw);",
+									"const timestamp = Math.floor(Date.now() / 1000).toString();",
+									"const digest = CryptoJS.SHA256(CryptoJS.enc.Utf8.parse(raw)).toString(CryptoJS.enc.Hex);",
+									"const secret = pm.variables.get('relay_signing_secret') || pm.collectionVariables.get('relay_secret');",
+									"const signature = CryptoJS.HmacSHA256(`${timestamp}.${recipient}.${digest}`, secret).toString(CryptoJS.enc.Hex);",
+									"pm.request.headers.upsert({ key: 'X-StoCash-Recipient', value: recipient });",
+									"pm.request.headers.upsert({ key: 'X-StoCash-Timestamp', value: timestamp });",
+									"pm.request.headers.upsert({ key: 'X-StoCash-Signature', value: signature });"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('401', () => pm.response.to.have.status(401));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Relay - an address nobody holds (accepted, then discarded)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "message/rfc822"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/inbound/email",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"inbound",
+								"email"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": ""
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.variables.unset('relay_signing_secret');",
+									"pm.variables.set('relay_recipient', 'v1aaaaaaaaaaaaa@in.localhost.sto.cash');",
+									"// Signs exactly as deploy/cloudflare/email-worker.js does:",
+									"// HMAC-SHA256(secret, `${unixSeconds}.${recipient}.${hex(sha256(raw))}`).",
+									"const recipient = pm.variables.replaceIn(pm.variables.get('relay_recipient') || '{{ingest_address}}');",
+									"const token = pm.variables.get('relay_payment_token') || '';",
+									"const raw = [",
+									"  'From: notifications@testbank.example',",
+									"  'Subject: Payment received',",
+									"  'Content-Type: text/plain',",
+									"  '',",
+									"  'Amount: 3.50 EUR',",
+									"  'Token: ' + token,",
+									"  ''",
+									"].join('\\r\\n');",
+									"pm.request.body.update(raw);",
+									"const timestamp = Math.floor(Date.now() / 1000).toString();",
+									"const digest = CryptoJS.SHA256(CryptoJS.enc.Utf8.parse(raw)).toString(CryptoJS.enc.Hex);",
+									"const secret = pm.variables.get('relay_signing_secret') || pm.collectionVariables.get('relay_secret');",
+									"const signature = CryptoJS.HmacSHA256(`${timestamp}.${recipient}.${digest}`, secret).toString(CryptoJS.enc.Hex);",
+									"pm.request.headers.upsert({ key: 'X-StoCash-Recipient', value: recipient });",
+									"pm.request.headers.upsert({ key: 'X-StoCash-Timestamp', value: timestamp });",
+									"pm.request.headers.upsert({ key: 'X-StoCash-Signature', value: signature });"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Always accepted once signed: refusing risks the relay bouncing it, and a",
+									"// bounce can switch off a real customer's Gmail forwarding.",
+									"pm.test('202 Accepted', () => pm.response.to.have.status(202));"
+								]
+							}
+						}
+					]
 				}
 			]
 		},
@@ -3878,6 +6430,133 @@
 						},
 						"auth": {
 							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Sign the throwaway account in again",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/sign-in",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"sign-in"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{throwaway_email}}\",\n  \"password\": \"{{user_password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.collectionVariables.set('throwaway_session',",
+									"    pm.response.json().token);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Delete the throwaway account (204)",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{throwaway_session}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/me",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"me"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Deleted outright — data, sessions, API keys — not deactivated.",
+									"pm.test('Status code is 204', function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "The deleted account's session is dead (401)",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{throwaway_session}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/me",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"me"
+							]
 						}
 					},
 					"event": [

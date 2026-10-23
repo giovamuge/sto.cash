@@ -17,12 +17,19 @@ public sealed partial class NotificationSource
 	public Guid Id { get; private set; }
 
 	/// <summary>
-	/// The account that configured this source. It is what attributes an
-	/// incoming message to a customer: the operational mailbox is shared, so
-	/// the matched source is the only thing that says whose notification just
-	/// arrived. Tokenless reconciliation depends on it entirely.
+	/// The account that configured this source. It is not what attributes an
+	/// incoming message to a customer — the ingest address the message was
+	/// delivered to is (see <see cref="Mailboxes.IngestAddress"/>) — but it is
+	/// what scopes the search for a matching source to that customer's own.
 	/// </summary>
 	public Guid OwnerUserId { get; private set; }
+
+	/// <summary>
+	/// The connected mailbox this source's notifications arrive through.
+	/// Required: a source with no mailbox has no ingest address, so nothing
+	/// arriving could ever be attributed to it.
+	/// </summary>
+	public Guid ConnectedMailboxId { get; private set; }
 
 	/// <summary>
 	/// Which payout account this sender reports on — the bank whose
@@ -41,7 +48,6 @@ public sealed partial class NotificationSource
 	public string SenderPattern { get; private set; } = string.Empty;
 	public IReadOnlyList<string> ContentKeywords { get; private set; } = [];
 	public FilterFormat FilterFormat { get; private set; }
-	public string MailboxAddress { get; private set; } = string.Empty;
 	public EmailConnectionState State { get; private set; }
 	public string VerificationCode { get; private set; } = string.Empty;
 
@@ -74,10 +80,10 @@ public sealed partial class NotificationSource
 
 	public static NotificationSource Create(
 		Guid ownerUserId,
+		Guid connectedMailboxId,
 		string displayName,
 		string senderPattern,
 		FilterFormat filterFormat,
-		string mailboxAddress,
 		string verificationCode,
 		DateTimeOffset now,
 		IReadOnlyList<string>? contentKeywords = null,
@@ -102,9 +108,12 @@ public sealed partial class NotificationSource
 			throw new ArgumentException("Sender pattern is required.", nameof(senderPattern));
 		}
 
-		if (string.IsNullOrWhiteSpace(mailboxAddress))
+		if (connectedMailboxId == Guid.Empty)
 		{
-			throw new ArgumentException("Mailbox address is required.", nameof(mailboxAddress));
+			throw new ArgumentException(
+				"A connected mailbox is required.",
+				nameof(connectedMailboxId)
+			);
 		}
 
 		if (string.IsNullOrWhiteSpace(verificationCode))
@@ -116,12 +125,12 @@ public sealed partial class NotificationSource
 		{
 			Id = Guid.NewGuid(),
 			OwnerUserId = ownerUserId,
+			ConnectedMailboxId = connectedMailboxId,
 			PayoutAccountId = payoutAccountId == Guid.Empty ? null : payoutAccountId,
 			DisplayName = displayName,
 			SenderPattern = senderPattern,
 			ContentKeywords = TextNormalization.TrimAndDropBlanks(contentKeywords),
 			FilterFormat = filterFormat,
-			MailboxAddress = mailboxAddress,
 			State = EmailConnectionState.Pending,
 			VerificationCode = verificationCode,
 			CreatedAt = now,

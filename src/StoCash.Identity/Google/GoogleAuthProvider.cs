@@ -106,7 +106,7 @@ public sealed class GoogleAuthProvider(HttpClient httpClient, IOptions<OAuthOpti
 	/// padding is what the spec mandates, which is exactly what
 	/// <see cref="Base64Url"/> expects.
 	/// </summary>
-	private static GoogleIdTokenPayload? DecodePayload(string idToken)
+	internal static GoogleIdTokenPayload? DecodePayload(string idToken)
 	{
 		var segments = idToken.Split('.');
 		if (segments.Length != 3)

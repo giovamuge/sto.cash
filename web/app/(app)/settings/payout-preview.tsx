@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server"
 import { Section } from "@/components/ui/section"
 import type { PayoutAccount } from "@/lib/api/payouts"
 import { formatIban } from "@/lib/banks/from-iban"
-import { payPalLink, satispayLink } from "@/lib/pay/epc"
+import { payPalLink, satispayLink } from "@/lib/pay/links"
 import { renderEpcQrSvg } from "@/lib/pay/qr"
 
 /** A representative amount, so the QR encodes something scannable. */

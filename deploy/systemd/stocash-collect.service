@@ -1,0 +1,31 @@
+[Unit]
+Description=sto.cash collection job: instalments, reminders, receipts (one-shot)
+Documentation=https://github.com/giovamuge/sto.cash
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+ExecStartPre=-/usr/bin/docker rm -f stocash-collect
+
+# Same image and volume as the ingestion worker; the `collect` argument picks
+# the job. Its own container name, so the two can never block each other.
+ExecStart=/usr/bin/docker run --rm \
+    --name stocash-collect \
+    --env-file /etc/stocash/worker.env \
+    -v stocash-data:/data \
+    stocash-worker:latest collect
+
+TimeoutStartSec=300
+KillSignal=SIGTERM
+
+# The timer is the retry: an email the server refused is picked again on the
+# next run, because it was never recorded as sent.
+Restart=no
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=stocash-collect
+
+[Install]
+WantedBy=multi-user.target

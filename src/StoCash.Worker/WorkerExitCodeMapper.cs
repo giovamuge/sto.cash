@@ -1,3 +1,4 @@
+using StoCash.Application.Collections;
 using StoCash.Email.Ingestion;
 
 namespace StoCash.Worker;
@@ -22,6 +23,14 @@ public static class WorkerExitCodeMapper
 			EmailIngestionStatus.TimedOut => WorkerExitCode.Timeout,
 			_ => WorkerExitCode.Failure,
 		};
+
+	/// <summary>
+	/// An email the server refused is retried on the next run, but the unit
+	/// still reports failure: a mail server that has stopped accepting is
+	/// exactly what `systemctl --failed` should show.
+	/// </summary>
+	public static WorkerExitCode FromOutcome(CollectionOutcome outcome) =>
+		outcome.Failed > 0 ? WorkerExitCode.Failure : WorkerExitCode.Success;
 
 	/// <summary>
 	/// A cancellation the process asked for (SIGTERM, docker stop) is an

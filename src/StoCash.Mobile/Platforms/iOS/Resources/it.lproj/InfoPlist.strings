@@ -1,0 +1,5 @@
+/* The app name, the same in every language. */
+"CFBundleDisplayName" = "sto.cash";
+
+/* Asked before reaching a development server on the local network. */
+"NSLocalNetworkUsageDescription" = "sto.cash si collega a un server sulla tua rete.";

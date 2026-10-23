@@ -1,14 +1,12 @@
 using MailKit;
 using MailKit.Net.Imap;
-using MailKit.Search;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using StoCash.Application.Abstractions;
 using StoCash.Application.Messaging;
+using StoCash.Application.NotificationSources;
 using StoCash.Email.Configuration;
-using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Email.Imap;
 
@@ -28,8 +26,11 @@ namespace StoCash.Email.Imap;
 ///
 /// Registered as a singleton (it owns the persistent connection), so each
 /// cycle opens its own short-lived DI scope for the scoped DbContext work.
+///
+/// This file is the cycle and its checkpoint bookkeeping; what is actually
+/// pulled off the server is <c>ImapEmailReceiver.Fetch.cs</c>.
 /// </summary>
-public sealed class ImapEmailReceiver(
+public sealed partial class ImapEmailReceiver(
 	IOptions<ImapReceiverOptions> options,
 	ImapConnectionManager connectionManager,
 	ImapMessageReader messageReader,
@@ -48,9 +49,9 @@ public sealed class ImapEmailReceiver(
 	{
 		var folder = await OpenFolderAsync(client, cancellationToken);
 
-		using var scope = scopeFactory.CreateScope();
-		var dbContext = scope.ServiceProvider.GetRequiredService<StoCashDbContext>();
-		var checkpoints = scope.ServiceProvider.GetRequiredService<MailboxCheckpointStore>();
+		using var services = scopeFactory.CreateScope();
+		var scopeLoader = services.ServiceProvider.GetRequiredService<NotificationSourceResolver>();
+		var checkpoints = services.ServiceProvider.GetRequiredService<MailboxCheckpointStore>();
 
 		var uidValidity = folder.UidValidity;
 		var tipUid = folder.UidNext.HasValue ? folder.UidNext.Value.Id - 1 : 0;
@@ -82,10 +83,11 @@ public sealed class ImapEmailReceiver(
 
 		return await FetchNewMessagesAsync(
 			folder,
-			dbContext,
+			scopeLoader,
 			checkpoints,
 			uidValidity,
 			checkpoint.LastProcessedUid,
+			tipUid,
 			cancellationToken
 		);
 	}
@@ -102,48 +104,5 @@ public sealed class ImapEmailReceiver(
 
 		await folder.OpenAsync(FolderAccess.ReadWrite, cancellationToken);
 		return folder;
-	}
-
-	private async Task<IReadOnlyList<EmailMessage>> FetchNewMessagesAsync(
-		IMailFolder folder,
-		StoCashDbContext dbContext,
-		MailboxCheckpointStore checkpoints,
-		uint uidValidity,
-		uint lastProcessedUid,
-		CancellationToken cancellationToken
-	)
-	{
-		var range = new UniqueIdRange(uidValidity, lastProcessedUid + 1, UniqueId.MaxValue.Id);
-		var candidateUids = await folder.SearchAsync(SearchQuery.Uids(range), cancellationToken);
-		if (candidateUids.Count == 0)
-		{
-			return [];
-		}
-
-		var sources = await dbContext.NotificationSources.ToListAsync(cancellationToken);
-		var request = new FetchRequest(MessageSummaryItems.Envelope | MessageSummaryItems.UniqueId);
-		var summaries = await folder.FetchAsync(candidateUids, request, cancellationToken);
-
-		var messages = new List<EmailMessage>(summaries.Count);
-
-		foreach (var summary in summaries.OrderBy(item => item.UniqueId.Id))
-		{
-			var uid = summary.UniqueId;
-
-			if (ImapMessageReader.IsRelevant(summary.Envelope, sources))
-			{
-				var message = await messageReader.ReadAsync(folder, uid, cancellationToken);
-				if (message is null)
-				{
-					continue;
-				}
-
-				messages.Add(message);
-			}
-
-			await checkpoints.AdvanceAsync(folder.FullName, uid.Id, cancellationToken);
-		}
-
-		return messages;
 	}
 }

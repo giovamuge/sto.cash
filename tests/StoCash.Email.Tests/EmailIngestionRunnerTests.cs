@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using StoCash.Application.Configuration;
+using StoCash.Application.Mailboxes;
 using StoCash.Application.NotificationSources;
 using StoCash.Application.Reconciliation;
 using StoCash.Email.Ingestion;
@@ -97,7 +98,11 @@ public class EmailIngestionRunnerTests : IDisposable
 	{
 		var context = _database.Context;
 		var paymentOptions = Options.Create(new PaymentOptions());
-		var sourceResolver = new NotificationSourceResolver(context);
+		var sourceResolver = new NotificationSourceResolver(
+			context,
+			TestMailboxes.Addresses,
+			TestOptions.Deployment()
+		);
 
 		var pipeline = new EmailIngestionPipeline(
 			new DeterministicEmailParser(),
@@ -106,12 +111,18 @@ public class EmailIngestionRunnerTests : IDisposable
 				new PaymentCandidateResolver(context, paymentOptions),
 				TestCallbackNotifier.Unused(),
 				_timeProvider,
-				TestOptions.Reconciliation()
+				TestOptions.Reconciliation(),
+				TestOptions.Deployment()
 			),
 			new NotificationSourceVerificationService(
 				context,
 				_timeProvider,
 				NullLogger<NotificationSourceVerificationService>.Instance
+			),
+			new ForwardingConfirmationService(
+				context,
+				_timeProvider,
+				NullLogger<ForwardingConfirmationService>.Instance
 			),
 			sourceResolver,
 			NullLogger<EmailIngestionPipeline>.Instance
@@ -127,6 +138,7 @@ public class EmailIngestionRunnerTests : IDisposable
 
 		return new EmailIngestionRunner(
 			receiver,
+			new NoDirectMailboxes(),
 			sourceResolver,
 			pipeline,
 			imapOptions,
@@ -135,4 +147,12 @@ public class EmailIngestionRunnerTests : IDisposable
 	}
 
 	public void Dispose() => _database.Dispose();
+}
+
+/// <summary>No customer has connected an inbox directly.</summary>
+file sealed class NoDirectMailboxes : IDirectMailboxReceiver
+{
+	public Task<IReadOnlyList<EmailMessage>> ReceiveAsync(
+		CancellationToken cancellationToken = default
+	) => Task.FromResult<IReadOnlyList<EmailMessage>>([]);
 }

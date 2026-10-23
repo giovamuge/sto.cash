@@ -66,6 +66,13 @@ never sees anything you did not forward.
 bank  →  your mailbox  →  your filter  ──forwards──►  StoCash's mailbox
 ```
 
+Each connected mailbox gets its own address on the ingest domain, derived
+from the mailbox id — nothing is created per customer. The domain's MX can be
+Cloudflare Email Routing (free): one catch-all rule hands every message to a
+small Email Worker that pushes it to StoCash with the address it was actually
+delivered to, signed ([`deploy/cloudflare`](deploy/cloudflare/)). That address
+is what says whose the message is.
+
 Both paths end at the same parser; which one you use is
 [`Deployment__Mode`](#core). The filter is generated for you — **Gmail**
 (importable XML) and **Sieve** (Dovecot, Fastmail, …), plus plain-text
@@ -175,10 +182,19 @@ One invariant, and everything else follows from it:
 > **StoCash only ever reads a mailbox its operator owns.**
 
 Self-hosting, the operator is you: it is your mailbox, your credentials, your
-disk. Hosted, the operator is StoCash — and it therefore has no access to your
-mailbox at all, only to the messages your own filter chose to forward. There is
-no Gmail OAuth, no Outlook OAuth, no "connect your inbox" button, in either
-direction.
+disk. Hosted, the operator is StoCash — and by default it has no access to your
+mailbox at all, only to the messages your own filter chose to forward.
+
+**One opt-in exception: connecting Gmail directly.** If you would rather not
+set up a filter, you can grant StoCash **read-only** access to your Gmail on
+Google's own consent screen (`gmail.readonly`, through the Gmail API). No
+password is ever typed into StoCash. The grant is kept only as AES-256-GCM
+ciphertext under a key that lives in the environment
+(`Security__EncryptionKey`), never logged and never returned. Google is asked
+only for mail from your banks that also contains their keywords ("bonifico",
+"accredito"), received after you connected — nothing from before is read.
+Disconnect here, or revoke access from your Google account, and reading stops;
+a revoked grant disconnects the mailbox rather than being retried.
 
 What is stored:
 
@@ -187,6 +203,8 @@ What is stored:
 | Amount, currency, provider name | Raw email bodies |
 | Payment token | Attachments |
 | Payer IBAN (only if you opt in) | Message contents beyond the extracted fields |
+| Payer email (only if you ask for reminders) | The content of the reminders sent |
+| Gmail read-only grant, encrypted (only if you connect directly) | Any password for your mailbox |
 | Last-processed mailbox UID | A per-message log |
 
 The mailbox is never modified: messages are not marked `\Seen`, not moved and
@@ -366,8 +384,18 @@ Nested keys use a double underscore: `Email:Imap:Password` →
 |---|---|---|
 | `ConnectionStrings__Default` | `Data Source=stocash.db` | SQLite file. `/data/stocash.db` in Docker. |
 | `Deployment__Mode` | `SelfHosted` in `appsettings.json` | `SelfHosted` or `Cloud`. See below. |
-| `Payments__Expiration` | `1.00:00:00` | How long a payment stays matchable. |
-| `Payments__FallbackMatchWindow` | `48:00:00` | How far back a payment stays a tokenless candidate. |
+| `Ingest__Domain` | — | Cloud only. Catch-all domain that receives forwarded notifications, e.g. `in.sto.cash`. |
+| `Ingest__ServerKey` | — | Cloud only, **secret**. Key every per-mailbox ingest address is derived from. |
+| `Ingest__ForwardingConfirmationTimeout` | `01:00:00` | After this, a mailbox still waiting on Google's confirmation is reported as probably blocked. |
+| `Payments__Expiration` | `30.00:00:00` | How long a request with no due date stays payable and matchable. |
+| `Payments__FallbackMatchWindow` | `30.00:00:00` | How far back a payment stays a tokenless candidate. A payment with a due date stays one until it expires. |
+| `Payments__OverdueGrace` | `30.00:00:00` | How long past its due date a request stays payable. |
+| `Security__EncryptionKey` | — | **Secret.** Base64 of 32 random bytes (`openssl rand -base64 32`). Encrypts the Gmail grants of directly connected inboxes; unset disables direct connection. |
+| `Collections__RemindDaysBefore` | `2` | Days before the due date the reminder goes. |
+| `Collections__OverdueEveryDays` | `3` | Days between overdue notices. |
+| `Collections__MaxOverdue` | `3` | Overdue notices before the owner is told instead. |
+| `Collections__IssueDaysBefore` | `5` | How far ahead a recurring instalment is created and its request emailed. |
+| `Collections__MaxNoticesPerRun` | `200` | Emails one collection run may send; a backlog drains over a few runs. |
 | `Reconciliation__MinimumScore` | `0.55` | Weighted agreement a candidate needs before it can be confirmed. |
 | `Reconciliation__MinimumMargin` | `0.15` | How far ahead of the runner-up the winner must be. |
 | `Reconciliation__MinimumInterpretationConfidence` | `0.35` | Below this, a match is flagged for review instead of settled. |
@@ -388,6 +416,47 @@ to it — there the forwarding filter is an untrusted hop, so a source stays
 
 The mode also decides how strictly callback destinations are checked; see
 [Callbacks](#callbacks).
+
+**Ingest addresses.** In `Cloud` mode every connected mailbox gets its own
+forwarding destination, `v01<13 base32 chars>@$Ingest__Domain`, derived as a
+version prefix plus the first eight bytes of
+`HMACSHA256(Ingest__ServerKey, mailboxId)`. Nothing is provisioned per
+customer: point an MX at `Ingest__Domain`, put a catch-all behind it, and the
+address exists. It is what attributes an arriving message to an account — the
+`From` header is a check, never an identifier — so one shared destination, as
+earlier versions used, cannot tell two customers of the same bank apart.
+
+Rotating `Ingest__ServerKey` means bumping `IngestAddress.CurrentVersion` in
+the same change. Addresses issued under the old version stay recognisable as
+StoCash's and resolve as *retired* rather than unknown, so their owners can be
+told to redo the forwarding setup instead of having their mail silently
+dropped. `SelfHosted` leaves both keys blank and issues no addresses at all:
+the operator owns the mailbox, and there is no untrusted hop to attribute.
+
+**Connecting a Gmail mailbox**, in the order Google imposes:
+
+1. `POST /connected-mailboxes` — returns the ingest address. Nothing is sent.
+2. The user adds that address in Gmail (Settings → Forwarding and POP/IMAP).
+3. Google mails a confirmation code to it. StoCash intercepts the message,
+   stores the code on that mailbox, and `GET /connected-mailboxes/{id}` shows
+   it. This is the step a shared destination made impossible: the code arrives
+   at the address, so with one address for everybody there was nothing saying
+   whose setup it belonged to.
+4. The user pastes the code into Gmail. The address is now verified, and only
+   now will a filter's `forwardTo` action actually run.
+5. `POST /notification-sources` and `GET /notification-sources/{id}/filter` —
+   the user imports the filter.
+6. `POST /notification-sources/{id}/send-probe` — **now** the probe goes out.
+   It returns through the filter and moves the source to `Connected`.
+
+Steps 1–4 happen once per mailbox; adding a second bank re-enters at step 5,
+which is the whole reason the address is per mailbox rather than per source.
+
+A Workspace tenant may forbid external forwarding, in which case the
+confirmation of step 3 is never delivered and nothing reports a failure. Once
+`Ingest__ForwardingConfirmationTimeout` has passed, the mailbox comes back with
+`forwardingBlocked: true` so the user can be told, instead of being left on a
+`Pending` row for ever.
 
 ### Mail
 
@@ -425,6 +494,15 @@ password.
 
 Leave a provider's credentials blank and it is simply not offered — there is no
 separate switch to flip.
+
+The Google client also serves the **Gmail direct connection**. In Google Cloud
+Console: enable the Gmail API, add the `gmail.readonly` scope to the consent
+screen, and register **both** redirect URIs on the console's origin —
+`{OAuth__RedirectBaseUrl}/auth/google/callback` (sign-in) and
+`{OAuth__RedirectBaseUrl}/mailboxes/google/callback` (Gmail). `gmail.readonly`
+is a restricted scope: until Google verifies the app (OAuth review plus a yearly
+CASA security assessment) it works only for up to 100 test users you list, and
+their access expires every 7 days.
 
 ---
 
@@ -464,22 +542,35 @@ through a provider that already verified the address skips it.
 | `GET /auth/me` · `/verify-email` · `POST /auth/resend-verification` | |
 | `GET /auth/providers` · `/auth/{provider}/start` · `/callback` | External sign-in |
 | `POST /api-keys` · `GET /api-keys` · `POST /api-keys/{id}/revoke` | API keys |
-| `POST /payments` · `GET /payments` · `/payments/{id}` | Payments (accepts `callbackUrl`) |
+| `GET /webhooks/secret` · `POST /webhooks/secret/rotate` | Callback signing key |
+| `POST /payments` · `GET /payments` · `/payments/{id}` | Payments, newest first (accepts `description`, `callbackUrl`; `?offset=&limit=` reads a page, at most 100) |
 | `POST /payments/{id}/confirm-paid` · `/dismiss-review` | Manual review |
+| `POST /connected-mailboxes` · `GET` · `/{id}` | Mailboxes, and their ingest addresses |
 | `POST /notification-sources` · `GET` · `/{id}` · `/{id}/filter` | Bank onboarding |
+| `POST /notification-sources/{id}/send-probe` | "I have installed the filter" |
 | `POST /notification-sources/{id}/templates` · `GET` · `DELETE` | Extraction templates |
-| `POST /payout-accounts` · `GET` · `/{id}/default` · `DELETE /{id}` | Where money arrives |
+| `POST /payout-accounts` · `GET` · `PUT /{id}` · `/{id}/default` · `DELETE /{id}` | Where money arrives |
+| `GET /payout-accounts/{id}/wallet-pass` · `GET /wallet/status` | The account as an Apple Wallet pass (501 without a Pass Type ID certificate) |
 | `GET /payments/{id}/activity` | What happened on the payment's link |
+| `POST /payments/{id}/mark-paid` · `GET /payments/{id}/notices` | Settle by hand; the emails a payment caused |
+| `POST /schedules` · `GET` · `/{id}` · `/{id}/payments` · `POST /{id}/pause` · `/resume` · `/end` | Recurring requests (`GET` also pages with `?offset=&limit=`) |
+| `GET /profile` · `PUT /profile` · `PUT /profile/passcode` · `GET /profile/slug-availability` | The owner's public link |
+| `GET /profile/avatar` · `PUT` · `DELETE` | The profile photo: a JPEG or PNG body, at most 512 KB (413 beyond) |
+| `GET /u/{slug}` · `/u/{slug}/avatar` · `POST /u/{slug}/unlock` | **Public** — the profile page, its photo, and its optional security code |
 | `GET /pay/{token}` · `POST /pay/{token}/events` | **Public** — the payer's view and their activity, rate limited |
+| `POST /inbound/email` | **Relay only** — raw MIME pushed by the Cloudflare Email Worker, HMAC-signed |
 | `POST /dev/email/simulate` · `/dev/email/send-test` | **Development only** |
 
-Everything except sign-up, sign-in, the OAuth entry points and the payer view
-requires a bearer credential, and every response is scoped to the calling
-account.
+Everything except sign-up, sign-in, the OAuth entry points, the payer view and
+the relay route requires a bearer credential, and every response is scoped to
+the calling account. The relay route authenticates the relay instead: an
+HMAC (`Ingest__RelaySecret`) over the envelope recipient and every byte of the
+message, checked before anything reads the body. It is disabled while that
+secret is blank.
 
 `GET /pay/{token}` is the one route an anonymous caller can read from. It
-returns a hand-built minimal projection — amount, currency, status, expiry —
-and never the owner's fields, so a field added to the payment cannot leak into
+returns a hand-built minimal projection — amount, currency, status, expiry, and
+the description the owner wrote for the payer — and never the owner's fields, so a field added to the payment cannot leak into
 it by default. It is rate limited because a token is 40 bits: enough that
 enumeration is impractical, but only while the request rate is capped.
 
@@ -498,7 +589,7 @@ npx newman run postman/StoCash.postman_collection.json \
   --env-var baseUrl=http://localhost:5145
 ```
 
-77 requests, 131 assertions. The dev-only folders need
+145 requests, 233 assertions. The dev-only folders need
 `ASPNETCORE_ENVIRONMENT=Development`.
 
 ---
@@ -538,18 +629,36 @@ being down cannot undo a reconciliation. There is **no retry** — the outcome i
 visible as `callbackNotifiedAt` on the payment, so polling `GET /payments/{id}`
 remains the fallback.
 
-**Verifying the call.** Every request carries a `StoCash-Signature` header:
+**Verifying the call.** Issue a signing key for your account first — deliveries
+made before you do carry no signature at all:
+
+```jsonc
+POST /webhooks/secret/rotate
+→ { "secret": "whsec_…", "issuedAt": "…" }
+```
+
+The key is returned by that call and never again; `GET /webhooks/secret` reports
+only whether one exists and its first few characters. Rotating issues a
+replacement and the previous key stops verifying immediately — that is how a
+leaked one is retired, since there is nothing to revoke a signing key against.
+
+Every request then carries a `StoCash-Signature` header:
 
 ```
 StoCash-Signature: t=<unix-seconds>,v1=<hex-hmac-sha256>
 ```
 
-The HMAC is computed over `{timestamp}.{url}` keyed with the payment's own
-token — which you already hold, since creating the payment returned it. The
-timestamp is inside the signed material so an old, valid call cannot be
-replayed forever. Using it is optional; a secret in the query string works too,
-with the caveat that URLs land in access logs and `Referer` headers while
-headers do not.
+The HMAC is computed over `{timestamp}.{url}` keyed with that account key. The
+timestamp is inside the signed material so an old, valid call cannot be replayed
+forever. Using it is optional; a secret in the query string works too, with the
+caveat that URLs land in access logs and `Referer` headers while headers do not.
+
+> **Changed.** Deliveries used to be signed with the payment's own token. The
+> token is the transfer reference, it is rendered on `/pay/{token}`, and it is
+> handed to the payer on purpose — so the signature did not distinguish StoCash
+> from the person who owed the money, who could send your endpoint a correctly
+> signed "paid" callback themselves. If you were verifying with the token,
+> issue an account key and verify with that.
 
 **Where StoCash will not call.** In `Cloud` mode the destination is checked
 against loopback, `10/8`, `172.16/12`, `192.168/16`, link-local and the cloud
@@ -611,7 +720,8 @@ nothing .NET is resident.
 | Component | Lifetime | Started by |
 |---|---|---|
 | `stocash` (API) | resident | `docker compose up -d` |
-| `stocash-worker` | one run, then exits | systemd timer → `docker run --rm` |
+| `stocash-worker` | one run, then exits | systemd timer (5 min) → `docker run --rm` |
+| `stocash-worker collect` | one run, then exits | systemd timer (hourly) → `docker run --rm` |
 
 This is what makes moving from polling to an event-driven trigger (Gmail →
 Pub/Sub → HTTP) a change of caller rather than a rewrite. See
@@ -701,13 +811,19 @@ never both present. A payload that violates one is not rejected by a banking
 app — it is scanned into a wrong transfer, which is why the builder refuses to
 emit one.
 
-**PayPal and Satispay** — a link carrying the amount. Neither has a reference
-field a QR could populate, so the token is shown alongside with an instruction
-to paste it into the message.
+**PayPal, Revolut and Satispay** — a link to the payee's profile. Only PayPal's
+link carries the amount; Revolut's and Satispay's amount-carrying formats are
+made inside the apps and are not stably documented, and a wrong format does not
+fail — it opens a transfer with the wrong amount. So those two link to the
+profile and the page states the amount beside the button. None of the three has
+a reference field a QR could populate, so the token is shown alongside with an
+instruction to paste it into the message.
 
 ### Where the money arrives
 
-`POST /payout-accounts` — IBAN, account holder, PayPal and Satispay handles.
+`POST /payout-accounts` — IBAN, account holder, PayPal, Revolut and Satispay
+handles; `PUT /payout-accounts/{id}` edits one in place. Handles are accepted
+however they are pasted — bare, `@handle`, or the whole profile URL.
 This is the opposite end of `Payment.ExpectedPayerIban`, which records where
 money is expected to come *from* so a tokenless notification can still be
 matched; confusing the two would show a payer the wrong IBAN, so they live on
@@ -716,8 +832,68 @@ different entities.
 One account is always the default, and a payment may name another with
 `payoutAccountId` — so somebody invoicing from two accounts can choose, and
 everybody else never sees the question. An account holding no method at all is
-refused, as is an IBAN with no holder name, because neither could produce a
-page a payer can act on.
+refused, as is an IBAN with no holder name or with wrong check digits (ISO 13616
+mod-97), because none of them could produce a page a payer can act on. Deleting
+the default hands the role to the oldest remaining account.
+
+Every account has a **code a payer can scan** (`PayoutCode`, in the domain):
+for a bank account the EPC "GiroCode" that pre-fills a SEPA transfer in the
+payer's banking app — no amount, they type it — and for PayPal, Revolut and
+Satispay the payment link. The phone shows it on the account's card, and
+`GET /payout-accounts/{id}/wallet-pass` puts the same code on an **Apple
+Wallet pass**: a generic pass, signed (detached PKCS #7) with the operator's
+Pass Type ID certificate and Apple's WWDR intermediate, labelled in Italian
+and English. Without the `Wallet__*` settings the route answers 501 and
+`GET /wallet/status` says so, so no client offers a button that fails.
+
+### Due dates, reminders and recurring requests
+
+A request may carry a **due date** and the **payer's email**. With both, the
+collection job (`stocash-worker collect`, hourly) emails the payer the request,
+a reminder two days before it falls due, and up to three overdue notices three
+days apart; after the last one it tells the owner instead and stops. Once the
+money arrives — detected, or marked paid by hand — the owner is told and the
+payer gets a receipt. Every number is configurable (`Collections__*`).
+
+What to send is decided by a pure function (`CollectionPolicy`) from the log
+of what was already sent (`PaymentNotice`), and each email is recorded the
+moment the mail server accepts it. Running the job twice sends nothing the
+second time; an email the server refused is retried on the next run. The payer
+never hears from StoCash twice in a day.
+
+A **schedule** repeats a request weekly, monthly or yearly, for a number of
+times or until cancelled. Each occurrence becomes an ordinary payment with its
+own token, created five days ahead of its due date, so March's transfer can
+never settle April's. Monthly dates are computed from the first one, never from
+the previous: "every 31st" gives 28 February and then 31 March again. Pausing
+skips the occurrences that fall due meanwhile rather than billing them later.
+
+Emails are plain text, in Italian, and carry the payment link — never an IBAN,
+which a forged copy could swap.
+
+### The public link
+
+`sto.cash/{slug}` is a permanent page listing how to pay someone, with no
+amount and no payment behind it — the "send what you like" case a payment
+link cannot cover. The owner picks the name, which accounts it shows and in
+what order, and an optional line for the visitor. It shows the coordinates
+and nothing else: the transfer QR is emitted without an amount (EPC069-12
+allows it; the banking app asks). An amount belongs to a request, and a
+request has its own link, `sto.cash/pay/{token}`, with the amount and the
+reference already in its QR.
+
+It is open to anyone holding the link unless the owner sets a **six-digit
+security code**. A protected page discloses nothing — not even the owner's
+name — until the code is typed. The code is stored as a salted PBKDF2 hash;
+five wrong answers lock the page for fifteen minutes whoever sends them, on top
+of a per-caller rate limit. A correct code earns a two-hour access token,
+signed with a secret that belongs to that profile alone and kept in an
+httpOnly cookie scoped to the page's path. Changing or removing the code
+replaces the secret, which revokes every token handed out before it.
+
+The slug shares the site root with the console, so every application route is
+reserved (`ProfileSlug`), and a web test fails if a page is added under `app/`
+without being reserved there too.
 
 ### Link activity
 
@@ -742,7 +918,8 @@ looking like a reconciliation.
 subject, HTML, PDF attachments) · local semantic reading of notifications with
 per-field confidence · token reconciliation · multi-signal tokenless matching
 (IBAN, amount, date, counterparty, degraded reference) · manual review ·
-per-account scoping · IMAP ingestion with checkpointing · Gmail and Sieve
+per-account scoping · per-mailbox ingest addressing · IMAP ingestion with
+checkpointing · Gmail and Sieve
 filter generation · notification-source onboarding and OTP verification ·
 sessions, API keys, email verification, Google and GitHub sign-in · Docker and
 systemd deployment.
@@ -751,8 +928,15 @@ systemd deployment.
 SPF/DKIM/DMARC checks · LLM-based parsing · OCR for scanned receipts ·
 recurring and split payments · payment pots.
 
-**Known limitations:** a tokenless notification that matches no pending payment
-is logged and dropped. The classifier generalises across phrasing, not across
+**Known limitations:** a notification delivered to no live ingest address is
+discarded before it is parsed, so a customer whose forwarding filter points at
+the wrong destination sees nothing happen and no error. A tokenless
+notification that matches no pending payment is logged and dropped, and
+`PaymentCandidateResolver` only produces candidates where the payer IBAN
+matches, or the amount and currency match exactly — so a transfer that arrives
+a cent off, from a payer whose IBAN was never recorded, has no candidates at
+all. Recording the expected payer IBAN, or using a distinctive amount, is what
+makes the tokenless path work. The classifier generalises across phrasing, not across
 unseen vocabulary. An amount written with no currency marker is not recognised.
 Native AOT is not enabled — EF Core and MailKit are not ready for it.
 

@@ -1,0 +1,66 @@
+import "server-only"
+
+import { cache } from "react"
+
+import { apiFetch } from "@/lib/api/client"
+import type { ConnectedMailbox, FilterFormat } from "@/lib/api/types"
+
+/** Deduplicated per request — see the note on `listPayments`. */
+export const listConnectedMailboxes = cache(() =>
+	apiFetch<ConnectedMailbox[]>("/connected-mailboxes"),
+)
+
+export function getConnectedMailbox(id: string) {
+	return apiFetch<ConnectedMailbox>(`/connected-mailboxes/${id}`)
+}
+
+/** A directly connected Gmail inbox: which Google account granted read access. */
+export type DirectStatus = {
+	accountEmail: string
+	lastPolledAt: string | null
+	lastError: string | null
+	paused: boolean
+}
+
+/**
+ * Google's consent page for read-only Gmail access. The browser is sent there;
+ * Google sends it back to `/mailboxes/google/callback`. No password is ever
+ * typed into sto.cash.
+ */
+export function authorizeGmail(input: {
+	returnUrl: string
+	loginHint?: string
+}) {
+	return apiFetch<{ url: string }>(
+		"/connected-mailboxes/gmail/authorize",
+		{
+			method: "POST",
+			body: input,
+		},
+	)
+}
+
+export function getDirectStatus(id: string) {
+	return apiFetch<DirectStatus>(`/connected-mailboxes/${id}/direct`)
+}
+
+export function disconnectDirect(id: string) {
+	return apiFetch<void>(`/connected-mailboxes/${id}/direct`, {
+		method: "DELETE",
+	})
+}
+
+/**
+ * Idempotent per (owner, address): asking twice for the same inbox returns the
+ * mailbox that already exists rather than issuing a second ingest address for
+ * it. So a caller that only knows the address can call this unconditionally.
+ */
+export function connectMailbox(input: {
+	address: string
+	provider: FilterFormat
+}) {
+	return apiFetch<ConnectedMailbox>("/connected-mailboxes", {
+		method: "POST",
+		body: input,
+	})
+}
