@@ -5,16 +5,22 @@ import { z } from "zod"
 
 import * as payouts from "@/lib/api/payouts"
 import { normalizeIban } from "@/lib/banks/from-iban"
+import { handleFromInput } from "@/lib/payouts/detect"
 
-export type MethodState = { error?: string }
+/**
+ * `saved` is a counter rather than a flag: a form that saves twice in a row
+ * must see the second save as a change too, or it would not close itself.
+ */
+export type MethodState = { error?: string; saved?: number }
 
 const schema = z.object({
 	displayName: z.string().trim().min(1).max(200),
 	iban: z.string().trim().min(1).optional(),
-	holderName: z.string().trim().min(1).optional(),
-	bic: z.string().trim().min(1).optional(),
-	payPalHandle: z.string().trim().min(1).optional(),
-	satispayHandle: z.string().trim().min(1).optional(),
+	holderName: z.string().trim().min(1).max(70).optional(),
+	bic: z.string().trim().min(1).max(11).optional(),
+	payPalHandle: z.string().trim().min(1).max(100).optional(),
+	satispayHandle: z.string().trim().min(1).max(100).optional(),
+	revolutHandle: z.string().trim().min(1).max(100).optional(),
 })
 
 function optional(value: FormDataEntryValue | null) {
@@ -22,19 +28,21 @@ function optional(value: FormDataEntryValue | null) {
 	return text.length > 0 ? text : undefined
 }
 
+function handle(value: FormDataEntryValue | null) {
+	const text = optional(value)
+	return text ? handleFromInput(text) : undefined
+}
+
 /**
- * One action for all three kinds: which fields arrive is decided by the form
- * that was rendered, and an absent field is simply undefined. Splitting it per
- * kind would triple the validation for no gain — the API already enforces the
- * two real rules (an IBAN needs a holder, an account needs a method).
+ * Which fields arrive is decided by the form that was rendered, and an absent
+ * field is simply undefined. The API enforces the real rules — an IBAN needs a
+ * holder and valid check digits, an account needs a method — so this only
+ * shapes the input.
  */
-export async function createPayoutMethodAction(
-	_previous: MethodState,
-	formData: FormData,
-): Promise<MethodState> {
+function parse(formData: FormData) {
 	const iban = optional(formData.get("iban"))
 
-	const parsed = schema.safeParse({
+	return schema.safeParse({
 		// The field displays the IBAN grouped in fours for legibility; the
 		// spaces are a rendering detail and must not reach the API.
 		iban: iban ? normalizeIban(iban) : undefined,
@@ -46,23 +54,42 @@ export async function createPayoutMethodAction(
 			optional(formData.get("defaultName")),
 		holderName: optional(formData.get("holderName")),
 		bic: optional(formData.get("bic")),
-		payPalHandle: optional(formData.get("payPalHandle")),
-		satispayHandle: optional(formData.get("satispayHandle")),
+		payPalHandle: handle(formData.get("payPalHandle")),
+		satispayHandle: handle(formData.get("satispayHandle")),
+		revolutHandle: handle(formData.get("revolutHandle")),
 	})
+}
 
+function revalidate() {
+	revalidatePath("/payout-methods")
+	revalidatePath("/settings")
+	// The layout covers /payments/new, which offers the first account inline.
+	revalidatePath("/payments", "layout")
+}
+
+export async function savePayoutMethodAction(
+	previous: MethodState,
+	formData: FormData,
+): Promise<MethodState> {
+	const parsed = parse(formData)
 	if (!parsed.success) {
 		return { error: "payoutMethods.invalid" }
 	}
 
+	const id = optional(formData.get("id"))
+
 	try {
-		await payouts.createPayoutAccount(parsed.data)
+		if (id) {
+			await payouts.updatePayoutAccount(id, parsed.data)
+		} else {
+			await payouts.createPayoutAccount(parsed.data)
+		}
 	} catch {
 		return { error: "payoutMethods.invalid" }
 	}
 
-	revalidatePath("/payout-methods")
-	revalidatePath("/settings")
-	return {}
+	revalidate()
+	return { saved: (previous.saved ?? 0) + 1 }
 }
 
 export async function setDefaultPayoutMethodAction(
@@ -74,8 +101,7 @@ export async function setDefaultPayoutMethodAction(
 	}
 
 	await payouts.setDefaultPayoutAccount(id)
-	revalidatePath("/payout-methods")
-	revalidatePath("/settings")
+	revalidate()
 }
 
 export async function deletePayoutMethodAction(formData: FormData) {
@@ -85,6 +111,5 @@ export async function deletePayoutMethodAction(formData: FormData) {
 	}
 
 	await payouts.deletePayoutAccount(id)
-	revalidatePath("/payout-methods")
-	revalidatePath("/settings")
+	revalidate()
 }

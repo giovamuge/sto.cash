@@ -23,6 +23,8 @@ public sealed record PublicPaymentResponse(
 	string Currency,
 	PaymentStatus Status,
 	DateTimeOffset ExpiresAt,
+	string? Description,
+	DateOnly? DueDate,
 	PublicPayeeResponse? Payee
 )
 {
@@ -33,6 +35,8 @@ public sealed record PublicPaymentResponse(
 			payment.Currency,
 			payment.Status,
 			payment.ExpiresAt,
+			payment.Description,
+			payment.DueDate,
 			payee is null ? null : PublicPayeeResponse.FromDomain(payee)
 		);
 }
@@ -47,7 +51,8 @@ public sealed record PublicPayeeResponse(
 	string? HolderName,
 	string? Bic,
 	string? PayPalHandle,
-	string? SatispayHandle
+	string? SatispayHandle,
+	string? RevolutHandle
 )
 {
 	public static PublicPayeeResponse FromDomain(PayoutAccount account) =>
@@ -56,6 +61,7 @@ public sealed record PublicPayeeResponse(
 			account.HolderName,
 			account.Bic,
 			account.PayPalHandle,
-			account.SatispayHandle
+			account.SatispayHandle,
+			account.RevolutHandle
 		);
 }

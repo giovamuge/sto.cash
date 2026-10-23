@@ -2,7 +2,7 @@ using MailKit;
 using Microsoft.Extensions.Logging;
 using MimeKit;
 using StoCash.Application.Messaging;
-using StoCash.Domain.Notifications;
+using StoCash.Application.NotificationSources;
 using StoCash.Email.Parsing;
 
 namespace StoCash.Email.Imap;
@@ -18,16 +18,33 @@ namespace StoCash.Email.Imap;
 /// upstream by the generated Gmail/Sieve filters, applied again on the StoCash
 /// side so unrelated mail reaching this mailbox is skipped before body/PDF
 /// parsing.
+///
+/// Which address a message was delivered to — the thing that decides whose it
+/// is — lives in <c>ImapMessageReader.Recipient.cs</c>, and pulling text out of
+/// PDF attachments in <c>ImapMessageReader.Attachments.cs</c>.
 /// </summary>
-public sealed class ImapMessageReader(ILogger<ImapMessageReader> logger)
+public sealed partial class ImapMessageReader(ILogger<ImapMessageReader> logger)
 {
-	private const string PdfMimeType = "application/pdf";
-
-	public static bool IsRelevant(Envelope? envelope, IReadOnlyList<NotificationSource> sources)
+	/// <summary>
+	/// Scoped the same way the pipeline is: the summary's own recipient picks
+	/// the account, and only that account's sources are then asked whether
+	/// they recognize the sender. A message on no live ingest address is not
+	/// relevant to anyone, so it is never fetched in full.
+	///
+	/// A null summary is fetched rather than skipped — no envelope means no
+	/// grounds to decide, and the pipeline will discard it properly.
+	/// </summary>
+	public static bool IsRelevant(IMessageSummary? summary, NotificationSourceScope scope)
 	{
-		if (envelope is null)
+		if (summary?.Envelope is not { } envelope)
 		{
 			return true;
+		}
+
+		var attribution = scope.Attribute(ResolveRecipient(summary));
+		if (!attribution.IsUsable)
+		{
+			return false;
 		}
 
 		var subject = envelope.Subject ?? string.Empty;
@@ -42,6 +59,7 @@ public sealed class ImapMessageReader(ILogger<ImapMessageReader> logger)
 			return false;
 		}
 
+		var sources = attribution.Sources;
 		for (var index = 0; index < sources.Count; index++)
 		{
 			if (sources[index].MatchesSender(from))
@@ -85,47 +103,8 @@ public sealed class ImapMessageReader(ILogger<ImapMessageReader> logger)
 			mime.Subject,
 			mime.TextBody ?? mime.HtmlBody ?? string.Empty,
 			mime.Date,
-			attachmentTexts
+			attachmentTexts,
+			ResolveRecipient(mime)
 		);
-	}
-
-	private async Task<IReadOnlyList<string>> ExtractPdfTextsAsync(
-		MimeMessage mime,
-		UniqueId uid,
-		CancellationToken cancellationToken
-	)
-	{
-		List<string>? texts = null;
-
-		foreach (var part in mime.BodyParts.OfType<MimePart>())
-		{
-			if (!part.ContentType.MimeType.Equals(PdfMimeType, StringComparison.OrdinalIgnoreCase))
-			{
-				continue;
-			}
-
-			if (part.Content is null)
-			{
-				continue;
-			}
-
-			using var memory = new MemoryStream();
-			await part.Content.DecodeToAsync(memory, cancellationToken);
-
-			var text = PdfTextExtractor.TryExtractText(memory.ToArray());
-			if (string.IsNullOrWhiteSpace(text))
-			{
-				logger.LogWarning(
-					"Could not extract text from a PDF attachment on message {Uid}",
-					uid
-				);
-				continue;
-			}
-
-			texts ??= [];
-			texts.Add(text);
-		}
-
-		return texts ?? (IReadOnlyList<string>)[];
 	}
 }

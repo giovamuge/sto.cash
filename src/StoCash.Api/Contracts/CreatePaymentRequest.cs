@@ -1,3 +1,5 @@
+using StoCash.Domain.Payments;
+
 namespace StoCash.Api.Contracts;
 
 /// <param name="Amount">Positive amount to reconcile.</param>
@@ -22,11 +24,35 @@ namespace StoCash.Api.Contracts;
 /// already agree on amount or IBAN — never to identify or settle a payment on
 /// its own.
 /// </param>
+/// <param name="Description">
+/// Optional, up to 140 characters: what the payment is for. Shown to the
+/// payer on /pay/{token}, never used for matching.
+/// </param>
+/// <param name="DueDate">
+/// Optional. When the payment falls due; reminders and overdue notices are
+/// timed from it, and the payment stays payable for a grace period after.
+/// </param>
+/// <param name="PayerEmail">Optional. Where the request and its reminders go.</param>
+/// <param name="Reminders">
+/// Email the payer the request, a reminder and overdue notices. Needs a
+/// PayerEmail; ignored without one.
+/// </param>
 public sealed record CreatePaymentRequest(
 	decimal Amount,
 	string Currency,
 	string? ExpectedPayerIban = null,
 	string? CallbackUrl = null,
 	Guid? PayoutAccountId = null,
-	string? PayerName = null
-);
+	string? PayerName = null,
+	string? Description = null,
+	DateOnly? DueDate = null,
+	string? PayerEmail = null,
+	bool Reminders = true
+)
+{
+	/// <summary>Null when the request asks for no collection at all.</summary>
+	public PaymentCollection? ToCollection() =>
+		DueDate is null && string.IsNullOrWhiteSpace(PayerEmail)
+			? null
+			: new PaymentCollection(DueDate, PayerEmail, Reminders);
+}

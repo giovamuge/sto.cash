@@ -10,10 +10,10 @@ public class NotificationSourceVerificationTests
 	) =>
 		NotificationSource.Create(
 			Guid.NewGuid(),
+			Guid.NewGuid(),
 			"Intesa Sanpaolo",
 			"@intesasanpaolo.it",
 			format,
-			"user@gmail.com",
 			"VRFYX7K29Q4M",
 			Now,
 			contentKeywords

@@ -25,10 +25,10 @@ public class NotificationSourceVerificationServiceTests : IDisposable
 	{
 		var source = NotificationSource.Create(
 			Owner,
+			Guid.NewGuid(),
 			"TestBank",
 			"@testbank.example",
 			FilterFormat.Gmail,
-			"user@gmail.com",
 			code,
 			_timeProvider.GetUtcNow()
 		);

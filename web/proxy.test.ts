@@ -2,7 +2,7 @@ import { NextRequest } from "next/server"
 import { describe, expect, it } from "vitest"
 
 import { SESSION_COOKIE, SESSION_EXPIRED } from "@/lib/session"
-import { proxy } from "@/proxy"
+import { config, proxy } from "@/proxy"
 
 /**
  * Which routes the proxy lets through, and to whom.
@@ -17,7 +17,9 @@ import { proxy } from "@/proxy"
  * implementation, so they stay meaningful if the matching is rewritten again.
  */
 function request(pathname: string, signedIn = false): NextRequest {
-	const incoming = new NextRequest(new URL(pathname, "https://sto.cash"))
+	const incoming = new NextRequest(
+		new URL(pathname, "https://sto.cash"),
+	)
 
 	if (signedIn) {
 		incoming.cookies.set(SESSION_COOKIE, "a-token")
@@ -26,7 +28,10 @@ function request(pathname: string, signedIn = false): NextRequest {
 	return incoming
 }
 
-function destination(pathname: string, signedIn = false): string | null {
+function destination(
+	pathname: string,
+	signedIn = false,
+): string | null {
 	const response = proxy(request(pathname, signedIn))
 	const location = response.headers.get("location")
 	return location === null ? null : new URL(location).pathname
@@ -51,16 +56,27 @@ describe("signed out", () => {
 		expect(destination("/payments")).toBe("/signin")
 	})
 
-	it("does not mistake /authors for the public /auth route", () => {
-		expect(destination("/authors")).toBe("/signin")
+	// A single segment like "/authors" is now somebody's public link, so the
+	// prefix case is pinned one level down, where no profile can live.
+	it("does not mistake /authors/x for the public /auth route", () => {
+		expect(destination("/authors/x")).toBe("/signin")
 	})
 
-	it.each(["/pay", "/pay/PAYX7K29Q4M", "/api/pay/PAYX7K29Q4M", "/auth/callback"])(
-		"lets a visitor reach %s",
-		(pathname) => {
-			expect(destination(pathname)).toBeNull()
-		},
-	)
+	it("lets a visitor reach somebody's public link", () => {
+		expect(destination("/mario-rossi")).toBeNull()
+	})
+
+	it.each([
+		"/pay",
+		"/pay/PAYX7K29Q4M",
+		"/api/pay/PAYX7K29Q4M",
+		"/auth/callback",
+		// Google's return from a Gmail grant, possibly opened from the phone
+		// app with no console session; the single-use state authenticates it.
+		"/mailboxes/google/callback",
+	])("lets a visitor reach %s", (pathname) => {
+		expect(destination(pathname)).toBeNull()
+	})
 
 	it.each(["/signin", "/signup", "/verify-email"])(
 		"lets a visitor reach %s",
@@ -70,8 +86,12 @@ describe("signed out", () => {
 	)
 
 	it("remembers where the visitor was headed", () => {
-		const location = proxy(request("/banks")).headers.get("location")
-		expect(new URL(location ?? "").searchParams.get("next")).toBe("/banks")
+		const location = proxy(request("/banks")).headers.get(
+			"location",
+		)
+		expect(new URL(location ?? "").searchParams.get("next")).toBe(
+			"/banks",
+		)
 	})
 })
 
@@ -83,9 +103,12 @@ describe("signed in", () => {
 		},
 	)
 
-	it.each(["/signin", "/signup"])("sends %s back to the app", (pathname) => {
-		expect(destination(pathname, true)).toBe("/")
-	})
+	it.each(["/signin", "/signup"])(
+		"sends %s back to the app",
+		(pathname) => {
+			expect(destination(pathname, true)).toBe("/")
+		},
+	)
 
 	// Verifying an address is something a signed-in user does.
 	it("still allows verify-email", () => {
@@ -104,10 +127,32 @@ describe("signed in", () => {
  */
 describe("a session the API has rejected", () => {
 	it("reaches sign-in even though the stale cookie is still set", () => {
-		expect(destination(`/signin?${SESSION_EXPIRED}=1`, true)).toBeNull()
+		expect(
+			destination(`/signin?${SESSION_EXPIRED}=1`, true),
+		).toBeNull()
 	})
 
 	it("still bounces an ordinary visit to sign-in", () => {
 		expect(destination("/signin", true)).toBe("/")
+	})
+})
+
+describe("the matcher", () => {
+	// The pattern Next applies before the proxy runs at all; anchored as Next
+	// anchors it.
+	const runs = (pathname: string) =>
+		config.matcher.some((pattern) =>
+			new RegExp(`^${pattern}$`).test(pathname),
+		)
+
+	it("leaves the brand images to anyone, a payer included", () => {
+		expect(runs("/icon.png")).toBe(false)
+		expect(runs("/apple-icon.png")).toBe(false)
+		expect(runs("/brand/coin.png")).toBe(false)
+	})
+
+	it("still guards the console, and a profile that happens to be called brand", () => {
+		expect(runs("/payments")).toBe(true)
+		expect(runs("/brand")).toBe(true)
 	})
 })

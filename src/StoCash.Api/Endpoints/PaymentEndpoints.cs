@@ -26,6 +26,8 @@ public static partial class PaymentEndpoints
 		group.MapPost("/{id:guid}/confirm-paid", ConfirmPaidAsync);
 		group.MapPost("/{id:guid}/dismiss-review", DismissReviewAsync);
 		group.MapGet("/{id:guid}/activity", ActivityAsync);
+		group.MapPost("/{id:guid}/mark-paid", MarkPaidAsync);
+		group.MapGet("/{id:guid}/notices", NoticesAsync);
 
 		return app;
 	}
@@ -59,7 +61,9 @@ public static partial class PaymentEndpoints
 				request.ExpectedPayerIban,
 				callbackUrl,
 				request.PayoutAccountId,
-				request.PayerName
+				request.PayerName,
+				request.Description,
+				request.ToCollection()
 			);
 
 			return TypedResults.Created(
@@ -71,31 +75,6 @@ public static partial class PaymentEndpoints
 		{
 			return TypedResults.BadRequest(new { error = ex.Message });
 		}
-	}
-
-	/// <summary>
-	/// Written as two complete queries rather than one composed conditionally.
-	/// A query built up across statements cannot be statically analysed, which
-	/// is what EF's precompilation — and therefore any future Native AOT
-	/// build — requires.
-	/// </summary>
-	private static async Task<IResult> ListAsync(
-		PaymentStatus? status,
-		ClaimsPrincipal principal,
-		StoCashDbContext db
-	)
-	{
-		var ownerUserId = principal.RequireUserId();
-
-		var payments = status is null
-			? await db.Payments.Where(payment => payment.OwnerUserId == ownerUserId).ToListAsync()
-			: await db
-				.Payments.Where(payment =>
-					payment.OwnerUserId == ownerUserId && payment.Status == status
-				)
-				.ToListAsync();
-
-		return TypedResults.Ok(payments.Select(PaymentResponse.FromDomain));
 	}
 
 	private static async Task<IResult> GetAsync(

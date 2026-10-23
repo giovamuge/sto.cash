@@ -60,6 +60,27 @@ public class GmailFilterGeneratorTests
 		Assert.Contains("forwardTo", xml);
 	}
 
+	/// <summary>
+	/// Gmail does not forward a message it filed as spam, and reports nothing
+	/// when it doesn't. Without this property a bank notification classified
+	/// as spam silently never arrives — and neither does the verification
+	/// probe, so the source never even connects to reveal the problem.
+	/// </summary>
+	[Fact]
+	public void Generate_MarksMatchesAsNeverSpam()
+	{
+		var document = XDocument.Parse(Generate());
+		XNamespace atom = "http://www.w3.org/2005/Atom";
+		XNamespace apps = "http://schemas.google.com/apps/2006";
+
+		var property = document
+			.Root!.Element(atom + "entry")!
+			.Elements(apps + "property")
+			.Single(element => (string?)element.Attribute("name") == "shouldNeverSpam");
+
+		Assert.Equal("true", (string?)property.Attribute("value"));
+	}
+
 	[Fact]
 	public void Generate_WithoutKeywords_UsesCompactFromOrSubjectQuery()
 	{

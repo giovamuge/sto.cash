@@ -1,0 +1,36 @@
+using StoCash.Domain.Mailboxes;
+using StoCash.Domain.Notifications;
+
+namespace StoCash.Mobile.Client.Contracts;
+
+public sealed record ConnectedMailboxResponse(
+	Guid Id,
+	string Address,
+	FilterFormat Provider,
+	MailboxMethod Method,
+	string? IngestAddress,
+	EmailConnectionState State,
+	string? ForwardingConfirmationCode,
+	string? ForwardingConfirmationUrl,
+	bool ForwardingBlocked,
+	DateTimeOffset CreatedAt,
+	DateTimeOffset? VerifiedAt
+);
+
+public sealed record CreateConnectedMailboxRequest(string Address, FilterFormat Provider);
+
+/// <param name="ReturnUrl">
+/// The console page Google's round trip lands on. From the phone that is
+/// <c>/mailboxes/connected</c>: the browser has no console session, and the app
+/// picks the new mailbox up by itself when the owner comes back to it.
+/// </param>
+public sealed record GmailAuthorizeRequest(string? ReturnUrl = null, string? LoginHint = null);
+
+public sealed record GmailAuthorizeResponse(string Url);
+
+public sealed record DirectMailboxStatusResponse(
+	string AccountEmail,
+	DateTimeOffset? LastPolledAt,
+	string? LastError,
+	bool Paused
+);

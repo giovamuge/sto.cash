@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>StoCash.Mobile.Client.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The client is plain net10.0, so this runs in the ordinary test pass on
+         any machine — no MAUI workload, no simulator, no device. -->
+    <ProjectReference Include="..\..\src\StoCash.Mobile.Client\StoCash.Mobile.Client.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="StoCash.Domain.Payments" />
+    <Using Include="StoCash.Mobile.Client" />
+    <Using Include="StoCash.Mobile.Client.Contracts" />
+  </ItemGroup>
+</Project>

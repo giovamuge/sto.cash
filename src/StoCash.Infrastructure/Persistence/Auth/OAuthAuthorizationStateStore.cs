@@ -10,7 +10,8 @@ namespace StoCash.Infrastructure.Persistence.Auth;
 public sealed class OAuthAuthorizationStateStore(SqliteConnectionFactory connections)
 {
 	private const string Columns =
-		"Id, Provider, StateHash, CodeVerifier, ReturnUrl, CreatedAt, ExpiresAt, ConsumedAt";
+		"Id, Provider, StateHash, CodeVerifier, ReturnUrl, CreatedAt, ExpiresAt, ConsumedAt, "
+		+ "Purpose, UserId";
 
 	public async Task<OAuthAuthorizationState?> FindByStateHashAsync(
 		string stateHash,
@@ -39,10 +40,10 @@ public sealed class OAuthAuthorizationStateStore(SqliteConnectionFactory connect
 		command.CommandText = """
 			INSERT INTO OAuthAuthorizationStates
 				(Id, Provider, StateHash, CodeVerifier, ReturnUrl, CreatedAt, ExpiresAt,
-				 ConsumedAt)
+				 ConsumedAt, Purpose, UserId)
 			VALUES
 				($id, $provider, $stateHash, $codeVerifier, $returnUrl, $createdAt, $expiresAt,
-				 $consumedAt);
+				 $consumedAt, $purpose, $userId);
 			""";
 
 		AddParameters(command, state);
@@ -103,6 +104,11 @@ public sealed class OAuthAuthorizationStateStore(SqliteConnectionFactory connect
 			"$consumedAt",
 			SqliteValues.FromOptionalTimestamp(state.ConsumedAt)
 		);
+		command.Parameters.AddWithValue("$purpose", (int)state.Purpose);
+		command.Parameters.AddWithValue(
+			"$userId",
+			state.UserId is { } userId ? SqliteValues.FromGuid(userId) : DBNull.Value
+		);
 	}
 
 	private static OAuthAuthorizationState Map(SqliteDataReader reader) =>
@@ -114,6 +120,8 @@ public sealed class OAuthAuthorizationStateStore(SqliteConnectionFactory connect
 			SqliteValues.GetOptionalString(reader, 4),
 			SqliteValues.GetTimestamp(reader, 5),
 			SqliteValues.GetTimestamp(reader, 6),
-			SqliteValues.GetOptionalTimestamp(reader, 7)
+			SqliteValues.GetOptionalTimestamp(reader, 7),
+			(OAuthPurpose)reader.GetInt32(8),
+			reader.IsDBNull(9) ? null : SqliteValues.GetGuid(reader, 9)
 		);
 }

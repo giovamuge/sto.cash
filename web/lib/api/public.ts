@@ -17,6 +17,7 @@ export type PublicPayee = {
 	bic: string | null
 	payPalHandle: string | null
 	satispayHandle: string | null
+	revolutHandle: string | null
 }
 
 export type PublicPayment = {
@@ -25,6 +26,8 @@ export type PublicPayment = {
 	currency: string
 	status: PaymentStatus
 	expiresAt: string
+	description: string | null
+	dueDate: string | null
 	/** Null when the owner has configured no payout account yet. */
 	payee: PublicPayee | null
 }

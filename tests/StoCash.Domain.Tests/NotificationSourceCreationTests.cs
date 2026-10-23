@@ -10,10 +10,10 @@ public class NotificationSourceCreationTests
 	) =>
 		NotificationSource.Create(
 			Guid.NewGuid(),
+			Guid.NewGuid(),
 			"Intesa Sanpaolo",
 			"@intesasanpaolo.it",
 			format,
-			"user@gmail.com",
 			"VRFYX7K29Q4M",
 			Now,
 			contentKeywords
@@ -61,10 +61,10 @@ public class NotificationSourceCreationTests
 	{
 		var source = NotificationSource.Create(
 			Guid.NewGuid(),
+			Guid.NewGuid(),
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Manual,
-			"user@gmail.com",
 			"VRFYX7K29Q4M",
 			Now,
 			amountLabel: "  Importo  ",
@@ -86,10 +86,10 @@ public class NotificationSourceCreationTests
 		var source = CreateSource();
 		var fineco = NotificationSource.Create(
 			Guid.NewGuid(),
+			Guid.NewGuid(),
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Manual,
-			"user@gmail.com",
 			"VRFY00000001",
 			Now
 		);

@@ -16,15 +16,21 @@ public class NotificationSourceServiceAccountLinkTests : IDisposable
 	private readonly SqliteTestDatabase _database = new();
 	private readonly FakeEmailSender _emailSender = new();
 	private readonly NotificationSourceService _sut;
+	private readonly Guid _mailboxId;
 
 	public NotificationSourceServiceAccountLinkTests()
 	{
+		var timeProvider = new FakeTimeProvider(Now);
+
 		_sut = new NotificationSourceService(
 			_database.Context,
-			new FakeTimeProvider(Now),
+			timeProvider,
 			new VerificationProbeSender(_emailSender, NullLogger<VerificationProbeSender>.Instance),
+			TestMailboxes.Service(_database.Context, timeProvider),
 			Options.Create(new DeploymentOptions { Mode = DeploymentMode.Cloud })
 		);
+
+		_mailboxId = TestMailboxes.AddAsync(_database.Context, Owner).GetAwaiter().GetResult().Id;
 	}
 
 	private async Task<PayoutAccount> AddAccountAsync(Guid ownerUserId)
@@ -33,8 +39,7 @@ public class NotificationSourceServiceAccountLinkTests : IDisposable
 			ownerUserId,
 			"Conto principale",
 			Now,
-			iban: "IT60X0542811101000000123456",
-			holderName: "M. Rossi"
+			new PayoutDetails(Iban: "IT60X0542811101000000123456", HolderName: "M. Rossi")
 		);
 
 		_database.Context.PayoutAccounts.Add(account);
@@ -46,10 +51,10 @@ public class NotificationSourceServiceAccountLinkTests : IDisposable
 	private Task<NotificationSource> CreateSourceAsync(Guid? payoutAccountId) =>
 		_sut.CreateAsync(
 			Owner,
+			_mailboxId,
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Manual,
-			"user@gmail.com",
 			payoutAccountId: payoutAccountId
 		);
 

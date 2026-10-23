@@ -19,6 +19,11 @@ namespace StoCash.Domain.Identity;
 /// already attributed to them stays attached. Modelling participants as a
 /// separate entity would have made that a data migration instead of setting a
 /// column.
+///
+/// This file is the state. How a user comes into existence is
+/// <c>User.Creation.cs</c>, what can happen to one afterwards is
+/// <c>User.Transitions.cs</c>, and the webhook signing key is
+/// <c>User.Webhooks.cs</c>.
 /// </summary>
 public sealed partial class User
 {
@@ -57,6 +62,16 @@ public sealed partial class User
 	/// </summary>
 	public string? DefaultCallbackUrl { get; private set; }
 
+	/// <summary>
+	/// Signing key for this account's webhook deliveries, or null until one is
+	/// issued. Stored in clear rather than as a digest, unlike every other
+	/// credential here: StoCash signs with it, and a one-way hash cannot
+	/// produce an HMAC. See <c>User.Webhooks.cs</c>.
+	/// </summary>
+	public string? WebhookSecret { get; private set; }
+
+	public DateTimeOffset? WebhookSecretIssuedAt { get; private set; }
+
 	public bool IsGuest => RegisteredAt is null;
 
 	public bool CanSignInWithPassword => PasswordHash is not null;
@@ -64,94 +79,4 @@ public sealed partial class User
 	public bool IsEmailVerified => EmailVerifiedAt is not null;
 
 	private User() { }
-
-	/// <summary>A user who signed up with an email and password.</summary>
-	public static User Register(
-		string email,
-		string? displayName,
-		string passwordHash,
-		DateTimeOffset now
-	)
-	{
-		ArgumentException.ThrowIfNullOrWhiteSpace(passwordHash);
-
-		var user = CreateRegistered(email, displayName, now);
-		user.PasswordHash = passwordHash;
-		return user;
-	}
-
-	/// <summary>
-	/// A user who signed up through an external provider. They hold no
-	/// password and sign in through <see cref="ExternalLogin"/> alone, until
-	/// they choose to add one.
-	///
-	/// Takes the whole assertion rather than loose fields so the provider's
-	/// verified flag cannot be dropped on the way in: whether the address
-	/// starts out verified is decided here, once, from the same object that
-	/// carries the address.
-	/// </summary>
-	public static User RegisterExternal(ExternalIdentity identity, DateTimeOffset now)
-	{
-		var user = CreateRegistered(identity.Email, identity.DisplayName, now);
-
-		if (identity.EmailVerified)
-		{
-			user.EmailVerifiedAt = now;
-		}
-
-		return user;
-	}
-
-	/// <summary>
-	/// A placeholder for someone who was invited by email but has not signed
-	/// up. They can be owed money and can pay; they cannot sign in.
-	/// </summary>
-	public static User Guest(string email, DateTimeOffset now) => CreateGuest(email, now);
-
-	/// <summary>
-	/// Rebuilds a user from stored columns, for the persistence layer only.
-	/// It restores state that was already validated when the user was created,
-	/// so it deliberately skips the creation rules rather than re-running them.
-	///
-	/// An explicit door like this is what reflection-free materialization
-	/// costs: an ORM would reach into the private setters instead, which is
-	/// exactly the reflection a Native AOT build cannot follow.
-	/// </summary>
-	public static User Rehydrate(
-		Guid id,
-		string email,
-		string? displayName,
-		string? passwordHash,
-		DateTimeOffset createdAt,
-		DateTimeOffset? registeredAt,
-		DateTimeOffset? emailVerifiedAt,
-		string? defaultCallbackUrl
-	) =>
-		new()
-		{
-			Id = id,
-			Email = email,
-			DisplayName = displayName,
-			PasswordHash = passwordHash,
-			CreatedAt = createdAt,
-			RegisteredAt = registeredAt,
-			EmailVerifiedAt = emailVerifiedAt,
-			DefaultCallbackUrl = defaultCallbackUrl,
-		};
-
-	private static User CreateRegistered(string email, string? displayName, DateTimeOffset now)
-	{
-		var user = CreateGuest(email, now);
-		user.DisplayName = TextNormalization.TrimToNull(displayName);
-		user.RegisteredAt = now;
-		return user;
-	}
-
-	private static User CreateGuest(string email, DateTimeOffset now) =>
-		new()
-		{
-			Id = Guid.NewGuid(),
-			Email = EmailAddress.Normalize(email, nameof(email)),
-			CreatedAt = now,
-		};
 }

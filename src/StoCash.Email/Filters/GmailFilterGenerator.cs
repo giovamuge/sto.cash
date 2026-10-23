@@ -21,6 +21,11 @@ namespace StoCash.Email.Filters;
 /// account owner has already verified via Gmail's own native forwarding flow
 /// (Settings → Forwarding and POP/IMAP) — this filter alone is not sufficient;
 /// that prerequisite must be surfaced to the user separately.
+///
+/// shouldNeverSpam is emitted alongside forwardTo and is not optional: Gmail
+/// does not forward a message it filed as spam, and nothing reports the
+/// failure. A bank notification classified as spam would simply never arrive,
+/// and so would the verification probe — two silent failures from one cause.
 /// </summary>
 public sealed class GmailFilterGenerator : IMailFilterGenerator
 {
@@ -52,6 +57,7 @@ public sealed class GmailFilterGenerator : IMailFilterGenerator
 			    <updated>{updated}</updated>
 			    <content></content>
 			    <apps:property name='hasTheWord' value='{Escape(query)}'/>
+			    <apps:property name='shouldNeverSpam' value='true'/>
 			    <apps:property name='forwardTo' value='{Escape(request.ForwardToAddress)}'/>
 			  </entry>
 			</feed>
@@ -59,26 +65,12 @@ public sealed class GmailFilterGenerator : IMailFilterGenerator
 	}
 
 	/// <summary>
-	/// Gmail search syntax, kept as short as valid: {a b c} is the documented
-	/// shorthand for (a OR b OR c), and from:@domain needs no parentheses
-	/// around a single value. Only multi-word keywords need quoting.
+	/// The bank's own term (<see cref="GmailSearchTerm"/>), or the verification
+	/// marker — same filter, two ways in.
 	/// </summary>
-	private static string BuildQuery(string senderPattern, IReadOnlyList<string> contentKeywords)
-	{
-		var fromClause = $"from:{senderPattern}";
-		var markerClause = $"subject:\"{FilterMarker.VerifyMarker}\"";
-
-		if (contentKeywords.Count == 0)
-		{
-			return $"{fromClause} OR {markerClause}";
-		}
-
-		var keywordGroup = "{" + string.Join(' ', contentKeywords.Select(QuoteIfMultiWord)) + "}";
-		return $"({fromClause} {keywordGroup}) OR {markerClause}";
-	}
-
-	private static string QuoteIfMultiWord(string keyword) =>
-		keyword.Contains(' ') ? $"\"{keyword}\"" : keyword;
+	private static string BuildQuery(string senderPattern, IReadOnlyList<string> contentKeywords) =>
+		$"{GmailSearchTerm.For(senderPattern, contentKeywords)} OR "
+		+ $"subject:\"{FilterMarker.VerifyMarker}\"";
 
 	/// <summary>
 	/// Every attribute here is single-quote delimited, so only '&amp;', '&lt;',

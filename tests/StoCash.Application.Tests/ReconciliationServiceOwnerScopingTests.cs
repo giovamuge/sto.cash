@@ -3,11 +3,12 @@ using Microsoft.Extensions.Options;
 namespace StoCash.Application.Tests;
 
 /// <summary>
-/// The tokenless fallback tiers match on amount, currency and IBAN — shapes
-/// that different customers' payments routinely share. These tests pin the
-/// rule that keeps that from becoming a cross-account confirmation: a
-/// notification may only ever settle a payment belonging to the account it was
-/// attributed to.
+/// The tokenless half of one rule: a notification may only ever settle a
+/// payment belonging to the account it was attributed to. Amount, currency and
+/// IBAN are shapes different customers' payments routinely share, so without
+/// the scoping any of them would be enough to confirm a stranger's payment.
+///
+/// The token half is <see cref="ReconciliationServiceTokenOwnershipTests"/>.
 /// </summary>
 public class ReconciliationServiceOwnerScopingTests : IDisposable
 {
@@ -21,18 +22,25 @@ public class ReconciliationServiceOwnerScopingTests : IDisposable
 	private readonly PaymentService _paymentService;
 	private readonly ReconciliationService _sut;
 
+	private readonly IOptions<PaymentOptions> _paymentOptions = Options.Create(
+		new PaymentOptions { Expiration = TimeSpan.FromHours(1) }
+	);
+
 	public ReconciliationServiceOwnerScopingTests()
 	{
-		var options = Options.Create(new PaymentOptions { Expiration = TimeSpan.FromHours(1) });
-		_paymentService = new PaymentService(_database.Context, _timeProvider, options);
-		_sut = new ReconciliationService(
+		_paymentService = new PaymentService(_database.Context, _timeProvider, _paymentOptions);
+		_sut = Service(TestOptions.Deployment());
+	}
+
+	private ReconciliationService Service(IOptions<DeploymentOptions> deployment) =>
+		new(
 			_database.Context,
-			new PaymentCandidateResolver(_database.Context, options),
+			new PaymentCandidateResolver(_database.Context, _paymentOptions),
 			TestCallbackNotifier.Unused(),
 			_timeProvider,
-			TestOptions.Reconciliation()
+			TestOptions.Reconciliation(),
+			deployment
 		);
-	}
 
 	private PaymentNotification Tokenless(decimal amount, string? iban = null) =>
 		new("TestBank", null, amount, "EUR", iban, null, _timeProvider.GetUtcNow());
@@ -117,31 +125,6 @@ public class ReconciliationServiceOwnerScopingTests : IDisposable
 
 		var untouched = await _database.Context.Payments.FindAsync(annas.Id);
 		Assert.Equal(PaymentStatus.Pending, untouched!.Status);
-	}
-
-	/// <summary>
-	/// The token is globally unique and is itself the proof, so it settles the
-	/// payment it names regardless of which source the message came through.
-	/// </summary>
-	[Fact]
-	public async Task ATokenMatch_StaysUnconditionalAcrossAccounts()
-	{
-		var marcos = await _paymentService.CreateAsync(Marco, 42.50m, "EUR");
-
-		var notification = new PaymentNotification(
-			"TestBank",
-			marcos.Token,
-			42.50m,
-			"EUR",
-			null,
-			null,
-			_timeProvider.GetUtcNow()
-		);
-
-		var result = await _sut.ReconcileAsync(notification, Anna);
-
-		Assert.Equal(ReconciliationOutcome.Matched, result.Outcome);
-		Assert.Equal(marcos.Id, result.PaymentId);
 	}
 
 	public void Dispose() => _database.Dispose();

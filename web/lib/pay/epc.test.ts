@@ -4,8 +4,6 @@ import {
 	buildEpcPayload,
 	EPC_MAX_BYTES,
 	EpcPayloadError,
-	payPalLink,
-	satispayLink,
 } from "@/lib/pay/epc"
 
 const base = {
@@ -120,15 +118,13 @@ describe("buildEpcPayload", () => {
 	)
 })
 
-describe("alternative methods", () => {
-	it("builds a paypal.me link carrying the amount", () => {
-		expect(payPalLink("annarossi", 42.5)).toBe(
-			"https://paypal.me/annarossi/42.50EUR",
-		)
-	})
-
-	it("escapes a handle rather than trusting it into the URL", () => {
-		expect(payPalLink("a/../b", 1)).toContain("a%2F..%2Fb")
-		expect(satispayLink("a b")).toContain("a%20b")
+describe("buildEpcPayload without an amount", () => {
+	it("leaves the amount line empty so the banking app asks for it", () => {
+		const lines = buildEpcPayload({
+			...base,
+			amount: undefined,
+		}).split("\n")
+		expect(lines[7]).toBe("")
+		expect(lines[6]).toBe(base.iban)
 	})
 })

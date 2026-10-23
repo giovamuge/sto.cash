@@ -1,13 +1,18 @@
-import { getTranslations } from "next-intl/server"
+import { getFormatter, getTranslations } from "next-intl/server"
 
 import { DetailRow, Qr } from "@/app/pay/[token]/method-parts"
+import { formatIban } from "@/lib/banks/from-iban"
 import {
 	MethodTabs,
 	type MethodTab,
 } from "@/app/pay/[token]/method-tabs"
 import { MethodTracker } from "@/app/pay/[token]/method-tracker"
 import { CopyButton } from "@/components/copy-button"
-import { payPalLink, satispayLink } from "@/lib/pay/epc"
+import {
+	payPalLink,
+	revolutLink,
+	satispayLink,
+} from "@/lib/pay/links"
 import { renderEpcQrSvg, renderLinkQrSvg } from "@/lib/pay/qr"
 import type { PublicPayment } from "@/lib/api/public"
 
@@ -59,19 +64,31 @@ export async function PaymentMethods({
 			id: "bank",
 			label: t("methodBank"),
 			panel: (
-				<div className="flex flex-col items-center gap-3.5 px-6 pb-7 pt-5">
+				<div className="flex flex-col items-center gap-4 px-5 pb-6 pt-5">
 					<Qr
 						svg={qr || null}
 						caption={t("qrUnavailable")}
 					/>
 
-					<dl className="flex w-full flex-col gap-2">
+					<dl className="flex w-full flex-col divide-y divide-paper-300">
+						{payee.holderName ? (
+							<DetailRow
+								label={t("holder")}
+								value={
+									<span className="font-bold">
+										{payee.holderName}
+									</span>
+								}
+							/>
+						) : null}
+
 						<DetailRow
 							label={t("iban")}
 							mono
+							stacked
 							value={
 								<span className="font-bold">
-									{payee.iban}
+									{formatIban(payee.iban)}
 								</span>
 							}
 							action={
@@ -83,17 +100,6 @@ export async function PaymentMethods({
 								/>
 							}
 						/>
-
-						{payee.holderName ? (
-							<DetailRow
-								label={t("holder")}
-								value={
-									<span className="font-bold">
-										{payee.holderName}
-									</span>
-								}
-							/>
-						) : null}
 
 						<DetailRow
 							label={t("causale")}
@@ -135,6 +141,22 @@ export async function PaymentMethods({
 				handle: payee.payPalHandle,
 				href: payPalLink(payee.payPalHandle, payment.amount),
 				method: "PayPal",
+				amountInLink: true,
+				payment,
+				copy,
+			}),
+		)
+	}
+
+	if (payee.revolutHandle) {
+		tabs.push(
+			await handleTab({
+				id: "revolut",
+				label: "Revolut",
+				handle: payee.revolutHandle,
+				href: revolutLink(payee.revolutHandle),
+				method: "Revolut",
+				amountInLink: false,
 				payment,
 				copy,
 			}),
@@ -149,6 +171,7 @@ export async function PaymentMethods({
 				handle: payee.satispayHandle,
 				href: satispayLink(payee.satispayHandle),
 				method: "Satispay",
+				amountInLink: false,
 				payment,
 				copy,
 			}),
@@ -158,13 +181,18 @@ export async function PaymentMethods({
 	return <MethodTabs tabs={tabs} />
 }
 
-/** PayPal and Satispay differ only in their label and link. */
+/**
+ * The link-based methods differ only in their label, their link, and whether
+ * that link carries the amount. When it does not, the amount is shown with a
+ * copy button right above the button, so the payer types nothing from memory.
+ */
 async function handleTab({
 	id,
 	label,
 	handle,
 	href,
 	method,
+	amountInLink,
 	payment,
 	copy,
 }: {
@@ -172,21 +200,46 @@ async function handleTab({
 	label: string
 	handle: string
 	href: string
-	method: "PayPal" | "Satispay"
+	method: "PayPal" | "Satispay" | "Revolut"
+	amountInLink: boolean
 	payment: PublicPayment
 	copy: { label: string; copied: string }
 }): Promise<MethodTab> {
 	const t = await getTranslations("pay")
+	const format = await getFormatter()
 	const qr = await renderLinkQrSvg(href)
+	const amount = payment.amount.toFixed(2)
 
 	return {
 		id,
 		label,
 		panel: (
-			<div className="flex flex-col items-center gap-3.5 px-6 pb-7 pt-5">
+			<div className="flex flex-col items-center gap-4 px-5 pb-6 pt-5">
 				<Qr svg={qr} caption={t("qrUnavailable")} />
 
-				<dl className="flex w-full flex-col gap-2">
+				<dl className="flex w-full flex-col divide-y divide-paper-300">
+					{amountInLink ? null : (
+						<DetailRow
+							label={t("amountToEnter")}
+							mono
+							value={
+								<span className="font-extrabold">
+									{format.number(payment.amount, {
+										style: "currency",
+										currency: payment.currency,
+									})}
+								</span>
+							}
+							action={
+								<CopyButton
+									value={amount}
+									label={copy.label}
+									copiedLabel={copy.copied}
+									size="xs"
+								/>
+							}
+						/>
+					)}
 					<DetailRow
 						label={t("handle")}
 						mono

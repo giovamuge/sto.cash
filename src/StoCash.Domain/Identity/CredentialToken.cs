@@ -43,8 +43,9 @@ public static class CredentialToken
 	public const string OAuthStatePrefix = "oa_";
 
 	/// <summary>
-	/// Signing secret for a webhook endpoint. Unlike the others this one is
-	/// stored in clear — see <see cref="Webhooks.WebhookEndpoint.Secret"/>.
+	/// Signing secret for an account's webhook deliveries. Unlike the others
+	/// this one is stored in clear — see <see cref="User.WebhookSecret"/> —
+	/// because StoCash signs with it, and a digest cannot produce an HMAC.
 	/// </summary>
 	public const string WebhookSecretPrefix = "whsec_";
 

@@ -25,7 +25,7 @@ export function getPayment(id: string) {
 
 export type PaymentLinkEvent = {
 	kind: "Opened" | "MethodSelected" | "TokenCopied"
-	method: "SepaTransfer" | "PayPal" | "Satispay" | null
+	method: "SepaTransfer" | "PayPal" | "Satispay" | "Revolut" | null
 	occurredAt: string
 }
 
@@ -38,6 +38,29 @@ export function createPayment(input: CreatePaymentInput) {
 	return apiFetch<Payment>("/payments", {
 		method: "POST",
 		body: input,
+	})
+}
+
+export type PaymentNotice = {
+	kind:
+		| "Request"
+		| "Reminder"
+		| "Overdue"
+		| "Receipt"
+		| "OwnerPaid"
+		| "OwnerOverdue"
+	sentAt: string
+}
+
+/** The emails this payment caused, oldest first. */
+export function getPaymentNotices(id: string) {
+	return apiFetch<PaymentNotice[]>(`/payments/${id}/notices`)
+}
+
+/** Paid in cash, or into an account nothing watches. */
+export function markPaid(id: string) {
+	return apiFetch<Payment>(`/payments/${id}/mark-paid`, {
+		method: "POST",
 	})
 }
 

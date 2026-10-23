@@ -16,6 +16,7 @@ function account(fields: Partial<PayoutAccount>): PayoutAccount {
 		bic: null,
 		payPalHandle: null,
 		satispayHandle: null,
+		revolutHandle: null,
 		isDefault: false,
 		supportsSepaQr: false,
 		createdAt: "2026-01-01T00:00:00Z",
@@ -27,6 +28,7 @@ describe("methodsOf", () => {
 	it.each([
 		["iban", { iban: "IT60X030" }],
 		["paypal", { payPalHandle: "anna" }],
+		["revolut", { revolutHandle: "anna" }],
 		["satispay", { satispayHandle: "anna" }],
 	] as const)("reads back a %s-only record", (kind, fields) => {
 		expect(methodsOf(account(fields))).toEqual([kind])

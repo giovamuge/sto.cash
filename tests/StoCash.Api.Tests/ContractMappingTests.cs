@@ -59,10 +59,10 @@ public class ContractMappingTests
 	{
 		var source = NotificationSource.Create(
 			Guid.NewGuid(),
+			Guid.NewGuid(),
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Gmail,
-			"user@gmail.com",
 			"VRFYX7K29Q4M",
 			Now,
 			["bonifico"],
@@ -77,7 +77,7 @@ public class ContractMappingTests
 		Assert.Equal("@finecobank.com", response.SenderPattern);
 		Assert.Equal(["bonifico"], response.ContentKeywords);
 		Assert.Equal(FilterFormat.Gmail, response.FilterFormat);
-		Assert.Equal("user@gmail.com", response.MailboxAddress);
+		Assert.Equal(source.ConnectedMailboxId, response.ConnectedMailboxId);
 		Assert.Equal("Importo", response.AmountLabel);
 		Assert.Equal("IBAN mittente", response.IbanLabel);
 		Assert.Equal("Ordinante", response.DebtorLabel);

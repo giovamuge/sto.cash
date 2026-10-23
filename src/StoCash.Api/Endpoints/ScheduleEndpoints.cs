@@ -1,0 +1,116 @@
+using System.Security.Claims;
+using StoCash.Api.Authentication;
+using StoCash.Api.Contracts;
+using StoCash.Application.Schedules;
+
+namespace StoCash.Api.Endpoints;
+
+/// <summary>
+/// Recurring requests. Each instalment is an ordinary payment, listed under
+/// /schedules/{id}/payments and handled everywhere else like any other.
+/// </summary>
+public static class ScheduleEndpoints
+{
+	public static IEndpointRouteBuilder MapScheduleEndpoints(this IEndpointRouteBuilder app)
+	{
+		var group = app.MapGroup("/schedules").WithTags("Schedules").RequireAuthorization();
+
+		group.MapPost("/", CreateAsync);
+		group.MapGet("/", ListAsync);
+		group.MapGet("/{id:guid}", GetAsync);
+		group.MapGet("/{id:guid}/payments", PaymentsAsync);
+		group.MapPost("/{id:guid}/pause", PauseAsync);
+		group.MapPost("/{id:guid}/resume", ResumeAsync);
+		group.MapPost("/{id:guid}/end", EndAsync);
+
+		return app;
+	}
+
+	private static async Task<IResult> CreateAsync(
+		CreateScheduleRequest request,
+		ClaimsPrincipal principal,
+		ScheduleService service
+	)
+	{
+		try
+		{
+			var schedule = await service.CreateAsync(
+				principal.RequireUserId(),
+				request.ToTerms(),
+				request.Frequency,
+				request.Interval,
+				request.FirstDueDate,
+				request.Occurrences
+			);
+
+			return TypedResults.Created(
+				$"/schedules/{schedule.Id}",
+				ScheduleResponse.FromDomain(schedule)
+			);
+		}
+		catch (ArgumentException ex)
+		{
+			return TypedResults.BadRequest(new { error = ex.Message });
+		}
+	}
+
+	private static async Task<IResult> ListAsync(
+		int? offset,
+		int? limit,
+		ClaimsPrincipal principal,
+		ScheduleService service
+	)
+	{
+		var schedules = await service.ListAsync(principal.RequireUserId());
+		return TypedResults.Ok(
+			Paging.Of(schedules, offset, limit).Select(ScheduleResponse.FromDomain)
+		);
+	}
+
+	private static async Task<IResult> GetAsync(
+		Guid id,
+		ClaimsPrincipal principal,
+		ScheduleService service
+	)
+	{
+		var schedule = await service.GetAsync(principal.RequireUserId(), id);
+		return schedule is null
+			? TypedResults.NotFound()
+			: TypedResults.Ok(ScheduleResponse.FromDomain(schedule));
+	}
+
+	private static async Task<IResult> PaymentsAsync(
+		Guid id,
+		ClaimsPrincipal principal,
+		ScheduleService service
+	)
+	{
+		var payments = await service.ListOccurrencesAsync(principal.RequireUserId(), id);
+		return TypedResults.Ok(payments.Select(PaymentResponse.FromDomain));
+	}
+
+	private static async Task<IResult> PauseAsync(
+		Guid id,
+		ClaimsPrincipal principal,
+		ScheduleService service
+	) => Changed(await service.PauseAsync(principal.RequireUserId(), id));
+
+	private static async Task<IResult> ResumeAsync(
+		Guid id,
+		ClaimsPrincipal principal,
+		ScheduleService service
+	) => Changed(await service.ResumeAsync(principal.RequireUserId(), id));
+
+	private static async Task<IResult> EndAsync(
+		Guid id,
+		ClaimsPrincipal principal,
+		ScheduleService service
+	) => Changed(await service.EndAsync(principal.RequireUserId(), id));
+
+	/// <summary>
+	/// False covers both "not yours" and "already in that state"; neither is
+	/// worth telling apart to a caller who can simply re-read the schedule.
+	/// </summary>
+	private static IResult Changed(bool changed) =>
+		changed ? TypedResults.NoContent() : TypedResults.Conflict(new { error = "unchanged" });
+}

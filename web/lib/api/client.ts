@@ -72,6 +72,8 @@ export class ApiError extends Error {
 type RequestOptions = {
 	method?: "GET" | "POST" | "PUT" | "DELETE"
 	body?: unknown
+	/** A raw body with its own type — an image upload — instead of JSON. */
+	binary?: { data: Uint8Array; type: string }
 	/** Omit the bearer token — sign-up, sign-in and email verification. */
 	anonymous?: boolean
 	/**
@@ -92,7 +94,9 @@ export async function apiFetch<T>(
 ): Promise<T> {
 	const headers: Record<string, string> = {}
 
-	if (options.body !== undefined) {
+	if (options.binary !== undefined) {
+		headers["Content-Type"] = options.binary.type
+	} else if (options.body !== undefined) {
 		headers["Content-Type"] = "application/json"
 	}
 
@@ -111,9 +115,11 @@ export async function apiFetch<T>(
 			method: options.method ?? "GET",
 			headers,
 			body:
-				options.body === undefined
-					? undefined
-					: JSON.stringify(options.body),
+				options.binary !== undefined
+					? new Uint8Array(options.binary.data)
+					: options.body === undefined
+						? undefined
+						: JSON.stringify(options.body),
 			cache: options.cache ?? "no-store",
 		})
 	} catch (cause) {
@@ -130,7 +136,41 @@ export async function apiFetch<T>(
 	}
 
 	const text = await response.text()
-	return (text.length > 0 ? JSON.parse(text) : undefined) as T
+	if (text.length === 0) {
+		return undefined as T
+	}
+
+	// A mail filter comes back as XML or plain text, not JSON. Parsing it
+	// anyway threw, and every caller swallowed that into "no filter".
+	const type = response.headers.get("content-type") ?? ""
+	return (type.includes("json") ? JSON.parse(text) : text) as T
+}
+
+/**
+ * A binary resource — an image — or null when there is none or it cannot be
+ * read. Kept apart from apiFetch, which decodes bodies as text.
+ */
+export async function apiFetchBytes(
+	path: string,
+): Promise<{ data: Uint8Array; type: string } | null> {
+	const token = await bearer()
+	try {
+		const response = await fetch(`${BASE_URL}${path}`, {
+			headers: token
+				? { Authorization: `Bearer ${token}` }
+				: {},
+			cache: "no-store",
+		})
+		if (!response.ok) {
+			return null
+		}
+		return {
+			data: new Uint8Array(await response.arrayBuffer()),
+			type: response.headers.get("content-type") ?? "",
+		}
+	} catch {
+		return null
+	}
 }
 
 /**

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 
+import { isProfilePath } from "@/lib/app-routes"
 import { SESSION_COOKIE, SESSION_EXPIRED } from "@/lib/session"
 
 /** Reachable by someone who is signing in and has no session yet. */
@@ -15,7 +16,15 @@ const AUTH_ROUTES = ["/signin", "/signup", "/verify-email"]
  * external sign-in impossible, and bouncing the event route would silently
  * drop every payer's activity.
  */
-const ANONYMOUS_ROUTES = ["/pay", "/api/pay", "/api/auth", "/auth"]
+const ANONYMOUS_ROUTES = [
+	"/pay",
+	"/api/pay",
+	"/api/auth",
+	"/auth",
+	// Google's return from a Gmail grant: the state authenticates it, and a
+	// grant started from the phone app arrives with no console session.
+	"/mailboxes",
+]
 
 /**
  * Whether a path is, or is inside, one of `routes`.
@@ -29,7 +38,8 @@ const ANONYMOUS_ROUTES = ["/pay", "/api/pay", "/api/auth", "/auth"]
  */
 function matches(pathname: string, routes: string[]): boolean {
 	return routes.some(
-		(route) => pathname === route || pathname.startsWith(`${route}/`),
+		(route) =>
+			pathname === route || pathname.startsWith(`${route}/`),
 	)
 }
 
@@ -49,7 +59,12 @@ function matches(pathname: string, routes: string[]): boolean {
 export function proxy(request: NextRequest) {
 	const { pathname } = request.nextUrl
 
-	if (matches(pathname, ANONYMOUS_ROUTES)) {
+	// Someone's public link — sto.cash/mario — is for visitors with no
+	// session, exactly like a payment link.
+	if (
+		matches(pathname, ANONYMOUS_ROUTES) ||
+		isProfilePath(pathname)
+	) {
 		return NextResponse.next()
 	}
 
@@ -67,7 +82,8 @@ export function proxy(request: NextRequest) {
 	// Verifying an email is something a signed-in user does too, so it is the
 	// one auth route they are not bounced away from — and neither is a
 	// sign-in the app itself asked for after the API rejected the session.
-	const repudiated = request.nextUrl.searchParams.has(SESSION_EXPIRED)
+	const repudiated =
+		request.nextUrl.searchParams.has(SESSION_EXPIRED)
 
 	if (
 		signedIn &&
@@ -85,7 +101,11 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-	// Everything except Next's own assets and the favicon. Running this on
-	// static files would cost a function invocation per image.
-	matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+	// Everything except Next's own assets and the brand images (the coin, as
+	// favicon, home-screen icon and in the wordmark). Running this on static
+	// files would cost a function invocation per image — and would send a
+	// payer with no session to sign in for the coin on their payment page.
+	matcher: [
+		"/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|brand/).*)",
+	],
 }

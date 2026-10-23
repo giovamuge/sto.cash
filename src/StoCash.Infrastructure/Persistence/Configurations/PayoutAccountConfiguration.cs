@@ -23,5 +23,7 @@ public sealed class PayoutAccountConfiguration : IEntityTypeConfiguration<Payout
 		builder.Property(account => account.PayPalHandle).HasMaxLength(100);
 
 		builder.Property(account => account.SatispayHandle).HasMaxLength(100);
+
+		builder.Property(account => account.RevolutHandle).HasMaxLength(100);
 	}
 }

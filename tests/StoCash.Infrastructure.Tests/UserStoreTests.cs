@@ -17,6 +17,8 @@ public class UserStoreTests
 
 		var user = User.Register("anna@example.com", "Anna", "v1.210000.c2FsdA==.aGFzaA==", Now);
 		user.TryVerifyEmail("anna@example.com", Now.AddMinutes(5));
+		user.SetDefaultCallbackUrl("https://example.com/paid");
+		var secret = user.RotateWebhookSecret(Now.AddMinutes(10));
 		await store.AddAsync(user);
 
 		var loaded = await store.FindByIdAsync(user.Id);
@@ -29,6 +31,12 @@ public class UserStoreTests
 		Assert.Equal(Now, loaded.CreatedAt);
 		Assert.Equal(Now, loaded.RegisteredAt);
 		Assert.Equal(Now.AddMinutes(5), loaded.EmailVerifiedAt);
+		Assert.Equal("https://example.com/paid", loaded.DefaultCallbackUrl);
+
+		// Stored in clear, unlike every other credential here: signing needs
+		// the key back, and a digest cannot produce an HMAC.
+		Assert.Equal(secret, loaded.WebhookSecret);
+		Assert.Equal(Now.AddMinutes(10), loaded.WebhookSecretIssuedAt);
 	}
 
 	[Fact]

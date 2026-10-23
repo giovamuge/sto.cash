@@ -1,9 +1,11 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { redirect } from "next/navigation"
 import { z } from "zod"
 
 import * as payments from "@/lib/api/payments"
+import * as schedules from "@/lib/api/schedules"
 import { parseAmount } from "@/lib/money"
 
 /**
@@ -11,13 +13,11 @@ import { parseAmount } from "@/lib/money"
  * resolve any of them without the form knowing which namespace a given failure
  * came from.
  *
- * Creation stays on the same page rather than redirecting to a detail view:
- * `created` carries just enough to show the token where the form was, beside
- * the ledger row that `revalidatePath` brought in.
+ * Success is not a state: creating a request redirects to the payment's own
+ * page, where the link to send is shown and still there after a refresh.
  */
 export type ActionState = {
 	error?: string
-	created?: { id: string; token: string }
 }
 
 const createSchema = z.object({
@@ -26,6 +26,15 @@ const createSchema = z.object({
 	expectedPayerIban: z.string().trim().min(1).optional(),
 	payoutAccountId: z.string().trim().min(1).optional(),
 	payerName: z.string().trim().min(1).max(120).optional(),
+	description: z.string().trim().min(1).max(140).optional(),
+	dueDate: z
+		.string()
+		.regex(/^\d{4}-\d{2}-\d{2}$/)
+		.optional(),
+	payerEmail: z.string().trim().email().optional(),
+	reminders: z.boolean(),
+	repeat: z.enum(["once", "Weekly", "Monthly", "Yearly"]),
+	occurrences: z.number().int().min(1).max(520).optional(),
 })
 
 function optional(value: FormDataEntryValue | null) {
@@ -33,10 +42,31 @@ function optional(value: FormDataEntryValue | null) {
 	return text.length > 0 ? text : undefined
 }
 
+function errorFor(issues: z.ZodIssue[]): string {
+	const field = issues[0]?.path[0]
+	switch (field) {
+		case "amount":
+			return "payments.amountPositive"
+		case "payerEmail":
+			return "request.errors.email"
+		case "dueDate":
+			return "request.errors.dueDate"
+		default:
+			return "common.genericError"
+	}
+}
+
+/**
+ * One form, two outcomes. A one-off request becomes a payment and lands on
+ * its page with the link to send; a repeating one becomes a schedule, whose
+ * first instalment the API issues at once when it is close enough, and lands
+ * on the schedule's page.
+ */
 export async function createPaymentAction(
 	_previous: ActionState,
 	formData: FormData,
 ): Promise<ActionState> {
+	const occurrences = optional(formData.get("occurrences"))
 	const parsed = createSchema.safeParse({
 		// Parsed here rather than coerced by zod: `Number("42,50")` is NaN,
 		// which would reject an amount the user wrote correctly for their
@@ -48,28 +78,88 @@ export async function createPaymentAction(
 		),
 		payoutAccountId: optional(formData.get("payoutAccountId")),
 		payerName: optional(formData.get("payerName")),
+		description: optional(formData.get("description")),
+		dueDate: optional(formData.get("dueDate")),
+		payerEmail: optional(formData.get("payerEmail")),
+		reminders: formData.get("reminders") === "on",
+		repeat: formData.get("repeat") ?? "once",
+		occurrences: occurrences ? Number(occurrences) : undefined,
 	})
 
 	if (!parsed.success) {
-		const badAmount = parsed.error.issues.some(
-			(issue) => issue.path[0] === "amount",
-		)
-		return {
-			error: badAmount
-				? "payments.amountPositive"
-				: "common.genericError",
+		return { error: errorFor(parsed.error.issues) }
+	}
+
+	const {
+		repeat,
+		occurrences: count,
+		reminders,
+		dueDate,
+		...request
+	} = parsed.data
+
+	if (repeat !== "once") {
+		if (!dueDate) {
+			return { error: "request.errors.firstDate" }
 		}
+
+		let schedule
+		try {
+			schedule = await schedules.createSchedule({
+				...request,
+				// Without reminders the address has no use, so it is not kept.
+				payerEmail: reminders ? request.payerEmail : null,
+				frequency: repeat,
+				firstDueDate: dueDate,
+				occurrences: count ?? null,
+			})
+		} catch {
+			return { error: "common.genericError" }
+		}
+
+		revalidatePath("/payments", "layout")
+		redirect(`/payments/recurring/${schedule.id}?created=1`)
 	}
 
 	let created
 	try {
-		created = await payments.createPayment(parsed.data)
+		created = await payments.createPayment({
+			...request,
+			dueDate,
+			reminders,
+		})
 	} catch {
 		return { error: "common.genericError" }
 	}
 
 	revalidatePath("/payments")
-	return { created: { id: created.id, token: created.token } }
+	redirect(`/payments/${created.id}?created=1`)
+}
+
+export async function markPaidAction(formData: FormData) {
+	const id = formData.get("id")
+	if (typeof id !== "string") {
+		return
+	}
+
+	await payments.markPaid(id).catch(() => undefined)
+	revalidatePath("/payments", "layout")
+}
+
+export async function changeScheduleAction(formData: FormData) {
+	const id = formData.get("id")
+	const change = formData.get("change")
+	if (
+		typeof id !== "string" ||
+		(change !== "pause" &&
+			change !== "resume" &&
+			change !== "end")
+	) {
+		return
+	}
+
+	await schedules.changeSchedule(id, change).catch(() => undefined)
+	revalidatePath("/payments", "layout")
 }
 
 export async function confirmPaidAction(formData: FormData) {

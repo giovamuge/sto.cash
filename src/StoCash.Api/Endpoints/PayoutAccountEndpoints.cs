@@ -20,6 +20,7 @@ public static class PayoutAccountEndpoints
 
 		group.MapPost("/", CreateAsync);
 		group.MapGet("/", ListAsync);
+		group.MapPut("/{id:guid}", UpdateAsync);
 		group.MapPost("/{id:guid}/default", SetDefaultAsync);
 		group.MapDelete("/{id:guid}", DeleteAsync);
 
@@ -37,17 +38,39 @@ public static class PayoutAccountEndpoints
 			var account = await service.CreateAsync(
 				principal.RequireUserId(),
 				request.DisplayName,
-				request.Iban,
-				request.HolderName,
-				request.Bic,
-				request.PayPalHandle,
-				request.SatispayHandle
+				request.ToDetails()
 			);
 
 			return TypedResults.Created(
 				$"/payout-accounts/{account.Id}",
 				PayoutAccountResponse.FromDomain(account)
 			);
+		}
+		catch (ArgumentException ex)
+		{
+			return TypedResults.BadRequest(new { error = ex.Message });
+		}
+	}
+
+	private static async Task<IResult> UpdateAsync(
+		Guid id,
+		CreatePayoutAccountRequest request,
+		ClaimsPrincipal principal,
+		PayoutAccountService service
+	)
+	{
+		try
+		{
+			var account = await service.UpdateAsync(
+				principal.RequireUserId(),
+				id,
+				request.DisplayName,
+				request.ToDetails()
+			);
+
+			return account is null
+				? TypedResults.NotFound()
+				: TypedResults.Ok(PayoutAccountResponse.FromDomain(account));
 		}
 		catch (ArgumentException ex)
 		{

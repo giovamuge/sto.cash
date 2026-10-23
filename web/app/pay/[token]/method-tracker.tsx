@@ -21,7 +21,7 @@ export function MethodTracker({
 	label,
 }: {
 	token: string
-	method: "SepaTransfer" | "PayPal" | "Satispay"
+	method: "SepaTransfer" | "PayPal" | "Satispay" | "Revolut"
 	href?: string
 	label?: string
 }) {

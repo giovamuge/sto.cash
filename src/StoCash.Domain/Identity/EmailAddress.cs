@@ -31,6 +31,10 @@ public static class EmailAddress
 		return normalized;
 	}
 
+	/// <summary>Blank means "not given"; anything else must be usable.</summary>
+	public static string? NormalizeOptional(string? email, string parameterName) =>
+		string.IsNullOrWhiteSpace(email) ? null : Normalize(email, parameterName);
+
 	private static bool IsPlausible(ReadOnlySpan<char> email)
 	{
 		var at = email.IndexOf('@');
