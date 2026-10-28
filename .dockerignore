@@ -2,11 +2,12 @@
 .gitignore
 .vs
 .idea
-bin
-obj
+**/bin
+**/obj
 tests
 docs
-*.db
+**/*.db
+**/*.db-*
 *.user
 *.suo
 .env
