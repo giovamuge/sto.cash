@@ -1,0 +1,91 @@
+# Reconciliation
+
+Reconciliation has two mechanisms of equal standing. The payment token is the
+fast path, available when the bank echoes the reference back; multi-signal
+agreement is the normal path when it does not, which in Italy is the prevailing
+case rather than the exception. Neither is a degraded form of the other, and the
+default weights say so: Iban 3, Amount 2.5, Reference 2, Counterparty 1.5,
+Date 1, Currency 0.5 — the reference is not even the highest-weighted signal.
+
+A parsed notification may contain: provider; token; amount; currency; IBAN (of
+the payer, when the notification carries one — e.g. from a PDF contabile);
+received timestamp.
+
+A valid token must match an existing pending payment.
+
+In Cloud mode it must also belong to the account the message was delivered
+to. The token proves _which_ payment is meant, not that a payment happened,
+and it is not secret: it goes in the transfer reference and is rendered on
+/pay/{token}, so the payer holds it. A mismatch returns TokenOwnerMismatch
+rather than TokenNotFound — the distinction separates a typo from someone
+forging a notification for a payment they owe. SelfHosted skips the check:
+the operator owns the ingestion mailbox, so everything in it is theirs.
+
+When amount and currency are available, validate them as well.
+
+## Fallback reconciliation (no token)
+
+Some notifications never echo the causale/token anywhere. When no token was
+found, PaymentCandidateResolver loads every pending payment of the attributed
+owner that either matches the notification's IBAN or matches its amount and
+currency exactly, and was created within PaymentOptions.FallbackMatchWindow
+and has not expired.
+
+Those candidates are ranked together by CandidateScorer rather than resolved by
+ordered tiers. The score is the weighted share of the _notification's own_
+signals the payment agrees with — IBAN, amount, currency, counterparty name,
+transaction date, and a degraded token found in the causale. The denominator is
+fixed by the notification, not by the candidate, so every candidate is judged
+against the same evidence and the scores are directly comparable; a signal the
+notification does not carry is absent from both sides rather than counted
+against anyone. Weights live in ReconciliationOptions.Weights.
+
+One candidate settles the notification directly. Several: the winner must clear
+both MinimumScore and MinimumMargin over the runner-up, otherwise every
+candidate is flagged NeedsReview rather than guessed. Zero candidates: the
+notification is logged and dropped (no payment exists to attach anything to).
+
+Ranking rather than tiering is what lets an exact amount pick the right payment
+out of several sharing an IBAN — a case the old ordered tiers sent to manual
+review.
+
+The counterparty signal compares Payment.PayerName to the name a notification
+carries. It may only break a tie between candidates that already agree on
+amount or IBAN; it can never find, identify or settle a payment on its own, and
+nothing depends on the owner having filled it in.
+
+## The interpretation gate
+
+TransactionGate runs across all of the above and decides how far a notification
+may go, from the interpretation alone: Confirm, Review (match it, but flag it
+NeedsReview for a person), or Ignore (not a payment event; touch nothing).
+
+- A confident NotATransaction or BalanceUpdate is ignored.
+- A confident Debit, Fee, Rejected or Refund may match but never settles.
+- An overall confidence below MinimumInterpretationConfidence flags for review.
+
+"Confident" means the kind confidence reached KindBlockConfidence; under it the
+kind is treated as no opinion, so a misclassification costs at most a manual
+confirmation. TransactionKind.Unknown — what a purely deterministic parse
+produces — never blocks anything.
+
+The token path keeps its exact, unconditional _lookup_, and a message carrying
+a token is never Ignored: the strictest verdict available to it is Review. But
+it is no longer unconditional in what it may do — a notification saying the
+transfer was rejected must not settle the payment it names, however exact the
+token.
+
+## Future reconciliation modes (roadmap, not implemented)
+
+Recorded for later: recurring payments, and subscriptions shared across
+multiple people (a recurring payment with several payers, needing to identify
+which person paid a given cycle).
+
+Recommendation for when this is designed: give each participant their own
+unique per-cycle payment token, reusing the existing token-based
+reconciliation as-is, rather than matching by an identity signal (email,
+IBAN, PayPal name). This stays consistent with the privacy-first/no-PII-in-
+token principle, and is more robust than parsing identity data out of
+notifications that don't reliably contain it. IBAN is reliably present in
+bank PDF contabili and could be a secondary/fallback signal later, but
+token-per-participant should remain the primary mechanism.
