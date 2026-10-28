@@ -116,3 +116,28 @@ site.
 Every failure mode must cost a manual confirmation rather than a wrong one. A
 classification has to be confident before it may block a match, and a message
 naming a specific payment by token is never silently dropped.
+
+## AOT status of parsing and scoring
+
+Generics are not an AOT hazard: a generic instantiated over types known at
+compile time is exactly what ILC pre-generates. Where a generic _is_ worth
+avoiding it is for a different reason — PrototypeClassifier reduces its labels
+to dense indices so classifying never reaches for `EqualityComparer<T>`, and
+halves its similarity work in the process.
+
+Verified rather than assumed. Enabling the trim/AOT analyzers on every project
+attributes each warning to a file:
+
+- Domain, and every file added for semantic parsing and reconciliation
+  scoring: zero;
+- Infrastructure/Application/Email/Identity/Worker: three, all EF Core
+  (`DbContext`, `MigrateAsync`);
+- Api and the entry point: the Minimal API route registrations, which need a
+  source-generated `JsonSerializerContext` to go away, plus
+  `JsonStringEnumConverter`.
+
+The parsing and scoring code is additionally proven by real ILC, not just the
+analyzer: it compiles and runs under `PublishAot=true` with
+`TreatWarningsAsErrors`, producing the same answers as the JIT tests. Nothing
+in it depends on being JIT-compiled, so the day EF Core and the API layer are
+ready, this half is already there.
