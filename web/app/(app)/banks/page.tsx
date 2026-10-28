@@ -93,7 +93,7 @@ export default async function BanksPage() {
 								key={mailbox.id}
 								title={mailbox.address.toUpperCase()}
 								aside={
-									<span className="text-[10px] font-bold">
+									<span className="text-xs font-bold">
 										{mailbox.method === "Direct"
 											? t("direct.badge")
 											: t("forwarding.badge")}
@@ -101,7 +101,7 @@ export default async function BanksPage() {
 								}
 							>
 								{mailbox.method === "Direct" ? (
-									<div className="flex flex-wrap items-center gap-2 border-b-2 border-dashed border-paper-400 bg-paper-200 px-4 py-2.5 text-[11px]">
+									<div className="flex flex-wrap items-center gap-2 border-b-2 border-dashed border-paper-400 bg-paper-200 px-4 py-2.5 text-xs">
 										<span className="flex-1">
 											{directStatus.get(
 												mailbox.id,
@@ -127,7 +127,7 @@ export default async function BanksPage() {
 									</div>
 								) : mailbox.state ===
 								  "Disconnected" ? (
-									<div className="flex flex-wrap items-center gap-2 border-b-2 border-dashed border-paper-400 bg-honey px-4 py-2.5 text-[11px] font-bold">
+									<div className="flex flex-wrap items-center gap-2 border-b-2 border-dashed border-paper-400 bg-honey px-4 py-2.5 text-xs font-bold">
 										<span className="flex-1">
 											{t(
 												"direct.reconnectHint",
@@ -159,7 +159,7 @@ export default async function BanksPage() {
 															source.displayName
 														}
 													</Link>
-													<div className="truncate text-[11px] text-ink-600">
+													<div className="truncate text-xs text-ink-600">
 														{[
 															source.senderPattern,
 															source.payoutAccountId

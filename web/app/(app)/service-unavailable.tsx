@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { getTranslations } from "next-intl/server"
+import { SubmitButton } from "@/components/submit-button"
 
 import { signOutAction } from "@/app/(app)/actions"
 import { Button } from "@/components/ui/button"
@@ -45,9 +46,9 @@ export async function ServiceUnavailable() {
 					</Link>
 
 					<form action={signOutAction}>
-						<Button type="submit" variant="outline">
+						<SubmitButton variant="outline">
 							{t("signOut")}
-						</Button>
+						</SubmitButton>
 					</form>
 				</div>
 			</Card>

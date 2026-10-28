@@ -1,9 +1,10 @@
 "use client"
 
+import type { Ref } from "react"
 import { useTranslations } from "next-intl"
 
 import { Field, Input } from "@/components/ui/field"
-import { cn } from "@/lib/cn"
+import { pillClasses } from "@/components/ui/pill"
 
 export const REPEATS = [
 	"once",
@@ -32,11 +33,15 @@ export function WhenFields({
 	onRepeatChange,
 	dueDate,
 	onDueDateChange,
+	dueDateError,
+	dueDateRef,
 }: {
 	repeat: Repeat
 	onRepeatChange: (repeat: Repeat) => void
 	dueDate: string
 	onDueDateChange: (date: string) => void
+	dueDateError?: string
+	dueDateRef?: Ref<HTMLInputElement>
 }) {
 	const t = useTranslations("request")
 	const common = useTranslations("common")
@@ -52,12 +57,11 @@ export function WhenFields({
 					{REPEATS.map((option) => (
 						<label
 							key={option}
-							className={cn(
-								"press cursor-pointer rounded-full border-2 border-ink px-3 py-1.5 text-xs font-bold",
-								repeat === option
-									? "bg-ink text-paper-100"
-									: "bg-paper-50",
-							)}
+							className={pillClasses({
+								selected: repeat === option,
+								className:
+									"cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink has-[:focus-visible]:ring-offset-2",
+							})}
 						>
 							<input
 								type="radio"
@@ -84,11 +88,13 @@ export function WhenFields({
 							: t("dueDateHint")
 					}
 					htmlFor="dueDate"
+					error={dueDateError}
 					optional={
 						recurring ? undefined : common("optional")
 					}
 				>
 					<Input
+						ref={dueDateRef}
 						id="dueDate"
 						name="dueDate"
 						type="date"

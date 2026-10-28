@@ -1,7 +1,6 @@
 "use client"
 
 import { useActionState, useRef, useState } from "react"
-import { useFormStatus } from "react-dom"
 import { useTranslations } from "next-intl"
 
 import {
@@ -15,12 +14,15 @@ import {
 	type Repeat,
 } from "@/app/(app)/payments/new/when-fields"
 import { Button } from "@/components/ui/button"
+import { SubmitButton } from "@/components/submit-button"
 import {
 	Field,
+	fieldErrorId,
 	FormError,
 	Input,
 	Select,
 } from "@/components/ui/field"
+import { pillClasses } from "@/components/ui/pill"
 import { Stepper } from "@/components/ui/stepper"
 import { cn } from "@/lib/cn"
 import type { PayoutAccount } from "@/lib/api/payouts"
@@ -57,22 +59,42 @@ export function RequestWizard({
 	const [description, setDescription] = useState("")
 	const [repeat, setRepeat] = useState<Repeat>("once")
 	const [dueDate, setDueDate] = useState("")
+	const [showErrors, setShowErrors] = useState(false)
+	const amountRef = useRef<HTMLInputElement>(null)
+	const dueDateRef = useRef<HTMLInputElement>(null)
 	const detailsRef = useRef<HTMLInputElement>(null)
 
 	const parsed = parseAmount(amount)
 	const amountValid = parsed !== null && parsed > 0
 	// A repeating request needs its first date; the step cannot be left
 	// without it, since a hidden invalid field would block the submit mutely.
-	const stepValid =
-		amountValid && (repeat === "once" || dueDate !== "")
+	const dueDateValid = repeat === "once" || dueDate !== ""
+	const stepValid = amountValid && dueDateValid
+	// "Next" stays enabled: a disabled button cannot say what is missing, so
+	// pressing it is what shows the errors, beside the fields that have them.
+	const amountError =
+		showErrors && !amountValid ? t("errors.amount") : undefined
+	const dueDateError =
+		showErrors && !dueDateValid
+			? t("errors.firstDate")
+			: undefined
 
 	function next() {
 		if (!stepValid) {
+			setShowErrors(true)
+			;(amountValid ? dueDateRef : amountRef).current?.focus()
 			return
 		}
 		setStep(1)
 		// After the step is revealed, so the field can take focus.
 		requestAnimationFrame(() => detailsRef.current?.focus())
+	}
+
+	// The control that sent us back is hidden with its step; focus would
+	// otherwise fall to the body.
+	function back() {
+		setStep(0)
+		requestAnimationFrame(() => amountRef.current?.focus())
 	}
 
 	return (
@@ -104,10 +126,23 @@ export function RequestWizard({
 				<legend className="sr-only">
 					{t("steps.amount")}
 				</legend>
-				<Field label={t("amount")} htmlFor="amount">
+				<Field
+					label={t("amount")}
+					htmlFor="amount"
+					error={amountError}
+				>
 					<div className="flex items-stretch gap-2">
 						<Input
+							ref={amountRef}
 							id="amount"
+							aria-invalid={
+								amountError ? true : undefined
+							}
+							aria-describedby={
+								amountError
+									? fieldErrorId("amount")
+									: undefined
+							}
 							name="amount"
 							value={amount}
 							onChange={(event) =>
@@ -119,7 +154,7 @@ export function RequestWizard({
 							inputMode="decimal"
 							placeholder="0,00"
 							autoComplete="off"
-							className="h-16 flex-1 font-mono text-[34px] font-extrabold tabular-nums"
+							className="h-16 flex-1 font-mono text-display-lg font-extrabold tabular-nums sm:text-display-lg"
 							autoFocus
 							required
 						/>
@@ -165,14 +200,12 @@ export function RequestWizard({
 					onRepeatChange={setRepeat}
 					dueDate={dueDate}
 					onDueDateChange={setDueDate}
+					dueDateError={dueDateError}
+					dueDateRef={dueDateRef}
 				/>
 
 				<div className="flex justify-end">
-					<Button
-						type="button"
-						onClick={next}
-						disabled={!stepValid}
-					>
+					<Button type="button" onClick={next}>
 						{t("next")} →
 					</Button>
 				</div>
@@ -187,8 +220,11 @@ export function RequestWizard({
 				<legend className="sr-only">{t("steps.who")}</legend>
 				<button
 					type="button"
-					onClick={() => setStep(0)}
-					className="press flex w-fit items-center gap-2 rounded-full border-2 border-ink bg-paper-200 px-3 py-1 text-xs font-bold"
+					onClick={back}
+					className={pillClasses({
+						className:
+							"flex w-fit items-center gap-2 py-1",
+					})}
 				>
 					<span className="font-mono">
 						{amountValid ? parsed.toFixed(2) : "—"}{" "}
@@ -229,8 +265,8 @@ export function RequestWizard({
 					defaultAccountId={defaultAccountId}
 				/>
 
-				<details className="rounded-[14px] border-2 border-dashed border-paper-400 bg-paper-100 p-3">
-					<summary className="cursor-pointer text-[11px] font-bold text-ink-700">
+				<details className="rounded-tile border-2 border-dashed border-paper-400 bg-paper-100 p-3">
+					<summary className="cursor-pointer text-xs font-bold text-ink-700">
 						{t("advanced")}
 					</summary>
 					<Field
@@ -257,33 +293,18 @@ export function RequestWizard({
 					<Button
 						type="button"
 						variant="ghost"
-						onClick={() => setStep(0)}
+						onClick={back}
 					>
 						← {common("back")}
 					</Button>
-					<Submit
-						label={
-							repeat === "once"
-								? t("create")
-								: t("createRecurring")
-						}
-					/>
+					<SubmitButton>
+						{repeat === "once"
+							? t("create")
+							: t("createRecurring")}{" "}
+						→
+					</SubmitButton>
 				</div>
 			</fieldset>
 		</form>
-	)
-}
-
-function Submit({ label }: { label: string }) {
-	const { pending } = useFormStatus()
-
-	return (
-		<Button
-			type="submit"
-			disabled={pending}
-			className={pending ? "anim-busy" : undefined}
-		>
-			{label} →
-		</Button>
 	)
 }

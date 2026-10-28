@@ -46,7 +46,7 @@ export function IbanField({
 						onIbanChange(event.target.value)
 					}
 					placeholder="IT60 X054 2811 1010 0000 0123 456"
-					className="font-token text-[15px] uppercase"
+					className="font-token uppercase sm:text-lead"
 					inputMode="text"
 					autoComplete="off"
 					autoCapitalize="characters"
@@ -59,7 +59,7 @@ export function IbanField({
 				<p
 					id="iban-status"
 					aria-live="polite"
-					className="min-h-4 text-[11px] font-bold"
+					className="min-h-4 text-xs font-bold"
 				>
 					{valid ? (
 						<span className="text-moss">
@@ -94,7 +94,7 @@ export function IbanField({
 				value={bank?.name ?? ""}
 			/>
 
-			<details className="text-[11px]">
+			<details className="text-xs">
 				<summary className="w-fit cursor-pointer font-bold text-ink-700">
 					{t("bicToggle")}
 				</summary>

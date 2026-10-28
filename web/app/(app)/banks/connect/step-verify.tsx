@@ -1,8 +1,9 @@
 import { getTranslations } from "next-intl/server"
 
 import { sendProbeAction } from "@/app/(app)/banks/connect/actions"
+import { SubmitButton } from "@/components/submit-button"
 import { AutoRefresh } from "@/components/auto-refresh"
-import { Button, ButtonLink } from "@/components/ui/button"
+import { ButtonLink } from "@/components/ui/button"
 import type { NotificationSource } from "@/lib/api/types"
 
 /**
@@ -23,7 +24,7 @@ export async function StepVerify({
 			<p className="max-w-[46ch] text-sm font-bold">
 				{t("waiting")}
 			</p>
-			<p className="max-w-[46ch] text-[11px] text-ink-700">
+			<p className="max-w-[46ch] text-xs text-ink-700">
 				{t("hint")}
 			</p>
 			<AutoRefresh />
@@ -41,9 +42,9 @@ export async function StepVerify({
 						name="source"
 						value={source.id}
 					/>
-					<Button type="submit" variant="outline" size="sm">
+					<SubmitButton variant="outline" size="sm">
 						{t("resend")}
-					</Button>
+					</SubmitButton>
 				</form>
 			</div>
 		</div>

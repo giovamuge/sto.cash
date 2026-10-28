@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { SubmitButton } from "@/components/submit-button"
 import { useTranslations } from "next-intl"
 
 import {
@@ -10,6 +11,7 @@ import {
 import { MethodForm } from "@/app/(app)/payout-methods/method-form"
 import { Button, ButtonLink } from "@/components/ui/button"
 import { MethodIcon } from "@/components/ui/method-icon"
+import { Tag } from "@/components/ui/pill"
 import type { PayoutAccount } from "@/lib/api/payouts"
 import { bankFromIban, formatIban } from "@/lib/banks/from-iban"
 import { handleLink } from "@/lib/pay/links"
@@ -59,13 +61,13 @@ export function AccountCard({
 				<MethodIcon kind={kind} />
 				<div className="min-w-0 flex-1">
 					<div className="flex flex-wrap items-center gap-2">
-						<span className="text-[15px] font-bold">
+						<span className="text-lead font-bold">
 							{account.displayName}
 						</span>
 						{account.isDefault ? (
-							<span className="rounded-full border-2 border-ink bg-honey px-2 py-px text-[9px] font-bold">
+							<Tag className="py-px">
 								★ {t("default").toUpperCase()}
-							</span>
+							</Tag>
 						) : null}
 					</div>
 					<Summary account={account} />
@@ -95,13 +97,9 @@ export function AccountCard({
 							name="id"
 							value={account.id}
 						/>
-						<Button
-							type="submit"
-							variant="ghost"
-							size="xs"
-						>
+						<SubmitButton variant="ghost" size="xs">
 							☆ {t("makeDefault")}
-						</Button>
+						</SubmitButton>
 					</form>
 				)}
 				<span className="flex-1" />
@@ -115,7 +113,7 @@ export function AccountCard({
 							name="id"
 							value={account.id}
 						/>
-						<span className="text-[11px] font-bold">
+						<span className="text-xs font-bold">
 							{t("removeConfirm")}
 						</span>
 						<Button
@@ -126,13 +124,9 @@ export function AccountCard({
 						>
 							{t("keep")}
 						</Button>
-						<Button
-							type="submit"
-							variant="danger"
-							size="xs"
-						>
+						<SubmitButton variant="danger" size="xs">
 							{t("remove")}
-						</Button>
+						</SubmitButton>
 					</form>
 				) : (
 					<Button
@@ -161,7 +155,7 @@ function Summary({ account }: { account: PayoutAccount }) {
 						.filter(Boolean)
 						.join(" · ")}
 				</div>
-				<div className="mt-1 break-all font-mono text-[12px]">
+				<div className="mt-1 break-all font-mono text-xs">
 					{formatIban(account.iban)}
 				</div>
 			</>
@@ -179,7 +173,7 @@ function Summary({ account }: { account: PayoutAccount }) {
 			href={handleLink(kind, handle)}
 			target="_blank"
 			rel="noreferrer noopener"
-			className="mt-1 block w-fit font-mono text-[12px]"
+			className="mt-1 block w-fit font-mono text-xs"
 			title={t("openLink")}
 		>
 			{handleLink(kind, handle).replace(
@@ -207,7 +201,7 @@ function Detection({
 
 	if (detection.connected.length > 0) {
 		return (
-			<p className="rounded-xl border-2 border-moss bg-moss/10 px-3 py-2 text-[11px] font-bold text-moss">
+			<p className="rounded-xl border-2 border-moss bg-moss/10 px-3 py-2 text-xs font-bold text-moss">
 				●{" "}
 				{t("detection.on", {
 					sources: detection.connected.join(", "),
@@ -218,7 +212,7 @@ function Detection({
 
 	return (
 		<div className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-dashed border-paper-400 bg-paper-200 px-3 py-2">
-			<p className="flex-1 text-[11px] text-ink-700">
+			<p className="flex-1 text-xs text-ink-700">
 				{detection.pending > 0
 					? t("detection.pending")
 					: t("detection.off")}

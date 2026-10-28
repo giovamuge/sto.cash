@@ -1,7 +1,6 @@
 "use client"
 
 import { useActionState } from "react"
-import { useFormStatus } from "react-dom"
 import { useTranslations } from "next-intl"
 
 import {
@@ -9,7 +8,7 @@ import {
 	type KeyState,
 } from "@/app/(app)/settings/actions"
 import { CopyButton } from "@/components/copy-button"
-import { Button } from "@/components/ui/button"
+import { SubmitButton } from "@/components/submit-button"
 import { Field, FormError, Input } from "@/components/ui/field"
 
 export function ApiKeyForm() {
@@ -25,9 +24,9 @@ export function ApiKeyForm() {
 			{/* The secret exists on screen exactly once, so it is stated as
 			    loudly as the console states an issued token. */}
 			{state.secret ? (
-				<div className="anim-pop flex flex-wrap items-center gap-3 rounded-[14px] border-2 border-ink bg-honey p-3">
+				<div className="anim-pop flex flex-wrap items-center gap-3 rounded-tile border-2 border-ink bg-honey p-3">
 					<div className="min-w-0 flex-1">
-						<p className="text-[11px] font-bold uppercase tracking-[0.08em]">
+						<p className="text-2xs font-bold uppercase tracking-label">
 							{t("secretOnce")}
 						</p>
 						<code className="mt-1 block break-all font-mono text-xs font-bold">
@@ -58,25 +57,12 @@ export function ApiKeyForm() {
 						required
 					/>
 				</Field>
-				<Submit label={`+ ${t("create")}`} />
+				<SubmitButton variant="outline">
+					{`+ ${t("create")}`}
+				</SubmitButton>
 			</form>
 
 			<FormError messageKey={state.error} />
 		</div>
-	)
-}
-
-function Submit({ label }: { label: string }) {
-	const { pending } = useFormStatus()
-
-	return (
-		<Button
-			type="submit"
-			variant="outline"
-			disabled={pending}
-			className={pending ? "anim-busy" : undefined}
-		>
-			{label}
-		</Button>
 	)
 }

@@ -42,8 +42,8 @@ export async function StepForward({
 				</li>
 				<li>
 					{t("addAddress")}
-					<div className="mt-2 flex flex-wrap items-center gap-2 rounded-[14px] border-2 border-ink bg-paper-200 p-2.5">
-						<code className="min-w-0 flex-1 break-all font-mono text-[13px] font-bold">
+					<div className="mt-2 flex flex-wrap items-center gap-2 rounded-tile border-2 border-ink bg-paper-200 p-2.5">
+						<code className="min-w-0 flex-1 break-all font-mono text-body font-bold">
 							{mailbox.ingestAddress}
 						</code>
 						<CopyButton
@@ -58,12 +58,12 @@ export async function StepForward({
 			</ol>
 
 			{code ? (
-				<div className="anim-pop flex flex-col items-center gap-3 rounded-[14px] border-3 border-ink bg-honey p-4 text-center">
+				<div className="anim-pop flex flex-col items-center gap-3 rounded-tile border-3 border-ink bg-honey p-4 text-center">
 					<span className="micro-label">
 						{t("codeArrived")}
 					</span>
 					<div className="flex items-center gap-3">
-						<code className="font-mono text-3xl font-extrabold tracking-[0.08em]">
+						<code className="font-mono text-3xl font-extrabold tracking-label">
 							{code}
 						</code>
 						<CopyButton
@@ -73,20 +73,20 @@ export async function StepForward({
 							size="sm"
 						/>
 					</div>
-					<p className="max-w-[48ch] text-[11px]">
+					<p className="max-w-[48ch] text-xs">
 						{t("pasteCode")}
 					</p>
-					<p className="max-w-[48ch] rounded-xl bg-paper-50 px-3 py-2 text-[11px] font-bold">
+					<p className="max-w-[48ch] rounded-xl bg-paper-50 px-3 py-2 text-xs font-bold">
 						⚠ {t("doNotForwardAll")}
 					</p>
 					<ButtonLink href={next}>{t("done")} →</ButtonLink>
 				</div>
 			) : mailbox.forwardingBlocked ? (
-				<p className="rounded-[14px] border-2 border-ember-600 bg-ember-600/10 p-3 text-xs font-bold text-ember-600">
+				<p className="rounded-tile border-2 border-ember-600 bg-ember-600/10 p-3 text-xs font-bold text-ember-600">
 					{t("blocked")}
 				</p>
 			) : (
-				<div className="flex items-center gap-3 rounded-[14px] border-2 border-dashed border-paper-400 bg-paper-100 p-4">
+				<div className="flex items-center gap-3 rounded-tile border-2 border-dashed border-paper-400 bg-paper-100 p-4">
 					<span className="anim-blink text-moss">●</span>
 					<p className="text-xs text-ink-700">
 						{t("waiting")}

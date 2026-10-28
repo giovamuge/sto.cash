@@ -33,16 +33,16 @@ export async function SharePanel({
 						href={url}
 						target="_blank"
 						rel="noopener noreferrer"
-						className="break-all font-mono text-[15px] font-bold text-honey"
+						className="break-all font-mono text-lead font-bold text-honey"
 					>
 						{url}
 					</a>
 					{hint ? (
-						<p className="text-[11px] text-paper-300">
+						<p className="text-xs text-paper-300">
 							{hint}
 						</p>
 					) : null}
-					<div className="rounded-[14px] bg-paper-50 p-3">
+					<div className="rounded-tile bg-paper-50 p-3">
 						<ShareActions
 							url={url}
 							message={message}
@@ -59,7 +59,7 @@ export async function SharePanel({
 				</div>
 				{qr ? (
 					<div
-						className="mx-auto w-[150px] overflow-hidden rounded-[14px] border-3 border-paper-100 bg-white [&_svg]:h-auto [&_svg]:w-full"
+						className="mx-auto w-[150px] overflow-hidden rounded-tile border-3 border-paper-100 bg-white [&_svg]:h-auto [&_svg]:w-full"
 						aria-label={t("qr")}
 						role="img"
 						dangerouslySetInnerHTML={{ __html: qr }}

@@ -1,7 +1,6 @@
 "use client"
 
 import { useActionState, useState } from "react"
-import { useFormStatus } from "react-dom"
 import { useTranslations } from "next-intl"
 
 import { AccountChecklist } from "@/app/(app)/link/account-checklist"
@@ -12,6 +11,7 @@ import {
 import { PasscodeField } from "@/app/(app)/link/passcode-field"
 import { SlugField, toSlug } from "@/app/(app)/link/slug-field"
 import { Button } from "@/components/ui/button"
+import { SubmitButton } from "@/components/submit-button"
 import { Field, FormError, Input } from "@/components/ui/field"
 import { Stepper } from "@/components/ui/stepper"
 import type { PayoutAccount } from "@/lib/api/payouts"
@@ -181,28 +181,12 @@ export function ProfileForm({
 							{t("next")} →
 						</Button>
 					) : (
-						<Submit
-							label={
-								wizard ? t("create") : common("save")
-							}
-						/>
+						<SubmitButton>
+							{wizard ? t("create") : common("save")} →
+						</SubmitButton>
 					)}
 				</div>
 			</div>
 		</form>
-	)
-}
-
-function Submit({ label }: { label: string }) {
-	const { pending } = useFormStatus()
-
-	return (
-		<Button
-			type="submit"
-			disabled={pending}
-			className={pending ? "anim-busy" : undefined}
-		>
-			{label} →
-		</Button>
 	)
 }

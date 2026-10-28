@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation"
 import { getFormatter, getTranslations } from "next-intl/server"
+import { SubmitButton } from "@/components/submit-button"
 
 import {
 	confirmPaidAction,
@@ -10,12 +11,13 @@ import { CollectionPanel } from "@/app/(app)/payments/[id]/collection-panel"
 import { CopyButton } from "@/components/copy-button"
 import { PollStatus } from "@/components/poll-status"
 import { PaymentStatusBadge } from "@/components/ui/badge"
-import { Button, ButtonLink } from "@/components/ui/button"
+import { ButtonLink } from "@/components/ui/button"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { Section } from "@/components/ui/section"
 import { ApiError } from "@/lib/api/client"
 import { getPayment } from "@/lib/api/payments"
 import { SharePanel } from "@/components/share/share-panel"
+import { FormSuccess } from "@/components/ui/field"
 import { publicUrl } from "@/lib/public-url"
 
 export default async function PaymentPage({
@@ -86,12 +88,7 @@ export default async function PaymentPage({
 				</div>
 
 				{created ? (
-					<p
-						role="status"
-						className="anim-pop rounded-xl border-2 border-moss bg-moss/15 px-3 py-2 text-xs font-bold text-moss"
-					>
-						✓ {t("createdBanner")}
-					</p>
+					<FormSuccess>✓ {t("createdBanner")}</FormSuccess>
 				) : null}
 
 				{payment.status === "Pending" ? (
@@ -135,7 +132,7 @@ export default async function PaymentPage({
 								{t("token")}
 							</div>
 							<div className="mt-1 flex flex-wrap items-center gap-3">
-								<code className="rounded-xl border-2 border-ink bg-paper-200 px-3 py-1.5 font-mono text-lg font-bold text-ember">
+								<code className="rounded-xl border-2 border-ink bg-paper-50 px-3 py-1.5 font-mono text-lg font-bold text-ember">
 									{payment.token}
 								</code>
 								<CopyButton
@@ -144,7 +141,7 @@ export default async function PaymentPage({
 									copiedLabel={common("copied")}
 								/>
 							</div>
-							<p className="mt-2 text-[11px] text-ink-700">
+							<p className="mt-2 text-xs text-ink-700">
 								{t("tokenInstructions")}
 							</p>
 						</div>
@@ -213,13 +210,12 @@ export default async function PaymentPage({
 										name="id"
 										value={payment.id}
 									/>
-									<Button
-										type="submit"
+									<SubmitButton
 										variant="honey"
 										size="sm"
 									>
 										{t("review.confirm")}
-									</Button>
+									</SubmitButton>
 								</form>
 								<form action={dismissReviewAction}>
 									<input
@@ -227,13 +223,12 @@ export default async function PaymentPage({
 										name="id"
 										value={payment.id}
 									/>
-									<Button
-										type="submit"
+									<SubmitButton
 										variant="outline"
 										size="sm"
 									>
 										{t("review.dismiss")}
-									</Button>
+									</SubmitButton>
 								</form>
 							</div>
 						</div>

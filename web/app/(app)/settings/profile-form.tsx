@@ -1,14 +1,13 @@
 "use client"
 
 import { useActionState } from "react"
-import { useFormStatus } from "react-dom"
 import { useTranslations } from "next-intl"
 
 import {
 	updateProfileAction,
 	type ProfileState,
 } from "@/app/(app)/settings/profile-actions"
-import { Button } from "@/components/ui/button"
+import { SubmitButton } from "@/components/submit-button"
 import {
 	Field,
 	FormError,
@@ -35,7 +34,7 @@ export function ProfileForm({ user }: { user: User }) {
 	return (
 		<form
 			action={action}
-			className="flex flex-col gap-3.5 px-4 py-[18px]"
+			className="flex flex-col gap-3.5 px-4 py-4.5"
 		>
 			<div className="grid gap-3.5 sm:grid-cols-2">
 				<Field
@@ -81,7 +80,7 @@ export function ProfileForm({ user }: { user: User }) {
 				/>
 			</Field>
 
-			<p className="rounded-[14px] border-2 border-dashed border-paper-400 bg-paper-100 px-3 py-2 text-[11px]">
+			<p className="rounded-tile border-2 border-dashed border-paper-400 bg-paper-100 px-3 py-2 text-xs">
 				{t("callbackPlaceholders")}{" "}
 				<code className="font-mono">
 					{"{token} {amount} {status}"}
@@ -89,27 +88,13 @@ export function ProfileForm({ user }: { user: User }) {
 			</p>
 
 			<FormError messageKey={state.error} />
-			<FormSuccess
-				message={state.saved ? t("saved") : undefined}
-			/>
+			<FormSuccess>
+				{state.saved ? t("saved") : null}
+			</FormSuccess>
 
 			<div className="flex justify-end">
-				<Submit label={common("save")} />
+				<SubmitButton>{common("save")}</SubmitButton>
 			</div>
 		</form>
-	)
-}
-
-function Submit({ label }: { label: string }) {
-	const { pending } = useFormStatus()
-
-	return (
-		<Button
-			type="submit"
-			disabled={pending}
-			className={pending ? "anim-busy" : undefined}
-		>
-			{label}
-		</Button>
 	)
 }

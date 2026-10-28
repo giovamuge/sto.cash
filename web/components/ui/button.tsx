@@ -1,4 +1,5 @@
 import * as React from "react"
+import Link from "next/link"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/cn"
@@ -17,7 +18,7 @@ import { cn } from "@/lib/cn"
  * - `ghost` carries no weight at all.
  */
 const buttonVariants = cva(
-	"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-bold tracking-[0.04em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper-100 disabled:pointer-events-none disabled:opacity-50",
+	"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-bold tracking-button focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper-100 disabled:pointer-events-none disabled:opacity-50",
 	{
 		variants: {
 			variant: {
@@ -31,8 +32,8 @@ const buttonVariants = cva(
 			},
 			size: {
 				default: "h-10 px-5 text-xs",
-				sm: "h-8 px-3 text-[11px]",
-				xs: "h-7 px-2.5 text-[10px]",
+				sm: "h-8 px-3 text-xs",
+				xs: "h-7 px-2.5 text-xs",
 				lg: "h-11 px-6 text-sm",
 			},
 		},
@@ -61,24 +62,30 @@ export function Button({
 	)
 }
 
-/** The same surface as a button, for a link that acts like one. */
+/**
+ * The same surface as a button, for a link that acts like one. An internal
+ * path goes through next/link, so it navigates client-side and prefetches
+ * instead of reloading the whole document.
+ */
 export function ButtonLink({
 	className,
 	variant,
 	size,
+	href = "",
 	...props
 }: React.AnchorHTMLAttributes<HTMLAnchorElement> &
 	VariantProps<typeof buttonVariants>) {
-	return (
-		<a
-			className={cn(
-				buttonVariants({ variant, size }),
-				"no-underline",
-				className,
-			)}
-			{...props}
-		/>
+	const classes = cn(
+		buttonVariants({ variant, size }),
+		"no-underline",
+		className,
 	)
+
+	if (href.startsWith("/") && !props.target) {
+		return <Link href={href} className={classes} {...props} />
+	}
+
+	return <a href={href} className={classes} {...props} />
 }
 
 export { buttonVariants }

@@ -27,7 +27,7 @@ export async function PaymentActivity({ id }: { id: string }) {
 			}
 		>
 			{events.length === 0 ? (
-				<p className="px-4 py-6 text-center text-[11px] text-ink-600">
+				<p className="px-4 py-6 text-center text-xs text-ink-600">
 					{t("empty")}
 				</p>
 			) : (
@@ -45,7 +45,7 @@ export async function PaymentActivity({ id }: { id: string }) {
 							</span>
 							<time
 								dateTime={event.occurredAt}
-								className="font-mono text-[11px] text-ink-600"
+								className="font-mono text-xs text-ink-600"
 							>
 								{format.dateTime(
 									new Date(event.occurredAt),
@@ -60,7 +60,7 @@ export async function PaymentActivity({ id }: { id: string }) {
 				</ol>
 			)}
 
-			<p className="border-t-2 border-dashed border-paper-400 px-4 py-2.5 text-[10px] text-ink-600">
+			<p className="border-t-2 border-dashed border-paper-400 px-4 py-2.5 text-xs text-ink-600">
 				{t("hint")}
 			</p>
 		</Section>

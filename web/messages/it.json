@@ -15,7 +15,8 @@
 		"detection": "Rilevamento",
 		"link": "Il tuo link",
 		"home": "Home",
-		"profile": "Profilo"
+		"profile": "Profilo",
+		"skipToContent": "Vai al contenuto"
 	},
 	"common": {
 		"save": "Salva",
@@ -37,6 +38,14 @@
 		"discardTitle": "Annullare le modifiche?",
 		"discardChanges": "Elimina modifiche",
 		"keepEditing": "Continua a modificare"
+	},
+	"routeError": {
+		"title": "Qualcosa è andato storto",
+		"body": "Questa pagina non si è caricata. Riprova: se succede ancora, torna fra qualche minuto.",
+		"retry": "Riprova",
+		"home": "Torna alle richieste",
+		"notFoundTitle": "Pagina non trovata",
+		"notFoundBody": "Il link è sbagliato, o quello che cercavi non esiste più."
 	},
 	"auth": {
 		"signIn": {
@@ -156,7 +165,8 @@
 		"reviewBanner": "{count, plural, one {# pagamento da confermare} other {# pagamenti da confermare}}",
 		"recurringLink": "Ricorrenti",
 		"emptyFilter": "Niente qui.",
-		"reviewHint": "Tocca per confermarli"
+		"reviewHint": "Tocca per confermarli",
+		"filterLabel": "Filtra per stato"
 	},
 	"banks": {
 		"title": "Rilevamento",
@@ -305,7 +315,10 @@
 		"qrUnavailable": "Nessun QR disponibile per questo metodo.",
 		"noMethods": "Chi ti ha inviato il link non ha ancora configurato un conto.",
 		"amountToEnter": "importo da inserire",
-		"dueBy": "entro il {date}"
+		"dueBy": "entro il {date}",
+		"copyField": "Copia {field}",
+		"notFoundTitle": "Link non valido",
+		"notFoundBody": "Questo link di pagamento non esiste o non è più attivo. Chiedi a chi te l'ha inviato di mandartene uno nuovo."
 	},
 	"activity": {
 		"title": "Attività del link",
@@ -440,7 +453,8 @@
 		"errors": {
 			"email": "L'email di chi paga non sembra valida.",
 			"dueDate": "Controlla la data.",
-			"firstDate": "Serve la data del primo pagamento."
+			"firstDate": "Serve la data del primo pagamento.",
+			"amount": "Inserisci un importo maggiore di zero."
 		},
 		"addDate": "Aggiungi una scadenza",
 		"removeDate": "Togli la scadenza",

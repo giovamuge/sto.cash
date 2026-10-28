@@ -10,6 +10,9 @@ import { cn } from "@/lib/cn"
  * monospace face, so the surface reads as the API it drives. The tone picks how
  * loudly it says it: `action` for a panel that writes, `plain` for one that
  * reads, `alert` for one that is waiting on a person.
+ *
+ * The label is the section's `<h2>` and names the region, so a screen reader
+ * can jump between panels by heading the way a sighted user scans the strips.
  */
 type StripTone = "plain" | "action" | "alert"
 
@@ -38,8 +41,10 @@ export function Section({
 	drop?: "honey" | "ember"
 	bodyClassName?: string
 } & React.HTMLAttributes<HTMLElement>) {
+	const titleId = React.useId()
 	return (
 		<section
+			aria-labelledby={title ? titleId : undefined}
 			className={cn(
 				"section-shell",
 				drop === "honey" && "drop-honey",
@@ -55,7 +60,7 @@ export function Section({
 						STRIP_TONE[tone],
 					)}
 				>
-					<span>{title}</span>
+					<h2 id={titleId}>{title}</h2>
 					{aside}
 				</div>
 			) : null}
@@ -81,16 +86,18 @@ export function OutputSection({
 	className?: string
 	children: React.ReactNode
 }) {
+	const titleId = React.useId()
 	return (
 		<section
+			aria-labelledby={titleId}
 			className={cn(
 				"anim-pop overflow-hidden rounded-section border-3 border-ink bg-ink text-paper-100",
 				drop === "honey" ? "drop-honey" : "drop-ember",
 				className,
 			)}
 		>
-			<div className="flex items-center justify-between gap-3 border-b-2 border-paper-100 px-4 py-2.5 font-mono text-[11px] font-bold tracking-[0.08em]">
-				<span>{title}</span>
+			<div className="flex items-center justify-between gap-3 border-b-2 border-paper-100 px-4 py-2.5 font-mono text-2xs font-bold tracking-label">
+				<h2 id={titleId}>{title}</h2>
 				{aside}
 			</div>
 			{children}

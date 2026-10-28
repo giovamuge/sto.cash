@@ -54,14 +54,19 @@ export async function GET(request: NextRequest) {
 	const landing =
 		result.returnUrl === APP_RETURN
 			? new URL(APP_CALLBACK)
-			: new URL(result.returnUrl ?? "/banks/connect", request.nextUrl.origin)
+			: new URL(
+					result.returnUrl ?? "/banks/connect",
+					request.nextUrl.origin,
+				)
 
 	if (response.ok && result.mailboxId) {
 		landing.searchParams.set("mailbox", result.mailboxId)
 	} else {
 		landing.searchParams.set(
 			"gmail",
-			OUTCOMES.has(result.status ?? "") ? result.status! : "rejected",
+			OUTCOMES.has(result.status ?? "")
+				? result.status!
+				: "rejected",
 		)
 	}
 

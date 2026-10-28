@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server"
 
+import { pillClasses } from "@/components/ui/pill"
 import { Section } from "@/components/ui/section"
 import type { PayoutAccount } from "@/lib/api/payouts"
 import { formatIban } from "@/lib/banks/from-iban"
@@ -32,7 +33,7 @@ export async function PayoutPreview({
 
 	return (
 		<Section title={t("preview.title").toUpperCase()}>
-			<p className="border-b border-paper-300 px-4 py-3 text-[11px] text-ink-700">
+			<p className="border-b border-paper-300 px-4 py-3 text-xs text-ink-700">
 				{t("preview.hint", {
 					amount: SAMPLE_AMOUNT.toFixed(2),
 				})}
@@ -68,7 +69,7 @@ async function AccountPreview({
 			: null
 
 	return (
-		<div className="rounded-[14px] border-2 border-ink bg-paper-100 p-3">
+		<div className="rounded-tile border-2 border-ink bg-paper-100 p-3">
 			<h3 className="text-xs font-bold">
 				{account.displayName}
 			</h3>
@@ -84,7 +85,7 @@ async function AccountPreview({
 							dangerouslySetInnerHTML={{ __html: qr }}
 						/>
 					) : null}
-					<div className="min-w-0 space-y-1 text-[11px]">
+					<div className="min-w-0 space-y-1 text-xs">
 						<code className="block break-all font-mono">
 							{formatIban(account.iban)}
 						</code>
@@ -106,7 +107,7 @@ async function AccountPreview({
 				</div>
 			) : null}
 
-			<div className="mt-2 flex flex-wrap gap-2 text-[11px]">
+			<div className="mt-2 flex flex-wrap gap-2 text-xs">
 				{account.payPalHandle ? (
 					<TestLink
 						label="PayPal"
@@ -133,7 +134,7 @@ function TestLink({ label, href }: { label: string; href: string }) {
 			href={href}
 			target="_blank"
 			rel="noopener noreferrer"
-			className="press rounded-full border-2 border-ink bg-paper-50 px-2.5 py-1 font-bold no-underline hover:bg-honey"
+			className={pillClasses({ className: "px-2.5 py-1" })}
 		>
 			{label} ↗
 		</a>

@@ -100,7 +100,7 @@ export default async function ProfilePage({
 							{result.profile.displayName}
 						</h1>
 						{result.profile.message ? (
-							<p className="max-w-[40ch] text-[15px] text-ink-700">
+							<p className="max-w-[40ch] text-lead text-ink-700">
 								{result.profile.message}
 							</p>
 						) : null}

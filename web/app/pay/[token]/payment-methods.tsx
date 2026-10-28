@@ -36,7 +36,7 @@ export async function PaymentMethods({
 
 	if (!payee) {
 		return (
-			<p className="mx-6 mb-6 mt-4 rounded-[14px] border-2 border-ink bg-honey px-3 py-2.5 text-center text-xs">
+			<p className="mx-6 mb-6 mt-4 rounded-tile border-2 border-ink bg-honey px-3 py-2.5 text-center text-xs">
 				{t("noMethods")}
 			</p>
 		)
@@ -96,7 +96,11 @@ export async function PaymentMethods({
 									value={payee.iban}
 									label={copy.label}
 									copiedLabel={copy.copied}
+									accessibleLabel={t("copyField", {
+										field: t("iban"),
+									})}
 									size="xs"
+									className="touch-target"
 								/>
 							}
 						/>
@@ -114,13 +118,17 @@ export async function PaymentMethods({
 									value={payment.token}
 									label={copy.label}
 									copiedLabel={copy.copied}
+									accessibleLabel={t("copyField", {
+										field: t("causale"),
+									})}
 									size="xs"
+									className="touch-target"
 								/>
 							}
 						/>
 					</dl>
 
-					<p className="text-center text-[11px] text-ink-600">
+					<p className="text-center text-xs text-ink-600">
 						{t("causaleWarning")}
 					</p>
 
@@ -235,7 +243,11 @@ async function handleTab({
 									value={amount}
 									label={copy.label}
 									copiedLabel={copy.copied}
+									accessibleLabel={t("copyField", {
+										field: t("amountToEnter"),
+									})}
 									size="xs"
+									className="touch-target"
 								/>
 							}
 						/>
@@ -253,7 +265,11 @@ async function handleTab({
 								value={handle}
 								label={copy.label}
 								copiedLabel={copy.copied}
+								accessibleLabel={t("copyField", {
+									field: t("handle"),
+								})}
 								size="xs"
+								className="touch-target"
 							/>
 						}
 					/>
@@ -271,7 +287,11 @@ async function handleTab({
 								value={payment.token}
 								label={copy.label}
 								copiedLabel={copy.copied}
+								accessibleLabel={t("copyField", {
+									field: t("noteRef"),
+								})}
 								size="xs"
+								className="touch-target"
 							/>
 						}
 					/>
@@ -284,7 +304,7 @@ async function handleTab({
 					label={`${t("open")} ${label} →`}
 				/>
 
-				<p className="text-center text-[11px] text-ink-600">
+				<p className="text-center text-xs text-ink-600">
 					{t("pasteToken")}
 				</p>
 			</div>

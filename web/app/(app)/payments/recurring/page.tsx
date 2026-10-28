@@ -60,7 +60,7 @@ export default async function RecurringPage() {
 												schedule.payerName ??
 												t("untitled")}
 										</Link>
-										<div className="truncate text-[11px] text-ink-600">
+										<div className="truncate text-xs text-ink-600">
 											{[
 												t(
 													`every.${schedule.frequency}`,
