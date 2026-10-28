@@ -5,16 +5,20 @@
 # reason it is suggested here: on a small VPS it removes a certbot timer, a
 # renewal hook and a class of expiry incident.
 #
-# Only this proxy listens publicly. Both containers bind to 127.0.0.1, so the
-# API is not reachable from the internet at all — it is contacted by the web
-# service over the compose network, and by nothing else.
+# Only this proxy listens publicly. Both containers bind to 127.0.0.1 and are
+# reached through it: the web console on the main domain, the API on its own
+# subdomain for the callers that are not a browser — the mobile app, the
+# Cloudflare email relay (POST /inbound/email) and API-key integrations.
+#
+# Caddy replaces any X-Forwarded-For a client sends with the address it
+# accepted the connection from, so the API's rate limits see the real visitor.
+# If Cloudflare's proxy (orange cloud) sits in front, add its ranges as
+# `trusted_proxies` in a global `servers` block, or every visitor is Cloudflare.
 
 stocash.example {
 	encode zstd gzip
 
-	# The whole application is the web service. The API is deliberately NOT
-	# proxied: exposing it would create a second, unauthenticated-by-default
-	# entry point for no gain, since the browser never calls it directly.
+	# The console and the public payment pages.
 	reverse_proxy 127.0.0.1:3000
 
 	header {
@@ -30,3 +34,18 @@ stocash.example {
 
 # The payment page a payer opens is public and carries a token in the URL.
 # Nothing else about it is special — it is served by the same web service.
+
+# The API. Every route that touches an owner's data requires a session or an
+# API key. The anonymous ones are rate limited per visitor (/pay, /u, sign-in
+# and sign-up), signed (/inbound/email) or say nothing (/health). Swagger is
+# mapped only in Development.
+api.stocash.example {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+}

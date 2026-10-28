@@ -1,4 +1,4 @@
-# The resident half of the deployment: the API only.
+# The resident half of the deployment: the API and the web service.
 #
 # The worker is deliberately NOT a service here. It is started by a systemd
 # timer as `docker run --rm` and exits when the job is done — declaring it in
@@ -23,19 +23,31 @@ services:
       - stocash-data:/data
     environment:
       ConnectionStrings__Default: "Data Source=/data/stocash.db"
+      # Every request reaches the API through a proxy: the web service over
+      # this network, Caddy through the published port, which Docker presents
+      # as coming from this network's gateway. Both may name the real visitor
+      # in X-Forwarded-For, so rate limits apply per visitor, not per proxy.
+      Proxy__TrustedNetworks__0: "172.30.0.0/24"
     env_file:
       - .env
+    # The image has no curl; bash can still speak enough HTTP to ask /health,
+    # which also proves the database opens.
     healthcheck:
-      test: ["CMD", "dotnet", "--info"]
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\r\n\r\n' >&3 && grep -q '200 OK' <&3
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 20s
 
   # A separate service, not a second process in the same container: the two
-  # scale, restart and are rebuilt independently, and only this one is
-  # published. The API is reachable on the compose network alone, which is why
-  # it needs no CORS configuration — no browser ever contacts it.
+  # scale, restart and are rebuilt independently. Both bind to 127.0.0.1 and
+  # are reached only through Caddy. No browser calls the API — the web service
+  # holds the session and calls it server-side, which is why it needs no CORS —
+  # but the mobile app, the email relay and API-key integrations do.
   web:
     build:
       context: ./web
@@ -53,3 +65,14 @@ services:
 volumes:
   stocash-data:
     name: stocash-data
+  # Written only by the nightly backup job (deploy/systemd/stocash-backup.*).
+  stocash-backups:
+    name: stocash-backups
+
+# Pinned so Proxy__TrustedNetworks above can name it; Docker would otherwise
+# pick a different range on every host.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
