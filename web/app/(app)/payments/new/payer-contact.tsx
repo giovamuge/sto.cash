@@ -39,7 +39,7 @@ export function PayerContact({
 				/>
 			</Field>
 			{email.trim().length > 0 ? (
-				<label className="anim-pop flex items-start gap-2 rounded-xl bg-paper-200 p-2.5 text-[11px]">
+				<label className="anim-pop flex items-start gap-2 rounded-xl bg-paper-200 p-2.5 text-xs">
 					<input
 						type="checkbox"
 						name="reminders"
@@ -56,7 +56,7 @@ export function PayerContact({
 					</span>
 				</label>
 			) : (
-				<p className="text-[11px] text-ink-600">
+				<p className="text-xs text-ink-600">
 					{t("payerEmailHint")}
 				</p>
 			)}

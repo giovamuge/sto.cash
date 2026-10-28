@@ -1,8 +1,9 @@
 import { getTranslations } from "next-intl/server"
 
 import { sendProbeAction } from "@/app/(app)/banks/connect/actions"
+import { SubmitButton } from "@/components/submit-button"
 import { CopyButton } from "@/components/copy-button"
-import { Button, ButtonLink } from "@/components/ui/button"
+import { ButtonLink } from "@/components/ui/button"
 import { getSourceFilter } from "@/lib/api/notification-sources"
 import type { NotificationSource } from "@/lib/api/types"
 
@@ -65,7 +66,7 @@ export async function StepFilter({
 						)}
 					</p>
 					{filter ? (
-						<div className="overflow-hidden rounded-[14px] border-2 border-ink bg-ink">
+						<div className="overflow-hidden rounded-tile border-2 border-ink bg-ink">
 							<div className="flex justify-end border-b-2 border-paper-100 p-2">
 								<CopyButton
 									value={filter}
@@ -75,7 +76,7 @@ export async function StepFilter({
 									size="xs"
 								/>
 							</div>
-							<pre className="max-h-64 overflow-auto p-3 font-mono text-[11px] leading-relaxed text-paper-200">
+							<pre className="max-h-64 overflow-auto p-3 font-mono text-xs leading-relaxed text-paper-200">
 								{filter}
 							</pre>
 						</div>
@@ -83,7 +84,7 @@ export async function StepFilter({
 				</>
 			)}
 
-			<p className="rounded-xl bg-paper-200 px-3 py-2 text-[11px] text-ink-700">
+			<p className="rounded-xl bg-paper-200 px-3 py-2 text-xs text-ink-700">
 				🔒 {t("privacy")}
 			</p>
 
@@ -96,7 +97,7 @@ export async function StepFilter({
 					name="source"
 					value={source.id}
 				/>
-				<Button type="submit">{t("done")} →</Button>
+				<SubmitButton>{t("done")} →</SubmitButton>
 			</form>
 		</div>
 	)

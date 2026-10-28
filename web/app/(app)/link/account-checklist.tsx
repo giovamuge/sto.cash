@@ -36,7 +36,7 @@ export function AccountChecklist({
 				return (
 					<label
 						key={account.id}
-						className="press flex cursor-pointer items-center gap-3 rounded-[14px] border-2 border-ink bg-paper-50 p-3 has-[:checked]:bg-honey"
+						className="press flex cursor-pointer items-center gap-3 rounded-tile border-2 border-ink bg-paper-50 p-3 has-[:checked]:bg-honey"
 					>
 						<input
 							type="checkbox"
@@ -53,7 +53,7 @@ export function AccountChecklist({
 							<span className="block truncate text-xs font-bold">
 								{account.displayName}
 							</span>
-							<span className="block truncate text-[11px] text-ink-700">
+							<span className="block truncate text-xs text-ink-700">
 								{detail}
 							</span>
 						</span>

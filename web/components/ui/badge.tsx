@@ -36,7 +36,7 @@ export function Badge({
 	return (
 		<span
 			className={cn(
-				"inline-block whitespace-nowrap rounded-full border-2 border-ink px-2 py-0.5 text-[9px] font-bold tracking-[0.02em]",
+				"inline-block whitespace-nowrap rounded-full border-2 border-ink px-2 py-0.5 text-2xs font-bold tracking-badge",
 				className,
 			)}
 		>
@@ -68,10 +68,7 @@ export function ConnectionStateBadge({
 }) {
 	return (
 		<Badge
-			className={cn(
-				"px-2.5 py-[3px] text-[10px]",
-				CONNECTION_TONE[state],
-			)}
+			className={cn("px-2.5 py-0.75", CONNECTION_TONE[state])}
 		>
 			{label.toUpperCase()}
 		</Badge>
@@ -89,11 +86,11 @@ export function SourceChip({
 	label: string
 }) {
 	return (
-		<span className="inline-flex items-center gap-1.5 rounded-full border-2 border-ink bg-paper-50 px-2.5 py-1 text-[11px] font-bold">
+		<span className="inline-flex items-center gap-1.5 rounded-full border-2 border-ink bg-paper-50 px-2.5 py-1 text-xs font-bold">
 			{name}
 			<span
 				className={cn(
-					"rounded-full px-1.5 py-px text-[9px]",
+					"rounded-full px-1.5 py-px text-2xs",
 					CONNECTION_TONE[state],
 				)}
 			>

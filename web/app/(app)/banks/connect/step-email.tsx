@@ -1,7 +1,7 @@
 "use client"
 
 import { useActionState, useState } from "react"
-import { useFormStatus } from "react-dom"
+import Link from "next/link"
 import { useTranslations } from "next-intl"
 
 import {
@@ -9,7 +9,7 @@ import {
 	type ConnectState,
 } from "@/app/(app)/banks/connect/actions"
 import { DirectForm } from "@/app/(app)/banks/connect/direct-form"
-import { Button } from "@/components/ui/button"
+import { SubmitButton } from "@/components/submit-button"
 import { Field, FormError, Input } from "@/components/ui/field"
 import type { ConnectedMailbox } from "@/lib/api/types"
 
@@ -49,16 +49,16 @@ export function StepEmail({
 						{t("existing")}
 					</span>
 					{mailboxes.map((mailbox) => (
-						<a
+						<Link
 							key={mailbox.id}
 							href={`/banks/connect?mailbox=${mailbox.id}${suffix}`}
-							className="press flex items-center justify-between rounded-[14px] border-2 border-ink bg-paper-50 p-3 text-sm font-bold no-underline hover:bg-honey"
+							className="press flex items-center justify-between rounded-tile border-2 border-ink bg-paper-50 p-3 text-sm font-bold no-underline hover:bg-honey"
 						>
 							<span className="truncate">
 								{mailbox.address}
 							</span>
 							<span aria-hidden="true">→</span>
-						</a>
+						</Link>
 					))}
 				</div>
 			) : null}
@@ -72,7 +72,7 @@ export function StepEmail({
 						(option) => (
 							<label
 								key={option}
-								className="press flex cursor-pointer flex-col rounded-[14px] border-2 border-ink bg-paper-50 p-3 has-[:checked]:bg-honey"
+								className="press flex cursor-pointer flex-col rounded-tile border-2 border-ink bg-paper-50 p-3 has-[:checked]:bg-honey"
 							>
 								<input
 									type="radio"
@@ -85,7 +85,7 @@ export function StepEmail({
 								<span className="text-sm font-bold">
 									{t(`methods.${option}.name`)}
 								</span>
-								<span className="text-[11px] text-ink-700">
+								<span className="text-xs text-ink-700">
 									{t(`methods.${option}.hint`)}
 								</span>
 							</label>
@@ -136,7 +136,7 @@ export function StepEmail({
 							{PROVIDERS.map((provider, index) => (
 								<label
 									key={provider}
-									className="press flex cursor-pointer flex-col rounded-[14px] border-2 border-ink bg-paper-50 p-3 has-[:checked]:bg-honey"
+									className="press flex cursor-pointer flex-col rounded-tile border-2 border-ink bg-paper-50 p-3 has-[:checked]:bg-honey"
 								>
 									<input
 										type="radio"
@@ -150,7 +150,7 @@ export function StepEmail({
 											`providers.${provider}.name`,
 										)}
 									</span>
-									<span className="text-[11px] text-ink-700">
+									<span className="text-xs text-ink-700">
 										{t(
 											`providers.${provider}.hint`,
 										)}
@@ -162,24 +162,10 @@ export function StepEmail({
 
 					<FormError messageKey={state.error} />
 					<div className="flex justify-end">
-						<Submit label={t("submit")} />
+						<SubmitButton>{t("submit")} →</SubmitButton>
 					</div>
 				</form>
 			)}
 		</div>
-	)
-}
-
-export function Submit({ label }: { label: string }) {
-	const { pending } = useFormStatus()
-
-	return (
-		<Button
-			type="submit"
-			disabled={pending}
-			className={pending ? "anim-busy" : undefined}
-		>
-			{label} →
-		</Button>
 	)
 }

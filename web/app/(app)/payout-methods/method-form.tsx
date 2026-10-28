@@ -6,7 +6,6 @@ import {
 	useEffectEvent,
 	useState,
 } from "react"
-import { useFormStatus } from "react-dom"
 import { useTranslations } from "next-intl"
 
 import {
@@ -17,6 +16,7 @@ import {
 	checkIban,
 	IbanField,
 } from "@/app/(app)/payout-methods/iban-field"
+import { SubmitButton } from "@/components/submit-button"
 import { Button } from "@/components/ui/button"
 import { Field, FormError, Input } from "@/components/ui/field"
 import type { PayoutAccount } from "@/lib/api/payouts"
@@ -129,10 +129,12 @@ export function MethodForm({
 				>
 					{common("cancel")}
 				</Button>
-				<Submit
+				<SubmitButton
+					size="sm"
 					disabled={check !== null && !check.valid}
-					label={account ? common("save") : t("add.submit")}
-				/>
+				>
+					{account ? common("save") : t("add.submit")} →
+				</SubmitButton>
 			</div>
 		</form>
 	)
@@ -178,32 +180,11 @@ function HandleField({
 					href={link}
 					target="_blank"
 					rel="noreferrer noopener"
-					className="w-fit font-mono text-[11px] font-bold text-moss"
+					className="w-fit font-mono text-xs font-bold text-moss"
 				>
 					✓ {link.replace(/^https:\/\/(www\.)?/, "")} ↗
 				</a>
 			) : null}
 		</Field>
-	)
-}
-
-function Submit({
-	label,
-	disabled,
-}: {
-	label: string
-	disabled: boolean
-}) {
-	const { pending } = useFormStatus()
-
-	return (
-		<Button
-			type="submit"
-			size="sm"
-			disabled={pending || disabled}
-			className={pending ? "anim-busy" : undefined}
-		>
-			{label} →
-		</Button>
 	)
 }

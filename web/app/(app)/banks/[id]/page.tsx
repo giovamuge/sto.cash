@@ -1,12 +1,13 @@
 import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
+import { SubmitButton } from "@/components/submit-button"
 
 import { sendSourceProbeAction } from "@/app/(app)/banks/actions"
 import { TemplateSection } from "@/app/(app)/banks/[id]/template-section"
 import { CopyButton } from "@/components/copy-button"
 import { PollStatus } from "@/components/poll-status"
 import { ConnectionStateBadge } from "@/components/ui/badge"
-import { Button, ButtonLink } from "@/components/ui/button"
+import { ButtonLink } from "@/components/ui/button"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { OutputSection, Section } from "@/components/ui/section"
 import { ApiError } from "@/lib/api/client"
@@ -103,7 +104,7 @@ export default async function BankPage({
 						<div className="border-t-2 border-dashed border-paper-400 bg-paper-200 p-4">
 							{mailbox.forwardingConfirmationCode ? (
 								<>
-									<p className="text-[11px] text-ink-700">
+									<p className="text-xs text-ink-700">
 										{t("confirmationHint")}
 									</p>
 									<div className="mt-2 flex flex-wrap items-center gap-3">
@@ -139,7 +140,7 @@ export default async function BankPage({
 									</div>
 								</>
 							) : (
-								<p className="text-[11px] text-ink-700">
+								<p className="text-xs text-ink-700">
 									{mailbox.forwardingBlocked
 										? t("forwardingBlocked")
 										: t("confirmationWaiting")}
@@ -150,7 +151,7 @@ export default async function BankPage({
 
 					{source.state === "Pending" ? (
 						<div className="flex flex-wrap items-center gap-3 border-t-2 border-dashed border-paper-400 bg-paper-200 p-4">
-							<p className="flex-1 text-[11px] text-ink-700">
+							<p className="flex-1 text-xs text-ink-700">
 								{t("awaitingProbeHint")}
 							</p>
 							<form action={sendSourceProbeAction}>
@@ -159,13 +160,12 @@ export default async function BankPage({
 									name="id"
 									value={source.id}
 								/>
-								<Button
-									type="submit"
+								<SubmitButton
 									variant="honey"
 									size="sm"
 								>
 									{t("resendProbe")}
-								</Button>
+								</SubmitButton>
 							</form>
 						</div>
 					) : null}
@@ -189,7 +189,7 @@ export default async function BankPage({
 							</span>
 						}
 					>
-						<pre className="overflow-x-auto p-4 font-mono text-[11px] leading-relaxed text-paper-300">
+						<pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-paper-300">
 							{filter}
 						</pre>
 					</OutputSection>

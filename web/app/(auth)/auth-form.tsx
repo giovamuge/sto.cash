@@ -1,10 +1,9 @@
 "use client"
 
 import { useActionState } from "react"
-import { useFormStatus } from "react-dom"
 
 import type { AuthState } from "@/app/(auth)/actions"
-import { Button } from "@/components/ui/button"
+import { SubmitButton } from "@/components/submit-button"
 import { FormError } from "@/components/ui/field"
 
 /**
@@ -35,19 +34,9 @@ export function AuthForm({
 		<form action={formAction} className="space-y-4">
 			{children}
 			<FormError messageKey={state.error} />
-			<SubmitButton label={submitLabel} />
+			<SubmitButton className="w-full">
+				{submitLabel}
+			</SubmitButton>
 		</form>
-	)
-}
-
-function SubmitButton({ label }: { label: string }) {
-	// useFormStatus reads the pending state of the enclosing form, which is
-	// why this has to be its own component.
-	const { pending } = useFormStatus()
-
-	return (
-		<Button type="submit" className="w-full" disabled={pending}>
-			{label}
-		</Button>
 	)
 }

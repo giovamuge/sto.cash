@@ -5,6 +5,7 @@ import { getFormatter, getTranslations } from "next-intl/server"
 import { OpenTracker } from "@/app/pay/[token]/open-tracker"
 import { PaymentMethods } from "@/app/pay/[token]/payment-methods"
 import { PaymentStatusBadge } from "@/components/ui/badge"
+import { Tag } from "@/components/ui/pill"
 import type { PublicPayment } from "@/lib/api/public"
 import { getPublicPayment } from "@/lib/api/public"
 import { PayerServiceUnavailable } from "@/app/pay/[token]/service-unavailable"
@@ -53,7 +54,7 @@ export default async function PayPage({
 	return (
 		<PublicCard
 			aside={
-				<span className="text-[11px] uppercase tracking-[0.08em] text-ink-600">
+				<span className="text-2xs uppercase tracking-label text-ink-600">
 					{t("kicker")}
 				</span>
 			}
@@ -61,7 +62,7 @@ export default async function PayPage({
 		>
 			{/* Who, how much, for what — read top to bottom in one glance. */}
 			<div className="flex flex-col items-center gap-3 px-5 pb-2 pt-7 text-center">
-				<span className="flex items-center gap-2.5 text-[15px]">
+				<span className="flex items-center gap-2.5 text-lead">
 					<span className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-ink bg-ember text-sm font-bold text-white">
 						{initial}
 					</span>
@@ -77,7 +78,7 @@ export default async function PayPage({
 					</span>
 				</span>
 
-				<span className="font-mono text-[44px] font-extrabold leading-none tabular-nums">
+				<span className="font-mono text-display-xl font-extrabold leading-none tabular-nums">
 					{format.number(payment.amount, {
 						style: "currency",
 						currency: payment.currency,
@@ -85,7 +86,7 @@ export default async function PayPage({
 				</span>
 
 				{payment.description ? (
-					<span className="max-w-[36ch] text-[17px] font-bold">
+					<span className="max-w-[36ch] text-callout font-bold">
 						{payment.description}
 					</span>
 				) : null}
@@ -98,7 +99,7 @@ export default async function PayPage({
 						)}
 					/>
 					{payment.dueDate && !settled ? (
-						<span className="rounded-full border-2 border-ink bg-honey px-3 py-0.5 text-[11px] font-bold text-ink">
+						<Tag className="px-3">
 							{t("dueBy", {
 								date: format.dateTime(
 									new Date(payment.dueDate),
@@ -107,7 +108,7 @@ export default async function PayPage({
 									},
 								),
 							})}
-						</span>
+						</Tag>
 					) : null}
 					<span>
 						{t("ref")}{" "}
@@ -119,7 +120,7 @@ export default async function PayPage({
 			</div>
 
 			{settled ? (
-				<p className="px-5 pb-8 pt-4 text-center text-[15px]">
+				<p className="px-5 pb-8 pt-4 text-center text-lead">
 					{t("alreadyPaid")}
 				</p>
 			) : (

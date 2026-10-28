@@ -86,3 +86,11 @@ PDF attachments (PdfAttachmentText over PdfTextExtractor, text-layer only,
 no OCR — stays deterministic) and DeterministicEmailParser tries body, then subject, then
 each attachment text in order, stopping at the first one containing a token.
 Amount/provider are read from that same source text, not always the body.
+
+## Recipient attribution
+
+ImapMessageReader reads the recipient from Delivered-To, then X-Original-To,
+then the envelope To — in that order, because the receiving MTA prepends its
+own Delivered-To and a forwarded message carries the customer's own inbox
+further down the chain. The derived ingest address it resolves against is
+described in src/StoCash.Domain/Mailboxes/CLAUDE.md.

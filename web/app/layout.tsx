@@ -2,11 +2,14 @@ import type { Metadata } from "next"
 import { JetBrains_Mono, Space_Grotesk } from "next/font/google"
 import { getLocale } from "next-intl/server"
 
+import { Messages } from "@/components/messages"
+
 import "./globals.css"
 
-// The message catalog is deliberately NOT provided here. Only the two layouts
-// with client forms carry one, and only the namespaces those forms use — so a
-// server-rendered page like the payer's ships no translations at all.
+// The message catalog is deliberately NOT provided here, beyond the few strings
+// the root error boundary needs: a boundary is a Client Component and cannot
+// translate on the server. The layouts with client forms carry their own
+// namespaces — so a server-rendered page like the payer's ships almost none.
 
 // Self-hosted by next/font: no request to Google at runtime, which keeps the
 // page working offline and removes a third party from every page load.
@@ -42,7 +45,11 @@ export default async function RootLayout({
 			lang={locale}
 			className={`${spaceGrotesk.variable} ${jetBrainsMono.variable}`}
 		>
-			<body className="min-h-dvh font-sans">{children}</body>
+			<body className="min-h-dvh font-sans">
+				<Messages namespaces={["routeError"]}>
+					{children}
+				</Messages>
+			</body>
 		</html>
 	)
 }

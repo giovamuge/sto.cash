@@ -1,5 +1,6 @@
 "use client"
 
+import { SubmitButton } from "@/components/submit-button"
 import { useActionState, useState } from "react"
 import { useTranslations } from "next-intl"
 
@@ -7,7 +8,6 @@ import {
 	createSourceAction,
 	type ConnectState,
 } from "@/app/(app)/banks/connect/actions"
-import { Submit } from "@/app/(app)/banks/connect/step-email"
 import { Field, FormError, Input } from "@/components/ui/field"
 import { cn } from "@/lib/cn"
 import type { BankTemplate } from "@/lib/banks/catalog"
@@ -81,7 +81,7 @@ export function StepBank({
 							aria-pressed={picked === entry.id}
 							onClick={() => setPicked(entry.id)}
 							className={cn(
-								"press rounded-[14px] border-2 border-ink p-3 text-left text-xs font-bold",
+								"press rounded-tile border-2 border-ink p-3 text-left text-xs font-bold",
 								picked === entry.id
 									? "bg-honey"
 									: "bg-paper-50 hover:bg-paper-200",
@@ -112,8 +112,8 @@ export function StepBank({
 				</Field>
 
 				{bank ? (
-					<details className="rounded-[14px] border-2 border-dashed border-paper-400 bg-paper-100 p-3">
-						<summary className="cursor-pointer text-[11px] font-bold text-ink-700">
+					<details className="rounded-tile border-2 border-dashed border-paper-400 bg-paper-100 p-3">
+						<summary className="cursor-pointer text-xs font-bold text-ink-700">
 							{t("details", {
 								sender: bank.senderPattern,
 							})}
@@ -128,7 +128,7 @@ export function StepBank({
 			<FormError messageKey={state.error} />
 			{picked ? (
 				<div className="flex justify-end">
-					<Submit label={t("submit")} />
+					<SubmitButton>{t("submit")} →</SubmitButton>
 				</div>
 			) : null}
 		</form>

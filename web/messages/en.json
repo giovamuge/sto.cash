@@ -15,7 +15,8 @@
 		"detection": "Detection",
 		"link": "Your link",
 		"home": "Home",
-		"profile": "Profile"
+		"profile": "Profile",
+		"skipToContent": "Skip to content"
 	},
 	"common": {
 		"save": "Save",
@@ -37,6 +38,14 @@
 		"discardTitle": "Discard your changes?",
 		"discardChanges": "Discard changes",
 		"keepEditing": "Keep editing"
+	},
+	"routeError": {
+		"title": "Something went wrong",
+		"body": "This page didn't load. Try again — if it keeps happening, come back in a few minutes.",
+		"retry": "Try again",
+		"home": "Back to requests",
+		"notFoundTitle": "Page not found",
+		"notFoundBody": "The link is wrong, or what you were looking for no longer exists."
 	},
 	"auth": {
 		"signIn": {
@@ -156,7 +165,8 @@
 		"reviewBanner": "{count, plural, one {# payment to confirm} other {# payments to confirm}}",
 		"recurringLink": "Recurring",
 		"emptyFilter": "Nothing here.",
-		"reviewHint": "Tap to confirm them"
+		"reviewHint": "Tap to confirm them",
+		"filterLabel": "Filter by status"
 	},
 	"banks": {
 		"title": "Detection",
@@ -305,7 +315,10 @@
 		"qrUnavailable": "No QR available for this method.",
 		"noMethods": "Whoever sent you this link has not configured an account yet.",
 		"amountToEnter": "amount to enter",
-		"dueBy": "due by {date}"
+		"dueBy": "due by {date}",
+		"copyField": "Copy {field}",
+		"notFoundTitle": "Link not valid",
+		"notFoundBody": "This payment link does not exist or is no longer active. Ask whoever sent it for a new one."
 	},
 	"activity": {
 		"title": "Link activity",
@@ -440,7 +453,8 @@
 		"errors": {
 			"email": "The payer's email doesn't look right.",
 			"dueDate": "Check the date.",
-			"firstDate": "The first payment date is required."
+			"firstDate": "The first payment date is required.",
+			"amount": "Enter an amount greater than zero."
 		},
 		"addDate": "Add a due date",
 		"removeDate": "Remove the due date",

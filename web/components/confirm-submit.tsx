@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { SubmitButton } from "@/components/submit-button"
 
 import { Button } from "@/components/ui/button"
 
@@ -50,7 +51,7 @@ export function ConfirmSubmit({
 					value={value}
 				/>
 			))}
-			<span className="text-[11px] font-bold">{confirm}</span>
+			<span className="text-xs font-bold">{confirm}</span>
 			<Button
 				type="button"
 				variant="outline"
@@ -59,9 +60,9 @@ export function ConfirmSubmit({
 			>
 				{keep}
 			</Button>
-			<Button type="submit" variant="danger" size="sm">
+			<SubmitButton variant="danger" size="sm">
 				{label}
-			</Button>
+			</SubmitButton>
 		</form>
 	)
 }

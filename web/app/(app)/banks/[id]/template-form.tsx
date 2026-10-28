@@ -1,14 +1,13 @@
 "use client"
 
 import { useActionState } from "react"
-import { useFormStatus } from "react-dom"
 import { useTranslations } from "next-intl"
 
 import {
 	createTemplateAction,
 	type ActionState,
 } from "@/app/(app)/banks/actions"
-import { Button } from "@/components/ui/button"
+import { SubmitButton } from "@/components/submit-button"
 import {
 	Field,
 	FormError,
@@ -50,23 +49,9 @@ export function TemplateForm({ sourceId }: { sourceId: string }) {
 			</Field>
 
 			<FormError messageKey={state.error} />
-			<Submit label={t("add")} />
+			<SubmitButton variant="outline" size="sm">
+				{t("add")}
+			</SubmitButton>
 		</form>
-	)
-}
-
-function Submit({ label }: { label: string }) {
-	const { pending } = useFormStatus()
-
-	return (
-		<Button
-			type="submit"
-			variant="outline"
-			size="sm"
-			disabled={pending}
-			className={pending ? "anim-busy" : undefined}
-		>
-			{label}
-		</Button>
 	)
 }
