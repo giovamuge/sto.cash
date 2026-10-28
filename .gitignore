@@ -21,3 +21,5 @@ Dockerfile.local
 
 # Filled-in Cloudflare Worker config (see wrangler.toml.example)
 deploy/cloudflare/wrangler.toml
+
+*/e2e/baseline*/
