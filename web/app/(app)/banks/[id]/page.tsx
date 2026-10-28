@@ -4,6 +4,7 @@ import { SubmitButton } from "@/components/submit-button"
 
 import { sendSourceProbeAction } from "@/app/(app)/banks/actions"
 import { TemplateSection } from "@/app/(app)/banks/[id]/template-section"
+import { MailboxInbox } from "@/components/mailbox-inbox"
 import { CopyButton } from "@/components/copy-button"
 import { PollStatus } from "@/components/poll-status"
 import { ConnectionStateBadge } from "@/components/ui/badge"
@@ -170,6 +171,8 @@ export default async function BankPage({
 						</div>
 					) : null}
 				</Section>
+
+				{mailbox ? <MailboxInbox mailbox={mailbox} /> : null}
 
 				{filter ? (
 					<OutputSection

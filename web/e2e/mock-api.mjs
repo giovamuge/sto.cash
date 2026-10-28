@@ -84,7 +84,54 @@ const mailbox = {
 	verifiedAt: at(-699),
 }
 
+// Half way through the setup: Google's confirmation has arrived, and the
+// sto.cash inbox shows it next to what came through afterwards.
+const pendingMailbox = {
+	...mailbox,
+	id: "m2",
+	state: "Pending",
+	forwardingConfirmationCode: "123456789",
+	forwardingConfirmationUrl:
+		"https://mail-settings.google.com/mail/vf-ANGjdJ8-example",
+	verifiedAt: null,
+}
+
+const inbox = [
+	{
+		id: "i3",
+		from: "notifiche@intesasanpaolo.com",
+		subject: "Bonifico in entrata",
+		receivedAt: at(-2),
+		kind: "Notification",
+		outcome: "Matched",
+		paymentId: "p3",
+		body: null,
+	},
+	{
+		id: "i2",
+		from: "notifiche@intesasanpaolo.com",
+		subject: "Il tuo estratto conto è disponibile",
+		receivedAt: at(-30),
+		kind: "Unreadable",
+		outcome: null,
+		paymentId: null,
+		body: null,
+	},
+	{
+		id: "i1",
+		from: "forwarding-noreply@google.com",
+		subject: "(#123456789) Conferma di inoltro Gmail",
+		receivedAt: at(-45),
+		kind: "ProviderMessage",
+		outcome: null,
+		paymentId: null,
+		body: "giulia@gmail.com ha chiesto di inoltrare automaticamente la posta al tuo indirizzo.\n\nCodice di conferma: 123456789",
+	},
+]
+
 const routes = {
+	"GET /connected-mailboxes/m2": pendingMailbox,
+	"GET /connected-mailboxes/m2/inbox": inbox,
 	"GET /auth/me": user,
 	"GET /auth/providers": ["Google"],
 	"GET /ingestion/status": {

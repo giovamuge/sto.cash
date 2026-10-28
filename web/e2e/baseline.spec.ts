@@ -19,6 +19,11 @@ const SCREENS = [
 	{ name: "request", path: "/payments/new", signedIn: true },
 	{ name: "connect", path: "/banks/connect", signedIn: true },
 	{
+		name: "connect-inbox",
+		path: "/banks/connect?mailbox=m2",
+		signedIn: true,
+	},
+	{
 		name: "payment-missing",
 		path: "/payments/nope",
 		signedIn: true,

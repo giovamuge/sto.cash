@@ -3,7 +3,11 @@ import "server-only"
 import { cache } from "react"
 
 import { apiFetch } from "@/lib/api/client"
-import type { ConnectedMailbox, FilterFormat } from "@/lib/api/types"
+import type {
+	ConnectedMailbox,
+	FilterFormat,
+	InboxEntry,
+} from "@/lib/api/types"
 
 /** Deduplicated per request — see the note on `listPayments`. */
 export const listConnectedMailboxes = cache(() =>
@@ -12,6 +16,11 @@ export const listConnectedMailboxes = cache(() =>
 
 export function getConnectedMailbox(id: string) {
 	return apiFetch<ConnectedMailbox>(`/connected-mailboxes/${id}`)
+}
+
+/** What reached the mailbox's ingest address, newest first. */
+export function getMailboxInbox(id: string) {
+	return apiFetch<InboxEntry[]>(`/connected-mailboxes/${id}/inbox`)
 }
 
 /** A directly connected Gmail inbox: which Google account granted read access. */

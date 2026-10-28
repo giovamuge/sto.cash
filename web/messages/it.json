@@ -813,5 +813,28 @@
 		"photoRemove": "Rimuovi la foto",
 		"photoFailed": "Non è stato possibile salvare la foto.",
 		"settings": "Impostazioni"
+	},
+	"inbox": {
+		"title": "La tua casella sto.cash",
+		"count": "{count, plural, =0 {nessun messaggio} one {# messaggio} other {# messaggi}}",
+		"empty": "Ancora niente. Quello che arriva a {address} compare qui entro pochi secondi.",
+		"emptyNoAddress": "Ancora niente. I messaggi che arrivano compaiono qui entro pochi secondi.",
+		"noSubject": "(senza oggetto)",
+		"kind": {
+			"ProviderMessage": "Dal tuo provider di posta",
+			"VerificationProbe": "Prova di inoltro arrivata",
+			"Unreadable": "Nessun pagamento trovato"
+		},
+		"outcome": {
+			"settled": "Pagamento riconosciuto",
+			"review": "Da verificare",
+			"notATransaction": "Non è un movimento",
+			"unmatched": "Nessuna richiesta corrispondente"
+		},
+		"openPayment": "Apri il pagamento",
+		"openConfirmation": "Apri il link di conferma",
+		"readMessage": "Leggi il messaggio",
+		"untrusted": "Testo del messaggio così come è arrivato. Per confermare l'inoltro usa solo il pulsante qui sopra.",
+		"privacy": "Delle notifiche bancarie conserviamo solo mittente, oggetto ed esito, per 30 giorni. Il testo dei messaggi del provider resta 7 giorni."
 	}
 }

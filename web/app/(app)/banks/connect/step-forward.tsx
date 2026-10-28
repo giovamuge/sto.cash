@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server"
 
 import { AutoRefresh } from "@/components/auto-refresh"
 import { CopyButton } from "@/components/copy-button"
+import { MailboxInbox } from "@/components/mailbox-inbox"
 import { ButtonLink } from "@/components/ui/button"
 import type { ConnectedMailbox } from "@/lib/api/types"
 
@@ -94,6 +95,8 @@ export async function StepForward({
 					<AutoRefresh />
 				</div>
 			)}
+
+			<MailboxInbox mailbox={mailbox} />
 		</div>
 	)
 }

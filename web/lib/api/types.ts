@@ -153,3 +153,26 @@ export type IssuedApiKey = {
 	key: ApiKey
 	secret: string
 }
+
+/** What ingestion made of a message that reached an ingest address. */
+export type InboxEntryKind =
+	| "ProviderMessage"
+	| "VerificationProbe"
+	| "Notification"
+	| "Unreadable"
+
+/**
+ * One message in the owner's sto.cash inbox. Only a provider message carries
+ * a body, and it is untrusted plain text: render it as text, never as links.
+ */
+export type InboxEntry = {
+	id: string
+	from: string
+	subject: string | null
+	receivedAt: string
+	kind: InboxEntryKind
+	/** For a notification, the reconciliation outcome's name. */
+	outcome: string | null
+	paymentId: string | null
+	body: string | null
+}
