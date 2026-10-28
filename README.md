@@ -439,7 +439,8 @@ the operator owns the mailbox, and there is no untrusted hop to attribute.
 2. The user adds that address in Gmail (Settings → Forwarding and POP/IMAP).
 3. Google mails a confirmation code to it. StoCash intercepts the message,
    stores the code on that mailbox, and `GET /connected-mailboxes/{id}` shows
-   it. This is the step a shared destination made impossible: the code arrives
+   it; the whole message is also in the owner's sto.cash inbox,
+   `GET /connected-mailboxes/{id}/inbox`. This is the step a shared destination made impossible: the code arrives
    at the address, so with one address for everybody there was nothing saying
    whose setup it belonged to.
 4. The user pastes the code into Gmail. The address is now verified, and only
@@ -546,6 +547,7 @@ through a provider that already verified the address skips it.
 | `POST /payments` · `GET /payments` · `/payments/{id}` | Payments, newest first (accepts `description`, `callbackUrl`; `?offset=&limit=` reads a page, at most 100) |
 | `POST /payments/{id}/confirm-paid` · `/dismiss-review` | Manual review |
 | `POST /connected-mailboxes` · `GET` · `/{id}` | Mailboxes, and their ingest addresses |
+| `GET /connected-mailboxes/{id}/inbox` | What reached the address and what became of it, newest first (50); only a provider message keeps its body (7 days); entries last 30 days |
 | `POST /notification-sources` · `GET` · `/{id}` · `/{id}/filter` | Bank onboarding |
 | `POST /notification-sources/{id}/send-probe` | "I have installed the filter" |
 | `POST /notification-sources/{id}/templates` · `GET` · `DELETE` | Extraction templates |

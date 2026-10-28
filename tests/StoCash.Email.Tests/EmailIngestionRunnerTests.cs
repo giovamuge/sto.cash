@@ -125,6 +125,7 @@ public class EmailIngestionRunnerTests : IDisposable
 				NullLogger<ForwardingConfirmationService>.Instance
 			),
 			sourceResolver,
+			new MailboxInbox(context, _timeProvider, TestOptions.Ingest()),
 			NullLogger<EmailIngestionPipeline>.Instance
 		);
 

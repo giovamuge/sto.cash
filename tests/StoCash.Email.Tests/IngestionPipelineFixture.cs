@@ -17,7 +17,7 @@ namespace StoCash.Email.Tests;
 /// Shared so those tests read as the rule they pin rather than as forty lines
 /// of wiring each.
 /// </summary>
-internal sealed class IngestionPipelineFixture : IDisposable
+internal sealed partial class IngestionPipelineFixture : IDisposable
 {
 	internal const string Sender = "noreply@intesasanpaolo.com";
 
@@ -141,6 +141,7 @@ internal sealed class IngestionPipelineFixture : IDisposable
 				NullLogger<ForwardingConfirmationService>.Instance
 			),
 			resolver,
+			new MailboxInbox(context, _timeProvider, TestOptions.Ingest()),
 			NullLogger<EmailIngestionPipeline>.Instance
 		);
 	}

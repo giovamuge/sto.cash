@@ -4,6 +4,7 @@ using StoCash.Application.Mailboxes;
 using StoCash.Application.Messaging;
 using StoCash.Application.NotificationSources;
 using StoCash.Application.Reconciliation;
+using StoCash.Domain.Mailboxes;
 
 namespace StoCash.Email.Ingestion;
 
@@ -26,6 +27,7 @@ public sealed class EmailIngestionPipeline(
 	NotificationSourceVerificationService verificationService,
 	ForwardingConfirmationService forwardingConfirmations,
 	NotificationSourceResolver sourceResolver,
+	MailboxInbox inbox,
 	ILogger<EmailIngestionPipeline> logger
 )
 {
@@ -57,6 +59,13 @@ public sealed class EmailIngestionPipeline(
 			)
 		)
 		{
+			await inbox.RecordAsync(
+				message,
+				attribution,
+				InboxEntryKind.ProviderMessage,
+				null,
+				cancellationToken
+			);
 			return MessageIngestionResult.ForwardingConfirmation;
 		}
 
@@ -68,6 +77,13 @@ public sealed class EmailIngestionPipeline(
 			)
 		)
 		{
+			await inbox.RecordAsync(
+				message,
+				attribution,
+				InboxEntryKind.VerificationProbe,
+				null,
+				cancellationToken
+			);
 			return MessageIngestionResult.VerificationProbe;
 		}
 
@@ -80,6 +96,13 @@ public sealed class EmailIngestionPipeline(
 			logger.LogWarning(
 				"Could not extract a payment notification from a message received at {ReceivedAt}",
 				message.ReceivedAt
+			);
+			await inbox.RecordAsync(
+				message,
+				attribution,
+				InboxEntryKind.Unreadable,
+				null,
+				cancellationToken
 			);
 			return MessageIngestionResult.NotParseable;
 		}
@@ -107,6 +130,13 @@ public sealed class EmailIngestionPipeline(
 			result.Outcome
 		);
 
+		await inbox.RecordAsync(
+			message,
+			attribution,
+			InboxEntryKind.Notification,
+			result,
+			cancellationToken
+		);
 		return MessageIngestionResult.Reconciled(result);
 	}
 }

@@ -34,6 +34,7 @@ public sealed class StoCashDbContext(DbContextOptions<StoCashDbContext> options)
 	public DbSet<PaymentNotice> PaymentNotices => Set<PaymentNotice>();
 	public DbSet<PaymentSchedule> PaymentSchedules => Set<PaymentSchedule>();
 	public DbSet<MailboxCredential> MailboxCredentials => Set<MailboxCredential>();
+	public DbSet<InboxEntry> InboxEntries => Set<InboxEntry>();
 
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
 	{
@@ -49,5 +50,6 @@ public sealed class StoCashDbContext(DbContextOptions<StoCashDbContext> options)
 		modelBuilder.ApplyConfiguration(new PaymentNoticeConfiguration());
 		modelBuilder.ApplyConfiguration(new PaymentScheduleConfiguration());
 		modelBuilder.ApplyConfiguration(new MailboxCredentialConfiguration());
+		modelBuilder.ApplyConfiguration(new InboxEntryConfiguration());
 	}
 }

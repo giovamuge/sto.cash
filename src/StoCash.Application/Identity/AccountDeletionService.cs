@@ -74,6 +74,9 @@ public sealed class AccountDeletionService(
 
 		var mailboxes = db.ConnectedMailboxes.Where(mailbox => mailbox.OwnerUserId == userId);
 		await db
+			.InboxEntries.Where(entry => entry.OwnerUserId == userId)
+			.ExecuteDeleteAsync(cancellationToken);
+		await db
 			.MailboxCredentials.Where(credential =>
 				mailboxes.Any(mailbox => mailbox.Id == credential.MailboxId)
 			)

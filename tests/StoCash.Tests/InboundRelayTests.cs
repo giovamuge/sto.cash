@@ -79,7 +79,7 @@ public sealed class InboundRelayTests(StoCashHostFactory factory)
 		);
 
 	/// <summary>Signs exactly as deploy/cloudflare/email-worker.js does.</summary>
-	private static HttpRequestMessage Relay(
+	internal static HttpRequestMessage Relay(
 		byte[] raw,
 		string recipient,
 		string secret = StoCashHostFactory.RelaySecret

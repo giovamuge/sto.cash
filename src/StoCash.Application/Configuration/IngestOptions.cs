@@ -49,4 +49,16 @@ public sealed class IngestOptions
 	/// explanation. Google normally sends within a minute or two.
 	/// </summary>
 	public TimeSpan ForwardingConfirmationTimeout { get; set; } = TimeSpan.FromHours(1);
+
+	/// <summary>
+	/// How long an entry stays in the owner's sto.cash inbox. Long enough to
+	/// answer "did that notification arrive?" about last week's transfer.
+	/// </summary>
+	public TimeSpan InboxRetention { get; set; } = TimeSpan.FromDays(30);
+
+	/// <summary>
+	/// How long a provider message (Google's forwarding confirmation) keeps its
+	/// body. It is only needed while the owner finishes the setup.
+	/// </summary>
+	public TimeSpan InboxBodyRetention { get; set; } = TimeSpan.FromDays(7);
 }

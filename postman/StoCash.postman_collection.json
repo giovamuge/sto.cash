@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "9a6f7e2e-6b6b-4a3a-8b3a-2a6c0f3e7a01",
 		"name": "StoCash API",
-		"description": "End-to-end test suite for the StoCash API. Run the whole collection top-to-bottom in the Runner for a closed loop: it signs up and signs in, creates a payment and reconciles it through a simulated bank notification — by token, and again from a plain-language notification carrying no token at all — registers Gmail and Sieve notification sources and verifies one via a simulated probe, exercises extraction templates, then mints an API key, uses it as a credential and revokes it.\n\nEvery request inherits a bearer token from the collection, filled in by Auth > Sign in. Requests that must be anonymous — sign-up, sign-in, the OAuth entry points and the deliberate 401 cases — override that with no auth.\n\nThe dev-only folders require the app to run with ASPNETCORE_ENVIRONMENT=Development.",
+		"description": "End-to-end test suite for the StoCash API. Run the whole collection top-to-bottom in the Runner for a closed loop: it signs up and signs in, creates a payment and reconciles it through a simulated bank notification — by token, and again from a plain-language notification carrying no token at all — registers Gmail and Sieve notification sources and verifies one via a simulated probe, exercises extraction templates, then mints an API key, uses it as a credential and revokes it.\n\nEvery request inherits a bearer token from the collection, filled in by Auth > Sign in. Requests that must be anonymous — sign-up, sign-in, the OAuth entry points and the deliberate 401 cases — override that with no auth.\n\nThe dev-only folders require the app to run with ASPNETCORE_ENVIRONMENT=Development. The connected-mailbox and relay folders describe Cloud mode: run the API with Deployment__Mode=Cloud and Ingest__Domain, Ingest__ServerKey and Ingest__RelaySecret set (appsettings.Development.json has development values, which a .env line left empty overrides).",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"variable": [
@@ -2176,6 +2176,76 @@
 							"path": [
 								"connected-mailboxes",
 								"00000000-0000-0000-0000-000000000000"
+							]
+						}
+					}
+				},
+				{
+					"name": "A new mailbox's sto.cash inbox is empty",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Nothing has reached the ingest address yet', function () {",
+									"    pm.expect(pm.response.json()).to.eql([]);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/{{connected_mailbox_id}}/inbox",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								"{{connected_mailbox_id}}",
+								"inbox"
+							]
+						}
+					}
+				},
+				{
+					"name": "Inbox of a mailbox that is not yours reads as empty",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('An id alone reveals nothing', function () {",
+									"    pm.expect(pm.response.json()).to.eql([]);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/00000000-0000-0000-0000-000000000000/inbox",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								"00000000-0000-0000-0000-000000000000",
+								"inbox"
 							]
 						}
 					}
@@ -5463,6 +5533,44 @@
 							"path": [
 								"connected-mailboxes",
 								"{{connected_mailbox_id}}"
+							]
+						}
+					}
+				},
+				{
+					"name": "The sto.cash inbox shows Google's message, body included",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Google\\'s confirmation is there for the owner to read', function () {",
+									"    const google = pm.response.json().find(e => e.kind === 'ProviderMessage');",
+									"    pm.expect(google).to.be.an('object');",
+									"    pm.expect(google.from).to.eql('forwarding-noreply@google.com');",
+									"    pm.expect(google.body).to.include('Confirmation code: 123456789');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/{{connected_mailbox_id}}/inbox",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								"{{connected_mailbox_id}}",
+								"inbox"
 							]
 						}
 					}

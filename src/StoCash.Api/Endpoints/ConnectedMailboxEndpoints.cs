@@ -26,6 +26,7 @@ public static partial class ConnectedMailboxEndpoints
 		group.MapGet("/", ListAsync);
 		group.MapGet("/{id:guid}", GetAsync);
 		MapDirect(group);
+		MapInbox(group);
 
 		return app;
 	}

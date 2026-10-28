@@ -122,6 +122,7 @@ public static class ApplicationServiceCollectionExtensions
 		services.AddSingleton<SecretProtector>();
 		services.AddScoped<IngestAddressBackfill>();
 		services.AddScoped<ForwardingConfirmationService>();
+		services.AddScoped<MailboxInbox>();
 
 		services.AddScoped<VerificationProbeSender>();
 		services.AddScoped<NotificationSourceService>();

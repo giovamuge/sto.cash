@@ -162,6 +162,17 @@ may be relaxed without asking the owner:
 Do not persist raw email content by default. Extract only the information
 required for reconciliation.
 
+The one exception is the owner's sto.cash inbox (InboxEntry, decided
+2026-10-28): every message that reached a mailbox's ingest address is listed
+for that mailbox's owner — sender, subject, date, what StoCash did with it —
+so onboarding can be finished and a missed payment explained without support.
+Only a provider message (Google's forwarding confirmation) keeps its body,
+because the owner needs its link; a bank notification never does, its amounts,
+IBANs and names live only in the payment it settled. Bodies expire after 7
+days and entries after 30 (Ingest:InboxBodyRetention, Ingest:InboxRetention),
+and account deletion removes them. A body is untrusted text — the From header
+can be forged — so clients show it as text and never turn it into links.
+
 ---
 
 # Email architecture
