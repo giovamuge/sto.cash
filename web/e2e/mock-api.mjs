@@ -1,0 +1,164 @@
+// A fixed stand-in for the StoCash API, so screenshots depend on neither .NET,
+// a database, random tokens nor the time of day. Timestamps are relative to
+// FIXED_NOW, which fixed-clock.js also pins the Next server to.
+import { createServer } from "node:http"
+
+const now = Date.parse(
+	process.env.FIXED_NOW ?? "2026-10-20T10:00:00Z",
+)
+const at = (hours) => new Date(now + hours * 3_600_000).toISOString()
+
+const user = {
+	id: "u1",
+	email: "giulia@example.com",
+	displayName: "Giulia Rossi",
+	emailVerified: true,
+	canSignInWithPassword: true,
+	defaultCallbackUrl: null,
+}
+
+const account = {
+	id: "a1",
+	displayName: "Conto Intesa",
+	iban: "IT60X0542811101000000123456",
+	holderName: "Giulia Rossi",
+	bic: null,
+	payPalHandle: "giuliarossi",
+	satispayHandle: null,
+	revolutHandle: "giuliar",
+	isDefault: true,
+	supportsSepaQr: true,
+	createdAt: at(-720),
+}
+
+const payment = (id, token, amount, status, extra = {}) => ({
+	id,
+	token,
+	amount,
+	currency: "EUR",
+	expectedPayerIban: null,
+	status,
+	createdAt: at(-2),
+	expiresAt: at(718),
+	paidAt: status === "Paid" ? at(-1) : null,
+	callbackUrl: null,
+	callbackNotifiedAt: null,
+	payoutAccountId: "a1",
+	payerName: "Marco Bianchi",
+	description: null,
+	dueDate: null,
+	payerEmail: null,
+	remindersEnabled: false,
+	scheduleId: null,
+	...extra,
+})
+
+const payments = [
+	payment("p1", "PAYX7K29Q4M", 45, "Pending", {
+		description: "Cena di sabato",
+		dueDate: at(120),
+	}),
+	payment("p2", "PAYB3N8R2TZ", 120.5, "NeedsReview", {
+		payerName: "Luca Verdi",
+		description: "Affitto garage",
+	}),
+	payment("p3", "PAYQ9W4E7LC", 18, "Paid", {
+		description: "Regalo Anna",
+	}),
+	payment("p4", "PAYM2H6J8DK", 1250, "Expired", {
+		payerName: null,
+	}),
+]
+
+const mailbox = {
+	id: "m1",
+	address: "giulia@gmail.com",
+	provider: "Gmail",
+	method: "Forwarding",
+	ingestAddress: "v1abcdefgh234567@in.sto.cash",
+	state: "Connected",
+	forwardingConfirmationCode: null,
+	forwardingConfirmationUrl: null,
+	forwardingBlocked: false,
+	createdAt: at(-700),
+	verifiedAt: at(-699),
+}
+
+const routes = {
+	"GET /auth/me": user,
+	"GET /auth/providers": ["Google"],
+	"GET /ingestion/status": {
+		lastIngestedAt: at(-0.2),
+		deploymentMode: "Cloud",
+	},
+	"GET /payout-accounts": [account],
+	"GET /notification-sources": [],
+	"GET /connected-mailboxes": [mailbox],
+	"GET /schedules": [],
+	"GET /payments/p1": payments[0],
+	"GET /payments/p1/activity": [
+		{ kind: "Opened", method: null, occurredAt: at(-1.5) },
+	],
+	"GET /payments/p1/notices": [],
+	"GET /pay/PAYX7K29Q4M": {
+		token: "PAYX7K29Q4M",
+		amount: 45,
+		currency: "EUR",
+		status: "Pending",
+		expiresAt: at(718),
+		description: "Cena di sabato",
+		dueDate: at(120),
+		payee: {
+			iban: account.iban,
+			holderName: account.holderName,
+			bic: null,
+			payPalHandle: account.payPalHandle,
+			satispayHandle: null,
+			revolutHandle: account.revolutHandle,
+		},
+	},
+}
+
+// Paths the API fails on, so the error boundary has something to catch.
+const failing = new Set(["/payments/p-broken"])
+
+function respond(method, path, query) {
+	if (method === "GET" && path === "/payments") {
+		const status = query.get("status")
+		return status
+			? payments.filter((p) => p.status === status)
+			: payments
+	}
+	if (method !== "GET") {
+		return null
+	}
+	return routes[`${method} ${path}`]
+}
+
+createServer((request, response) => {
+	const url = new URL(request.url, "http://mock")
+	if (failing.has(url.pathname)) {
+		response.writeHead(500).end()
+		return
+	}
+	const body = respond(
+		request.method,
+		url.pathname,
+		url.searchParams,
+	)
+
+	if (body === undefined) {
+		console.error(
+			`mock-api: no fixture for ${request.method} ${url.pathname}`,
+		)
+		response.writeHead(404).end()
+		return
+	}
+	if (body === null) {
+		response.writeHead(204).end()
+		return
+	}
+	response
+		.writeHead(200, { "Content-Type": "application/json" })
+		.end(JSON.stringify(body))
+}).listen(Number(process.env.MOCK_API_PORT ?? 4517), "127.0.0.1")
