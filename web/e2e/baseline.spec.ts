@@ -1,0 +1,71 @@
+import AxeBuilder from "@axe-core/playwright"
+import { expect, test } from "@playwright/test"
+
+/**
+ * The key screens, each pinned twice: how it looks, and which accessibility
+ * rules it breaks. The axe summary is a snapshot rather than a zero-violation
+ * assertion so the baseline records today's debt; a change may only shrink it.
+ */
+const SCREENS = [
+	{ name: "signin", path: "/signin", signedIn: false },
+	{ name: "pay", path: "/pay/PAYX7K29Q4M", signedIn: false },
+	{
+		name: "pay-missing",
+		path: "/pay/PAYNOTEXIST",
+		signedIn: false,
+	},
+	{ name: "payments", path: "/payments", signedIn: true },
+	{ name: "payment", path: "/payments/p1", signedIn: true },
+	{ name: "request", path: "/payments/new", signedIn: true },
+	{ name: "connect", path: "/banks/connect", signedIn: true },
+	{
+		name: "payment-missing",
+		path: "/payments/nope",
+		signedIn: true,
+	},
+	{
+		name: "payment-error",
+		path: "/payments/p-broken",
+		signedIn: true,
+	},
+	{ name: "not-found", path: "/no/such/page", signedIn: true },
+] as const
+
+for (const screen of SCREENS) {
+	test(screen.name, async ({ page, context, baseURL }) => {
+		if (screen.signedIn) {
+			await context.addCookies([
+				{
+					name: "stocash_session",
+					value: "st_e2e",
+					url: baseURL!,
+				},
+			])
+		}
+
+		await page.goto(screen.path)
+		// A segment streams in behind its loading.tsx skeleton; the page is
+		// only what it will be once that skeleton is gone.
+		await expect(page.locator('[aria-busy="true"]')).toHaveCount(
+			0,
+		)
+		await page.evaluate(() => document.fonts.ready)
+
+		await expect(page).toHaveScreenshot(`${screen.name}.png`, {
+			fullPage: true,
+		})
+
+		// The wordmark is a logotype, which WCAG 1.4.3 exempts from text
+		// contrast; axe checks its text regardless. Nothing else is excluded.
+		const { violations } = await new AxeBuilder({ page })
+			.withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+			.exclude('[role="img"][aria-label="sto.cash"]')
+			.analyze()
+		const summary = violations
+			.map((v) => `${v.impact} ${v.id} ×${v.nodes.length}`)
+			.sort()
+			.join("\n")
+
+		expect(summary).toMatchSnapshot(`${screen.name}-axe.txt`)
+	})
+}

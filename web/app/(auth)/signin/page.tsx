@@ -26,7 +26,7 @@ export default async function SignInPage({
 			{deleted ? (
 				<p
 					role="status"
-					className="rounded-[14px] border-2 border-ink bg-paper-200 p-3 text-sm"
+					className="rounded-tile border-2 border-ink bg-paper-200 p-3 text-sm"
 				>
 					{t("accountDeleted")}
 				</p>

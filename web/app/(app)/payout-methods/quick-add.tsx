@@ -100,7 +100,7 @@ export function QuickAdd({
 						}
 					}}
 					placeholder={t("quick.placeholder")}
-					className="h-12 text-[15px]"
+					className="h-12 sm:text-lead"
 					autoComplete="off"
 					autoCapitalize="none"
 					spellCheck={false}
@@ -114,7 +114,7 @@ export function QuickAdd({
 								value: detected.value,
 							})
 						}
-						className="press anim-pop flex w-fit items-center gap-2 rounded-full border-2 border-ink bg-honey py-1 pl-1 pr-3 text-[11px] font-bold"
+						className="press anim-pop flex w-fit items-center gap-2 rounded-full border-2 border-ink bg-honey py-1 pl-1 pr-3 text-xs font-bold"
 					>
 						<MethodIcon kind={detected.kind} size="sm" />
 						{t("quick.continue", {
@@ -124,7 +124,7 @@ export function QuickAdd({
 					</button>
 				) : (
 					<p
-						className="text-[11px] text-ink-600"
+						className="text-xs text-ink-600"
 						aria-live="polite"
 					>
 						{unrecognised
@@ -140,7 +140,7 @@ export function QuickAdd({
 						key={kind}
 						type="button"
 						onClick={() => open({ kind })}
-						className="press flex items-center gap-3 rounded-[14px] border-2 border-ink bg-paper-50 p-3 text-left hover:bg-honey"
+						className="press flex items-center gap-3 rounded-tile border-2 border-ink bg-paper-50 p-3 text-left hover:bg-honey"
 					>
 						<MethodIcon kind={kind} size="sm" />
 						<span className="text-xs font-bold">

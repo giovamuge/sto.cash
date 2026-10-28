@@ -17,7 +17,7 @@ export function PageHeader({
 	return (
 		<header className="flex flex-wrap items-end justify-between gap-6 border-b-3 border-ink px-6 pb-5 pt-6 md:px-8">
 			<div>
-				<h1 className="text-[30px] font-bold leading-tight tracking-[-0.01em]">
+				<h1 className="text-display font-bold leading-tight tracking-title">
 					{title}
 				</h1>
 				{subtitle ? (
@@ -42,7 +42,7 @@ export function PageBody({
 	children: React.ReactNode
 }) {
 	return (
-		<div className="anim-stagger flex flex-col gap-[26px] px-6 pb-16 pt-6 md:px-8">
+		<div className="anim-stagger flex flex-col gap-6.5 px-6 pb-16 pt-6 md:px-8">
 			{children}
 		</div>
 	)
@@ -63,7 +63,7 @@ export function PollIndicator({
 	live: boolean
 }) {
 	return (
-		<div className="whitespace-nowrap rounded-full border-2 border-ink bg-paper-200 px-3.5 py-2 font-mono text-[10px] tracking-[0.08em]">
+		<div className="whitespace-nowrap rounded-full border-2 border-ink bg-paper-200 px-3.5 py-2 font-mono text-2xs tracking-label">
 			<span
 				className={
 					live ? "anim-blink text-moss" : "text-ink-600"

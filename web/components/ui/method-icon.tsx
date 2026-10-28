@@ -11,9 +11,9 @@ const STYLE: Record<
 	{ bg: string; letter?: string }
 > = {
 	iban: { bg: "bg-ink text-paper-50" },
-	paypal: { bg: "bg-[#003087] text-white", letter: "P" },
-	revolut: { bg: "bg-[#191c1f] text-white", letter: "R" },
-	satispay: { bg: "bg-[#ef373e] text-white", letter: "S" },
+	paypal: { bg: "bg-brand-paypal text-white", letter: "P" },
+	revolut: { bg: "bg-brand-revolut text-white", letter: "R" },
+	satispay: { bg: "bg-brand-satispay text-white", letter: "S" },
 }
 
 export function MethodIcon({

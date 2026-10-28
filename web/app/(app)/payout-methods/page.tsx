@@ -43,7 +43,7 @@ export default async function PayoutMethodsPage() {
 				<Section
 					title={t("yourAccounts").toUpperCase()}
 					aside={
-						<span className="font-mono text-[11px]">
+						<span className="font-mono text-xs">
 							{accounts.length}
 						</span>
 					}

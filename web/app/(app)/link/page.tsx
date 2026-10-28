@@ -7,6 +7,7 @@ import { SharePanel } from "@/components/share/share-panel"
 import { Badge } from "@/components/ui/badge"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { Section } from "@/components/ui/section"
+import { FormSuccess } from "@/components/ui/field"
 import { me } from "@/lib/api/auth"
 import { listPayoutAccounts } from "@/lib/api/payouts"
 import { getOwnAvatar, getProfile } from "@/lib/api/profile"
@@ -37,12 +38,7 @@ export default async function LinkPage({
 			<PageHeader title={t("title")} subtitle={t("subtitle")} />
 			<PageBody>
 				{saved ? (
-					<p
-						role="status"
-						className="anim-pop rounded-xl border-2 border-moss bg-moss/15 px-3 py-2 text-xs font-bold text-moss"
-					>
-						✓ {t("saved")}
-					</p>
+					<FormSuccess>✓ {t("saved")}</FormSuccess>
 				) : null}
 
 				{profile && url ? (

@@ -18,6 +18,7 @@ export default async function AppLayout({
 	children: React.ReactNode
 }) {
 	const verify = await getTranslations("auth.verifyEmail")
+	const nav = await getTranslations("nav")
 
 	// The proxy only checked that a cookie exists. This is where an
 	// expired or revoked token is actually discovered, on the first call the
@@ -54,6 +55,10 @@ export default async function AppLayout({
 
 	return (
 		<div className="grid min-h-dvh grid-cols-1 md:grid-cols-[268px_1fr]">
+			{/* First in the tab order, so a keyboard user can pass the sidebar. */}
+			<a href="#content" className="skip-link">
+				{nav("skipToContent")}
+			</a>
 			<Sidebar
 				user={user}
 				counts={{
@@ -66,7 +71,11 @@ export default async function AppLayout({
 				}}
 			/>
 
-			<main className="flex min-w-0 flex-col pb-20 md:pb-0">
+			<main
+				id="content"
+				tabIndex={-1}
+				className="flex min-w-0 flex-col pb-20 outline-none md:pb-0"
+			>
 				{user.emailVerified ? null : (
 					<div className="border-b-3 border-ink bg-honey px-6 py-2 text-center text-xs font-bold md:px-8">
 						{verify("banner")}{" "}
@@ -86,6 +95,7 @@ export default async function AppLayout({
 						"link",
 						"payoutMethods",
 						"settings",
+						"routeError",
 					]}
 				>
 					{children}

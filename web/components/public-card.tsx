@@ -30,7 +30,7 @@ export function PublicCard({
 
 				<div className="flex-1">{children}</div>
 
-				<p className="border-t-2 border-dashed border-paper-400 px-5 py-4 text-center text-[11px] leading-relaxed text-ink-600">
+				<p className="border-t-2 border-dashed border-paper-400 px-5 py-4 text-center text-xs leading-relaxed text-ink-600">
 					{footer}
 				</p>
 			</div>

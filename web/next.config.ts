@@ -10,9 +10,9 @@ const nextConfig: NextConfig = {
 	// API on a VPS with very little memory.
 	output: "standalone",
 
-	// Doubling every render and effect is a development aid. Production is
-	// where it costs nothing, so that is where it stays on.
-	reactStrictMode: process.env.NODE_ENV === "production",
+	// StrictMode only acts in development, doubling renders and effects to
+	// surface impure code; production ignores it.
+	reactStrictMode: true,
 
 	// React Compiler auto-memoizes components and hooks at build time. This is
 	// the React 19 answer to "avoid unnecessary re-renders": it does what hand

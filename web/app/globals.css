@@ -40,12 +40,20 @@
 	}
 
 	.section-strip {
-		@apply border-b-2 border-ink px-4 py-2.5 font-mono text-[11px] font-bold tracking-[0.08em];
+		@apply border-b-2 border-ink px-4 py-2.5 font-mono text-2xs font-bold tracking-label;
+	}
+
+	/*
+	 * Hidden until focused, then pinned over the corner of the page. A fragment
+	 * link rather than next/link: it moves focus within the page, not to a route.
+	 */
+	.skip-link {
+		@apply sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:border-2 focus:border-ink focus:bg-honey focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-ink;
 	}
 
 	/* Uppercase micro-label above every field. */
 	.micro-label {
-		@apply text-[10px] uppercase tracking-[0.08em] text-ink-600;
+		@apply text-2xs uppercase tracking-label text-ink-600;
 	}
 
 	/*
@@ -59,6 +67,12 @@
 
 	.press-sm {
 		@apply transition-transform duration-100 ease-out active:scale-[0.94];
+	}
+
+	/* Widens a small control's hit area to 44px without changing how it
+	   looks: for the xs buttons a payer taps on a phone. */
+	.touch-target {
+		@apply relative after:absolute after:-inset-2 after:content-[''];
 	}
 
 	/*

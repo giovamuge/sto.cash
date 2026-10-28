@@ -45,7 +45,7 @@ export function SidebarNav({ links }: { links: readonly NavLink[] }) {
 						href={link.href}
 						aria-current={active ? "page" : undefined}
 						className={cn(
-							"press flex items-center gap-3 border-b-2 border-ink px-5 py-3.5 text-xs font-semibold tracking-[0.04em] no-underline last:border-b-3",
+							"press flex items-center gap-3 border-b-2 border-ink px-5 py-3.5 text-xs font-semibold tracking-button no-underline last:border-b-3",
 							active
 								? "bg-ink text-paper-100 hover:bg-ink hover:text-paper-100"
 								: "bg-transparent text-ink hover:bg-honey hover:text-ink",
@@ -85,7 +85,7 @@ export function BottomNav({ links }: { links: readonly NavLink[] }) {
 							href={link.href}
 							aria-current={active ? "page" : undefined}
 							className={cn(
-								"relative flex flex-col items-center gap-1 px-1 py-2 text-[10px] font-bold no-underline",
+								"relative flex flex-col items-center gap-1 px-1 py-2 text-xs font-bold no-underline",
 								active
 									? "bg-ink text-paper-100"
 									: "text-ink",
@@ -96,7 +96,7 @@ export function BottomNav({ links }: { links: readonly NavLink[] }) {
 								{link.label}
 							</span>
 							{link.badge ? (
-								<span className="absolute right-[22%] top-1 min-w-4 rounded-full border-2 border-ink bg-ember-600 px-1 text-center text-[9px] leading-3 text-paper-50">
+								<span className="absolute right-[22%] top-1 min-w-4 rounded-full border-2 border-ink bg-ember-600 px-1 text-center text-xs leading-3 text-paper-50">
 									{link.badge}
 								</span>
 							) : null}

@@ -44,7 +44,7 @@ export function AccountPicker({
 				{accounts.map((account) => (
 					<label
 						key={account.id}
-						className="press flex cursor-pointer items-center gap-3 rounded-[14px] border-2 border-ink bg-paper-50 p-3 has-[:checked]:bg-honey"
+						className="press flex cursor-pointer items-center gap-3 rounded-tile border-2 border-ink bg-paper-50 p-3 has-[:checked]:bg-honey"
 					>
 						<input
 							type="radio"

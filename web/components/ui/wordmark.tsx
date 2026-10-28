@@ -7,7 +7,11 @@ import { cn } from "@/lib/cn"
  */
 export function Wordmark({ className }: { className?: string }) {
 	return (
+		// A logotype: read as one name, and exempt from text contrast (WCAG
+		// 1.4.3), so it is exposed as an image rather than as styled text.
 		<span
+			role="img"
+			aria-label="sto.cash"
 			className={cn(
 				"inline-flex items-center gap-[0.3em]",
 				className,

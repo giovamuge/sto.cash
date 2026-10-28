@@ -1,5 +1,6 @@
 "use client"
 
+import { SubmitButton } from "@/components/submit-button"
 import { useActionState } from "react"
 import { useTranslations } from "next-intl"
 
@@ -7,7 +8,6 @@ import {
 	connectGmailAction,
 	type ConnectState,
 } from "@/app/(app)/banks/connect/actions"
-import { Submit } from "@/app/(app)/banks/connect/step-email"
 import { Field, FormError, Input } from "@/components/ui/field"
 
 /**
@@ -54,7 +54,7 @@ export function DirectForm({
 				/>
 			</Field>
 
-			<ul className="flex flex-col gap-1 rounded-[14px] border-2 border-ink bg-paper-50 p-3 text-[11px]">
+			<ul className="flex flex-col gap-1 rounded-tile border-2 border-ink bg-paper-50 p-3 text-xs">
 				<li>🔒 {t("promise.readOnly")}</li>
 				<li>🔎 {t("promise.onlyMatching")}</li>
 				<li>🗝 {t("promise.encrypted")}</li>
@@ -70,7 +70,7 @@ export function DirectForm({
 				}
 			/>
 			<div className="flex justify-end">
-				<Submit label={t("submit")} />
+				<SubmitButton>{t("submit")} →</SubmitButton>
 			</div>
 		</form>
 	)

@@ -1,8 +1,8 @@
 import { getTranslations } from "next-intl/server"
 
 import { deleteTemplateAction } from "@/app/(app)/banks/actions"
+import { SubmitButton } from "@/components/submit-button"
 import { TemplateForm } from "@/app/(app)/banks/[id]/template-form"
-import { Button } from "@/components/ui/button"
 import { Section } from "@/components/ui/section"
 import type { ExtractionTemplate } from "@/lib/api/types"
 
@@ -29,12 +29,12 @@ export async function TemplateSection({
 				</span>
 			}
 		>
-			<p className="border-b border-paper-300 px-4 py-3 text-[11px] text-ink-700">
+			<p className="border-b border-paper-300 px-4 py-3 text-xs text-ink-700">
 				{t("hint")}
 			</p>
 
 			{templates.length === 0 ? (
-				<p className="border-b border-paper-300 px-4 py-6 text-center text-[11px] text-ink-600">
+				<p className="border-b border-paper-300 px-4 py-6 text-center text-xs text-ink-600">
 					{t("empty")}
 				</p>
 			) : (
@@ -58,13 +58,12 @@ export async function TemplateSection({
 									name="templateId"
 									value={template.id}
 								/>
-								<Button
-									type="submit"
+								<SubmitButton
 									variant="ghost"
 									size="xs"
 								>
 									{t("delete")}
-								</Button>
+								</SubmitButton>
 							</form>
 						</li>
 					))}

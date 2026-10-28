@@ -1,11 +1,10 @@
 "use client"
 
 import { useActionState, useRef } from "react"
-import { useFormStatus } from "react-dom"
 import { useTranslations } from "next-intl"
 
 import { unlockAction, type UnlockState } from "@/app/[slug]/actions"
-import { Button } from "@/components/ui/button"
+import { SubmitButton } from "@/components/submit-button"
 
 /**
  * The only thing a protected page shows before its code is typed: not the
@@ -51,7 +50,7 @@ export function PasscodeGate({ slug }: { slug: string }) {
 						form.current?.requestSubmit()
 					}
 				}}
-				className="h-16 w-full max-w-[260px] rounded-[14px] border-3 border-ink bg-paper-100 text-center font-mono text-[32px] font-extrabold tracking-[0.4em] outline-none focus:ring-2 focus:ring-ink"
+				className="h-16 w-full max-w-[260px] rounded-tile border-3 border-ink bg-paper-100 text-center font-mono text-display-md font-extrabold tracking-code outline-none focus:ring-2 focus:ring-ink"
 			/>
 			<p
 				id="passcode-error"
@@ -60,21 +59,7 @@ export function PasscodeGate({ slug }: { slug: string }) {
 			>
 				{state.error ? t(`errors.${state.error}`) : null}
 			</p>
-			<Submit label={t("open")} />
+			<SubmitButton>{t("open")} →</SubmitButton>
 		</form>
-	)
-}
-
-function Submit({ label }: { label: string }) {
-	const { pending } = useFormStatus()
-
-	return (
-		<Button
-			type="submit"
-			disabled={pending}
-			className={pending ? "anim-busy" : undefined}
-		>
-			{label} →
-		</Button>
 	)
 }
