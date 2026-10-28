@@ -17,6 +17,20 @@ public sealed record ConnectedMailboxResponse(
 	DateTimeOffset? VerifiedAt
 );
 
+/// <param name="Body">
+/// Only on a provider message, and untrusted: shown as text, never as links.
+/// </param>
+public sealed record InboxEntryResponse(
+	Guid Id,
+	string From,
+	string? Subject,
+	DateTimeOffset ReceivedAt,
+	InboxEntryKind Kind,
+	string? Outcome,
+	Guid? PaymentId,
+	string? Body
+);
+
 public sealed record CreateConnectedMailboxRequest(string Address, FilterFormat Provider);
 
 /// <param name="ReturnUrl">

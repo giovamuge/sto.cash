@@ -14,7 +14,10 @@ namespace StoCash.Mobile.Views;
 /// probe coming back — re-read the server every few seconds while visible, so
 /// the next step appears on its own.
 /// </summary>
-internal sealed partial class ConnectScreen(ConnectViewModel model) : Screen
+internal sealed partial class ConnectScreen(
+	ConnectViewModel model,
+	Func<PaymentDetailScreen> payment
+) : Screen
 {
 	private readonly ContentView _body = new();
 	private bool _visible;

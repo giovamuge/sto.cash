@@ -18,15 +18,17 @@ namespace StoCash.Mobile.Views;
 internal sealed partial class SourceDetailScreen : Screen
 {
 	private readonly SourceDetailViewModel _model;
+	private readonly Func<PaymentDetailScreen> _payment;
 	private readonly VerticalStackLayout _page = new()
 	{
 		Spacing = 32,
 		Padding = new Thickness(Theme.Metric.Gutter, 16, Theme.Metric.Gutter, 32),
 	};
 
-	public SourceDetailScreen(SourceDetailViewModel model)
+	public SourceDetailScreen(SourceDetailViewModel model, Func<PaymentDetailScreen> payment)
 	{
 		_model = model;
+		_payment = payment;
 		model.PropertyChanged += Redraw;
 		model.Templates.CollectionChanged += (_, _) => Render();
 	}
@@ -70,6 +72,8 @@ internal sealed partial class SourceDetailScreen : Screen
 				)
 			);
 		}
+
+		_page.Children.Add(Inbox());
 
 		if (_model.Filter is { Length: > 0 } filter)
 		{

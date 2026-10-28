@@ -78,7 +78,7 @@ internal sealed partial class SourceDetailViewModel(StoCashApiClient api, ISessi
 
 			Source = await source;
 			Filter = await filter;
-			Mailbox = (await api.GetMailboxAsync(Source.ConnectedMailboxId)).Address;
+			await LoadMailboxAsync(Source.ConnectedMailboxId);
 
 			Templates.Clear();
 			foreach (var template in await templates)

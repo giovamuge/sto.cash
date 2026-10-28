@@ -95,6 +95,7 @@ internal sealed partial class ConnectScreen
 						}
 					)
 				),
+				Inbox(),
 			},
 		};
 

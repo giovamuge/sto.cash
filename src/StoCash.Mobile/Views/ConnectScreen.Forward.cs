@@ -1,6 +1,7 @@
 using StoCash.Mobile.Ui;
 using StoCash.Mobile.Ui.Components;
 using StoCash.Mobile.Ui.Localization;
+using StoCash.Mobile.Ui.Navigation;
 
 namespace StoCash.Mobile.Views;
 
@@ -46,6 +47,7 @@ internal sealed partial class ConnectScreen
 					? Notices.Error(Strings.Web("connect.forward.blocked"))
 					: Notices.Info(Strings.Web("connect.forward.waiting"))
 			);
+			step.Children.Add(Inbox());
 			return step;
 		}
 
@@ -66,6 +68,21 @@ internal sealed partial class ConnectScreen
 				})
 			)
 		);
+		step.Children.Add(Inbox());
 		return step;
 	}
+
+	/// <summary>The sto.cash inbox, where Google's message and the test arrive.</summary>
+	private View Inbox() =>
+		MailboxInboxGroup.Build(
+			model.Inbox,
+			model.Mailbox?.IngestAddress,
+			model.Mailbox?.ForwardingConfirmationUrl,
+			id =>
+			{
+				var screen = payment();
+				screen.PaymentId = id;
+				return Nav.PushAsync(this, Chrome.Detail(screen));
+			}
+		);
 }

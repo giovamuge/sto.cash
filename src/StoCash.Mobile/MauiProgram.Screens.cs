@@ -86,10 +86,14 @@ public static partial class MauiProgram
 			s.GetRequiredService<Func<PaymentDetailScreen>>()
 		));
 
-		services.AddTransient(s => new ConnectScreen(s.GetRequiredService<ConnectViewModel>()));
+		services.AddTransient(s => new ConnectScreen(
+			s.GetRequiredService<ConnectViewModel>(),
+			s.GetRequiredService<Func<PaymentDetailScreen>>()
+		));
 
 		services.AddTransient(s => new SourceDetailScreen(
-			s.GetRequiredService<SourceDetailViewModel>()
+			s.GetRequiredService<SourceDetailViewModel>(),
+			s.GetRequiredService<Func<PaymentDetailScreen>>()
 		));
 
 		services.AddTransient(s => new RequestPage(

@@ -13,7 +13,7 @@ namespace StoCash.Mobile.ViewModels;
 /// applied to what the server says, so leaving and coming back — here or on
 /// the web — lands on the same step.
 /// </summary>
-internal sealed class ConnectViewModel(
+internal sealed partial class ConnectViewModel(
 	StoCashApiClient api,
 	ISessionFlow flow,
 	GmailConsent consent
@@ -92,6 +92,8 @@ internal sealed class ConnectViewModel(
 			{
 				Mailbox = await api.GetMailboxAsync(mailboxId);
 			}
+
+			await LoadInboxAsync();
 
 			Account = (await accounts).FirstOrDefault(account => account.Id == AccountId);
 

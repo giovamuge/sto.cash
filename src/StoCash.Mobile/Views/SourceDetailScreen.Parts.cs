@@ -82,4 +82,18 @@ internal sealed partial class SourceDetailScreen
 			_model.DeleteTemplateCommand.Execute(template.Id);
 		}
 	}
+
+	/// <summary>The mailbox's sto.cash inbox: what arrived, and what became of it.</summary>
+	private View Inbox() =>
+		MailboxInboxGroup.Build(
+			_model.Inbox,
+			_model.MailboxDetails?.IngestAddress,
+			_model.MailboxDetails?.ForwardingConfirmationUrl,
+			id =>
+			{
+				var screen = _payment();
+				screen.PaymentId = id;
+				return Nav.PushAsync(this, Chrome.Detail(screen));
+			}
+		);
 }

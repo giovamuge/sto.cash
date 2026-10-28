@@ -29,6 +29,17 @@ public sealed partial class StoCashApiClient
 			cancellationToken
 		);
 
+	/// <summary>What reached the mailbox's ingest address, newest first.</summary>
+	public Task<IReadOnlyList<InboxEntryResponse>> GetMailboxInboxAsync(
+		Guid id,
+		CancellationToken cancellationToken = default
+	) =>
+		GetAsync(
+			$"/connected-mailboxes/{id}/inbox",
+			StoCashJsonContext.Default.IReadOnlyListInboxEntryResponse,
+			cancellationToken
+		);
+
 	/// <summary>Idempotent per address: a second bank reuses the verified mailbox.</summary>
 	public Task<ConnectedMailboxResponse> ConnectMailboxAsync(
 		CreateConnectedMailboxRequest request,
