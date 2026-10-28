@@ -1,13 +1,15 @@
 import { notFound } from "next/navigation"
 import { getFormatter, getTranslations } from "next-intl/server"
+import { SubmitButton } from "@/components/submit-button"
 
 import { changeScheduleAction } from "@/app/(app)/payments/actions"
 import { Ledger } from "@/app/(app)/payments/ledger"
 import { ScheduleStatusBadge } from "@/app/(app)/payments/recurring/schedule-status"
 import { ConfirmSubmit } from "@/components/confirm-submit"
-import { Button, ButtonLink } from "@/components/ui/button"
+import { ButtonLink } from "@/components/ui/button"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { Section } from "@/components/ui/section"
+import { FormSuccess } from "@/components/ui/field"
 import { ApiError } from "@/lib/api/client"
 import { listPayoutAccounts } from "@/lib/api/payouts"
 import {
@@ -79,10 +81,7 @@ export default async function SchedulePage({
 				</div>
 
 				{created ? (
-					<p
-						role="status"
-						className="anim-pop rounded-xl border-2 border-moss bg-moss/15 px-3 py-2 text-xs font-bold text-moss"
-					>
+					<FormSuccess>
 						✓{" "}
 						{occurrences.length > 0
 							? t("createdIssued")
@@ -92,7 +91,7 @@ export default async function SchedulePage({
 											schedule.firstDueDate,
 									),
 								})}
-					</p>
+					</FormSuccess>
 				) : null}
 
 				<Section title={t("plan").toUpperCase()}>
@@ -146,15 +145,14 @@ export default async function SchedulePage({
 											: "resume"
 									}
 								/>
-								<Button
-									type="submit"
+								<SubmitButton
 									variant="outline"
 									size="sm"
 								>
 									{schedule.status === "Active"
 										? t("pause")
 										: t("resume")}
-								</Button>
+								</SubmitButton>
 							</form>
 							<ConfirmSubmit
 								action={changeScheduleAction}

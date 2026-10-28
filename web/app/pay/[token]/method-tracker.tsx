@@ -60,7 +60,7 @@ export function MethodTracker({
 			target="_blank"
 			rel="noopener noreferrer"
 			onClick={report}
-			className="cta flex h-11 w-full items-center justify-center rounded-full text-xs font-bold tracking-[0.04em] no-underline"
+			className="cta flex h-11 w-full items-center justify-center rounded-full text-xs font-bold tracking-button no-underline"
 		>
 			{label}
 		</a>

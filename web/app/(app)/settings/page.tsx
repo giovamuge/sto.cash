@@ -1,5 +1,6 @@
 import { getFormatter, getTranslations } from "next-intl/server"
 
+import { SubmitButton } from "@/components/submit-button"
 import {
 	deleteAccountAction,
 	signOutAction,
@@ -13,7 +14,6 @@ import { PayoutPreview } from "@/app/(app)/settings/payout-preview"
 import { ProfileForm } from "@/app/(app)/settings/profile-form"
 import { PollStatus } from "@/components/poll-status"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { Section } from "@/components/ui/section"
 import { listApiKeys } from "@/lib/api/api-keys"
@@ -62,22 +62,14 @@ export default async function SettingsPage() {
 						<LanguageSwitcher />
 						<span className="flex-1" />
 						<form action={signOutAction}>
-							<Button
-								type="submit"
-								variant="outline"
-								size="sm"
-							>
+							<SubmitButton variant="outline" size="sm">
 								{t("signOut")}
-							</Button>
+							</SubmitButton>
 						</form>
 						<form action={signOutEverywhereAction}>
-							<Button
-								type="submit"
-								variant="danger"
-								size="sm"
-							>
+							<SubmitButton variant="danger" size="sm">
 								{t("signOutEverywhere")}
-							</Button>
+							</SubmitButton>
 						</form>
 					</div>
 				</Section>
@@ -92,12 +84,12 @@ export default async function SettingsPage() {
 						</span>
 					}
 				>
-					<p className="border-b border-paper-300 px-4 py-3 text-[11px] text-ink-700">
+					<p className="border-b border-paper-300 px-4 py-3 text-xs text-ink-700">
 						{t("apiKeys.hint")}
 					</p>
 
 					{keys.length === 0 ? (
-						<p className="border-b border-paper-300 px-4 py-6 text-center text-[11px] text-ink-600">
+						<p className="border-b border-paper-300 px-4 py-6 text-center text-xs text-ink-600">
 							{t("apiKeys.empty")}
 						</p>
 					) : (
@@ -111,18 +103,18 @@ export default async function SettingsPage() {
 										<span className="font-bold">
 											{key.name}
 										</span>
-										<code className="ml-2 font-mono text-[11px] text-ink-600">
+										<code className="ml-2 font-mono text-xs text-ink-600">
 											{key.keyPreview}…
 										</code>
 									</span>
-									<span className="text-[11px] text-ink-600">
+									<span className="text-xs text-ink-600">
 										{t("apiKeys.created")}{" "}
 										{format.dateTime(
 											new Date(key.createdAt),
 											{ dateStyle: "medium" },
 										)}
 									</span>
-									<span className="text-[11px] text-ink-600">
+									<span className="text-xs text-ink-600">
 										{t("apiKeys.lastUsed")}{" "}
 										{key.lastUsedAt
 											? format.dateTime(
@@ -153,14 +145,13 @@ export default async function SettingsPage() {
 												name="id"
 												value={key.id}
 											/>
-											<Button
-												type="submit"
+											<SubmitButton
 												variant="outline"
 												size="xs"
 												className="hover:border-ember-600 hover:bg-ember-600 hover:text-paper-50"
 											>
 												{t("apiKeys.revoke")}
-											</Button>
+											</SubmitButton>
 										</form>
 									)}
 								</li>
@@ -175,7 +166,7 @@ export default async function SettingsPage() {
 					title={t("deleteAccount.title").toUpperCase()}
 				>
 					<div className="flex flex-col gap-3 p-4">
-						<p className="text-[13px] text-ink-700">
+						<p className="text-body text-ink-700">
 							{t("deleteAccount.hint")}
 						</p>
 						<ConfirmSubmit

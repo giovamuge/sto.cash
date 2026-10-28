@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react"
 
-import { cn } from "@/lib/cn"
+import { pillClasses } from "@/components/ui/pill"
 
 export type MethodTab = {
 	id: string
@@ -36,12 +36,10 @@ export function MethodTabs({ tabs }: { tabs: readonly MethodTab[] }) {
 							type="button"
 							aria-pressed={tab.id === selected}
 							onClick={() => setSelected(tab.id)}
-							className={cn(
-								"press rounded-full border-2 border-ink px-4 py-2 text-xs font-bold",
-								tab.id === selected
-									? "bg-ink text-paper-100"
-									: "bg-transparent text-ink hover:bg-honey",
-							)}
+							className={pillClasses({
+								selected: tab.id === selected,
+								className: "min-h-11 px-4 py-0",
+							})}
 						>
 							{tab.label}
 						</button>

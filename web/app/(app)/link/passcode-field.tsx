@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useTranslations } from "next-intl"
 
-import { cn } from "@/lib/cn"
+import { pillClasses } from "@/components/ui/pill"
 
 type Mode = "keep" | "set" | "remove"
 
@@ -47,12 +47,9 @@ export function PasscodeField({
 						type="button"
 						aria-pressed={mode === option.value}
 						onClick={() => setMode(option.value)}
-						className={cn(
-							"press rounded-full border-2 border-ink px-3 py-1.5 text-xs font-bold",
-							mode === option.value
-								? "bg-ink text-paper-100"
-								: "bg-paper-50",
-						)}
+						className={pillClasses({
+							selected: mode === option.value,
+						})}
 					>
 						{option.label}
 					</button>
@@ -70,11 +67,11 @@ export function PasscodeField({
 					aria-label={t("passcode.label")}
 					autoFocus
 					required
-					className="anim-pop h-14 w-full max-w-[240px] rounded-[14px] border-3 border-ink bg-paper-100 text-center font-mono text-[26px] font-extrabold tracking-[0.4em] outline-none focus:ring-2 focus:ring-ink"
+					className="anim-pop h-14 w-full max-w-[240px] rounded-tile border-3 border-ink bg-paper-100 text-center font-mono text-display-sm font-extrabold tracking-code outline-none focus:ring-2 focus:ring-ink"
 				/>
 			) : null}
 
-			<p className="text-[11px] text-ink-700">
+			<p className="text-xs text-ink-700">
 				{protectedNow
 					? t("passcode.protectedHint")
 					: t("passcode.openHint")}

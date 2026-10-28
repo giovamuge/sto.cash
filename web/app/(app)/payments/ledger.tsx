@@ -1,12 +1,13 @@
 import Link from "next/link"
 import { getFormatter, getTranslations } from "next-intl/server"
+import { SubmitButton } from "@/components/submit-button"
 
 import {
 	confirmPaidAction,
 	dismissReviewAction,
 } from "@/app/(app)/payments/actions"
 import { PaymentStatusBadge } from "@/components/ui/badge"
-import { Button, ButtonLink } from "@/components/ui/button"
+import { ButtonLink } from "@/components/ui/button"
 import { Section } from "@/components/ui/section"
 import { formatAge } from "@/lib/age"
 import type { PayoutAccount } from "@/lib/api/payouts"
@@ -84,7 +85,7 @@ export async function Ledger({
 										>
 											{title}
 										</Link>
-										<div className="truncate text-[11px] text-ink-600">
+										<div className="truncate text-xs text-ink-600">
 											{detail}
 										</div>
 									</div>
@@ -148,9 +149,9 @@ function RowAction({
 	return (
 		<form action={action}>
 			<input type="hidden" name="id" value={id} />
-			<Button type="submit" variant={variant} size="xs">
+			<SubmitButton variant={variant} size="xs">
 				{label}
-			</Button>
+			</SubmitButton>
 		</form>
 	)
 }

@@ -5,7 +5,7 @@ import { Ledger } from "@/app/(app)/payments/ledger"
 import { PollStatus } from "@/components/poll-status"
 import { ButtonLink } from "@/components/ui/button"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
-import { cn } from "@/lib/cn"
+import { pillClasses } from "@/components/ui/pill"
 import { listPayments } from "@/lib/api/payments"
 import { listPayoutAccounts } from "@/lib/api/payouts"
 import type { PaymentStatus } from "@/lib/api/types"
@@ -62,7 +62,7 @@ export default async function PaymentsPage({
 				{toReview > 0 ? (
 					<Link
 						href="/review"
-						className="press flex items-center justify-between gap-3 rounded-[14px] border-3 border-ink bg-ember-600 px-4 py-3 text-sm font-bold text-paper-50 no-underline"
+						className="press flex items-center justify-between gap-3 rounded-tile border-3 border-ink bg-ember-600 px-4 py-3 text-sm font-bold text-paper-50 no-underline"
 					>
 						<span>
 							{t("reviewBanner", { count: toReview })}
@@ -72,12 +72,17 @@ export default async function PaymentsPage({
 				) : null}
 				<Link
 					href="/payments/recurring"
-					className="press flex w-fit items-center gap-2 rounded-full border-2 border-ink bg-paper-50 px-3 py-1.5 text-xs font-bold no-underline hover:bg-honey"
+					className={pillClasses({
+						className: "flex w-fit items-center gap-2",
+					})}
 				>
 					↻ {t("recurringLink")} →
 				</Link>
 
-				<nav className="-mb-1 flex flex-wrap gap-2">
+				<nav
+					aria-label={t("filterLabel")}
+					className="-mb-1 flex flex-wrap gap-2"
+				>
 					{FILTERS.map((filter) => {
 						const selected =
 							filter === "all"
@@ -91,12 +96,13 @@ export default async function PaymentsPage({
 										? "/payments"
 										: `/payments?status=${filter}`
 								}
-								className={cn(
-									"press rounded-full border-2 border-ink px-3 py-1 text-[11px] font-bold no-underline",
-									selected
-										? "bg-ink text-paper-100"
-										: "bg-paper-50 text-ink hover:bg-honey",
-								)}
+								aria-current={
+									selected ? "page" : undefined
+								}
+								className={pillClasses({
+									selected,
+									className: "py-1",
+								})}
 							>
 								{t(`filter.${filter}`)}
 							</Link>

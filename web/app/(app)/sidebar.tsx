@@ -8,6 +8,7 @@ import {
 	type NavLink,
 } from "@/app/(app)/sidebar-nav"
 import { LanguageSwitcher } from "@/components/language-switcher"
+import { SubmitButton } from "@/components/submit-button"
 import type { User } from "@/lib/api/types"
 import { Wordmark } from "@/components/ui/wordmark"
 
@@ -78,14 +79,14 @@ export async function Sidebar({
 			<header className="flex items-center justify-between gap-3 border-b-3 border-ink bg-paper-200 px-4 py-3 md:hidden">
 				<Link
 					href="/payments"
-					className="text-[22px] font-bold leading-none tracking-[-0.02em] no-underline"
+					className="text-display-xs font-bold leading-none tracking-display no-underline"
 				>
 					<Wordmark />
 				</Link>
 				<Link
 					href="/settings"
 					aria-label={t("settings")}
-					className="flex h-[34px] w-[34px] items-center justify-center rounded-full border-2 border-ink bg-ember text-xs font-bold text-white no-underline"
+					className="flex h-8.5 w-8.5 items-center justify-center rounded-full border-2 border-ink bg-ember text-xs font-bold text-white no-underline"
 				>
 					{initial}
 				</Link>
@@ -94,29 +95,29 @@ export async function Sidebar({
 			<BottomNav links={links} />
 
 			<aside className="hidden flex-col border-r-3 border-ink bg-paper-200 md:sticky md:top-0 md:flex md:h-dvh">
-				<div className="border-b-3 border-ink px-5 pb-[18px] pt-[22px]">
+				<div className="border-b-3 border-ink px-5 pb-4.5 pt-5.5">
 					<Link
 						href="/payments"
-						className="block text-[26px] font-bold leading-none tracking-[-0.02em] no-underline"
+						className="block text-display-sm font-bold leading-none tracking-display no-underline"
 					>
 						<Wordmark />
 					</Link>
-					<p className="mt-2.5 text-[10px] uppercase tracking-[0.14em] text-ink-600">
+					<p className="mt-2.5 text-2xs uppercase tracking-eyebrow text-ink-600">
 						{t("tagline")}
 					</p>
 
 					<Link
 						href="/settings"
-						className="press mt-3.5 flex w-full items-center gap-2 rounded-[14px] border-2 border-ink bg-paper-50 px-2.5 py-2 no-underline hover:bg-honey"
+						className="press mt-3.5 flex w-full items-center gap-2 rounded-tile border-2 border-ink bg-paper-50 px-2.5 py-2 no-underline hover:bg-honey"
 					>
-						<span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-ember text-xs font-bold text-white">
+						<span className="flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-full bg-ember text-xs font-bold text-white">
 							{initial}
 						</span>
 						<span className="min-w-0 overflow-hidden">
 							<span className="block truncate text-xs font-bold">
 								{user.displayName || user.email}
 							</span>
-							<span className="block truncate text-[10px] text-ink-600">
+							<span className="block truncate text-xs text-ink-600">
 								{user.email}
 							</span>
 						</span>
@@ -128,14 +129,14 @@ export async function Sidebar({
 				<div className="mt-auto flex items-center justify-between gap-2 border-t-3 border-ink px-5 py-3.5">
 					<LanguageSwitcher />
 					<form action={signOutAction}>
-						<button
-							type="submit"
+						<SubmitButton
+							variant="outline"
 							title={t("signOut")}
 							aria-label={t("signOut")}
-							className="press-sm flex h-[34px] w-[34px] items-center justify-center rounded-full border-2 border-ink text-[15px] transition-colors hover:border-ember-600 hover:bg-ember-600 hover:text-paper-50"
+							className="h-8.5 w-8.5 px-0 text-lead tracking-normal hover:border-ember-600 hover:bg-ember-600 hover:text-paper-50"
 						>
 							⏻
-						</button>
+						</SubmitButton>
 					</form>
 				</div>
 			</aside>

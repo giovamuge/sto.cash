@@ -1,11 +1,11 @@
 import { getFormatter, getTranslations } from "next-intl/server"
 
+import { SubmitButton } from "@/components/submit-button"
 import {
 	confirmPaidAction,
 	dismissReviewAction,
 } from "@/app/(app)/payments/actions"
 import { PollStatus } from "@/components/poll-status"
-import { Button } from "@/components/ui/button"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { Section } from "@/components/ui/section"
 import { formatAge } from "@/lib/age"
@@ -49,7 +49,7 @@ export default async function ReviewPage() {
 								className="grid items-center gap-5 border-b border-paper-300 p-4 last:border-b-0 sm:grid-cols-[1fr_220px]"
 							>
 								<div>
-									<div className="text-[15px] font-bold">
+									<div className="text-lead font-bold">
 										<span className="font-mono">
 											{payment.token}
 										</span>{" "}
@@ -63,10 +63,10 @@ export default async function ReviewPage() {
 											},
 										)}
 									</div>
-									<p className="mt-1 text-[11px] text-ink-700">
+									<p className="mt-1 text-xs text-ink-700">
 										{t("review.explain")}
 									</p>
-									<p className="mt-1 text-[11px] text-ink-600">
+									<p className="mt-1 text-xs text-ink-600">
 										{t("createdAgo", {
 											age: formatAge(
 												payment.createdAt,
@@ -84,14 +84,13 @@ export default async function ReviewPage() {
 											name="id"
 											value={payment.id}
 										/>
-										<Button
-											type="submit"
+										<SubmitButton
 											variant="honey"
 											size="sm"
 											className="w-full"
 										>
 											{t("review.confirm")}
-										</Button>
+										</SubmitButton>
 									</form>
 									<form
 										action={dismissReviewAction}
@@ -102,14 +101,13 @@ export default async function ReviewPage() {
 											name="id"
 											value={payment.id}
 										/>
-										<Button
-											type="submit"
+										<SubmitButton
 											variant="outline"
 											size="sm"
 											className="w-full"
 										>
 											{t("review.dismiss")}
-										</Button>
+										</SubmitButton>
 									</form>
 								</div>
 							</div>
@@ -140,14 +138,14 @@ async function MatchPrecedence() {
 
 	return (
 		<section className="rounded-section border-3 border-ink bg-paper-200 p-4">
-			<h2 className="mb-2.5 font-mono text-[11px] font-bold tracking-[0.08em]">
+			<h2 className="mb-2.5 font-mono text-2xs font-bold tracking-label">
 				{t("title")}
 			</h2>
 			<div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
 				{tiers.map((tier) => (
 					<div
 						key={tier.key}
-						className={`rounded-[14px] border-2 border-ink p-3 text-[11px] ${tier.tone}`}
+						className={`rounded-tile border-2 border-ink p-3 text-xs ${tier.tone}`}
 					>
 						<strong>{t(`${tier.key}.title`)}</strong>
 						<br />

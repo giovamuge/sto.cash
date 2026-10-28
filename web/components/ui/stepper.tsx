@@ -26,7 +26,7 @@ export function Stepper({
 					>
 						<span
 							className={cn(
-								"flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-ink text-[11px] font-bold",
+								"flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-ink text-xs font-bold",
 								done && "bg-moss text-paper-50",
 								active && "bg-honey",
 								!done &&
@@ -38,7 +38,7 @@ export function Stepper({
 						</span>
 						<span
 							className={cn(
-								"truncate text-[11px] font-bold",
+								"truncate text-xs font-bold",
 								active
 									? "text-ink"
 									: "hidden text-ink-600 sm:inline",

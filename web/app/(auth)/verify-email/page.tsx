@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { getTranslations } from "next-intl/server"
+import { SubmitButton } from "@/components/submit-button"
 
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -46,13 +47,12 @@ export default async function VerifyEmailPage({
 						name="email"
 						value={email ?? ""}
 					/>
-					<Button
-						type="submit"
+					<SubmitButton
 						variant="outline"
 						className="w-full"
 					>
 						{t("resend")}
-					</Button>
+					</SubmitButton>
 				</form>
 			)}
 		</Card>
