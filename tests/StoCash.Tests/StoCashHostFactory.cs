@@ -47,6 +47,12 @@ public sealed class StoCashHostFactory : WebApplicationFactory<Program>, IDispos
 		builder.UseSetting("Ingest:ServerKey", "test-ingest-server-key");
 		builder.UseSetting("Ingest:RelaySecret", RelaySecret);
 
+		// Every test client has the same (empty) address, so the whole suite
+		// would share one bucket. EdgeTests lowers the limit to test it.
+		builder.UseSetting("RateLimits:AuthPerMinute", "100000");
+		builder.UseSetting("RateLimits:PublicPaymentPerMinute", "100000");
+		builder.UseSetting("RateLimits:ProfileUnlockPerMinute", "100000");
+
 		builder.ConfigureServices(services =>
 		{
 			services.Configure<ServiceProviderOptions>(options =>

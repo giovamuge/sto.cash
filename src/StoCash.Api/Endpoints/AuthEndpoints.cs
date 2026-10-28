@@ -8,14 +8,19 @@ namespace StoCash.Api.Endpoints;
 
 public static class AuthEndpoints
 {
+	/// <summary>The anonymous routes: each guesses a secret or sends a mail.</summary>
+	public const string RateLimitPolicy = "auth";
+
 	public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder app)
 	{
 		var group = app.MapGroup("/auth").WithTags("Auth");
 
-		group.MapPost("/register", RegisterAsync);
-		group.MapPost("/sign-in", SignInAsync);
-		group.MapGet("/verify-email", VerifyEmailAsync);
-		group.MapPost("/resend-verification", ResendVerificationAsync);
+		group.MapPost("/register", RegisterAsync).RequireRateLimiting(RateLimitPolicy);
+		group.MapPost("/sign-in", SignInAsync).RequireRateLimiting(RateLimitPolicy);
+		group.MapGet("/verify-email", VerifyEmailAsync).RequireRateLimiting(RateLimitPolicy);
+		group
+			.MapPost("/resend-verification", ResendVerificationAsync)
+			.RequireRateLimiting(RateLimitPolicy);
 
 		group.MapPost("/sign-out", SignOutAsync).RequireAuthorization();
 		group.MapPost("/sign-out-everywhere", SignOutEverywhereAsync).RequireAuthorization();
