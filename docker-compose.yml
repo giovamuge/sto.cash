@@ -23,6 +23,11 @@ services:
       - stocash-data:/data
     environment:
       ConnectionStrings__Default: "Data Source=/data/stocash.db"
+      # appsettings.json says SelfHosted, which trusts the operator's own
+      # mailbox and turns off attribution by ingest address. A hosted service
+      # for many customers must be Cloud; set here so a missing .env line
+      # cannot silently weaken it.
+      Deployment__Mode: "Cloud"
       # Every request reaches the API through a proxy: the web service over
       # this network, Caddy through the published port, which Docker presents
       # as coming from this network's gateway. Both may name the real visitor

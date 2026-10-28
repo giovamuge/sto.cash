@@ -77,6 +77,11 @@ cp .env.example .env      # fill in real values; .env is gitignored
 docker compose up -d --build
 ```
 
+The compose file sets `Deployment__Mode=Cloud`. `appsettings.json` defaults to
+`SelfHosted`, which is right only when the operator reads their own mailbox:
+it skips attribution by ingest address and the forwarding self-test, so a
+service hosting several customers must never run in it.
+
 The API owns the schema. It runs `Migrate()` and sets `journal_mode=WAL` at
 startup — the worker never migrates, so a scheduled run can never race a
 deployment.
