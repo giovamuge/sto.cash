@@ -1,0 +1,15 @@
+[Unit]
+Description=Copy the sto.cash database every night
+Documentation=https://github.com/giovamuge/sto.cash
+
+[Timer]
+Unit=stocash-backup.service
+
+# Nightly, at a quiet hour. Persistent catches up a run missed while the
+# machine was off; the job keeps the newest Backup__Keep copies (default 14).
+OnCalendar=*-*-* 03:15:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
