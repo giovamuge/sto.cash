@@ -24,15 +24,21 @@ public sealed class SieveFilterGenerator : IMailFilterGenerator
 
 	public string Generate(MailFilterRequest request)
 	{
-		var requireExtensions =
-			request.ContentKeywords.Count == 0 ? "\"copy\"" : "\"copy\", \"body\"";
-		var senderCondition = BuildSenderCondition(request.SenderPattern, request.ContentKeywords);
+		var requireExtensions = request.Senders.Any(sender => sender.ContentKeywords.Count > 0)
+			? "\"copy\", \"body\""
+			: "\"copy\"";
+		var senderConditions = string.Join(
+			",\n    ",
+			request.Senders.Select(sender =>
+				BuildSenderCondition(sender.SenderPattern, sender.ContentKeywords)
+			)
+		);
 
 		return $$"""
 			require [{{requireExtensions}}];
 
 			if anyof (
-			    {{senderCondition}},
+			    {{senderConditions}},
 			    header :contains "subject" "{{Escape(FilterMarker.VerifyMarker)}}"
 			) {
 			    redirect :copy "{{Escape(request.ForwardToAddress)}}";

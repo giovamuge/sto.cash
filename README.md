@@ -445,13 +445,20 @@ the operator owns the mailbox, and there is no untrusted hop to attribute.
    whose setup it belonged to.
 4. The user pastes the code into Gmail. The address is now verified, and only
    now will a filter's `forwardTo` action actually run.
-5. `POST /notification-sources` and `GET /notification-sources/{id}/filter` —
-   the user imports the filter.
+5. `POST /notification-sources`, once per bank chosen, and
+   `GET /connected-mailboxes/{id}/filter` — one rule for all of them, which
+   the user imports.
 6. `POST /notification-sources/{id}/send-probe` — **now** the probe goes out.
-   It returns through the filter and moves the source to `Connected`.
+   It returns through the filter and moves the mailbox, and every bank on it,
+   to `Connected`.
 
-Steps 1–4 happen once per mailbox; adding a second bank re-enters at step 5,
-which is the whole reason the address is per mailbox rather than per source.
+Steps 1–4 happen once per mailbox, which is the whole reason the address is
+per mailbox rather than per source. A bank added to a connected mailbox is
+`Connected` at once, with no probe of its own — its filter is
+`GET /notification-sources/{id}/filter`, for that bank alone. The probe only
+proves the forwarding and the marker half of the filter; `firstNotificationAt`
+on a source is set by the first message from the bank's own sender, which is
+what proves the other half.
 
 A Workspace tenant may forbid external forwarding, in which case the
 confirmation of step 3 is never delivered and nothing reports a failure. Once
@@ -546,9 +553,10 @@ through a provider that already verified the address skips it.
 | `GET /webhooks/secret` · `POST /webhooks/secret/rotate` | Callback signing key |
 | `POST /payments` · `GET /payments` · `/payments/{id}` | Payments, newest first (accepts `description`, `callbackUrl`; `?offset=&limit=` reads a page, at most 100) |
 | `POST /payments/{id}/confirm-paid` · `/dismiss-review` | Manual review |
-| `POST /connected-mailboxes` · `GET` · `/{id}` | Mailboxes, and their ingest addresses |
+| `POST /connected-mailboxes` · `GET` · `/{id}` · `DELETE /{id}` | Mailboxes, and their ingest addresses; removing a forwarding one takes its banks and inbox (409 for a direct one: disconnect it) |
+| `GET /connected-mailboxes/{id}/filter` | Every bank on the mailbox in one rule (409 with no bank yet) |
 | `GET /connected-mailboxes/{id}/inbox` | What reached the address and what became of it, newest first (50); only a provider message keeps its body (7 days); entries last 30 days |
-| `POST /notification-sources` · `GET` · `/{id}` · `/{id}/filter` | Bank onboarding |
+| `POST /notification-sources` · `GET` · `/{id}` · `/{id}/filter` · `DELETE /{id}` | Bank onboarding |
 | `POST /notification-sources/{id}/send-probe` | "I have installed the filter" |
 | `POST /notification-sources/{id}/templates` · `GET` · `DELETE` | Extraction templates |
 | `POST /payout-accounts` · `GET` · `PUT /{id}` · `/{id}/default` · `DELETE /{id}` | Where money arrives |
@@ -591,7 +599,7 @@ npx newman run postman/StoCash.postman_collection.json \
   --env-var baseUrl=http://localhost:5145
 ```
 
-145 requests, 233 assertions. The dev-only folders need
+154 requests, 248 assertions. The dev-only folders need
 `ASPNETCORE_ENVIRONMENT=Development`.
 
 ---

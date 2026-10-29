@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using StoCash.Application.Messaging;
+using StoCash.Domain.Notifications;
 using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Application.NotificationSources;
@@ -64,8 +65,10 @@ public sealed partial class NotificationSourceVerificationService(
 			return true;
 		}
 
-		if (source.TryVerify(code, timeProvider.GetUtcNow()))
+		var now = timeProvider.GetUtcNow();
+		if (source.TryVerify(code, now))
 		{
+			await ConnectMailboxAsync(source.ConnectedMailboxId, now, cancellationToken);
 			await dbContext.SaveChangesAsync(cancellationToken);
 			logger.LogInformation(
 				"Notification source {Id} ({DisplayName}) verified",
@@ -75,6 +78,35 @@ public sealed partial class NotificationSourceVerificationService(
 		}
 
 		return true;
+	}
+
+	/// <summary>
+	/// The probe crossed the mailbox's forwarding and the marker half of its
+	/// filter, which every bank on that mailbox shares: the mailbox is
+	/// connected, and so is every bank on it still waiting.
+	/// </summary>
+	private async Task ConnectMailboxAsync(
+		Guid mailboxId,
+		DateTimeOffset now,
+		CancellationToken cancellationToken
+	)
+	{
+		var mailbox = await dbContext.ConnectedMailboxes.SingleOrDefaultAsync(
+			candidate => candidate.Id == mailboxId,
+			cancellationToken
+		);
+		mailbox?.MarkConnected(now);
+
+		var waiting = await dbContext
+			.NotificationSources.Where(candidate =>
+				candidate.ConnectedMailboxId == mailboxId
+				&& candidate.State == EmailConnectionState.Pending
+			)
+			.ToListAsync(cancellationToken);
+		foreach (var sibling in waiting)
+		{
+			sibling.TryVerify(sibling.VerificationCode, now);
+		}
 	}
 
 	/// <summary>

@@ -82,10 +82,14 @@ public sealed partial class NotificationSourceService(
 
 		// No untrusted hop to prove: SelfHosted owns the ingestion mailbox, and
 		// a direct connection reads the owner's own inbox with the login that
-		// created it. Either way there is no filter for a probe to cross.
+		// created it. A mailbox whose probe already came back has proven its
+		// forwarding and the marker every filter for it carries; another probe
+		// would prove nothing more, and the bank's own sender half is shown by
+		// FirstNotificationAt instead.
 		if (
 			deploymentOptions.Value.Mode == DeploymentMode.SelfHosted
 			|| mailbox.Method == MailboxMethod.Direct
+			|| mailbox.State == EmailConnectionState.Connected
 		)
 		{
 			source.TryVerify(code, now);

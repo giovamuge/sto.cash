@@ -2251,6 +2251,143 @@
 					}
 				},
 				{
+					"name": "Connect a throwaway mailbox",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.collectionVariables.set('throwaway_mailbox_id', pm.response.json().id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								""
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"address\": \"throwaway@example.com\",\n  \"provider\": \"Gmail\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "A mailbox with no bank has no filter (409)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 409', function () {",
+									"    pm.response.to.have.status(409);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/{{throwaway_mailbox_id}}/filter",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								"{{throwaway_mailbox_id}}",
+								"filter"
+							]
+						}
+					}
+				},
+				{
+					"name": "Remove the throwaway mailbox (204)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/{{throwaway_mailbox_id}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								"{{throwaway_mailbox_id}}"
+							]
+						}
+					}
+				},
+				{
+					"name": "Removing it again finds nothing (404)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/{{throwaway_mailbox_id}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								"{{throwaway_mailbox_id}}"
+							]
+						}
+					}
+				},
+				{
 					"name": "Connect Gmail - Google's consent page",
 					"request": {
 						"method": "POST",
@@ -2774,6 +2911,44 @@
 					}
 				},
 				{
+					"name": "Get the mailbox's filter (every bank in one rule)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('One Gmail rule carries both banks and the marker', function () {",
+									"    const xml = pm.response.text();",
+									"    pm.expect(xml.match(/<entry>/g)).to.have.length(1);",
+									"    pm.expect(xml).to.include('[StoCash-Verify]');",
+									"    pm.expect(xml).to.include(pm.collectionVariables.get('ingest_address'));",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/{{connected_mailbox_id}}/filter",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								"{{connected_mailbox_id}}",
+								"filter"
+							]
+						}
+					}
+				},
+				{
 					"name": "Send probe (filter installed)",
 					"event": [
 						{
@@ -2839,6 +3014,36 @@
 								"notification-sources",
 								"00000000-0000-0000-0000-000000000000",
 								"send-probe"
+							]
+						}
+					}
+				},
+				{
+					"name": "Remove a bank - unknown id (404)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/notification-sources/00000000-0000-0000-0000-000000000000",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"notification-sources",
+								"00000000-0000-0000-0000-000000000000"
 							]
 						}
 					}

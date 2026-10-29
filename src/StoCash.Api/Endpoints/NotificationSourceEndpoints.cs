@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
+using StoCash.Application.Mailboxes;
 using StoCash.Application.NotificationSources;
 using StoCash.Infrastructure.Persistence;
 
@@ -22,6 +23,7 @@ public static partial class NotificationSourceEndpoints
 		group.MapGet("/{id:guid}", GetAsync);
 		group.MapGet("/{id:guid}/filter", GetFilterAsync);
 		group.MapPost("/{id:guid}/send-probe", SendProbeAsync);
+		group.MapDelete("/{id:guid}", DeleteAsync);
 
 		return app;
 	}
@@ -92,4 +94,19 @@ public static partial class NotificationSourceEndpoints
 			? TypedResults.NotFound()
 			: TypedResults.Ok(NotificationSourceResponse.FromDomain(source));
 	}
+
+	/// <summary>
+	/// Takes a bank off its mailbox. The owner's own filter keeps forwarding
+	/// its mail, which then matches no source — the client tells them to
+	/// delete it.
+	/// </summary>
+	private static async Task<IResult> DeleteAsync(
+		Guid id,
+		ClaimsPrincipal principal,
+		MailboxRemovalService removals,
+		CancellationToken cancellationToken
+	) =>
+		await removals.RemoveSourceAsync(principal.RequireUserId(), id, cancellationToken)
+			? TypedResults.NoContent()
+			: TypedResults.NotFound();
 }

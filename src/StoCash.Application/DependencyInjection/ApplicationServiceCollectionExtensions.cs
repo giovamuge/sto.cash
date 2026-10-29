@@ -116,6 +116,7 @@ public static class ApplicationServiceCollectionExtensions
 		// The ingest domain and server key are decoded once, not per message.
 		services.AddSingleton<IngestAddressFactory>();
 		services.AddScoped<ConnectedMailboxService>();
+		services.AddScoped<MailboxRemovalService>();
 		services.AddScoped<GmailConnectionService>();
 		services.AddScoped<AccountDeletionService>();
 		// The key is decoded once; the protector holds nothing else.

@@ -27,7 +27,16 @@ adds its ingest address in Gmail → Google mails a confirmation code to that
 address, which ForwardingConfirmationService intercepts and stores on the
 mailbox so it can be shown to the right person → user pastes it into Gmail
 → user imports the filter → send-probe. Steps up to the paste happen once
-per mailbox; a second bank re-enters at the filter import.
+per mailbox.
+
+The probe proves the mailbox, not one bank: its forwarding, and the marker
+half every filter for that mailbox carries. Banks chosen together get one
+rule (GET /connected-mailboxes/{id}/filter, every sender ORed with the
+marker), and the probe connects the mailbox and every bank on it. A bank
+added to a connected mailbox is Connected at once with no probe of its own —
+another would prove nothing more. What no probe proves is the bank's own
+sender half; FirstNotificationAt, set by the first message from that sender,
+is what the client shows for it ("waiting for the first notification").
 
 Gmail only executes forwardTo for a destination address already verified
 through that flow, so the confirmation is a hard prerequisite rather than a

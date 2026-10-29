@@ -17,19 +17,24 @@ public sealed class ManualFilterGenerator : IMailFilterGenerator
 
 	public string Generate(MailFilterRequest request)
 	{
-		var keywordsNote =
-			request.ContentKeywords.Count == 0
-				? string.Empty
-				: $" E il corpo/oggetto contiene una di queste parole: "
-					+ $"{string.Join(", ", request.ContentKeywords)}.";
+		var conditions = string.Join(
+			" OPPURE\n  ",
+			request.Senders.Select(sender => Describe(sender.SenderPattern, sender.ContentKeywords))
+		);
 
 		return $"""
 			Il tuo provider email non supporta l'importazione automatica di un filtro.
 			Crea manualmente una regola nella tua casella di posta con questi criteri:
 
-			- Condizione: mittente contiene "{request.SenderPattern}"{keywordsNote} OPPURE
+			- Condizione: {conditions} OPPURE
 			  oggetto contiene "{FilterMarker.VerifyMarker}"
 			- Azione: inoltra (forward) a {request.ForwardToAddress}
 			""";
 	}
+
+	private static string Describe(string senderPattern, IReadOnlyList<string> contentKeywords) =>
+		contentKeywords.Count == 0
+			? $"mittente contiene \"{senderPattern}\""
+			: $"mittente contiene \"{senderPattern}\" E il corpo/oggetto contiene una di "
+				+ $"queste parole: {string.Join(", ", contentKeywords)}";
 }
