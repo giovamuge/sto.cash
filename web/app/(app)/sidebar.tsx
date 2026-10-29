@@ -16,6 +16,7 @@ export type NavCounts = {
 	payments: number
 	accounts: number
 	sources: number
+	mailboxes: number
 	review: number
 }
 
@@ -58,9 +59,17 @@ export async function Sidebar({
 		},
 		{ href: "/link", label: t("link"), icon: "link" },
 		{
+			href: "/email",
+			label: t("email"),
+			icon: "email",
+			count: counts.mailboxes,
+			// The phone's bar is full; the banks page links here.
+			desktopOnly: true,
+		},
+		{
 			href: "/banks",
-			label: t("detection"),
-			icon: "detection",
+			label: t("banks"),
+			icon: "banks",
 			count: counts.sources,
 		},
 		{

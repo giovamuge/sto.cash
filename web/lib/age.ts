@@ -33,3 +33,15 @@ export function formatAge(
 
 	return `${Math.round(minutes / 1440)}d`
 }
+
+/**
+ * Whether more than `ms` has passed since `since` (epoch milliseconds). Here
+ * for the same reason as `formatAge`: it reads the clock.
+ */
+export function hasElapsed(
+	since: number,
+	ms: number,
+	now: number = Date.now(),
+): boolean {
+	return now - since > ms
+}

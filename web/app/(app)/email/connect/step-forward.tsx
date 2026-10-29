@@ -11,7 +11,7 @@ const GMAIL_FORWARDING =
 
 /**
  * Google's own gate: Gmail forwards nothing to an address until the address
- * has proved it receives mail. Google sends it a confirmation link (a code, in
+ * has proved it receives mail. Once per email, however many banks follow. Google sends it a confirmation link (a code, in
  * its older format); StoCash intercepts it on this mailbox's address and shows
  * it here, so the user confirms without ever needing access to that inbox.
  *
@@ -22,9 +22,12 @@ const GMAIL_FORWARDING =
 export async function StepForward({
 	mailbox,
 	next,
+	retry,
 }: {
 	mailbox: ConnectedMailbox
 	next: string
+	/** This same step, to look again for Google's message. */
+	retry: string
 }) {
 	const t = await getTranslations("connect.forward")
 	const common = await getTranslations("common")
@@ -109,9 +112,27 @@ export async function StepForward({
 			) : (
 				<div className="flex flex-col gap-3">
 					{mailbox.forwardingBlocked ? (
-						<p className="rounded-tile border-2 border-ember-600 bg-ember-600/10 p-3 text-xs font-bold text-ember-600">
-							{t("blocked")}
-						</p>
+						<div className="flex flex-col gap-3 rounded-tile border-2 border-ember-600 bg-ember-600/10 p-3">
+							<p className="text-xs font-bold text-ember-600">
+								{t("blocked")}
+							</p>
+							<div className="flex flex-wrap gap-2">
+								<ButtonLink
+									href={retry}
+									variant="outline"
+									size="xs"
+								>
+									{t("retry")}
+								</ButtonLink>
+								<ButtonLink
+									href="/email/connect"
+									variant="outline"
+									size="xs"
+								>
+									{t("otherEmail")}
+								</ButtonLink>
+							</div>
+						</div>
 					) : (
 						<div className="flex items-center gap-3 rounded-tile border-2 border-dashed border-paper-400 bg-paper-100 p-4">
 							<span className="anim-blink text-moss">

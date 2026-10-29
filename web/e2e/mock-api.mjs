@@ -106,6 +106,7 @@ const inbox = [
 		kind: "Notification",
 		outcome: "Matched",
 		paymentId: "p3",
+		notificationSourceId: "s1",
 		body: null,
 	},
 	{
@@ -116,6 +117,19 @@ const inbox = [
 		kind: "Unreadable",
 		outcome: null,
 		paymentId: null,
+		notificationSourceId: "s1",
+		body: null,
+	},
+	// A filter catching mail no linked bank sends: flagged in the inbox.
+	{
+		id: "i4",
+		from: "offerte@negozio.example",
+		subject: "Saldi di fine stagione",
+		receivedAt: at(-40),
+		kind: "Unreadable",
+		outcome: null,
+		paymentId: null,
+		notificationSourceId: null,
 		body: null,
 	},
 	{
@@ -127,11 +141,45 @@ const inbox = [
 		kind: "ProviderMessage",
 		outcome: null,
 		paymentId: null,
+		notificationSourceId: null,
 		body: "giulia@gmail.com ha richiesto l'inoltro automatico della posta al tuo indirizzo.\n\nFai clic sul link di seguito per confermare la richiesta:\n\nhttps://mail-settings.google.com/mail/vf-ANGjdJ8-example",
 	},
 ]
 
+const source = (id, mailboxId, displayName, senderPattern, extra) => ({
+	id,
+	connectedMailboxId: mailboxId,
+	displayName,
+	senderPattern,
+	contentKeywords: [],
+	filterFormat: "Gmail",
+	state: "Connected",
+	amountLabel: null,
+	ibanLabel: null,
+	debtorLabel: null,
+	payoutAccountId: account.id,
+	createdAt: at(-700),
+	verifiedAt: at(-699),
+	firstNotificationAt: null,
+	...extra,
+})
+
+// One bank already receiving, one connected and still waiting for its first
+// real notification, one on the email whose setup is half way.
+const sources = [
+	source("s1", "m1", "Intesa Sanpaolo", "@intesasanpaolo.com", {
+		firstNotificationAt: at(-600),
+	}),
+	source("s2", "m1", "FinecoBank", "@finecobank.com"),
+	source("s3", "m2", "UniCredit", "@unicredit.it", {
+		state: "Pending",
+		verifiedAt: null,
+	}),
+]
+
 const routes = {
+	"GET /connected-mailboxes/m1": mailbox,
+	"GET /connected-mailboxes/m1/inbox": inbox,
 	"GET /connected-mailboxes/m2": pendingMailbox,
 	"GET /connected-mailboxes/m2/inbox": inbox,
 	"GET /auth/me": user,
@@ -141,8 +189,12 @@ const routes = {
 		deploymentMode: "Cloud",
 	},
 	"GET /payout-accounts": [account],
-	"GET /notification-sources": [],
-	"GET /connected-mailboxes": [mailbox],
+	"GET /notification-sources": sources,
+	"GET /notification-sources/s2": sources[1],
+	"GET /notification-sources/s2/filter":
+		"<?xml version='1.0' encoding='UTF-8'?><feed/>",
+	"GET /notification-sources/s2/templates": [],
+	"GET /connected-mailboxes": [mailbox, pendingMailbox],
 	"GET /schedules": [],
 	"GET /payments/p1": payments[0],
 	"GET /payments/p1/activity": [

@@ -1,19 +1,16 @@
 import { getTranslations } from "next-intl/server"
 
 import { ButtonLink } from "@/components/ui/button"
-import type { NotificationSource } from "@/lib/api/types"
+import type { ConnectedMailbox } from "@/lib/api/types"
 
 /**
- * The end, and the two things worth doing next: ask someone for money now
- * that it will be noticed, or add another bank to the same mailbox — which
- * skips Google's verification, since the mailbox already passed it.
+ * The email is connected. What is still open — each bank's first real
+ * notification — is shown on the email's page, where it will turn up.
  */
 export async function StepDone({
-	source,
-	mailboxId,
+	mailbox,
 }: {
-	source: NotificationSource
-	mailboxId: string
+	mailbox: ConnectedMailbox
 }) {
 	const t = await getTranslations("connect.done")
 
@@ -23,17 +20,17 @@ export async function StepDone({
 				✓
 			</span>
 			<p className="max-w-[46ch] text-sm font-bold">
-				{t("message", { bank: source.displayName })}
+				{t("message", { address: mailbox.address })}
+			</p>
+			<p className="max-w-[46ch] text-xs text-ink-700">
+				{t("firstNotification")}
 			</p>
 			<div className="flex flex-wrap justify-center gap-2">
-				<ButtonLink href="/payments/new">
-					{t("newRequest")} →
+				<ButtonLink href={`/email/${mailbox.id}`}>
+					{t("openInbox")} →
 				</ButtonLink>
-				<ButtonLink
-					href={`/banks/connect?mailbox=${mailboxId}&confirmed=1`}
-					variant="outline"
-				>
-					+ {t("anotherBank")}
+				<ButtonLink href="/payments/new" variant="outline">
+					{t("newRequest")}
 				</ButtonLink>
 			</div>
 		</div>

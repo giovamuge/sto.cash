@@ -17,12 +17,16 @@ const SCREENS = [
 	{ name: "payments", path: "/payments", signedIn: true },
 	{ name: "payment", path: "/payments/p1", signedIn: true },
 	{ name: "request", path: "/payments/new", signedIn: true },
-	{ name: "connect", path: "/banks/connect", signedIn: true },
+	{ name: "connect", path: "/email/connect", signedIn: true },
 	{
 		name: "connect-inbox",
-		path: "/banks/connect?mailbox=m2",
+		path: "/email/connect?mailbox=m2",
 		signedIn: true,
 	},
+	{ name: "emails", path: "/email", signedIn: true },
+	{ name: "email", path: "/email/m1", signedIn: true },
+	{ name: "banks", path: "/banks", signedIn: true },
+	{ name: "bank", path: "/banks/s2", signedIn: true },
 	{
 		name: "payment-missing",
 		path: "/payments/nope",

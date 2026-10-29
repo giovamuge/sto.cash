@@ -23,6 +23,7 @@ public static class ProfileSlug
 			"app",
 			"auth",
 			"banks",
+			"email",
 			"help",
 			"link",
 			"login",

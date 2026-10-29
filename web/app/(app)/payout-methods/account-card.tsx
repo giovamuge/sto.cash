@@ -218,7 +218,7 @@ function Detection({
 					: t("detection.off")}
 			</p>
 			<ButtonLink
-				href={`/banks/connect?account=${accountId}`}
+				href={`/banks/add?account=${accountId}`}
 				variant="honey"
 				size="xs"
 			>

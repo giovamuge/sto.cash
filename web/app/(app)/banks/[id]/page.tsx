@@ -1,13 +1,14 @@
+import Link from "next/link"
 import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
-import { SubmitButton } from "@/components/submit-button"
 
-import { sendSourceProbeAction } from "@/app/(app)/banks/actions"
+import { removeBankAction } from "@/app/(app)/banks/actions"
 import { TemplateSection } from "@/app/(app)/banks/[id]/template-section"
-import { MailboxInbox } from "@/components/mailbox-inbox"
+import { ConfirmSubmit } from "@/components/confirm-submit"
 import { CopyButton } from "@/components/copy-button"
+import { FilterInstructions } from "@/components/filter-instructions"
 import { PollStatus } from "@/components/poll-status"
-import { ConnectionStateBadge } from "@/components/ui/badge"
+import { BankStatusBadge } from "@/components/ui/badge"
 import { ButtonLink } from "@/components/ui/button"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { OutputSection, Section } from "@/components/ui/section"
@@ -19,6 +20,8 @@ import {
 	listTemplates,
 } from "@/lib/api/notification-sources"
 import { listPayoutAccounts } from "@/lib/api/payouts"
+import { bankStatus } from "@/lib/mailboxes/bank-status"
+import { forwardingKindOf } from "@/lib/mailboxes/forwarding-kind"
 
 const FILTER_HELP = {
 	Gmail: "gmailHelp",
@@ -26,14 +29,23 @@ const FILTER_HELP = {
 	Manual: "manualHelp",
 } as const
 
+/**
+ * One bank: which email it writes to, whether its own mail has come through,
+ * the filter that forwards it, and its notification formats. Right after it
+ * was added to an email already connected, the page leads with that bank's
+ * own filter — the one thing left to do.
+ */
 export default async function BankPage({
 	params,
+	searchParams,
 }: {
 	params: Promise<{ id: string }>
+	searchParams: Promise<{ added?: string }>
 }) {
 	const t = await getTranslations("banks")
 	const common = await getTranslations("common")
 	const { id } = await params
+	const added = (await searchParams).added === "1"
 
 	const source = await getNotificationSource(id).catch((error) => {
 		if (error instanceof ApiError && error.isNotFound) {
@@ -56,6 +68,8 @@ export default async function BankPage({
 	const linked = accounts.find(
 		(account) => account.id === source.payoutAccountId,
 	)
+	const status = bankStatus(source, mailbox ?? undefined)
+	const kind = mailbox ? forwardingKindOf(mailbox) : null
 
 	return (
 		<>
@@ -76,12 +90,29 @@ export default async function BankPage({
 					</ButtonLink>
 				</div>
 
+				{added && mailbox?.ingestAddress ? (
+					<Section title={t("added.title").toUpperCase()}>
+						<div className="flex flex-col gap-4 p-4 sm:p-6">
+							<p className="text-sm">
+								{t("added.hint")}
+							</p>
+							<FilterInstructions
+								kind={kind ?? "Other"}
+								ingestAddress={mailbox.ingestAddress}
+								senders={[source.senderPattern]}
+								download={`/banks/${source.id}/filter`}
+								text={filter}
+							/>
+						</div>
+					</Section>
+				) : null}
+
 				<Section
 					title={t("senderStrip").toUpperCase()}
 					aside={
-						<ConnectionStateBadge
-							state={source.state}
-							label={t(`state.${source.state}`)}
+						<BankStatusBadge
+							status={status}
+							label={t(`status.${status}`)}
 						/>
 					}
 				>
@@ -90,91 +121,36 @@ export default async function BankPage({
 							{source.senderPattern}
 						</Detail>
 						<Detail label={t("mailboxAddress")}>
-							{mailbox?.address ?? "—"}
-						</Detail>
-						<Detail label={t("ingestAddress")} mono>
-							{mailbox?.ingestAddress ?? "—"}
+							{mailbox ? (
+								<Link href={`/email/${mailbox.id}`}>
+									{mailbox.address}
+								</Link>
+							) : (
+								"—"
+							)}
 						</Detail>
 						<Detail label={t("linkedAccount")}>
 							{linked?.displayName ??
 								t("noLinkedAccount")}
 						</Detail>
 					</dl>
-
-					{mailbox && mailbox.state !== "Connected" ? (
-						<div className="border-t-2 border-dashed border-paper-400 bg-paper-200 p-4">
-							{mailbox.forwardingConfirmationCode ? (
-								<>
-									<p className="text-xs text-ink-700">
-										{t("confirmationHint")}
-									</p>
-									<div className="mt-2 flex flex-wrap items-center gap-3">
-										<code className="font-mono text-sm text-ink-900">
-											{
-												mailbox.forwardingConfirmationCode
-											}
-										</code>
-										<CopyButton
-											value={
-												mailbox.forwardingConfirmationCode
-											}
-											label={common("copy")}
-											copiedLabel={common(
-												"copied",
-											)}
-											variant="honey"
-											size="xs"
-										/>
-										{mailbox.forwardingConfirmationUrl ? (
-											<ButtonLink
-												href={
-													mailbox.forwardingConfirmationUrl
-												}
-												variant="outline"
-												size="sm"
-											>
-												{t(
-													"confirmationOpen",
-												)}
-											</ButtonLink>
-										) : null}
-									</div>
-								</>
-							) : (
-								<p className="text-xs text-ink-700">
-									{mailbox.forwardingBlocked
-										? t("forwardingBlocked")
-										: t("confirmationWaiting")}
-								</p>
-							)}
-						</div>
-					) : null}
-
-					{source.state === "Pending" ? (
-						<div className="flex flex-wrap items-center gap-3 border-t-2 border-dashed border-paper-400 bg-paper-200 p-4">
-							<p className="flex-1 text-xs text-ink-700">
-								{t("awaitingProbeHint")}
-							</p>
-							<form action={sendSourceProbeAction}>
-								<input
-									type="hidden"
-									name="id"
-									value={source.id}
-								/>
-								<SubmitButton
-									variant="honey"
-									size="sm"
-								>
-									{t("resendProbe")}
-								</SubmitButton>
-							</form>
-						</div>
-					) : null}
+					<div className="flex flex-wrap items-center gap-3 border-t-2 border-dashed border-paper-400 bg-paper-200 p-4">
+						<p className="min-w-0 flex-1 text-xs text-ink-700">
+							{t(`statusHint.${status}`)}
+						</p>
+						{status === "setup" && mailbox ? (
+							<ButtonLink
+								href={`/email/connect?mailbox=${mailbox.id}`}
+								variant="honey"
+								size="sm"
+							>
+								{t("finish")} →
+							</ButtonLink>
+						) : null}
+					</div>
 				</Section>
 
-				{mailbox ? <MailboxInbox mailbox={mailbox} /> : null}
-
-				{filter ? (
+				{filter && !added ? (
 					<OutputSection
 						title={`${t("filter.title").toUpperCase()} — ${source.filterFormat}`}
 						aside={
@@ -192,7 +168,11 @@ export default async function BankPage({
 							</span>
 						}
 					>
-						<pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-paper-300">
+						<pre
+							tabIndex={0}
+							aria-label={t("filter.title")}
+							className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-paper-300"
+						>
 							{filter}
 						</pre>
 					</OutputSection>
@@ -202,6 +182,21 @@ export default async function BankPage({
 					sourceId={source.id}
 					templates={templates}
 				/>
+
+				<Section title={t("remove.title").toUpperCase()}>
+					<div className="flex flex-wrap items-center gap-3 p-4">
+						<p className="min-w-0 flex-1 text-xs text-ink-700">
+							{t("remove.hint")}
+						</p>
+						<ConfirmSubmit
+							action={removeBankAction}
+							fields={{ id: source.id }}
+							label={t("remove.button")}
+							confirm={t("remove.confirm")}
+							keep={t("remove.keep")}
+						/>
+					</div>
+				</Section>
 			</PageBody>
 		</>
 	)

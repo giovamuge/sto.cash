@@ -23,6 +23,24 @@ export function getMailboxInbox(id: string) {
 	return apiFetch<InboxEntry[]>(`/connected-mailboxes/${id}/inbox`)
 }
 
+/**
+ * One rule for every bank on the mailbox, as text: Atom XML for Gmail, a
+ * Sieve script, or plain instructions. 409 while the mailbox has no bank.
+ */
+export function getMailboxFilter(id: string) {
+	return apiFetch<string>(`/connected-mailboxes/${id}/filter`)
+}
+
+/**
+ * Removes a forwarding mailbox with its banks and inbox; payments stay. The
+ * owner's own forwarding and filter are theirs to delete — StoCash cannot.
+ */
+export function deleteMailbox(id: string) {
+	return apiFetch<void>(`/connected-mailboxes/${id}`, {
+		method: "DELETE",
+	})
+}
+
 /** A directly connected Gmail inbox: which Google account granted read access. */
 export type DirectStatus = {
 	accountEmail: string

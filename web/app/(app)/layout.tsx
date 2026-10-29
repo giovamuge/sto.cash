@@ -9,6 +9,7 @@ import { SESSION_EXPIRED } from "@/lib/session"
 import { ApiError, ApiUnavailableError } from "@/lib/api/client"
 import { me } from "@/lib/api/auth"
 import { listPayments } from "@/lib/api/payments"
+import { listConnectedMailboxes } from "@/lib/api/connected-mailboxes"
 import { listNotificationSources } from "@/lib/api/notification-sources"
 import { listPayoutAccounts } from "@/lib/api/payouts"
 
@@ -47,11 +48,13 @@ export default async function AppLayout({
 	// The sidebar counts what the pages below it list, and both reads are
 	// deduplicated per request, so this costs no extra round trip. Failure is
 	// swallowed: a broken count must not take down the page it decorates.
-	const [payments, accounts, sources] = await Promise.all([
-		listPayments().catch(() => []),
-		listPayoutAccounts().catch(() => []),
-		listNotificationSources().catch(() => []),
-	])
+	const [payments, accounts, sources, mailboxes] =
+		await Promise.all([
+			listPayments().catch(() => []),
+			listPayoutAccounts().catch(() => []),
+			listNotificationSources().catch(() => []),
+			listConnectedMailboxes().catch(() => []),
+		])
 
 	return (
 		<div className="grid min-h-dvh grid-cols-1 md:grid-cols-[268px_1fr]">
@@ -65,6 +68,7 @@ export default async function AppLayout({
 					payments: payments.length,
 					accounts: accounts.length,
 					sources: sources.length,
+					mailboxes: mailboxes.length,
 					review: payments.filter(
 						(payment) => payment.status === "NeedsReview",
 					).length,
@@ -92,6 +96,7 @@ export default async function AppLayout({
 						"request",
 						"banks",
 						"connect",
+						"email",
 						"link",
 						"payoutMethods",
 						"settings",

@@ -49,6 +49,13 @@ export async function getSourceFilter(id: string): Promise<string> {
 	return apiFetch<string>(`/notification-sources/${id}/filter`)
 }
 
+/** Takes a bank off its mailbox, with its templates. */
+export function deleteNotificationSource(id: string) {
+	return apiFetch<void>(`/notification-sources/${id}`, {
+		method: "DELETE",
+	})
+}
+
 export function listTemplates(sourceId: string) {
 	return apiFetch<ExtractionTemplate[]>(
 		`/notification-sources/${sourceId}/templates`,

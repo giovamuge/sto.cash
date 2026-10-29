@@ -115,6 +115,12 @@ export type NotificationSource = {
 	payoutAccountId: string | null
 	createdAt: string
 	verifiedAt: string | null
+	/**
+	 * When the bank's own mail first came through. The probe proves the
+	 * forwarding and the filter's marker; only this proves the filter catches
+	 * the bank's sender too.
+	 */
+	firstNotificationAt: string | null
 }
 
 export type CreateNotificationSourceInput = {
@@ -174,5 +180,7 @@ export type InboxEntry = {
 	/** For a notification, the reconciliation outcome's name. */
 	outcome: string | null
 	paymentId: string | null
+	/** The bank whose sender this matched; null for a sender never configured. */
+	notificationSourceId: string | null
 	body: string | null
 }
