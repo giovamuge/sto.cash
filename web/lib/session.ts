@@ -28,8 +28,8 @@ export const SESSION_COOKIE = "stocash_session"
  * gives up with ERR_TOO_MANY_REDIRECTS. The login page becomes unreachable
  * precisely when it is the only page that would help.
  *
- * The stale cookie is left in place; it is already worthless, and signing in
- * overwrites it.
+ * The proxy deletes the stale cookie when it sees this marker, so the visitor
+ * is signed out from then on — and can reach sign-up, not only sign-in.
  */
 export const SESSION_EXPIRED = "expired"
 

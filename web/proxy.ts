@@ -85,6 +85,16 @@ export function proxy(request: NextRequest) {
 	const repudiated =
 		request.nextUrl.searchParams.has(SESSION_EXPIRED)
 
+	// The layout that got the 401 could not delete the cookie; this response
+	// can. Left in place, it would still read as "signed in" on the next
+	// click — "Create an account" bounced to the app, the app back here — so
+	// the visitor could never leave the sign-in page.
+	if (signedIn && repudiated) {
+		const response = NextResponse.next()
+		response.cookies.delete(SESSION_COOKIE)
+		return response
+	}
+
 	if (
 		signedIn &&
 		isAuthRoute &&

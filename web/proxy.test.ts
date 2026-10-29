@@ -132,6 +132,19 @@ describe("a session the API has rejected", () => {
 		).toBeNull()
 	})
 
+	// Otherwise the next click — "Create an account" — still looked signed
+	// in, went to the app, got 401 and landed back on sign-in.
+	it("deletes the stale cookie", () => {
+		const response = proxy(
+			request(`/signin?${SESSION_EXPIRED}=1`, true),
+		)
+		expect(response.headers.get("set-cookie")).toMatch(
+			new RegExp(
+				`^${SESSION_COOKIE}=;.*Expires=Thu, 01 Jan 1970`,
+			),
+		)
+	})
+
 	it("still bounces an ordinary visit to sign-in", () => {
 		expect(destination("/signin", true)).toBe("/")
 	})
