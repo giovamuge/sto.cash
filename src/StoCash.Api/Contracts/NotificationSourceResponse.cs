@@ -15,7 +15,8 @@ public sealed record NotificationSourceResponse(
 	EmailConnectionState State,
 	Guid? PayoutAccountId,
 	DateTimeOffset CreatedAt,
-	DateTimeOffset? VerifiedAt
+	DateTimeOffset? VerifiedAt,
+	DateTimeOffset? FirstNotificationAt
 )
 {
 	public static NotificationSourceResponse FromDomain(NotificationSource source) =>
@@ -32,6 +33,7 @@ public sealed record NotificationSourceResponse(
 			source.State,
 			source.PayoutAccountId,
 			source.CreatedAt,
-			source.VerifiedAt
+			source.VerifiedAt,
+			source.FirstNotificationAt
 		);
 }

@@ -47,6 +47,13 @@ public sealed class InboxEntry
 
 	public Guid? PaymentId { get; private set; }
 
+	/// <summary>
+	/// The source whose sender this message matched, or null for a sender the
+	/// owner has not configured — which is how a filter catching the wrong mail
+	/// shows up in the inbox.
+	/// </summary>
+	public Guid? NotificationSourceId { get; private set; }
+
 	public string? Body { get; private set; }
 
 	public DateTimeOffset? BodyExpiresAt { get; private set; }
@@ -84,11 +91,17 @@ public sealed class InboxEntry
 	/// What ingestion made of the message. Replayed on a retry, so it simply
 	/// takes the latest word rather than refusing a second one.
 	/// </summary>
-	public void Classify(InboxEntryKind kind, string? outcome = null, Guid? paymentId = null)
+	public void Classify(
+		InboxEntryKind kind,
+		string? outcome = null,
+		Guid? paymentId = null,
+		Guid? notificationSourceId = null
+	)
 	{
 		Kind = kind;
 		Outcome = Cap(outcome, MaxOutcomeLength);
 		PaymentId = paymentId;
+		NotificationSourceId = notificationSourceId;
 
 		if (kind != InboxEntryKind.ProviderMessage)
 		{

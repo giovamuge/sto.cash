@@ -37,6 +37,7 @@ public sealed class MailboxInbox(
 		InboxEntryKind kind,
 		string? outcome = null,
 		Guid? paymentId = null,
+		Guid? notificationSourceId = null,
 		CancellationToken cancellationToken = default
 	)
 	{
@@ -64,7 +65,7 @@ public sealed class MailboxInbox(
 			dbContext.InboxEntries.Add(entry);
 		}
 
-		entry.Classify(kind, outcome, paymentId);
+		entry.Classify(kind, outcome, paymentId, notificationSourceId);
 		entry.TryKeepBody(message.Body, now + options.Value.InboxBodyRetention);
 
 		await dbContext.SaveChangesAsync(cancellationToken);
@@ -74,11 +75,16 @@ public sealed class MailboxInbox(
 	/// Records what ingestion made of a message, when it is attributed to a
 	/// mailbox. SelfHosted has no ingest address, so nothing is recorded there.
 	/// </summary>
+	/// <param name="notificationSourceId">
+	/// The source the sender matched, or null for a sender the owner never
+	/// configured.
+	/// </param>
 	public Task RecordAsync(
 		EmailMessage message,
 		MessageAttribution attribution,
 		InboxEntryKind kind,
 		ReconciliationResult? result,
+		Guid? notificationSourceId = null,
 		CancellationToken cancellationToken = default
 	) =>
 		attribution is { ConnectedMailboxId: { } mailboxId, OwnerUserId: { } ownerUserId }
@@ -89,6 +95,7 @@ public sealed class MailboxInbox(
 				kind,
 				result?.Outcome.ToString(),
 				result?.PaymentId,
+				notificationSourceId,
 				cancellationToken
 			)
 			: Task.CompletedTask;

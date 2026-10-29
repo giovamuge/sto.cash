@@ -76,6 +76,17 @@ public sealed partial class NotificationSource
 	public DateTimeOffset CreatedAt { get; private set; }
 	public DateTimeOffset? VerifiedAt { get; private set; }
 
+	/// <summary>
+	/// When a message from this source's own sender first came through.
+	///
+	/// The probe proves the forwarding and the filter's marker half; only the
+	/// bank's own traffic proves the sender half. Until this is set the owner
+	/// is told the source is still waiting for its first notification, rather
+	/// than shown a verification that never covered it. Only the first arrival
+	/// is kept, and it outlives the inbox's retention.
+	/// </summary>
+	public DateTimeOffset? FirstNotificationAt { get; private set; }
+
 	private NotificationSource() { }
 
 	public static NotificationSource Create(

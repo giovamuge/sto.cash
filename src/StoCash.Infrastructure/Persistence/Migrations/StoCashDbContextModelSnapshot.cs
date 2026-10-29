@@ -110,6 +110,9 @@ namespace StoCash.Infrastructure.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("NotificationSourceId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Outcome")
                         .HasMaxLength(40)
                         .HasColumnType("TEXT");
@@ -259,6 +262,9 @@ namespace StoCash.Infrastructure.Migrations
 
                     b.Property<int>("FilterFormat")
                         .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset?>("FirstNotificationAt")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("IbanLabel")
                         .HasMaxLength(100)

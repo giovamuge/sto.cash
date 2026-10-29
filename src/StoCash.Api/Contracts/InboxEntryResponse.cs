@@ -3,6 +3,10 @@ using StoCash.Domain.Mailboxes;
 namespace StoCash.Api.Contracts;
 
 /// <param name="Outcome">For a notification, what reconciliation decided.</param>
+/// <param name="NotificationSourceId">
+/// The source whose sender the message matched; null for a sender the owner
+/// has not configured.
+/// </param>
 /// <param name="Body">
 /// Only for a provider message, and only until it expires. Plain text written
 /// by whoever sent the message — the <c>From</c> header can be forged — so a
@@ -18,6 +22,7 @@ public sealed record InboxEntryResponse(
 	InboxEntryKind Kind,
 	string? Outcome,
 	Guid? PaymentId,
+	Guid? NotificationSourceId,
 	string? Body
 )
 {
@@ -30,6 +35,7 @@ public sealed record InboxEntryResponse(
 			entry.Kind,
 			entry.Outcome,
 			entry.PaymentId,
+			entry.NotificationSourceId,
 			entry.BodyExpiresAt > now ? entry.Body : null
 		);
 }

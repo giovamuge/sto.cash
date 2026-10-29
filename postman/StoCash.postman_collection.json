@@ -2426,6 +2426,11 @@
 									"    }",
 									"});",
 									"",
+									"pm.test('No notification has come through the new source yet', function () {",
+									"    pm.expect(json).to.have.property('firstNotificationAt');",
+									"    pm.expect(json.firstNotificationAt).to.be.null;",
+									"});",
+									"",
 									"pm.collectionVariables.set('notification_source_gmail_id', json.id);"
 								]
 							}
@@ -5554,6 +5559,12 @@
 									"    pm.expect(google).to.be.an('object');",
 									"    pm.expect(google.from).to.eql('forwarding-noreply@google.com');",
 									"    pm.expect(google.body).to.include('Confirmation code: 123456789');",
+									"});",
+									"",
+									"pm.test('Google is not one of the owner\\'s sources', function () {",
+									"    const google = pm.response.json().find(e => e.kind === 'ProviderMessage');",
+									"    pm.expect(google).to.have.property('notificationSourceId');",
+									"    pm.expect(google.notificationSourceId).to.be.null;",
 									"});"
 								]
 							}

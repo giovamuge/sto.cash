@@ -107,5 +107,20 @@ public class NotificationSourceVerificationServiceTests : IDisposable
 		Assert.Equal(EmailConnectionState.Connected, stored!.State);
 	}
 
+	[Fact]
+	public async Task RecordArrivalAsync_KeepsOnlyTheFirstArrival()
+	{
+		var source = await SeedPendingSourceAsync("VRFYX7K29Q4M");
+		var first = _timeProvider.GetUtcNow();
+
+		await _sut.RecordArrivalAsync(source.Id);
+		_timeProvider.Advance(TimeSpan.FromDays(3));
+		await _sut.RecordArrivalAsync(source.Id);
+
+		_database.Context.ChangeTracker.Clear();
+		var stored = await _database.Context.NotificationSources.FindAsync(source.Id);
+		Assert.Equal(first, stored!.FirstNotificationAt);
+	}
+
 	public void Dispose() => _database.Dispose();
 }

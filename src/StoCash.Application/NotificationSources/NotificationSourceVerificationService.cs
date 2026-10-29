@@ -77,6 +77,25 @@ public sealed partial class NotificationSourceVerificationService(
 		return true;
 	}
 
+	/// <summary>
+	/// Records the first message from a source's own sender. An update by id
+	/// rather than a tracked change: the source may come from a scope loaded
+	/// by another context, and only the first arrival may win.
+	/// </summary>
+	public Task RecordArrivalAsync(Guid sourceId, CancellationToken cancellationToken = default)
+	{
+		var now = timeProvider.GetUtcNow();
+
+		return dbContext
+			.NotificationSources.Where(source =>
+				source.Id == sourceId && source.FirstNotificationAt == null
+			)
+			.ExecuteUpdateAsync(
+				setters => setters.SetProperty(source => source.FirstNotificationAt, now),
+				cancellationToken
+			);
+	}
+
 	[GeneratedRegex(@"VRFY[0-9A-HJKMNPQRSTVWXYZ]{8}")]
 	private static partial Regex CodeRegex();
 }

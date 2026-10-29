@@ -64,7 +64,7 @@ public sealed class EmailIngestionPipeline(
 				attribution,
 				InboxEntryKind.ProviderMessage,
 				null,
-				cancellationToken
+				cancellationToken: cancellationToken
 			);
 			return MessageIngestionResult.ForwardingConfirmation;
 		}
@@ -82,13 +82,19 @@ public sealed class EmailIngestionPipeline(
 				attribution,
 				InboxEntryKind.VerificationProbe,
 				null,
-				cancellationToken
+				cancellationToken: cancellationToken
 			);
 			return MessageIngestionResult.VerificationProbe;
 		}
 
 		var matched = NotificationSourceResolver.Match(attribution.Sources, message.From);
 		var match = await sourceResolver.WithTemplatesAsync(matched, cancellationToken);
+
+		// Readable or not, the bank's own mail proves the filter's sender half.
+		if (match.Source is { } source)
+		{
+			await verificationService.RecordArrivalAsync(source.Id, cancellationToken);
+		}
 
 		var notification = parser.Parse(message, match.Source, match.Templates);
 		if (notification is null)
@@ -102,6 +108,7 @@ public sealed class EmailIngestionPipeline(
 				attribution,
 				InboxEntryKind.Unreadable,
 				null,
+				match.Source?.Id,
 				cancellationToken
 			);
 			return MessageIngestionResult.NotParseable;
@@ -135,6 +142,7 @@ public sealed class EmailIngestionPipeline(
 			attribution,
 			InboxEntryKind.Notification,
 			result,
+			match.Source?.Id,
 			cancellationToken
 		);
 		return MessageIngestionResult.Reconciled(result);
