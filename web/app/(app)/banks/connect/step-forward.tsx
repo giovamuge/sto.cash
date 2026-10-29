@@ -11,9 +11,13 @@ const GMAIL_FORWARDING =
 
 /**
  * Google's own gate: Gmail forwards nothing to an address until the address
- * has proved it receives mail. Google sends it a code; StoCash intercepts the
- * code on this mailbox's address and shows it here, so the user copies it
- * back without ever needing access to that inbox.
+ * has proved it receives mail. Google sends it a confirmation link (a code, in
+ * its older format); StoCash intercepts it on this mailbox's address and shows
+ * it here, so the user confirms without ever needing access to that inbox.
+ *
+ * Going on is always allowed, arrived or not: the user may have confirmed
+ * from somewhere else, and nothing here is the proof anyway. The probe at the
+ * end is — it only comes back if Google forwards through the filter.
  */
 export async function StepForward({
 	mailbox,
@@ -25,6 +29,7 @@ export async function StepForward({
 	const t = await getTranslations("connect.forward")
 	const common = await getTranslations("common")
 	const code = mailbox.forwardingConfirmationCode
+	const link = mailbox.forwardingConfirmationUrl
 
 	return (
 		<div className="flex flex-col gap-5 p-4 sm:p-6">
@@ -58,41 +63,78 @@ export async function StepForward({
 				<li>{t("waitCode")}</li>
 			</ol>
 
-			{code ? (
+			{code || link ? (
 				<div className="anim-pop flex flex-col items-center gap-3 rounded-tile border-3 border-ink bg-honey p-4 text-center">
 					<span className="micro-label">
 						{t("codeArrived")}
 					</span>
-					<div className="flex items-center gap-3">
-						<code className="font-mono text-3xl font-extrabold tracking-label">
-							{code}
-						</code>
-						<CopyButton
-							value={code}
-							label={common("copy")}
-							copiedLabel={common("copied")}
-							size="sm"
-						/>
-					</div>
-					<p className="max-w-[48ch] text-xs">
-						{t("pasteCode")}
-					</p>
+					{link ? (
+						<>
+							<ButtonLink
+								href={link}
+								target="_blank"
+								rel="noopener noreferrer"
+								variant="outline"
+							>
+								{t("confirmLink")} ↗
+							</ButtonLink>
+							<p className="max-w-[48ch] text-xs">
+								{t("confirmHint")}
+							</p>
+						</>
+					) : null}
+					{code ? (
+						<>
+							<div className="flex items-center gap-3">
+								<code className="font-mono text-3xl font-extrabold tracking-label">
+									{code}
+								</code>
+								<CopyButton
+									value={code}
+									label={common("copy")}
+									copiedLabel={common("copied")}
+									size="sm"
+								/>
+							</div>
+							<p className="max-w-[48ch] text-xs">
+								{t("pasteCode")}
+							</p>
+						</>
+					) : null}
 					<p className="max-w-[48ch] rounded-xl bg-paper-50 px-3 py-2 text-xs font-bold">
 						⚠ {t("doNotForwardAll")}
 					</p>
 					<ButtonLink href={next}>{t("done")} →</ButtonLink>
 				</div>
-			) : mailbox.forwardingBlocked ? (
-				<p className="rounded-tile border-2 border-ember-600 bg-ember-600/10 p-3 text-xs font-bold text-ember-600">
-					{t("blocked")}
-				</p>
 			) : (
-				<div className="flex items-center gap-3 rounded-tile border-2 border-dashed border-paper-400 bg-paper-100 p-4">
-					<span className="anim-blink text-moss">●</span>
-					<p className="text-xs text-ink-700">
-						{t("waiting")}
-					</p>
-					<AutoRefresh />
+				<div className="flex flex-col gap-3">
+					{mailbox.forwardingBlocked ? (
+						<p className="rounded-tile border-2 border-ember-600 bg-ember-600/10 p-3 text-xs font-bold text-ember-600">
+							{t("blocked")}
+						</p>
+					) : (
+						<div className="flex items-center gap-3 rounded-tile border-2 border-dashed border-paper-400 bg-paper-100 p-4">
+							<span className="anim-blink text-moss">
+								●
+							</span>
+							<p className="text-xs text-ink-700">
+								{t("waiting")}
+							</p>
+							<AutoRefresh />
+						</div>
+					)}
+					<div className="flex flex-wrap items-center gap-3">
+						<ButtonLink
+							href={next}
+							variant="outline"
+							size="sm"
+						>
+							{t("alreadyConfirmed")} →
+						</ButtonLink>
+						<p className="min-w-0 flex-1 text-xs text-ink-700">
+							{t("provenLater")}
+						</p>
+					</div>
 				</div>
 			)}
 

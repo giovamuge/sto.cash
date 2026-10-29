@@ -60,7 +60,11 @@ internal sealed partial class ConnectScreen(
 		}
 
 		var waiting =
-			(model.Step == ConnectStep.Forward && model.Mailbox?.ForwardingConfirmationCode is null)
+			(
+				model.Step == ConnectStep.Forward
+				&& model.Mailbox
+					is { ForwardingConfirmationCode: null, ForwardingConfirmationUrl: null }
+			)
 			|| model.Step == ConnectStep.Verify;
 
 		if (waiting)

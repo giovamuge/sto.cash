@@ -84,13 +84,14 @@ const mailbox = {
 	verifiedAt: at(-699),
 }
 
-// Half way through the setup: Google's confirmation has arrived, and the
-// sto.cash inbox shows it next to what came through afterwards.
+// Half way through the setup: Google's confirmation has arrived — a link and no
+// code, as Google sends it today — and the sto.cash inbox shows it next to what
+// came through afterwards.
 const pendingMailbox = {
 	...mailbox,
 	id: "m2",
 	state: "Pending",
-	forwardingConfirmationCode: "123456789",
+	forwardingConfirmationCode: null,
 	forwardingConfirmationUrl:
 		"https://mail-settings.google.com/mail/vf-ANGjdJ8-example",
 	verifiedAt: null,
@@ -120,12 +121,13 @@ const inbox = [
 	{
 		id: "i1",
 		from: "forwarding-noreply@google.com",
-		subject: "(#123456789) Conferma di inoltro Gmail",
+		subject:
+			"(Conferma inoltro Gmail - Posta ricevuta da giulia@gmail.com)",
 		receivedAt: at(-45),
 		kind: "ProviderMessage",
 		outcome: null,
 		paymentId: null,
-		body: "giulia@gmail.com ha chiesto di inoltrare automaticamente la posta al tuo indirizzo.\n\nCodice di conferma: 123456789",
+		body: "giulia@gmail.com ha richiesto l'inoltro automatico della posta al tuo indirizzo.\n\nFai clic sul link di seguito per confermare la richiesta:\n\nhttps://mail-settings.google.com/mail/vf-ANGjdJ8-example",
 	},
 ]
 

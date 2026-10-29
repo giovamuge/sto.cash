@@ -6,8 +6,10 @@ using StoCash.Mobile.Ui.Navigation;
 namespace StoCash.Mobile.Views;
 
 /// <summary>
-/// Google's own gate. The code Google mails to the ingest address is
-/// intercepted by StoCash and appears here by itself.
+/// Google's own gate. The confirmation Google mails to the ingest address — a
+/// link, or a code in its older format — is intercepted by StoCash and appears
+/// here by itself. Going on is always allowed: the probe at the end is the
+/// proof, not this step.
 /// </summary>
 internal sealed partial class ConnectScreen
 {
@@ -40,12 +42,21 @@ internal sealed partial class ConnectScreen
 			},
 		};
 
-		if (mailbox.ForwardingConfirmationCode is not { } code)
+		var code = mailbox.ForwardingConfirmationCode;
+		var link = mailbox.ForwardingConfirmationUrl;
+		if (code is null && link is null)
 		{
 			step.Children.Add(
 				mailbox.ForwardingBlocked
 					? Notices.Error(Strings.Web("connect.forward.blocked"))
 					: Notices.Info(Strings.Web("connect.forward.waiting"))
+			);
+			step.Children.Add(
+				Rows.Group(
+					null,
+					Strings.Web("connect.forward.provenLater"),
+					Buttons.Outline(Strings.Web("connect.forward.alreadyConfirmed"), Confirmed())
+				)
 			);
 			step.Children.Add(Inbox());
 			return step;
@@ -55,22 +66,26 @@ internal sealed partial class ConnectScreen
 			Rows.Group(
 				Strings.Web("connect.forward.codeArrived"),
 				Strings.Web("connect.forward.doNotForwardAll"),
-				Copyable(Strings.Web("connect.forward.pasteCode"), code)
+				link is null
+					? null
+					: Buttons.Honey(
+						Strings.Web("connect.forward.confirmLink"),
+						new Command(() => _ = Launcher.Default.OpenAsync(link))
+					),
+				code is null ? null : Copyable(Strings.Web("connect.forward.pasteCode"), code)
 			)
 		);
-		step.Children.Add(
-			Buttons.Cta(
-				Strings.Web("connect.forward.done"),
-				new Command(() =>
-				{
-					model.ConfirmForwarding();
-					Render();
-				})
-			)
-		);
+		step.Children.Add(Buttons.Cta(Strings.Web("connect.forward.done"), Confirmed()));
 		step.Children.Add(Inbox());
 		return step;
 	}
+
+	private Command Confirmed() =>
+		new(() =>
+		{
+			model.ConfirmForwarding();
+			Render();
+		});
 
 	/// <summary>The sto.cash inbox, where Google's message and the test arrive.</summary>
 	private View Inbox() =>

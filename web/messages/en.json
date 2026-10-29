@@ -533,6 +533,7 @@
 			"provider": "which email do you use?",
 			"submit": "Continue",
 			"invalid": "Check the email address.",
+			"unavailable": "This installation can't issue forwarding addresses yet. Whoever runs it needs to configure the ingest domain and key.",
 			"providers": {
 				"Gmail": {
 					"name": "Gmail or Google Workspace",
@@ -563,13 +564,17 @@
 			"openSettings": "Open Gmail's forwarding settings.",
 			"openGmail": "Open Gmail",
 			"addAddress": "Press “Add a forwarding address” and paste this address:",
-			"waitCode": "Google will send a code: it shows up here.",
-			"waiting": "Waiting for Google's code… it usually arrives within a minute.",
-			"codeArrived": "Google's confirmation code",
+			"waitCode": "Google will send a message with a confirmation link: it shows up here.",
+			"waiting": "Waiting for Google's message… it usually arrives within a minute.",
+			"codeArrived": "Google's confirmation arrived",
+			"confirmLink": "Confirm on Google",
+			"confirmHint": "Google's page opens: press “Confirm”.",
 			"pasteCode": "Paste it in Gmail and tap “Verify”.",
 			"doNotForwardAll": "Then keep “Disable forwarding”: the filter forwards only bank notifications.",
-			"done": "Done, I pasted it",
-			"blocked": "The code never arrived. Work accounts may block forwarding: ask your admin, or pick “Other”."
+			"done": "Done, I've confirmed",
+			"alreadyConfirmed": "I've already confirmed on Google",
+			"provenLater": "The real check comes later: a test email from sto.cash has to come back here through your filter.",
+			"blocked": "Google's message never arrived. Work accounts may block forwarding: ask your admin, or pick “Other”."
 		},
 		"bank": {
 			"pick": "who sends the notifications",

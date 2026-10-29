@@ -533,6 +533,7 @@
 			"provider": "che posta usi?",
 			"submit": "Continua",
 			"invalid": "Controlla l'indirizzo email.",
+			"unavailable": "Questa installazione non può ancora generare indirizzi di inoltro. Chi la gestisce deve configurare il dominio e la chiave di ingest.",
 			"providers": {
 				"Gmail": {
 					"name": "Gmail o Google Workspace",
@@ -563,13 +564,17 @@
 			"openSettings": "Apri le impostazioni di inoltro di Gmail.",
 			"openGmail": "Apri Gmail",
 			"addAddress": "Premi «Aggiungi un indirizzo di inoltro» e incolla questo indirizzo:",
-			"waitCode": "Google manderà un codice: comparirà qui.",
-			"waiting": "In attesa del codice di Google… di solito arriva in meno di un minuto.",
-			"codeArrived": "codice di conferma di Google",
+			"waitCode": "Google manderà un messaggio con un link di conferma: comparirà qui.",
+			"waiting": "In attesa del messaggio di Google… di solito arriva in meno di un minuto.",
+			"codeArrived": "conferma di Google arrivata",
+			"confirmLink": "Conferma su Google",
+			"confirmHint": "Si apre la pagina di Google: premi «Conferma».",
 			"pasteCode": "Incollalo in Gmail e premi «Verifica».",
 			"doNotForwardAll": "Poi lascia «Disattiva inoltro»: il filtro inoltrerà solo le notifiche della banca.",
-			"done": "Fatto, l'ho incollato",
-			"blocked": "Il codice non è arrivato. Con un account di lavoro l'inoltro può essere bloccato: chiedi all'amministratore o scegli «Altro»."
+			"done": "Fatto, ho confermato",
+			"alreadyConfirmed": "Ho già confermato su Google",
+			"provenLater": "La verifica vera arriva dopo: una mail di prova di sto.cash deve tornare qui passando dal tuo filtro.",
+			"blocked": "Il messaggio di Google non è arrivato. Con un account di lavoro l'inoltro può essere bloccato: chiedi all'amministratore o scegli «Altro»."
 		},
 		"bank": {
 			"pick": "da chi arrivano le notifiche",

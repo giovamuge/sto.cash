@@ -53,8 +53,15 @@ export async function connectMailboxAction(
 		// Idempotent per address: a second bank from the same inbox gets the
 		// mailbox, and the verified forwarding address, it already has.
 		mailbox = await connectMailbox(parsed.data)
-	} catch {
-		return { error: "common.genericError" }
+	} catch (error) {
+		// 501: a Cloud deployment with no ingest domain or key cannot issue
+		// the address forwarding needs — the operator's to fix, not the user's.
+		return {
+			error:
+				error instanceof ApiError && error.status === 501
+					? "connect.email.unavailable"
+					: "common.genericError",
+		}
 	}
 
 	redirect(
