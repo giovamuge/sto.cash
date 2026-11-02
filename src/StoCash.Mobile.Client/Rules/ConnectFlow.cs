@@ -7,31 +7,32 @@ namespace StoCash.Mobile.Client.Rules;
 public enum ConnectStep
 {
 	Email,
+	Banks,
 	Forward,
-	Bank,
 	Filter,
 	Verify,
 	Done,
 }
 
 /// <summary>What the flow knows; everything but the two flags comes from the server.</summary>
-/// <param name="ForwardingConfirmed">The user said they pasted Google's code — nothing on our side can tell.</param>
+/// <param name="Sources">The banks on this mailbox.</param>
+/// <param name="ForwardingConfirmed">The user said they confirmed on Google — nothing on our side can tell.</param>
 /// <param name="ProbeSent">The user said the filter is imported and a probe went out.</param>
 public sealed record ConnectState(
 	bool SelfHosted,
 	ConnectedMailboxResponse? Mailbox,
-	NotificationSourceResponse? Source,
+	IReadOnlyList<NotificationSourceResponse> Sources,
 	bool ForwardingConfirmed,
 	bool ProbeSent
 );
 
 /// <summary>
-/// Which step of connecting a bank to show — the same function as the web
-/// console's resolve-step.ts, so leaving the flow on one and resuming it on the
-/// other lands on the same step. The order is the one Google imposes: the
-/// forwarding address is confirmed before a filter can forward to it, and the
-/// probe only makes sense once a filter exists to carry it. A direct
-/// connection skips all three, having been proven by its login.
+/// Which step of connecting an email to show — the same function as the web
+/// console's email/connect/resolve-step.ts, so leaving the flow on one and
+/// resuming it on the other lands on the same step. Banks come before
+/// forwarding so the first filter carries all of them; Google's confirmation
+/// comes before the filter, because Gmail forwards nothing to an unconfirmed
+/// address; the probe that comes back connects the mailbox and every bank.
 /// </summary>
 public static class ConnectFlow
 {
@@ -42,42 +43,39 @@ public static class ConnectFlow
 			return ConnectStep.Email;
 		}
 
-		if (mailbox.Method == MailboxMethod.Direct)
+		if (state.Sources.Count == 0)
 		{
-			return state.Source is null ? ConnectStep.Bank : ConnectStep.Done;
+			return ConnectStep.Banks;
 		}
 
-		if (state.Source is { } source)
+		if (
+			state.SelfHosted
+			|| mailbox.Method == MailboxMethod.Direct
+			|| mailbox.State == EmailConnectionState.Connected
+		)
 		{
-			return source.State == EmailConnectionState.Connected ? ConnectStep.Done
-				: state.ProbeSent ? ConnectStep.Verify
-				: ConnectStep.Filter;
+			return ConnectStep.Done;
 		}
 
-		var needsForwarding =
-			!state.SelfHosted
-			&& mailbox.Provider == FilterFormat.Gmail
-			&& mailbox.State != EmailConnectionState.Connected
-			&& !state.ForwardingConfirmed;
+		if (mailbox.Provider == FilterFormat.Gmail && !state.ForwardingConfirmed)
+		{
+			return ConnectStep.Forward;
+		}
 
-		return needsForwarding ? ConnectStep.Forward : ConnectStep.Bank;
+		return state.ProbeSent ? ConnectStep.Verify : ConnectStep.Filter;
 	}
 
 	/// <summary>The steps a given setup goes through, for the progress bar.</summary>
-	public static IReadOnlyList<ConnectStep> Steps(
-		bool selfHosted,
-		FilterFormat? provider,
-		bool direct
-	) =>
-		selfHosted || direct ? [ConnectStep.Email, ConnectStep.Bank, ConnectStep.Done]
+	public static IReadOnlyList<ConnectStep> Steps(bool selfHosted, FilterFormat? provider) =>
+		selfHosted ? [ConnectStep.Email, ConnectStep.Banks, ConnectStep.Done]
 		: provider == FilterFormat.Gmail
 			?
 			[
 				ConnectStep.Email,
+				ConnectStep.Banks,
 				ConnectStep.Forward,
-				ConnectStep.Bank,
 				ConnectStep.Filter,
 				ConnectStep.Verify,
 			]
-		: [ConnectStep.Email, ConnectStep.Bank, ConnectStep.Filter, ConnectStep.Verify];
+		: [ConnectStep.Email, ConnectStep.Banks, ConnectStep.Filter, ConnectStep.Verify];
 }

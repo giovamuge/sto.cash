@@ -49,7 +49,8 @@ public sealed record NotificationSourceResponse(
 	EmailConnectionState State,
 	Guid? PayoutAccountId,
 	DateTimeOffset CreatedAt,
-	DateTimeOffset? VerifiedAt
+	DateTimeOffset? VerifiedAt,
+	DateTimeOffset? FirstNotificationAt = null
 );
 
 public sealed record CreateNotificationSourceRequest(

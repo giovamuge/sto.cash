@@ -1,84 +1,26 @@
-using StoCash.Domain.Notifications;
-using StoCash.Mobile.Ui;
+using StoCash.Mobile.Client.Rules;
 using StoCash.Mobile.Ui.Components;
 using StoCash.Mobile.Ui.Localization;
 
 namespace StoCash.Mobile.Views;
 
 /// <summary>
-/// Which inbox, and how its mail reaches StoCash: forwarding with a filter —
-/// the default, no password given — or a direct, read-only connection
-/// through Google's consent screen. A mailbox already connected is one tap away, so a second bank
-/// never re-types an address or repeats Google's verification.
+/// The email whose notifications should reach sto.cash, and which kind of
+/// mail it is — guessed from the address, since it decides which guide
+/// follows, and the owner's to correct: a company domain can be Gmail or
+/// Outlook underneath.
 /// </summary>
 internal sealed partial class ConnectScreen
 {
-	private bool _direct;
+	private string _address = "";
+	private ForwardingKind _kind = ForwardingKind.Gmail;
+	private bool _kindChosen;
 
 	private View EmailStep()
 	{
-		var step = new VerticalStackLayout { Spacing = 24 };
-
-		if (model.Mailboxes.Count > 0)
-		{
-			step.Children.Add(
-				Rows.Group(
-					Strings.Web("connect.email.existing"),
-					null,
-					[
-						.. model.Mailboxes.Select(mailbox =>
-							Rows.Row(
-								mailbox.Address,
-								tapped: () =>
-								{
-									model.Use(mailbox);
-									model.ConfirmForwarding();
-									_ = ReloadAsync();
-								}
-							)
-						),
-					]
-				)
-			);
-		}
-
-		if (!model.SelfHosted)
-		{
-			step.Children.Add(
-				Rows.Group(
-					Strings.Web("connect.email.method"),
-					null,
-					Choice(
-						Strings.Web("connect.email.methods.forward.name"),
-						Strings.Web("connect.email.methods.forward.hint"),
-						!_direct,
-						() => Method(direct: false)
-					),
-					Choice(
-						Strings.Web("connect.email.methods.direct.name"),
-						Strings.Web("connect.email.methods.direct.hint"),
-						_direct,
-						() => Method(direct: true)
-					)
-				)
-			);
-		}
-
-		step.Children.Add(_direct ? DirectForm() : ForwardingForm());
-		return step;
-	}
-
-	private void Method(bool direct)
-	{
-		_direct = direct;
-		Render();
-	}
-
-	private View ForwardingForm()
-	{
 		var address = Inputs.Entry("mario.rossi@gmail.com", email: true);
 		address.Keyboard = Keyboard.Email;
-		var provider = FilterFormat.Gmail;
+		address.Text = _address;
 
 		var fields = new List<Forms.Field>
 		{
@@ -89,30 +31,38 @@ internal sealed partial class ConnectScreen
 		if (!model.SelfHosted)
 		{
 			fields.Add(
-				Rows.RadioGroup<FilterFormat>(
+				Rows.RadioGroup<ForwardingKind>(
 					Strings.Web("connect.email.provider"),
 					null,
 					[
-						(
-							FilterFormat.Gmail,
-							Strings.Web("connect.email.providers.Gmail.name"),
-							null
-						),
-						(
-							FilterFormat.Sieve,
-							Strings.Web("connect.email.providers.Sieve.name"),
-							null
-						),
-						(
-							FilterFormat.Manual,
-							Strings.Web("connect.email.providers.Manual.name"),
-							null
-						),
+						.. Enum.GetValues<ForwardingKind>()
+							.Select(option =>
+								(
+									option,
+									Strings.Web($"connect.email.kinds.{option}.name"),
+									(string?)Strings.Web($"connect.email.kinds.{option}.hint")
+								)
+							),
 					],
-					provider,
-					chosen => provider = chosen
+					_kind,
+					chosen =>
+					{
+						_kind = chosen;
+						_kindChosen = true;
+					}
 				)
 			);
+			// A guess only until the owner picks one by hand.
+			address.Unfocused += (_, _) =>
+			{
+				_address = address.Text ?? "";
+				var guess = ForwardingKinds.Guess(_address);
+				if (!_kindChosen && guess != _kind)
+				{
+					_kind = guess;
+					Render();
+				}
+			};
 		}
 
 		fields.Add(
@@ -129,7 +79,7 @@ internal sealed partial class ConnectScreen
 						return;
 					}
 
-					await DoAsync(() => model.ConnectForwardingAsync(address.Text, provider));
+					await DoAsync(() => model.ConnectAsync(address.Text, _kind));
 				})
 			)
 		);

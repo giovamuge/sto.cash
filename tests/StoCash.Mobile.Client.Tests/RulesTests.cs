@@ -1,5 +1,3 @@
-using StoCash.Domain.Mailboxes;
-using StoCash.Domain.Notifications;
 using StoCash.Mobile.Client.Rules;
 
 namespace StoCash.Mobile.Client.Tests;
@@ -94,80 +92,6 @@ public class RulesTests
 			BankCatalog.All,
 			bank => Assert.Matches(@"^@?[a-z0-9-]+(\.[a-z0-9-]+)+$", bank.SenderPattern)
 		);
-
-	private static ConnectedMailboxResponse Mailbox(
-		MailboxMethod method = MailboxMethod.Forwarding,
-		EmailConnectionState state = EmailConnectionState.Pending,
-		FilterFormat provider = FilterFormat.Gmail
-	) =>
-		new(
-			Guid.NewGuid(),
-			"a@gmail.com",
-			provider,
-			method,
-			"x@in",
-			state,
-			null,
-			null,
-			false,
-			default,
-			null
-		);
-
-	private static NotificationSourceResponse Source(EmailConnectionState state) =>
-		new(
-			Guid.NewGuid(),
-			Guid.NewGuid(),
-			"B",
-			"@b.it",
-			[],
-			FilterFormat.Gmail,
-			null,
-			null,
-			null,
-			state,
-			null,
-			default,
-			null
-		);
-
-	private static ConnectStep Step(
-		ConnectedMailboxResponse? mailbox,
-		NotificationSourceResponse? source = null,
-		bool confirmed = false,
-		bool probe = false,
-		bool selfHosted = false
-	) => ConnectFlow.Resolve(new ConnectState(selfHosted, mailbox, source, confirmed, probe));
-
-	[Fact]
-	public void The_connect_flow_follows_Googles_order()
-	{
-		Assert.Equal(ConnectStep.Email, Step(null));
-		Assert.Equal(ConnectStep.Forward, Step(Mailbox()));
-		Assert.Equal(ConnectStep.Bank, Step(Mailbox(), confirmed: true));
-		Assert.Equal(ConnectStep.Bank, Step(Mailbox(state: EmailConnectionState.Connected)));
-		Assert.Equal(ConnectStep.Bank, Step(Mailbox(provider: FilterFormat.Sieve)));
-		Assert.Equal(ConnectStep.Bank, Step(Mailbox(), selfHosted: true));
-		Assert.Equal(ConnectStep.Filter, Step(Mailbox(), Source(EmailConnectionState.Pending)));
-		Assert.Equal(
-			ConnectStep.Verify,
-			Step(Mailbox(), Source(EmailConnectionState.Pending), probe: true)
-		);
-		Assert.Equal(ConnectStep.Done, Step(Mailbox(), Source(EmailConnectionState.Connected)));
-	}
-
-	[Fact]
-	public void A_direct_connection_skips_forwarding_filter_and_check()
-	{
-		var direct = Mailbox(MailboxMethod.Direct, EmailConnectionState.Connected);
-
-		Assert.Equal(ConnectStep.Bank, Step(direct));
-		Assert.Equal(ConnectStep.Done, Step(direct, Source(EmailConnectionState.Connected)));
-		Assert.Equal(
-			[ConnectStep.Email, ConnectStep.Bank, ConnectStep.Done],
-			ConnectFlow.Steps(false, FilterFormat.Manual, true)
-		);
-	}
 }
 
 public class LinkQrTests

@@ -81,6 +81,7 @@ internal sealed partial class SourceDetailScreen : Screen
 		}
 
 		_page.Children.Add(Templates());
+		_page.Children.Add(Remove());
 	}
 
 	private View Identity(NotificationSourceResponse source)

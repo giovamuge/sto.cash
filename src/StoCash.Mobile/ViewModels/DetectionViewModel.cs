@@ -5,15 +5,12 @@ using StoCash.Mobile.Services;
 
 namespace StoCash.Mobile.ViewModels;
 
-/// <summary>What watches for money arriving: mailboxes, their banks, and the health of direct logins.</summary>
+/// <summary>What watches for money arriving: the connected emails and the banks linked to each.</summary>
 internal sealed class DetectionViewModel(StoCashApiClient api, ISessionFlow flow)
 {
 	public IReadOnlyList<ConnectedMailboxResponse> Mailboxes { get; private set; } = [];
 
 	public IReadOnlyList<NotificationSourceResponse> Sources { get; private set; } = [];
-
-	public IReadOnlyDictionary<Guid, DirectMailboxStatusResponse> Direct { get; private set; } =
-		new Dictionary<Guid, DirectMailboxStatusResponse>();
 
 	public IReadOnlyDictionary<Guid, string> AccountNames { get; private set; } =
 		new Dictionary<Guid, string>();
@@ -36,22 +33,6 @@ internal sealed class DetectionViewModel(StoCashApiClient api, ISessionFlow flow
 				account => account.Id,
 				account => account.DisplayName
 			);
-
-			var direct = new Dictionary<Guid, DirectMailboxStatusResponse>();
-			foreach (
-				var mailbox in Mailboxes.Where(mailbox => mailbox.Method == MailboxMethod.Direct)
-			)
-			{
-				try
-				{
-					direct[mailbox.Id] = await api.GetDirectStatusAsync(mailbox.Id);
-				}
-				catch (ApiException)
-				{
-					// No status for this one; its row simply shows none.
-				}
-			}
-			Direct = direct;
 		}
 		catch (ApiException failure) when (failure.IsUnauthorized)
 		{
@@ -63,17 +44,27 @@ internal sealed class DetectionViewModel(StoCashApiClient api, ISessionFlow flow
 		}
 	}
 
-	public async Task DisconnectAsync(Guid mailboxId)
+	/// <summary>Revokes a direct connection, or removes a forwarding email with its banks.</summary>
+	public async Task RemoveAsync(ConnectedMailboxResponse mailbox)
 	{
+		var failed = false;
 		try
 		{
-			await api.DisconnectDirectAsync(mailboxId);
+			if (mailbox.Method == MailboxMethod.Direct)
+			{
+				await api.DisconnectDirectAsync(mailbox.Id);
+			}
+			else
+			{
+				await api.DeleteMailboxAsync(mailbox.Id);
+			}
 		}
 		catch (ApiException)
 		{
-			Failed = true;
+			failed = true;
 		}
 
 		await RefreshAsync();
+		Failed |= failed;
 	}
 }

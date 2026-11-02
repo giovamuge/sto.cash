@@ -22,7 +22,7 @@ public static partial class MauiProgram
 			{
 				case "connect":
 					var connect = services.GetRequiredService<ConnectScreen>();
-					connect.Start(sourceId: parts.Length > 1 ? Guid.Parse(parts[1]) : null);
+					connect.Start(parts.Length > 1 ? Guid.Parse(parts[1]) : null);
 					await Nav.PushAsync(top, Chrome.Detail(connect));
 					break;
 				case "tabs":

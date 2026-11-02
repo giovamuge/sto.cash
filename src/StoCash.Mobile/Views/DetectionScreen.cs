@@ -1,6 +1,5 @@
-using StoCash.Domain.Mailboxes;
-using StoCash.Domain.Notifications;
 using StoCash.Mobile.Client.Contracts;
+using StoCash.Mobile.Client.Rules;
 using StoCash.Mobile.Ui;
 using StoCash.Mobile.Ui.Components;
 using StoCash.Mobile.Ui.Localization;
@@ -10,9 +9,9 @@ using StoCash.Mobile.ViewModels;
 namespace StoCash.Mobile.Views;
 
 /// <summary>
-/// The console's Detection page: one group per mailbox, a row per bank it
-/// brings mail for, each saying in a word where it stands. A bank still being
-/// set up opens the exact step it stopped at; a connected one its details.
+/// The console's Email and Banks pages in one: a group per connected email, a
+/// row per bank linked to it, each saying in a word where it stands. An email
+/// still being set up resumes at the exact step it stopped at.
 /// </summary>
 internal sealed partial class DetectionScreen(
 	DetectionViewModel model,
@@ -36,10 +35,10 @@ internal sealed partial class DetectionScreen(
 
 	protected override View Build() => new ScrollView { Content = _page };
 
-	private Task OpenConnectAsync(Guid? sourceId)
+	private Task OpenConnectAsync(Guid? mailboxId, bool adding = false)
 	{
 		var screen = connect();
-		screen.Start(sourceId: sourceId);
+		screen.Start(mailboxId, adding: adding);
 		return Nav.PushAsync(this, Chrome.Detail(screen));
 	}
 
@@ -57,44 +56,45 @@ internal sealed partial class DetectionScreen(
 			_page.Children.Add(Mailbox(mailbox));
 		}
 
-		var empty = model.Sources.Count == 0 && model.Mailboxes.Count == 0;
 		_page.Children.Add(
 			Rows.Group(
 				null,
-				Strings.Web(empty ? "banks.empty" : "banks.subtitle"),
-				Rows.Action($"+ {Strings.Web("banks.connect")}", () => _ = OpenConnectAsync(null))
+				Strings.Web(model.Mailboxes.Count == 0 ? "email.empty" : "email.subtitle"),
+				Rows.Action($"+ {Strings.Web("email.connect")}", () => _ = OpenConnectAsync(null))
 			)
 		);
 	}
 
-	private View Row(NotificationSourceResponse source)
+	/// <summary>
+	/// "Receiving" only once the bank's own mail came through; a bank whose
+	/// email is unfinished resumes that email's flow where it stopped.
+	/// </summary>
+	private View Row(NotificationSourceResponse source, ConnectedMailboxResponse mailbox)
 	{
 		var account =
 			source.PayoutAccountId is { } id && model.AccountNames.TryGetValue(id, out var name)
 				? name
 				: source.SenderPattern;
-		var (label, color) = source.State switch
+		var status = BankStatuses.Of(source, mailbox);
+		var color = status switch
 		{
-			EmailConnectionState.Connected => ("banks.state.Connected", Theme.Role.Success),
-			EmailConnectionState.Pending => ("banks.finish", Theme.Role.Warning),
-			_ => ("banks.state.Disconnected", Theme.Role.Tertiary),
+			BankStatus.Receiving => Theme.Role.Success,
+			BankStatus.Waiting => Theme.Role.Accent,
+			BankStatus.Setup => Theme.Role.Warning,
+			_ => Theme.Role.Tertiary,
 		};
 
 		return Rows.Row(
 			source.DisplayName,
 			account,
-			trailing: Pills.Badge(Strings.Web(label), color),
-			tapped: () => _ = OpenAsync(source)
+			trailing: Pills.Badge(Strings.Web($"banks.status.{BankStatuses.Key(status)}"), color),
+			tapped: () =>
+				_ = status == BankStatus.Setup ? OpenConnectAsync(mailbox.Id) : OpenAsync(source)
 		);
 	}
 
 	private Task OpenAsync(NotificationSourceResponse source)
 	{
-		if (source.State == EmailConnectionState.Pending)
-		{
-			return OpenConnectAsync(source.Id);
-		}
-
 		var screen = detail();
 		screen.SourceId = source.Id;
 		return Nav.PushAsync(this, Chrome.Detail(screen));

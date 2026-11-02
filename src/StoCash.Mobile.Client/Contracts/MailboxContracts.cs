@@ -28,6 +28,7 @@ public sealed record InboxEntryResponse(
 	InboxEntryKind Kind,
 	string? Outcome,
 	Guid? PaymentId,
+	Guid? NotificationSourceId,
 	string? Body
 );
 

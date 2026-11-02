@@ -44,10 +44,6 @@ internal sealed partial class ConnectScreen
 		return Surfaces.Card(new VerticalStackLayout { Spacing = 8, Children = { body, copy } });
 	}
 
-	/// <summary>A one-of-several choice as a radio row.</summary>
-	private static View Choice(string title, string? subtitle, bool selected, Action chosen) =>
-		Rows.Radio(title, subtitle, selected, chosen);
-
 	private static int IndexOf(IReadOnlyList<ConnectStep> steps, ConnectStep step)
 	{
 		for (var index = 0; index < steps.Count; index++)
