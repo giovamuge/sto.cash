@@ -63,18 +63,26 @@ public sealed class GmailMailboxReceiverTests : IDisposable
 	}
 
 	[Fact]
-	public async Task Reads_only_mail_newer_than_the_grant_and_moves_the_boundary()
+	public async Task Reads_only_mail_newer_than_the_grant_and_moves_the_boundary_once_processed()
 	{
 		var mailbox = await ConnectAsync();
 		_gmail.Add("old", Now.AddMinutes(-5), "Bonifico di prima");
 		_gmail.Add("new", Now.AddMinutes(5), "Bonifico ricevuto");
 
-		var messages = await Receiver().ReceiveAsync();
+		var batch = await Receiver().ReceiveAsync();
 
-		var message = Assert.Single(messages);
+		var message = Assert.Single(batch.Messages);
 		Assert.Equal("Bonifico ricevuto", message.Subject);
 		Assert.Equal(TestMailboxes.Addresses.AddressFor(mailbox), message.DeliveredTo);
 		Assert.Contains("from:@finecobank.com", _gmail.LastQuery);
+
+		// Read, not yet processed: the boundary has not moved.
+		Assert.Equal(
+			Now.ToUnixTimeMilliseconds(),
+			Assert.Single(_database.Context.MailboxCredentials).WatchFrom
+		);
+
+		await batch.AcknowledgeAsync(1, CancellationToken.None);
 		Assert.Equal(
 			Now.AddMinutes(5).ToUnixTimeMilliseconds(),
 			Assert.Single(_database.Context.MailboxCredentials).WatchFrom
@@ -87,7 +95,7 @@ public sealed class GmailMailboxReceiverTests : IDisposable
 		var mailbox = await ConnectAsync();
 		_google.AccessToken = GmailAccessToken.Revoked;
 
-		Assert.Empty(await Receiver().ReceiveAsync());
+		Assert.Empty((await Receiver().ReceiveAsync()).Messages);
 
 		Assert.Equal(MailboxMethod.Forwarding, mailbox.Method);
 		Assert.Equal(EmailConnectionState.Disconnected, mailbox.State);
@@ -102,7 +110,7 @@ public sealed class GmailMailboxReceiverTests : IDisposable
 		_gmail.Add("new", Now.AddMinutes(5), "Bonifico ricevuto");
 		_gmail.Add("broken", Now.AddMinutes(6), body: null);
 
-		Assert.Empty(await Receiver().ReceiveAsync());
+		Assert.Empty((await Receiver().ReceiveAsync()).Messages);
 		Assert.Equal(
 			Now.ToUnixTimeMilliseconds(),
 			Assert.Single(_database.Context.MailboxCredentials).WatchFrom

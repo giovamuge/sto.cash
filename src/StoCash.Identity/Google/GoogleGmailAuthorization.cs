@@ -120,7 +120,12 @@ public sealed class GoogleGmailAuthorization(HttpClient httpClient, IOptions<OAu
 				? GmailAccessToken.Revoked
 				: GmailAccessToken.Unavailable;
 		}
-		catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+		// A timeout is Google being unavailable; the caller stopping the run is
+		// not, and must stop it.
+		catch (Exception ex)
+			when (ex is HttpRequestException
+				|| (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested)
+			)
 		{
 			return GmailAccessToken.Unavailable;
 		}
@@ -136,7 +141,10 @@ public sealed class GoogleGmailAuthorization(HttpClient httpClient, IOptions<OAu
 			using var content = Form(new Dictionary<string, string> { ["token"] = refreshToken });
 			using var _ = await httpClient.PostAsync(RevokeEndpoint, content, cancellationToken);
 		}
-		catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+		catch (Exception ex)
+			when (ex is HttpRequestException
+				|| (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested)
+			)
 		{
 			// Best effort: the grant is deleted here regardless.
 		}

@@ -22,7 +22,8 @@ Implementations:
   sender AND its keywords, `after:` the boundary, via GmailSearchTerm — the
   same term the Gmail filter uses), messages are fetched as raw MIME, and the
   boundary (MailboxCredential.WatchFrom, Gmail's internalDate) moves only when
-  every match of the run was fetched. Not the operational mailbox.
+  every match of the run was fetched, and then only past the ones processed.
+  Each inbox has its own timeout. Not the operational mailbox.
 - RelayedEmailReceiver — push-style, behind `POST /inbound/email`: raw MIME
   pushed by the Cloudflare Email Worker (deploy/cloudflare) with the SMTP
   envelope recipient, HMAC-signed over both (RelaySignature). Attribution uses
@@ -39,9 +40,11 @@ Implementations:
 Mailbox polling is idempotent: messages are never marked \Seen; instead a
 single MailboxCheckpoint row per folder tracks only the last processed UID
 (no per-message log — just "the last one read", by id, nothing else, in
-line with the privacy/minimal-persistence rules above). The checkpoint only
-advances past a message once it has been handled successfully, so a failed
-cycle naturally retries it on the next poll. Reconciliation itself is also
+line with the privacy/minimal-persistence rules above). Reading moves nothing:
+a receiver returns a ReceivedBatch, and the runner acknowledges it after
+processing, so the checkpoint advances past the messages actually handled and
+stops before the first one that was not — a stop, a fault or a timeout
+mid-batch leaves the rest to be read again on the next poll. Reconciliation itself is also
 idempotent regardless of how many times a notification is processed.
 
 For performance, each poll only searches UIDs above the checkpoint (a UID

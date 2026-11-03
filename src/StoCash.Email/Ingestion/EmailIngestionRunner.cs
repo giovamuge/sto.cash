@@ -22,7 +22,7 @@ namespace StoCash.Email.Ingestion;
 /// the job did not do its job; swallowing the exception here would make a
 /// broken mailbox look like a successful run in `journalctl`.
 /// </summary>
-public sealed class EmailIngestionRunner(
+public sealed partial class EmailIngestionRunner(
 	IMailboxEmailReceiver receiver,
 	IDirectMailboxReceiver directReceiver,
 	NotificationSourceResolver sourceResolver,
@@ -36,7 +36,8 @@ public sealed class EmailIngestionRunner(
 	)
 	{
 		var settings = options.Value;
-		var messages = new List<EmailMessage>();
+		var batches = new List<ReceivedBatch>(2);
+		var timedOut = false;
 
 		if (settings.Enabled)
 		{
@@ -47,26 +48,22 @@ public sealed class EmailIngestionRunner(
 			);
 			if (operational is null)
 			{
-				return EmailIngestionOutcome.TimedOut();
+				timedOut = true;
 			}
-			messages.AddRange(operational);
+			else
+			{
+				batches.Add(operational);
+			}
 		}
 
 		// Inboxes connected directly are read whether or not the operational
-		// mailbox is configured: someone using StoCash only with their own
-		// Gmail has no operational mailbox at all.
-		var direct = await ReceiveWithTimeoutAsync(
-			directReceiver.ReceiveAsync,
-			settings.CycleTimeout,
-			cancellationToken
-		);
-		if (direct is null)
-		{
-			return EmailIngestionOutcome.TimedOut();
-		}
-		messages.AddRange(direct);
+		// mailbox is configured — someone using StoCash only with their own
+		// Gmail has none — and whether or not it answered: each is bounded on
+		// its own clock by the receiver.
+		var direct = await directReceiver.ReceiveAsync(cancellationToken);
+		batches.Add(direct);
 
-		if (!settings.Enabled && direct.Count == 0)
+		if (!settings.Enabled && direct.Messages.Count == 0)
 		{
 			logger.LogInformation(
 				"Operational mailbox disabled (Email:Imap:Enabled=false) and no direct mail; nothing to do"
@@ -74,54 +71,58 @@ public sealed class EmailIngestionRunner(
 			return EmailIngestionOutcome.Disabled();
 		}
 
-		logger.LogInformation("Received {MessageCount} new message(s)", messages.Count);
+		var received = batches.Sum(batch => batch.Messages.Count);
+		logger.LogInformation("Received {MessageCount} new message(s)", received);
 
-		if (messages.Count == 0)
-		{
-			return EmailIngestionOutcome.Completed(0, 0);
-		}
-
-		var scope = await sourceResolver.LoadScopeAsync(cancellationToken);
-
+		NotificationSourceScope? scope = null;
 		var processed = 0;
-		foreach (var message in messages)
+		foreach (var batch in batches)
 		{
-			await pipeline.ProcessAsync(message, scope, cancellationToken);
-			processed++;
+			if (batch.Messages.Count == 0)
+			{
+				// The mail the server filtered out is past too.
+				await batch.AcknowledgeAsync(0, CancellationToken.None);
+				continue;
+			}
+
+			scope ??= await sourceResolver.LoadScopeAsync(cancellationToken);
+			processed += await ProcessAsync(batch, scope, cancellationToken);
 		}
 
-		return EmailIngestionOutcome.Completed(messages.Count, processed);
+		return timedOut
+			? EmailIngestionOutcome.TimedOut(received, processed)
+			: EmailIngestionOutcome.Completed(received, processed);
 	}
 
 	/// <summary>
-	/// Returns null when the mailbox did not answer in time. The timeout
-	/// guards against a stalled IMAP connection holding the process open
-	/// indefinitely — with a periodic scheduler that would eventually pile up
-	/// runs that never finish.
+	/// Processes a batch in order and acknowledges what was handled — also when
+	/// a message fails or the run is stopped halfway, so the checkpoint moves
+	/// past the handled messages and no further.
 	/// </summary>
-	private async Task<IReadOnlyList<EmailMessage>?> ReceiveWithTimeoutAsync(
-		Func<CancellationToken, Task<IReadOnlyList<EmailMessage>>> receive,
-		TimeSpan cycleTimeout,
+	private async Task<int> ProcessAsync(
+		ReceivedBatch batch,
+		NotificationSourceScope scope,
 		CancellationToken cancellationToken
 	)
 	{
-		using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(
-			cancellationToken
-		);
-		timeoutSource.CancelAfter(cycleTimeout);
-
+		var handled = 0;
 		try
 		{
-			return await receive(timeoutSource.Token);
+			foreach (var message in batch.Messages)
+			{
+				await pipeline.ProcessAsync(message, scope, cancellationToken);
+				handled++;
+			}
 		}
-		catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+		catch
 		{
-			logger.LogError(
-				"Mailbox did not respond within {CycleTimeout}; no message was consumed and the "
-					+ "next run will resume from the same checkpoint",
-				cycleTimeout
-			);
-			return null;
+			await AcknowledgeAfterFailureAsync(batch, handled);
+			throw;
 		}
+
+		// Not cancellable: one UPDATE, and skipping it would only cost
+		// reading the same messages again.
+		await batch.AcknowledgeAsync(handled, CancellationToken.None);
+		return handled;
 	}
 }

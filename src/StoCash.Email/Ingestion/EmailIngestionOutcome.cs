@@ -14,9 +14,10 @@ public enum EmailIngestionStatus
 	Disabled,
 
 	/// <summary>
-	/// The mailbox did not answer within CycleTimeout. Nothing was consumed:
-	/// the checkpoint only moves once a message has actually been handled, so
-	/// the next run picks up exactly where this one stopped.
+	/// The operational mailbox did not answer within CycleTimeout. Nothing of
+	/// it was consumed — its checkpoint only moves once a message has been
+	/// handled — so the next run picks up exactly where this one stopped. Mail
+	/// from inboxes connected directly was still processed.
 	/// </summary>
 	TimedOut,
 }
@@ -30,7 +31,8 @@ public readonly record struct EmailIngestionOutcome(
 {
 	public static EmailIngestionOutcome Disabled() => new(EmailIngestionStatus.Disabled, 0, 0);
 
-	public static EmailIngestionOutcome TimedOut() => new(EmailIngestionStatus.TimedOut, 0, 0);
+	public static EmailIngestionOutcome TimedOut(int received = 0, int processed = 0) =>
+		new(EmailIngestionStatus.TimedOut, received, processed);
 
 	public static EmailIngestionOutcome Completed(int received, int processed) =>
 		new(EmailIngestionStatus.Completed, received, processed);

@@ -6,10 +6,11 @@ namespace StoCash.Application.Abstractions;
 /// Pull-style port: actively connects to a mailbox and fetches messages that
 /// have not been processed yet, as opposed to <see cref="IEmailReceiver"/>,
 /// which only transforms an already-obtained message.
+///
+/// Reading moves no checkpoint: the batch's acknowledgement does, after the
+/// messages were processed (<see cref="ReceivedBatch"/>).
 /// </summary>
 public interface IMailboxEmailReceiver
 {
-	Task<IReadOnlyList<EmailMessage>> ReceiveNewMessagesAsync(
-		CancellationToken cancellationToken = default
-	);
+	Task<ReceivedBatch> ReceiveNewMessagesAsync(CancellationToken cancellationToken = default);
 }
