@@ -5,6 +5,7 @@ public class UserSessionTests
 	private static readonly DateTimeOffset Now = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 	private static readonly TimeSpan Idle = TimeSpan.FromDays(7);
 	private static readonly TimeSpan Absolute = TimeSpan.FromDays(30);
+	private static readonly TimeSpan Resolution = TimeSpan.FromMinutes(5);
 
 	private static IssuedSession Issue() => UserSession.Issue(Guid.NewGuid(), Now, Idle, Absolute);
 
@@ -46,7 +47,7 @@ public class UserSessionTests
 		var session = Issue().Session;
 		var later = Now.AddDays(3);
 
-		var moved = session.Slide(later, Idle);
+		var moved = session.Slide(later, Idle, Resolution);
 
 		Assert.True(moved);
 		Assert.Equal(later + Idle, session.ExpiresAt);
@@ -66,11 +67,11 @@ public class UserSessionTests
 		// alive all the way to the ceiling.
 		for (var day = 5; day <= 25; day += 5)
 		{
-			Assert.True(session.Slide(Now.AddDays(day), Idle));
+			Assert.True(session.Slide(Now.AddDays(day), Idle, Resolution));
 		}
 
 		// A further slide here would reach day 35 without the ceiling.
-		session.Slide(Now.AddDays(28), Idle);
+		session.Slide(Now.AddDays(28), Idle, Resolution);
 
 		Assert.Equal(Now + Absolute, session.ExpiresAt);
 		Assert.False(session.IsActive(Now + Absolute));
@@ -84,10 +85,26 @@ public class UserSessionTests
 	{
 		var session = Issue().Session;
 
-		var moved = session.Slide(Now, Idle);
+		var moved = session.Slide(Now, Idle, Resolution);
 
 		Assert.False(moved);
 		Assert.Equal(Now + Idle, session.ExpiresAt);
+	}
+
+	/// <summary>
+	/// The case that matters: a client making requests seconds apart. Each
+	/// moves the deadline a little, and none of those is worth a write until
+	/// it has moved by the resolution.
+	/// </summary>
+	[Fact]
+	public void Slide_SkipsTheWriteForRequestsSecondsApart()
+	{
+		var session = Issue().Session;
+
+		Assert.False(session.Slide(Now.AddSeconds(10), Idle, Resolution));
+		Assert.False(session.Slide(Now.AddMinutes(4), Idle, Resolution));
+		Assert.True(session.Slide(Now.AddMinutes(6), Idle, Resolution));
+		Assert.Equal(Now.AddMinutes(6) + Idle, session.ExpiresAt);
 	}
 
 	[Fact]
@@ -96,7 +113,7 @@ public class UserSessionTests
 		var session = Issue().Session;
 		var afterExpiry = Now + Idle + TimeSpan.FromHours(1);
 
-		var moved = session.Slide(afterExpiry, Idle);
+		var moved = session.Slide(afterExpiry, Idle, Resolution);
 
 		Assert.False(moved);
 		Assert.False(session.IsActive(afterExpiry));
@@ -118,6 +135,6 @@ public class UserSessionTests
 		var session = Issue().Session;
 		session.Revoke(Now);
 
-		Assert.False(session.Slide(Now.AddHours(1), Idle));
+		Assert.False(session.Slide(Now.AddHours(1), Idle, Resolution));
 	}
 }

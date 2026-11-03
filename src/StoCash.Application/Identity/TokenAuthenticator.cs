@@ -65,9 +65,9 @@ public sealed class TokenAuthenticator(
 			return null;
 		}
 
-		// Slide reports whether the deadline actually moved, so a busy client
-		// does not turn every request into a write.
-		if (session.Slide(now, options.Value.SessionIdleLifetime))
+		// Slide reports whether the deadline moved enough to be worth a write,
+		// so a busy client does not turn every request into one.
+		if (session.Slide(now, options.Value.SessionIdleLifetime, options.Value.LastUsedResolution))
 		{
 			await sessions.UpdateAsync(session, cancellationToken);
 		}
