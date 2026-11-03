@@ -10,7 +10,7 @@ namespace StoCash.Api.Endpoints;
 /// and an account belonging to someone else answers exactly like one that does
 /// not exist.
 /// </summary>
-public static class PayoutAccountEndpoints
+public static partial class PayoutAccountEndpoints
 {
 	public static IEndpointRouteBuilder MapPayoutAccountEndpoints(this IEndpointRouteBuilder app)
 	{
@@ -23,6 +23,7 @@ public static class PayoutAccountEndpoints
 		group.MapPut("/{id:guid}", UpdateAsync);
 		group.MapPost("/{id:guid}/default", SetDefaultAsync);
 		group.MapDelete("/{id:guid}", DeleteAsync);
+		MapDetection(group);
 
 		return app;
 	}

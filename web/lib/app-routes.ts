@@ -13,6 +13,7 @@ export const APP_SEGMENTS: ReadonlySet<string> = new Set([
 	"auth",
 	"banks",
 	"email",
+	"inbox",
 	"link",
 	"mailboxes",
 	"pay",

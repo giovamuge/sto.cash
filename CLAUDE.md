@@ -211,7 +211,7 @@ DeploymentOptions.Mode (Deployment:Mode, default Cloud):
   already prove access. A NotificationSource connects immediately and no
   probe is sent.
 
-This changes only whether NotificationSourceService requires the OTP
+This changes only whether ConnectedMailboxService requires the OTP
 round-trip — not reconciliation, parsing, or the IMAP receiver.
 
 ---
@@ -219,9 +219,13 @@ round-trip — not reconciliation, parsing, or the IMAP receiver.
 # Notification sources
 
 NotificationSource (Domain) is one configured sender to watch for (a bank,
-PayPal, …), reusing EmailConnectionState. Onboarding, the OTP self-test and
-Gmail's forwarding confirmation are in
-src/StoCash.Application/NotificationSources/CLAUDE.md.
+PayPal, …) on one mailbox, reusing EmailConnectionState. It is backend-only:
+clients show payout accounts, and an account points at the source that
+watches it (PayoutAccount.NotificationSourceId — several accounts at one bank
+share one source, since its mail rarely says which account). The OTP
+self-test belongs to the mailbox, and the owner writes the forwarding filter
+by hand (a generated one is optional). Details, and Gmail's forwarding
+confirmation, are in src/StoCash.Application/NotificationSources/CLAUDE.md.
 
 Sender matching is anchored and scoped, and both halves matter. Anchored:
 MatchesSender compares the pattern against the From address's own domain as

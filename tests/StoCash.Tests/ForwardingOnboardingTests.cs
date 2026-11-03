@@ -108,28 +108,57 @@ public sealed class ForwardingOnboardingTests(StoCashHostFactory factory)
 
 	/// <summary>
 	/// Creating a source sends nothing. The probe goes out only when the user
-	/// says the filter is installed, which is the only moment it can come back.
+	/// says the filter is in place, which is the only moment it can come back —
+	/// and it is the mailbox's: it carries the words the owner's own filter
+	/// looks for, and coming back through it connects the mailbox.
 	/// </summary>
 	[Fact]
-	public async Task The_probe_is_sent_when_the_filter_is_installed_and_not_before()
+	public async Task The_probe_is_sent_when_the_filter_is_in_place_and_connects_the_mailbox()
 	{
 		var client = factory.CreateClient();
 		var session = await SignedInSessionAsync(client);
 		var mailbox = await ConnectAsync(client, session);
 
 		var before = ProbeCount();
-		var source = await AddSourceAsync(client, session, mailbox.Id);
+		await AddSourceAsync(client, session, mailbox.Id);
 		Assert.Equal(before, ProbeCount());
+
+		var declared = await SendAsync(
+			client,
+			HttpMethod.Put,
+			$"/connected-mailboxes/{mailbox.Id}/probe-keywords",
+			session,
+			new { keywords = new[] { "bonifico in ingresso" } }
+		);
+		declared.EnsureSuccessStatusCode();
 
 		var sent = await SendAsync(
 			client,
 			HttpMethod.Post,
-			$"/notification-sources/{source.Id}/send-probe",
+			$"/connected-mailboxes/{mailbox.Id}/send-probe",
 			session
 		);
 		sent.EnsureSuccessStatusCode();
 
 		Assert.Equal(before + 1, ProbeCount());
+		var probe = factory.Emails.SentMessages.Last(message =>
+			message.Subject.Contains(FilterMarker.VerifyMarker, StringComparison.Ordinal)
+		);
+		Assert.Contains("bonifico in ingresso", probe.Body, StringComparison.Ordinal);
+
+		var back = await client.PostAsJsonAsync(
+			"/dev/email/simulate",
+			new
+			{
+				from = "user@gmail.com",
+				subject = probe.Subject,
+				body = probe.Body,
+				deliveredTo = mailbox.IngestAddress,
+			}
+		);
+		back.EnsureSuccessStatusCode();
+
+		Assert.Equal("Connected", (await ReadAsync(client, session, mailbox.Id)).State);
 	}
 
 	private sealed record MailboxPayload(

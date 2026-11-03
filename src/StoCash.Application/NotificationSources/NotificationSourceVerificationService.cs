@@ -8,16 +8,17 @@ using StoCash.Infrastructure.Persistence;
 namespace StoCash.Application.NotificationSources;
 
 /// <summary>
-/// Detects a NotificationSource verification probe among incoming messages,
-/// before payment parsing runs. A probe is any message carrying a VRFY... code
-/// — matching that pattern is enough to treat the message as ours and stop the
+/// Detects a mailbox's verification probe among incoming messages, before
+/// payment parsing runs. A probe is any message carrying a VRFY... code —
+/// matching that pattern is enough to treat the message as ours and stop the
 /// caller from also trying to parse it as a payment notification, regardless
-/// of whether the code still matches a pending source (e.g. already verified,
-/// or unknown).
+/// of whether the code still matches a pending mailbox (e.g. already
+/// verified, or unknown). The probe carries the owner's declared filter words
+/// too, so without this it would look like a bank notice.
 ///
 /// The code lookup is scoped to the account the message was attributed to. A
 /// probe that arrives on one customer's ingest address must not be able to
-/// mark another customer's source Connected, however the code got into it.
+/// mark another customer's mailbox Connected, however the code got into it.
 /// </summary>
 public sealed partial class NotificationSourceVerificationService(
 	StoCashDbContext dbContext,
@@ -48,17 +49,17 @@ public sealed partial class NotificationSourceVerificationService(
 		}
 
 		var code = match.Value;
-		var source = await dbContext.NotificationSources.SingleOrDefaultAsync(
+		var mailbox = await dbContext.ConnectedMailboxes.SingleOrDefaultAsync(
 			candidate =>
 				candidate.VerificationCode == code
 				&& (ownerUserId == null || candidate.OwnerUserId == ownerUserId),
 			cancellationToken
 		);
 
-		if (source is null)
+		if (mailbox is null)
 		{
 			logger.LogWarning(
-				"Received a verification probe with a code {Code} that no source of the "
+				"Received a verification probe with a code {Code} that no mailbox of the "
 					+ "attributed account claims",
 				code
 			);
@@ -66,46 +67,35 @@ public sealed partial class NotificationSourceVerificationService(
 		}
 
 		var now = timeProvider.GetUtcNow();
-		if (source.TryVerify(code, now))
+		if (mailbox.State != EmailConnectionState.Connected && mailbox.TryVerify(code, now))
 		{
-			await ConnectMailboxAsync(source.ConnectedMailboxId, now, cancellationToken);
+			await ConnectSourcesAsync(mailbox.Id, now, cancellationToken);
 			await dbContext.SaveChangesAsync(cancellationToken);
-			logger.LogInformation(
-				"Notification source {Id} ({DisplayName}) verified",
-				source.Id,
-				source.DisplayName
-			);
+			logger.LogInformation("Connected mailbox {Id} verified", mailbox.Id);
 		}
 
 		return true;
 	}
 
 	/// <summary>
-	/// The probe crossed the mailbox's forwarding and the marker half of its
-	/// filter, which every bank on that mailbox shares: the mailbox is
-	/// connected, and so is every bank on it still waiting.
+	/// The probe crossed the mailbox's forwarding, which every bank on it
+	/// shares: every bank still waiting is connected with it.
 	/// </summary>
-	private async Task ConnectMailboxAsync(
+	private async Task ConnectSourcesAsync(
 		Guid mailboxId,
 		DateTimeOffset now,
 		CancellationToken cancellationToken
 	)
 	{
-		var mailbox = await dbContext.ConnectedMailboxes.SingleOrDefaultAsync(
-			candidate => candidate.Id == mailboxId,
-			cancellationToken
-		);
-		mailbox?.MarkConnected(now);
-
 		var waiting = await dbContext
 			.NotificationSources.Where(candidate =>
 				candidate.ConnectedMailboxId == mailboxId
 				&& candidate.State == EmailConnectionState.Pending
 			)
 			.ToListAsync(cancellationToken);
-		foreach (var sibling in waiting)
+		foreach (var source in waiting)
 		{
-			sibling.TryVerify(sibling.VerificationCode, now);
+			source.MarkConnected(now);
 		}
 	}
 

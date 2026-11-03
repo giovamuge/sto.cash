@@ -109,24 +109,56 @@ public class ClientContractTests
 	}
 
 	[Fact]
-	public async Task The_probe_goes_to_send_probe()
+	public async Task The_probe_goes_to_the_mailbox()
 	{
 		var id = Guid.NewGuid();
 		var handler = new StubHttp(
 			HttpStatusCode.OK,
 			$$"""
-			{"id":"{{id}}","connectedMailboxId":"{{Guid.NewGuid()}}","displayName":"Fineco","senderPattern":"@finecobank.com",
-			 "contentKeywords":[],"filterFormat":"Gmail","amountLabel":null,"ibanLabel":null,"debtorLabel":null,
-			 "state":"Pending","payoutAccountId":null,"createdAt":"2026-09-29T00:00:00+00:00","verifiedAt":null}
+			{"id":"{{id}}","address":"a@gmail.com","provider":"Gmail","method":"Forwarding",
+			 "ingestAddress":"x@in.sto.cash","state":"Pending","forwardingConfirmationCode":null,
+			 "forwardingConfirmationUrl":null,"forwardingBlocked":false,"probeKeywords":["bonifico in ingresso"],
+			 "createdAt":"2026-09-29T00:00:00+00:00","verifiedAt":null}
 			"""
 		);
 
-		await StubHttp.Client(handler).SendProbeAsync(id);
+		var mailbox = await StubHttp.Client(handler).SendMailboxProbeAsync(id);
 
 		Assert.EndsWith(
-			$"/notification-sources/{id}/send-probe",
+			$"/connected-mailboxes/{id}/send-probe",
 			handler.LastRequest!.RequestUri!.AbsolutePath
 		);
+		Assert.Equal(["bonifico in ingresso"], mailbox.ProbeKeywords);
+	}
+
+	[Fact]
+	public async Task Detection_is_turned_on_on_the_account()
+	{
+		var id = Guid.NewGuid();
+		var source = Guid.NewGuid();
+		var handler = new StubHttp(
+			HttpStatusCode.OK,
+			$$"""
+			{"id":"{{id}}","displayName":"Fineco","iban":null,"holderName":null,"bic":null,
+			 "payPalHandle":"x","satispayHandle":null,"revolutHandle":null,"isDefault":true,
+			 "supportsSepaQr":false,"notificationSourceId":"{{source}}","createdAt":"2026-09-29T00:00:00+00:00"}
+			"""
+		);
+
+		var account = await StubHttp
+			.Client(handler)
+			.EnableDetectionAsync(
+				id,
+				new EnableDetectionRequest(Guid.NewGuid(), "FinecoBank", "@finecobank.com")
+			);
+
+		Assert.Equal(HttpMethod.Put, handler.LastRequest!.Method);
+		Assert.EndsWith(
+			$"/payout-accounts/{id}/detection",
+			handler.LastRequest.RequestUri!.AbsolutePath
+		);
+		Assert.Contains("\"senderPattern\":\"@finecobank.com\"", handler.LastBody);
+		Assert.Equal(source, account.NotificationSourceId);
 	}
 
 	private const string PaymentJson = """

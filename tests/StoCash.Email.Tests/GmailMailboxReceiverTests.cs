@@ -51,7 +51,6 @@ public sealed class GmailMailboxReceiverTests : IDisposable
 				"Fineco",
 				"@finecobank.com",
 				FilterFormat.Gmail,
-				"123456",
 				Now,
 				contentKeywords: ["bonifico"]
 			)

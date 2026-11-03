@@ -4,15 +4,15 @@ using StoCash.Mobile.Ui.Navigation;
 
 namespace StoCash.Mobile.Views;
 
-/// <summary>Removing the bank, with the reminder that its filter is the owner's to delete.</summary>
+/// <summary>Turning detection off, with the reminder that the filter is the owner's to delete.</summary>
 internal sealed partial class SourceDetailScreen
 {
 	private View Remove() =>
 		Rows.Group(
 			null,
-			Strings.Web("banks.remove.hint"),
+			null,
 			Rows.Action(
-				Strings.Web("banks.remove.button"),
+				Strings.Web("account.detection.disable"),
 				() => _ = RemoveAsync(),
 				destructive: true
 			)
@@ -20,10 +20,10 @@ internal sealed partial class SourceDetailScreen
 
 	private async Task RemoveAsync()
 	{
-		var remove = Strings.Web("banks.remove.button");
+		var remove = Strings.Web("account.detection.disable");
 		var choice = await DisplayActionSheetAsync(
-			Strings.Web("banks.remove.confirm"),
-			Strings.Web("banks.remove.keep"),
+			Strings.Web("account.detection.disableConfirm"),
+			Strings.Web("account.detection.keep"),
 			remove
 		);
 		if (choice == remove && await _model.RemoveAsync())

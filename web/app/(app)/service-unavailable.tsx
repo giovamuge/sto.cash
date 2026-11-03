@@ -41,7 +41,7 @@ export async function ServiceUnavailable() {
 				</div>
 
 				<div className="flex flex-wrap items-center gap-3">
-					<Link href="/payments">
+					<Link href="/">
 						<Button>{t("retry")} →</Button>
 					</Link>
 

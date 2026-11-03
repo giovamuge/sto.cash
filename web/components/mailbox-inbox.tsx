@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/ui/button"
 import { Tag } from "@/components/ui/pill"
 import { Section } from "@/components/ui/section"
 import { getMailboxInbox } from "@/lib/api/connected-mailboxes"
+import type { PayoutAccount } from "@/lib/api/payouts"
 import type {
 	ConnectedMailbox,
 	InboxEntry,
@@ -22,6 +23,19 @@ const OUTCOME: Record<
 	Ambiguous: "review",
 	NotATransaction: "notATransaction",
 }
+
+type Mailbox = Pick<
+	ConnectedMailbox,
+	"id" | "address" | "ingestAddress" | "forwardingConfirmationUrl"
+>
+
+type AccountName = Pick<
+	PayoutAccount,
+	"displayName" | "notificationSourceId"
+>
+
+/** One message, with the email it reached. */
+export type InboxRow = { entry: InboxEntry; mailbox: Mailbox }
 
 /**
  * Everything that reached the mailbox's ingest address, and what became of
@@ -41,16 +55,15 @@ const OUTCOME: Record<
 export async function MailboxInbox({
 	mailbox,
 	sources = [],
+	accounts = [],
 }: {
-	mailbox: Pick<
-		ConnectedMailbox,
-		"id" | "ingestAddress" | "forwardingConfirmationUrl"
-	>
-	/** The banks on this mailbox, to name the one a message came from. */
+	mailbox: Mailbox
+	/** The bank senders on this mailbox, to tell a known sender from a stray one. */
 	sources?: readonly NotificationSource[]
+	/** The accounts those senders report on, which is how a message is named. */
+	accounts?: readonly AccountName[]
 }) {
 	const t = await getTranslations("inbox")
-	const format = await getFormatter()
 	const entries = await getMailboxInbox(mailbox.id).catch(
 		() => null,
 	)
@@ -77,87 +90,112 @@ export async function MailboxInbox({
 						: t("emptyNoAddress")}
 				</p>
 			) : (
-				<ul>
-					{entries.map((entry) => {
-						const bank = bankOf(entry, sources)
-						return (
-							<li
-								key={entry.id}
-								className="flex flex-col gap-2 border-b border-paper-300 px-4 py-3 last:border-b-0"
-							>
-								<div className="flex flex-wrap items-start justify-between gap-2">
-									<div className="min-w-0">
-										<p className="truncate text-sm font-bold">
-											{entry.subject ??
-												t("noSubject")}
-										</p>
-										<p className="truncate text-xs text-ink-700">
-											{bank
-												? `${bank} · `
-												: null}
-											{entry.from} ·{" "}
-											{format.dateTime(
-												new Date(
-													entry.receivedAt,
-												),
-												{
-													dateStyle:
-														"short",
-													timeStyle:
-														"short",
-												},
-											)}
-										</p>
-									</div>
-									<div className="flex flex-wrap gap-1.5">
-										{unrecognised(
-											entry,
-											sources,
-										) ? (
-											<Tag className="bg-ember-600 text-paper-50">
-												{t("unknownSender")}
-											</Tag>
-										) : null}
-										<Tag
-											className={
-												verdict(entry) ===
-												"settled"
-													? "bg-moss text-paper-50"
-													: undefined
-											}
-										>
-											{label(entry, t)}
-										</Tag>
-									</div>
-								</div>
-
-								{entry.paymentId ? (
-									<Link
-										href={`/payments/${entry.paymentId}`}
-										className="w-fit text-xs font-bold"
-									>
-										{t("openPayment")} →
-									</Link>
-								) : null}
-
-								{entry.kind === "ProviderMessage" ? (
-									<ProviderMessage
-										entry={entry}
-										confirmationUrl={
-											mailbox.forwardingConfirmationUrl
-										}
-										t={t}
-									/>
-								) : null}
-							</li>
-						)
-					})}
-				</ul>
+				<InboxRows
+					rows={entries.map((entry) => ({
+						entry,
+						mailbox,
+					}))}
+					sources={sources}
+					accounts={accounts}
+				/>
 			)}
 			<p className="border-t-2 border-dashed border-paper-400 px-4 py-2 text-xs text-ink-700">
 				{t("privacy")}
 			</p>
 		</Section>
+	)
+}
+
+/**
+ * The messages themselves, newest first as given. Shared by one email's inbox
+ * and the page that lists every email's together, which names the email on
+ * each row.
+ */
+export async function InboxRows({
+	rows,
+	sources,
+	accounts,
+	showMailbox = false,
+}: {
+	rows: readonly InboxRow[]
+	sources: readonly NotificationSource[]
+	accounts: readonly AccountName[]
+	showMailbox?: boolean
+}) {
+	const t = await getTranslations("inbox")
+	const format = await getFormatter()
+
+	return (
+		<ul>
+			{rows.map(({ entry, mailbox }) => {
+				const origin = [
+					showMailbox ? mailbox.address : null,
+					accountsOf(entry, accounts),
+				]
+					.filter(Boolean)
+					.join(" · ")
+				return (
+					<li
+						key={entry.id}
+						className="flex flex-col gap-2 border-b border-paper-300 px-4 py-3 last:border-b-0"
+					>
+						<div className="flex flex-wrap items-start justify-between gap-2">
+							<div className="min-w-0">
+								<p className="truncate text-sm font-bold">
+									{entry.subject ?? t("noSubject")}
+								</p>
+								<p className="truncate text-xs text-ink-700">
+									{origin ? `${origin} · ` : null}
+									{entry.from} ·{" "}
+									{format.dateTime(
+										new Date(entry.receivedAt),
+										{
+											dateStyle: "short",
+											timeStyle: "short",
+										},
+									)}
+								</p>
+							</div>
+							<div className="flex flex-wrap gap-1.5">
+								{unrecognised(entry, sources) ? (
+									<Tag className="bg-ember-600 text-paper-50">
+										{t("unknownSender")}
+									</Tag>
+								) : null}
+								<Tag
+									className={
+										verdict(entry) === "settled"
+											? "bg-moss text-paper-50"
+											: undefined
+									}
+								>
+									{label(entry, t)}
+								</Tag>
+							</div>
+						</div>
+
+						{entry.paymentId ? (
+							<Link
+								href={`/payments/${entry.paymentId}`}
+								className="w-fit text-xs font-bold"
+							>
+								{t("openPayment")} →
+							</Link>
+						) : null}
+
+						{entry.kind === "ProviderMessage" ? (
+							<ProviderMessage
+								entry={entry}
+								confirmationUrl={
+									mailbox.forwardingConfirmationUrl
+								}
+								t={t}
+							/>
+						) : null}
+					</li>
+				)
+			})}
+		</ul>
 	)
 }
 
@@ -203,17 +241,30 @@ function ProviderMessage({
 	)
 }
 
-function bankOf(
+/**
+ * The accounts a message reports on, by name: the owner thinks in accounts,
+ * and a bank's notice rarely says which of its accounts it means, so every
+ * account sharing the sender is named.
+ */
+function accountsOf(
 	entry: InboxEntry,
-	sources: readonly NotificationSource[],
+	accounts: readonly AccountName[],
 ) {
-	return sources.find(
-		(source) => source.id === entry.notificationSourceId,
-	)?.displayName
+	if (!entry.notificationSourceId) {
+		return null
+	}
+	const names = accounts
+		.filter(
+			(account) =>
+				account.notificationSourceId ===
+				entry.notificationSourceId,
+		)
+		.map((account) => account.displayName)
+	return names.length > 0 ? names.join(", ") : null
 }
 
 /**
- * A bank notice no configured bank sent. Entries recorded before the source
+ * A bank notice from a sender no account's bank writes from. Entries recorded before the source
  * was tracked carry no id either, so a sender that still matches one of the
  * banks by domain is not flagged.
  */

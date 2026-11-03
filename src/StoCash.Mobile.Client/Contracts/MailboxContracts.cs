@@ -13,9 +13,13 @@ public sealed record ConnectedMailboxResponse(
 	string? ForwardingConfirmationCode,
 	string? ForwardingConfirmationUrl,
 	bool ForwardingBlocked,
+	IReadOnlyList<string> ProbeKeywords,
 	DateTimeOffset CreatedAt,
 	DateTimeOffset? VerifiedAt
 );
+
+/// <param name="Keywords">The words the owner's filter looks for; empty means the marker.</param>
+public sealed record ProbeKeywordsRequest(IReadOnlyList<string> Keywords);
 
 /// <param name="Body">
 /// Only on a provider message, and untrusted: shown as text, never as links.

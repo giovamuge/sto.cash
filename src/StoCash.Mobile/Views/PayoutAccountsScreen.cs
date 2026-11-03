@@ -101,13 +101,16 @@ internal sealed class PayoutAccountsScreen(
 		return PaymentLinks.Display(PaymentLinks.For(kind, PayoutKinds.HandleOf(item) ?? ""));
 	}
 
-	/// <summary>Whether money into a bank account is noticed, in a word and a color.</summary>
-	internal static View State(Detection detection)
+	/// <summary>Whether money into an account is noticed, in a word and a color.</summary>
+	internal static View State(BankStatus? detection)
 	{
-		var (key, color) =
-			detection.Connected.Count > 0 ? ("on", Theme.Role.Success)
-			: detection.Pending > 0 ? ("pending", Theme.Role.Warning)
-			: ("off", Theme.Role.Tertiary);
+		var color = detection switch
+		{
+			BankStatus.Waiting or BankStatus.Receiving => Theme.Role.Success,
+			BankStatus.Setup => Theme.Role.Warning,
+			_ => Theme.Role.Tertiary,
+		};
+		var key = detection is { } status ? BankStatuses.Key(status) : "off";
 		return Pills.Badge(Strings.Web($"payoutMethods.detection.short.{key}"), color);
 	}
 }

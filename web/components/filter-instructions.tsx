@@ -109,7 +109,7 @@ export async function FilterInstructions({
 	return (
 		<div className="flex flex-col gap-3">
 			<p className="text-sm">
-				{t(kind === "Sieve" ? "sieve" : "manual")}
+				{t(kind === "Sieve" ? "sieve" : "manualRule")}
 			</p>
 			{text ? (
 				<div className="overflow-hidden rounded-tile border-2 border-ink bg-ink">

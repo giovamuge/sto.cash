@@ -38,7 +38,7 @@ public static partial class MauiProgram
 			Flow(s),
 			s.GetRequiredService<PublicLinks>()
 		));
-		services.AddScoped(s => new DetectionViewModel(Api(s), Flow(s)));
+		services.AddScoped(s => new MailViewModel(Api(s), Flow(s)));
 		services.AddScoped(s => new ProfileViewModel(Api(s), Flow(s)));
 
 		// One per push or presentation: a detail screen shows one thing.

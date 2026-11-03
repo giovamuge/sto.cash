@@ -13,7 +13,6 @@ public sealed record NotificationSourceResponse(
 	string? IbanLabel,
 	string? DebtorLabel,
 	EmailConnectionState State,
-	Guid? PayoutAccountId,
 	DateTimeOffset CreatedAt,
 	DateTimeOffset? VerifiedAt,
 	DateTimeOffset? FirstNotificationAt
@@ -31,7 +30,6 @@ public sealed record NotificationSourceResponse(
 			source.IbanLabel,
 			source.DebtorLabel,
 			source.State,
-			source.PayoutAccountId,
 			source.CreatedAt,
 			source.VerifiedAt,
 			source.FirstNotificationAt

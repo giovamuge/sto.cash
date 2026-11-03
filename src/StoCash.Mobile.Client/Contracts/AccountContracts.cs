@@ -5,7 +5,9 @@ namespace StoCash.Mobile.Client.Contracts;
 /// <summary>
 /// Where money is meant to arrive. <see cref="SupportsSepaQr"/> is the API's
 /// own judgement — whether it holds enough to build an EPC payload — so the
-/// phone never has to re-derive the rule.
+/// phone never has to re-derive the rule. <see cref="NotificationSourceId"/>
+/// is the bank sender whose mail reports on it, shared with any other account
+/// at that bank on the same email.
 /// </summary>
 public sealed record PayoutAccountResponse(
 	Guid Id,
@@ -18,6 +20,7 @@ public sealed record PayoutAccountResponse(
 	string? RevolutHandle,
 	bool IsDefault,
 	bool SupportsSepaQr,
+	Guid? NotificationSourceId,
 	DateTimeOffset CreatedAt
 );
 
@@ -47,22 +50,23 @@ public sealed record NotificationSourceResponse(
 	string? IbanLabel,
 	string? DebtorLabel,
 	EmailConnectionState State,
-	Guid? PayoutAccountId,
 	DateTimeOffset CreatedAt,
 	DateTimeOffset? VerifiedAt,
 	DateTimeOffset? FirstNotificationAt = null
 );
 
-public sealed record CreateNotificationSourceRequest(
+/// <summary>
+/// Turning detection on for an account: the email the bank writes to, and the
+/// bank as the catalog describes it.
+/// </summary>
+public sealed record EnableDetectionRequest(
 	Guid ConnectedMailboxId,
 	string DisplayName,
 	string SenderPattern,
-	IReadOnlyList<string>? ContentKeywords,
-	FilterFormat FilterFormat,
+	IReadOnlyList<string>? ContentKeywords = null,
 	string? AmountLabel = null,
 	string? IbanLabel = null,
-	string? DebtorLabel = null,
-	Guid? PayoutAccountId = null
+	string? DebtorLabel = null
 );
 
 public sealed record RegisterRequest(string Email, string Password, string? DisplayName);

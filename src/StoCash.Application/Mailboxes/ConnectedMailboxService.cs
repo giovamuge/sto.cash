@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using StoCash.Application.Configuration;
+using StoCash.Application.NotificationSources;
 using StoCash.Domain.Mailboxes;
 using StoCash.Domain.Notifications;
 using StoCash.Infrastructure.Persistence;
@@ -14,11 +15,14 @@ namespace StoCash.Application.Mailboxes;
 /// from the mailbox id, so registering the same mailbox twice would hand the
 /// same person two addresses for one inbox and a filter pointing at whichever
 /// they happened to fetch. Returning the existing row makes that impossible.
+///
+/// The forwarding test lives in <c>ConnectedMailboxService.Probe.cs</c>.
 /// </summary>
-public sealed class ConnectedMailboxService(
+public sealed partial class ConnectedMailboxService(
 	StoCashDbContext dbContext,
 	IngestAddressFactory addresses,
 	TimeProvider timeProvider,
+	VerificationProbeSender probeSender,
 	IOptions<DeploymentOptions> deploymentOptions
 )
 {

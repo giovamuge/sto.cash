@@ -25,5 +25,10 @@ public sealed class PayoutAccountConfiguration : IEntityTypeConfiguration<Payout
 		builder.Property(account => account.SatispayHandle).HasMaxLength(100);
 
 		builder.Property(account => account.RevolutHandle).HasMaxLength(100);
+
+		// Read per source when the owner looks at what a bank's mail confirms.
+		// No FK: the link is descriptive, and the service clears it when the
+		// source goes.
+		builder.HasIndex(account => account.NotificationSourceId);
 	}
 }

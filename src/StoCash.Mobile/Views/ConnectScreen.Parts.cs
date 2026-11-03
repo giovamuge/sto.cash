@@ -28,22 +28,6 @@ internal sealed partial class ConnectScreen
 			mono: true
 		);
 
-	private static View Code(string text)
-	{
-		var body = Typography.Footnote(text, Theme.Role.Secondary);
-		body.FontFamily = Theme.Type.Mono;
-		body.LineBreakMode = LineBreakMode.CharacterWrap;
-		var copy = Buttons.Plain(
-			Strings.Web("common.copy"),
-			new Command(async () =>
-			{
-				await Clipboard.Default.SetTextAsync(text);
-				await Feedback.CopiedAsync();
-			})
-		);
-		return Surfaces.Card(new VerticalStackLayout { Spacing = 8, Children = { body, copy } });
-	}
-
 	private static int IndexOf(IReadOnlyList<ConnectStep> steps, ConnectStep step)
 	{
 		for (var index = 0; index < steps.Count; index++)

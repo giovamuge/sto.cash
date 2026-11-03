@@ -18,7 +18,6 @@ public class NotificationSourceSenderMatchingTests
 			"Intesa Sanpaolo",
 			senderPattern,
 			FilterFormat.Gmail,
-			"VRFYX7K29Q4M",
 			Now
 		);
 

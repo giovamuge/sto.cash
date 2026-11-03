@@ -2949,7 +2949,7 @@
 					}
 				},
 				{
-					"name": "Send probe (filter installed)",
+					"name": "Declare the words the owner's filter looks for",
 					"event": [
 						{
 							"listen": "test",
@@ -2960,9 +2960,105 @@
 									"    pm.response.to.have.status(200);",
 									"});",
 									"",
-									"pm.test('Resending never changes the state', function () {",
-									"    pm.expect(pm.response.json().state).to.eql(",
-									"        pm.collectionVariables.get('source_initial_state'));",
+									"pm.test('The probe will carry the declared words, trimmed', function () {",
+									"    pm.expect(pm.response.json().probeKeywords).to.eql(['bonifico in ingresso']);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"keywords\": [\n    \"  bonifico in ingresso \",\n    \"\"\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/{{connected_mailbox_id}}/probe-keywords",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								"{{connected_mailbox_id}}",
+								"probe-keywords"
+							]
+						}
+					}
+				},
+				{
+					"name": "Declare words - more than a filter needs (400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"keywords\": [\n    \"a\",\n    \"b\",\n    \"c\",\n    \"d\",\n    \"e\",\n    \"f\"\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/{{connected_mailbox_id}}/probe-keywords",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								"{{connected_mailbox_id}}",
+								"probe-keywords"
+							]
+						}
+					}
+				},
+				{
+					"name": "Send probe on the mailbox (filter in place)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('The probe belongs to the mailbox and its code is never returned', function () {",
+									"    const json = pm.response.json();",
+									"    pm.expect(json.id).to.eql(pm.collectionVariables.get('connected_mailbox_id'));",
+									"    pm.expect(json).to.not.have.property('verificationCode');",
+									"    pm.expect(json.probeKeywords).to.eql(['bonifico in ingresso']);",
 									"});",
 									"",
 									"// In SelfHosted mode this is a documented no-op: there is no",
@@ -2975,13 +3071,13 @@
 						"method": "POST",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/notification-sources/{{notification_source_sieve_id}}/send-probe",
+							"raw": "{{baseUrl}}/connected-mailboxes/{{connected_mailbox_id}}/send-probe",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
-								"notification-sources",
-								"{{notification_source_sieve_id}}",
+								"connected-mailboxes",
+								"{{connected_mailbox_id}}",
 								"send-probe"
 							]
 						}
@@ -3006,12 +3102,12 @@
 						"method": "POST",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/notification-sources/00000000-0000-0000-0000-000000000000/send-probe",
+							"raw": "{{baseUrl}}/connected-mailboxes/00000000-0000-0000-0000-000000000000/send-probe",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
-								"notification-sources",
+								"connected-mailboxes",
 								"00000000-0000-0000-0000-000000000000",
 								"send-probe"
 							]
@@ -3652,6 +3748,257 @@
 							}
 						}
 					]
+				},
+				{
+					"name": "Turn on detection for the account",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('The account now points at the bank sender on that email', function () {",
+									"    const json = pm.response.json();",
+									"    pm.expect(json.notificationSourceId).to.be.a('string');",
+									"    pm.collectionVariables.set('detection_source_id', json.notificationSourceId);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"connectedMailboxId\": \"{{connected_mailbox_id}}\",\n  \"displayName\": \"FinecoBank\",\n  \"senderPattern\": \"@finecobank.com\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/payout-accounts/{{payout_account_id}}/detection",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payout-accounts",
+								"{{payout_account_id}}",
+								"detection"
+							]
+						}
+					}
+				},
+				{
+					"name": "Turn on detection again - the same sender is shared, not doubled",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Same source as before', function () {",
+									"    pm.expect(pm.response.json().notificationSourceId).to.eql(pm.collectionVariables.get('detection_source_id'));",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"connectedMailboxId\": \"{{connected_mailbox_id}}\",\n  \"displayName\": \"FinecoBank\",\n  \"senderPattern\": \"@finecobank.com\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/payout-accounts/{{payout_account_id}}/detection",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payout-accounts",
+								"{{payout_account_id}}",
+								"detection"
+							]
+						}
+					}
+				},
+				{
+					"name": "Turn on detection - someone else's mailbox (400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"connectedMailboxId\": \"00000000-0000-0000-0000-000000000000\",\n  \"displayName\": \"FinecoBank\",\n  \"senderPattern\": \"@finecobank.com\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/payout-accounts/{{payout_account_id}}/detection",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payout-accounts",
+								"{{payout_account_id}}",
+								"detection"
+							]
+						}
+					}
+				},
+				{
+					"name": "Turn on detection - unknown account (404)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"connectedMailboxId\": \"{{connected_mailbox_id}}\",\n  \"displayName\": \"FinecoBank\",\n  \"senderPattern\": \"@finecobank.com\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/payout-accounts/00000000-0000-0000-0000-000000000000/detection",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payout-accounts",
+								"00000000-0000-0000-0000-000000000000",
+								"detection"
+							]
+						}
+					}
+				},
+				{
+					"name": "Turn off detection",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payout-accounts/{{payout_account_id}}/detection",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payout-accounts",
+								"{{payout_account_id}}",
+								"detection"
+							]
+						}
+					}
+				},
+				{
+					"name": "The last account let go of the sender, so it is gone (404)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/notification-sources/{{detection_source_id}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"notification-sources",
+								"{{detection_source_id}}"
+							]
+						}
+					}
 				},
 				{
 					"name": "List payout accounts",
@@ -5792,7 +6139,7 @@
 					}
 				},
 				{
-					"name": "Get Verification Code (Gmail source)",
+					"name": "Get Verification Code (the mailbox's latest probe)",
 					"event": [
 						{
 							"listen": "test",
@@ -5818,14 +6165,14 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/dev/notification-sources/{{notification_source_gmail_id}}/verification-code",
+							"raw": "{{baseUrl}}/dev/connected-mailboxes/{{connected_mailbox_id}}/verification-code",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
 								"dev",
-								"notification-sources",
-								"{{notification_source_gmail_id}}",
+								"connected-mailboxes",
+								"{{connected_mailbox_id}}",
 								"verification-code"
 							]
 						}

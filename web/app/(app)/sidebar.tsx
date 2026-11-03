@@ -15,7 +15,6 @@ import { Wordmark } from "@/components/ui/wordmark"
 export type NavCounts = {
 	payments: number
 	accounts: number
-	sources: number
 	mailboxes: number
 	review: number
 }
@@ -44,6 +43,7 @@ export async function Sidebar({
 	).toUpperCase()
 
 	const links: NavLink[] = [
+		{ href: "/", label: t("home"), icon: "home" },
 		{
 			href: "/payments",
 			label: t("payments"),
@@ -57,20 +57,18 @@ export async function Sidebar({
 			icon: "accounts",
 			count: counts.accounts,
 		},
-		{ href: "/link", label: t("link"), icon: "link" },
 		{
-			href: "/email",
-			label: t("email"),
-			icon: "email",
-			count: counts.mailboxes,
-			// The phone's bar is full; the banks page links here.
+			href: "/link",
+			label: t("link"),
+			icon: "link",
+			// The phone's bar is full; Home opens it.
 			desktopOnly: true,
 		},
 		{
-			href: "/banks",
-			label: t("banks"),
-			icon: "banks",
-			count: counts.sources,
+			href: "/inbox",
+			label: t("inbox"),
+			icon: "inbox",
+			count: counts.mailboxes,
 		},
 		{
 			href: "/review",
@@ -87,7 +85,7 @@ export async function Sidebar({
 		<>
 			<header className="flex items-center justify-between gap-3 border-b-3 border-ink bg-paper-200 px-4 py-3 md:hidden">
 				<Link
-					href="/payments"
+					href="/"
 					className="text-display-xs font-bold leading-none tracking-display no-underline"
 				>
 					<Wordmark />
@@ -106,7 +104,7 @@ export async function Sidebar({
 			<aside className="hidden flex-col border-r-3 border-ink bg-paper-200 md:sticky md:top-0 md:flex md:h-dvh">
 				<div className="border-b-3 border-ink px-5 pb-4.5 pt-5.5">
 					<Link
-						href="/payments"
+						href="/"
 						className="block text-display-sm font-bold leading-none tracking-display no-underline"
 					>
 						<Wordmark />

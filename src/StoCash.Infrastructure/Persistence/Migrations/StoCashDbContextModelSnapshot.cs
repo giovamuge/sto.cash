@@ -53,11 +53,19 @@ namespace StoCash.Infrastructure.Migrations
                     b.Property<Guid>("OwnerUserId")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ProbeKeywords")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Provider")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("State")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("VerificationCode")
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
 
                     b.Property<DateTimeOffset?>("VerifiedAt")
                         .HasColumnType("TEXT");
@@ -69,6 +77,9 @@ namespace StoCash.Infrastructure.Migrations
                         .HasFilter("\"IngestLocalPart\" <> ''");
 
                     b.HasIndex("OwnerUserId");
+
+                    b.HasIndex("VerificationCode")
+                        .IsUnique();
 
                     b.HasIndex("OwnerUserId", "Address")
                         .IsUnique();
@@ -273,9 +284,6 @@ namespace StoCash.Infrastructure.Migrations
                     b.Property<Guid>("OwnerUserId")
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid?>("PayoutAccountId")
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("SenderPattern")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -283,11 +291,6 @@ namespace StoCash.Infrastructure.Migrations
 
                     b.Property<int>("State")
                         .HasColumnType("INTEGER");
-
-                    b.Property<string>("VerificationCode")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("TEXT");
 
                     b.Property<DateTimeOffset?>("VerifiedAt")
                         .HasColumnType("TEXT");
@@ -298,9 +301,7 @@ namespace StoCash.Infrastructure.Migrations
 
                     b.HasIndex("OwnerUserId");
 
-                    b.HasIndex("PayoutAccountId");
-
-                    b.HasIndex("VerificationCode")
+                    b.HasIndex("ConnectedMailboxId", "SenderPattern")
                         .IsUnique();
 
                     b.ToTable("NotificationSources");
@@ -466,6 +467,9 @@ namespace StoCash.Infrastructure.Migrations
                     b.Property<bool>("IsDefault")
                         .HasColumnType("INTEGER");
 
+                    b.Property<Guid?>("NotificationSourceId")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("OwnerUserId")
                         .HasColumnType("TEXT");
 
@@ -482,6 +486,8 @@ namespace StoCash.Infrastructure.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("NotificationSourceId");
 
                     b.HasIndex("OwnerUserId");
 

@@ -63,6 +63,12 @@ public static class EdgeServiceCollectionExtensions
 				PerCaller(limits.GetValue("ProfileUnlockPerMinute", 10))
 			);
 
+			// The forwarding probe mails an address nobody has verified.
+			options.AddPolicy(
+				ConnectedMailboxEndpoints.ProbeRateLimitPolicy,
+				PerCaller(limits.GetValue("MailboxProbePerMinute", 5))
+			);
+
 			// Password guessing and sign-up or verification-mail floods.
 			options.AddPolicy(
 				AuthEndpoints.RateLimitPolicy,

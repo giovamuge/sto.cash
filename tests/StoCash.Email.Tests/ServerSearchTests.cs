@@ -14,7 +14,6 @@ public class ServerSearchTests
 			"Bank",
 			sender,
 			FilterFormat.Gmail,
-			"CODE",
 			Now
 		);
 

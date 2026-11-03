@@ -21,40 +21,24 @@ internal sealed partial class ConnectViewModel
 		});
 
 	/// <summary>
-	/// Links the chosen catalog banks to the mailbox. What each bank sends from
-	/// comes from the catalog, never from a field the owner typed.
+	/// "My filter is in place." Saves how the filter picks the mail — the
+	/// words it looks for, or none when it lets the marker through — so the
+	/// test can pass it, then sends the test. Every call mints a fresh code, so
+	/// this is also the retry.
 	/// </summary>
-	public Task<string?> AddBanksAsync(IReadOnlyList<CatalogBank> banks) =>
+	public Task<string?> SendProbeAsync(IReadOnlyList<string> keywords) =>
 		RunAsync(async () =>
 		{
-			foreach (var bank in banks)
-			{
-				await api.CreateSourceAsync(
-					new CreateNotificationSourceRequest(
-						Mailbox!.Id,
-						bank.Name,
-						bank.SenderPattern,
-						bank.ContentKeywords.Count > 0 ? bank.ContentKeywords : null,
-						SelfHosted ? FilterFormat.Manual : Mailbox.Provider,
-						bank.AmountLabel,
-						PayoutAccountId: AccountId
-					)
-				);
-			}
-			Adding = false;
+			Mailbox = await api.SetProbeKeywordsAsync(Mailbox!.Id, keywords);
+			Mailbox = await api.SendMailboxProbeAsync(Mailbox.Id);
+			ProbeSentAt = DateTimeOffset.UtcNow;
 		});
 
-	/// <summary>
-	/// "I have imported the filter." Any bank of the mailbox carries the probe —
-	/// the rule is one, and the probe coming back connects them all.
-	/// </summary>
-	public Task<string?> SendProbeAsync() =>
+	/// <summary>Sends the test again, with the words already declared.</summary>
+	public Task<string?> ResendProbeAsync() =>
 		RunAsync(async () =>
 		{
-			var carrier =
-				Sources.FirstOrDefault(source => source.State == EmailConnectionState.Pending)
-				?? Sources[0];
-			await api.SendProbeAsync(carrier.Id);
+			Mailbox = await api.SendMailboxProbeAsync(Mailbox!.Id);
 			ProbeSentAt = DateTimeOffset.UtcNow;
 		});
 
@@ -84,6 +68,11 @@ internal sealed partial class ConnectViewModel
 			when (failure.Status == System.Net.HttpStatusCode.NotImplemented)
 		{
 			return "connect.email.unavailable";
+		}
+		catch (ApiException failure)
+			when (failure.Status == System.Net.HttpStatusCode.TooManyRequests)
+		{
+			return "connect.filter.tooMany";
 		}
 		catch (ApiException)
 		{

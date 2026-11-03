@@ -22,7 +22,6 @@ public static partial class NotificationSourceEndpoints
 		group.MapGet("/", ListAsync);
 		group.MapGet("/{id:guid}", GetAsync);
 		group.MapGet("/{id:guid}/filter", GetFilterAsync);
-		group.MapPost("/{id:guid}/send-probe", SendProbeAsync);
 		group.MapDelete("/{id:guid}", DeleteAsync);
 
 		return app;
@@ -45,8 +44,7 @@ public static partial class NotificationSourceEndpoints
 				request.ContentKeywords,
 				request.AmountLabel,
 				request.IbanLabel,
-				request.DebtorLabel,
-				request.PayoutAccountId
+				request.DebtorLabel
 			);
 
 			return TypedResults.Created(

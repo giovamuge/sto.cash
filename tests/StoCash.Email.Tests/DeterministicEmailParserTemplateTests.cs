@@ -14,7 +14,6 @@ public class DeterministicEmailParserTemplateTests
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Manual,
-			"VRFYX7K29Q4M",
 			ReceivedAt
 		);
 		var instant = ExtractionTemplate.Create(
@@ -61,7 +60,6 @@ public class DeterministicEmailParserTemplateTests
 			"N26",
 			"@n26.com",
 			FilterFormat.Manual,
-			"VRFYX7K29Q4M",
 			ReceivedAt,
 			amountLabel: "Importo"
 		);
@@ -94,7 +92,6 @@ public class DeterministicEmailParserTemplateTests
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Manual,
-			"VRFYX7K29Q4M",
 			ReceivedAt
 		);
 		var amountTemplate = ExtractionTemplate.Create(

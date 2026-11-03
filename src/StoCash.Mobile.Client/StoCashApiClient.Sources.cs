@@ -5,10 +5,8 @@ using StoCash.Mobile.Client.Json;
 namespace StoCash.Mobile.Client;
 
 /// <summary>
-/// Onboarding one bank, and everything the console shows about it afterwards:
-/// the filter to import into the user's own mailbox, the probe that proves the
-/// filter works, and the notification formats that teach the parser this
-/// sender's wording.
+/// A bank sender behind an account's detection, and the notification formats
+/// that teach the parser its wording.
 /// </summary>
 public sealed partial class StoCashApiClient
 {
@@ -32,36 +30,6 @@ public sealed partial class StoCashApiClient
 				cancellationToken
 			)
 			.ConfigureAwait(false);
-	}
-
-	/// <summary>
-	/// The importable filter for this source, as text.
-	///
-	/// Read as a string rather than deserialised: the endpoint returns a Gmail
-	/// XML document or a Sieve script, and what the user does with it is paste
-	/// or import it verbatim. Parsing it here would only mean rendering it
-	/// back.
-	/// </summary>
-	public async Task<string?> GetSourceFilterAsync(
-		Guid id,
-		CancellationToken cancellationToken = default
-	)
-	{
-		var response = await SendAsync(
-				HttpMethod.Get,
-				$"/notification-sources/{id}/filter",
-				null,
-				true,
-				cancellationToken
-			)
-			.ConfigureAwait(false);
-
-		using (response)
-		{
-			return response.IsSuccessStatusCode
-				? await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false)
-				: null;
-		}
 	}
 
 	public async Task<IReadOnlyList<ExtractionTemplateResponse>> ListTemplatesAsync(

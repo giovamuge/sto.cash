@@ -18,8 +18,8 @@ internal sealed partial class ConnectScreen
 	{
 		string[] causes =
 			model.Mailbox?.Provider == FilterFormat.Gmail
-				? ["filter", "forwarding", "spam"]
-				: ["filter", "spam"];
+				? ["filter", "rule", "forwarding", "spam"]
+				: ["filter", "rule", "spam"];
 
 		return new VerticalStackLayout
 		{
@@ -37,7 +37,7 @@ internal sealed partial class ConnectScreen
 					Rows.Row(Strings.Web("connect.verify.waiting")),
 					Rows.Action(
 						Strings.Web("connect.verify.resend"),
-						() => _ = DoAsync(model.SendProbeAsync)
+						() => _ = DoAsync(model.ResendProbeAsync)
 					),
 					Rows.Action(
 						$"← {Strings.Web("connect.verify.backToFilter")}",
@@ -69,8 +69,9 @@ internal sealed partial class ConnectScreen
 	}
 
 	/// <summary>
-	/// The email is connected. What is still open — each bank's first real
-	/// notification — shows on the Banks screen, where it will turn up.
+	/// The email is connected. Accounts are linked to it next, each from its
+	/// own screen — straight back to the one this flow started from, when it
+	/// did.
 	/// </summary>
 	private View DoneStep()
 	{
@@ -89,8 +90,12 @@ internal sealed partial class ConnectScreen
 				),
 				Typography.Subhead(Strings.Web("connect.done.firstNotification")),
 				Buttons.Cta(
-					Strings.Web("connect.done.newRequest"),
-					new Command(async () => await Nav.PopToRootAsync(this))
+					Strings.Web(
+						model.AccountId is null
+							? "connect.done.linkAccounts"
+							: "connect.done.backToAccount"
+					),
+					new Command(async () => await Nav.PopAsync(this))
 				),
 				close,
 			},

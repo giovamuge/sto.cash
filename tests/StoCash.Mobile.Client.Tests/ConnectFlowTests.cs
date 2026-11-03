@@ -5,8 +5,8 @@ using StoCash.Mobile.Client.Rules;
 namespace StoCash.Mobile.Client.Tests;
 
 /// <summary>
-/// Connecting an email and its banks: the step the flow resumes on, the kind
-/// of mail, and a bank's status — the console's rules, held to its tests.
+/// Connecting an email: the step the flow resumes on, the kind of mail, and
+/// how an account's bank stands — the console's rules, held to its tests.
 /// </summary>
 public class ConnectFlowTests
 {
@@ -25,6 +25,7 @@ public class ConnectFlowTests
 			null,
 			null,
 			false,
+			[],
 			default,
 			null
 		);
@@ -44,7 +45,6 @@ public class ConnectFlowTests
 			null,
 			null,
 			state,
-			null,
 			default,
 			null,
 			firstNotificationAt
@@ -52,30 +52,23 @@ public class ConnectFlowTests
 
 	private static ConnectStep Step(
 		ConnectedMailboxResponse? mailbox,
-		NotificationSourceResponse? source = null,
 		bool confirmed = false,
 		bool probe = false,
 		bool selfHosted = false
-	) =>
-		ConnectFlow.Resolve(
-			new ConnectState(selfHosted, mailbox, source is null ? [] : [source], confirmed, probe)
-		);
+	) => ConnectFlow.Resolve(new ConnectState(selfHosted, mailbox, confirmed, probe));
 
 	[Fact]
-	public void The_connect_flow_asks_for_banks_before_forwarding()
+	public void The_connect_flow_needs_no_bank()
 	{
-		var bank = Source(EmailConnectionState.Pending);
-
 		Assert.Equal(ConnectStep.Email, Step(null));
-		Assert.Equal(ConnectStep.Banks, Step(Mailbox()));
-		Assert.Equal(ConnectStep.Forward, Step(Mailbox(), bank));
-		Assert.Equal(ConnectStep.Filter, Step(Mailbox(), bank, confirmed: true));
-		Assert.Equal(ConnectStep.Filter, Step(Mailbox(provider: FilterFormat.Sieve), bank));
-		Assert.Equal(ConnectStep.Verify, Step(Mailbox(), bank, confirmed: true, probe: true));
-		Assert.Equal(ConnectStep.Done, Step(Mailbox(state: EmailConnectionState.Connected), bank));
-		Assert.Equal(ConnectStep.Done, Step(Mailbox(), bank, selfHosted: true));
+		Assert.Equal(ConnectStep.Forward, Step(Mailbox()));
+		Assert.Equal(ConnectStep.Filter, Step(Mailbox(), confirmed: true));
+		Assert.Equal(ConnectStep.Filter, Step(Mailbox(provider: FilterFormat.Sieve)));
+		Assert.Equal(ConnectStep.Verify, Step(Mailbox(), confirmed: true, probe: true));
+		Assert.Equal(ConnectStep.Done, Step(Mailbox(state: EmailConnectionState.Connected)));
+		Assert.Equal(ConnectStep.Done, Step(Mailbox(), selfHosted: true));
 		Assert.Equal(
-			[ConnectStep.Email, ConnectStep.Banks, ConnectStep.Done],
+			[ConnectStep.Email, ConnectStep.Done],
 			ConnectFlow.Steps(true, FilterFormat.Gmail)
 		);
 	}

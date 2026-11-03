@@ -28,7 +28,21 @@ const account = {
 	revolutHandle: "giuliar",
 	isDefault: true,
 	supportsSepaQr: true,
+	notificationSourceId: "s1",
 	createdAt: at(-720),
+}
+
+// A second account at another bank, watched on the same email.
+const finecoAccount = {
+	...account,
+	id: "a2",
+	displayName: "Conto Fineco",
+	iban: "IT02A0301503200000003517230",
+	payPalHandle: null,
+	revolutHandle: null,
+	isDefault: false,
+	notificationSourceId: "s2",
+	createdAt: at(-710),
 }
 
 const payment = (id, token, amount, status, extra = {}) => ({
@@ -80,6 +94,7 @@ const mailbox = {
 	forwardingConfirmationCode: null,
 	forwardingConfirmationUrl: null,
 	forwardingBlocked: false,
+	probeKeywords: ["bonifico in ingresso"],
 	createdAt: at(-700),
 	verifiedAt: at(-699),
 }
@@ -146,7 +161,13 @@ const inbox = [
 	},
 ]
 
-const source = (id, mailboxId, displayName, senderPattern, extra) => ({
+const source = (
+	id,
+	mailboxId,
+	displayName,
+	senderPattern,
+	extra,
+) => ({
 	id,
 	connectedMailboxId: mailboxId,
 	displayName,
@@ -157,7 +178,6 @@ const source = (id, mailboxId, displayName, senderPattern, extra) => ({
 	amountLabel: null,
 	ibanLabel: null,
 	debtorLabel: null,
-	payoutAccountId: account.id,
 	createdAt: at(-700),
 	verifiedAt: at(-699),
 	firstNotificationAt: null,
@@ -165,7 +185,7 @@ const source = (id, mailboxId, displayName, senderPattern, extra) => ({
 })
 
 // One bank already receiving, one connected and still waiting for its first
-// real notification, one on the email whose setup is half way.
+// real notification, and one left on the half-set-up email by no account.
 const sources = [
 	source("s1", "m1", "Intesa Sanpaolo", "@intesasanpaolo.com", {
 		firstNotificationAt: at(-600),
@@ -188,12 +208,11 @@ const routes = {
 		lastIngestedAt: at(-0.2),
 		deploymentMode: "Cloud",
 	},
-	"GET /payout-accounts": [account],
+	"GET /payout-accounts": [account, finecoAccount],
 	"GET /notification-sources": sources,
-	"GET /notification-sources/s2": sources[1],
-	"GET /notification-sources/s2/filter":
+	"GET /notification-sources/s1/templates": [],
+	"GET /connected-mailboxes/m1/filter":
 		"<?xml version='1.0' encoding='UTF-8'?><feed/>",
-	"GET /notification-sources/s2/templates": [],
 	"GET /connected-mailboxes": [mailbox, pendingMailbox],
 	"GET /schedules": [],
 	"GET /payments/p1": payments[0],

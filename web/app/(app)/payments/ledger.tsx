@@ -22,9 +22,14 @@ import type { Payment } from "@/lib/api/types"
 export async function Ledger({
 	payments,
 	accounts,
+	title,
+	aside,
 }: {
 	payments: readonly Payment[]
 	accounts: readonly PayoutAccount[]
+	/** The strip's label and right-hand side; the full ledger's by default. */
+	title?: string
+	aside?: React.ReactNode
 }) {
 	const t = await getTranslations("payments")
 	const format = await getFormatter()
@@ -35,11 +40,13 @@ export async function Ledger({
 
 	return (
 		<Section
-			title={t("ledgerTitle").toUpperCase()}
+			title={(title ?? t("ledgerTitle")).toUpperCase()}
 			aside={
-				<span className="font-medium text-ink-600">
-					{t("rows", { count: payments.length })}
-				</span>
+				aside ?? (
+					<span className="font-medium text-ink-600">
+						{t("rows", { count: payments.length })}
+					</span>
+				)
 			}
 		>
 			{payments.length === 0 ? (

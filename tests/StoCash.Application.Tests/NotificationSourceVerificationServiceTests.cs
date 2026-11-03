@@ -21,15 +21,17 @@ public class NotificationSourceVerificationServiceTests : IDisposable
 		);
 	}
 
+	/// <summary>A Pending source on a mailbox whose latest probe carried this code.</summary>
 	private async Task<NotificationSource> SeedPendingSourceAsync(string code)
 	{
+		var mailbox = await TestMailboxes.AddAsync(_database.Context, Owner);
+		mailbox.RegenerateVerificationCode(code);
 		var source = NotificationSource.Create(
 			Owner,
-			Guid.NewGuid(),
+			mailbox.Id,
 			"TestBank",
 			"@testbank.example",
 			FilterFormat.Gmail,
-			code,
 			_timeProvider.GetUtcNow()
 		);
 		_database.Context.NotificationSources.Add(source);

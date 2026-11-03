@@ -3,19 +3,20 @@ using StoCash.Mobile.Ui.Localization;
 
 namespace StoCash.Mobile.ViewModels;
 
-/// <summary>Taking the bank off its email.</summary>
+/// <summary>Turning the account's detection off.</summary>
 internal sealed partial class SourceDetailViewModel
 {
 	/// <summary>
-	/// Removes the bank and its formats; payments already recorded stay.
-	/// Returns false, with the notice set, when it could not be removed.
+	/// Stops watching the account; the bank sender and its formats go with the
+	/// last account using them, and payments already recorded stay. Returns
+	/// false, with the notice set, when it could not be done.
 	/// </summary>
 	internal async Task<bool> RemoveAsync()
 	{
 		Notice = null;
 		try
 		{
-			await api.DeleteSourceAsync(_id);
+			await api.DisableDetectionAsync(_accountId);
 			return true;
 		}
 		catch (ApiException failure) when (failure.IsUnauthorized)

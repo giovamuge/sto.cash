@@ -86,7 +86,6 @@ public sealed class MailboxRemovalServiceTests : IDisposable
 			"Intesa",
 			"@intesasanpaolo.com",
 			FilterFormat.Gmail,
-			VerificationCodeGenerator.Generate(),
 			Now
 		);
 		_database.Context.NotificationSources.Add(source);

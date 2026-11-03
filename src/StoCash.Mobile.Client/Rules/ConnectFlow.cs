@@ -7,7 +7,6 @@ namespace StoCash.Mobile.Client.Rules;
 public enum ConnectStep
 {
 	Email,
-	Banks,
 	Forward,
 	Filter,
 	Verify,
@@ -15,13 +14,11 @@ public enum ConnectStep
 }
 
 /// <summary>What the flow knows; everything but the two flags comes from the server.</summary>
-/// <param name="Sources">The banks on this mailbox.</param>
 /// <param name="ForwardingConfirmed">The user said they confirmed on Google — nothing on our side can tell.</param>
-/// <param name="ProbeSent">The user said the filter is imported and a probe went out.</param>
+/// <param name="ProbeSent">The user said the filter is in place and a probe went out.</param>
 public sealed record ConnectState(
 	bool SelfHosted,
 	ConnectedMailboxResponse? Mailbox,
-	IReadOnlyList<NotificationSourceResponse> Sources,
 	bool ForwardingConfirmed,
 	bool ProbeSent
 );
@@ -29,10 +26,11 @@ public sealed record ConnectState(
 /// <summary>
 /// Which step of connecting an email to show — the same function as the web
 /// console's email/connect/resolve-step.ts, so leaving the flow on one and
-/// resuming it on the other lands on the same step. Banks come before
-/// forwarding so the first filter carries all of them; Google's confirmation
-/// comes before the filter, because Gmail forwards nothing to an unconfirmed
-/// address; the probe that comes back connects the mailbox and every bank.
+/// resuming it on the other lands on the same step. The email is connected on
+/// its own, apart from any account: accounts are linked to it afterwards, each
+/// from its own screen. Google's confirmation comes before the filter, because
+/// Gmail forwards nothing to an unconfirmed address; the probe that comes back
+/// connects the mailbox and every bank on it.
 /// </summary>
 public static class ConnectFlow
 {
@@ -41,11 +39,6 @@ public static class ConnectFlow
 		if (state.Mailbox is not { } mailbox)
 		{
 			return ConnectStep.Email;
-		}
-
-		if (state.Sources.Count == 0)
-		{
-			return ConnectStep.Banks;
 		}
 
 		if (
@@ -67,15 +60,8 @@ public static class ConnectFlow
 
 	/// <summary>The steps a given setup goes through, for the progress bar.</summary>
 	public static IReadOnlyList<ConnectStep> Steps(bool selfHosted, FilterFormat? provider) =>
-		selfHosted ? [ConnectStep.Email, ConnectStep.Banks, ConnectStep.Done]
+		selfHosted ? [ConnectStep.Email, ConnectStep.Done]
 		: provider == FilterFormat.Gmail
-			?
-			[
-				ConnectStep.Email,
-				ConnectStep.Banks,
-				ConnectStep.Forward,
-				ConnectStep.Filter,
-				ConnectStep.Verify,
-			]
-		: [ConnectStep.Email, ConnectStep.Banks, ConnectStep.Filter, ConnectStep.Verify];
+			? [ConnectStep.Email, ConnectStep.Forward, ConnectStep.Filter, ConnectStep.Verify]
+		: [ConnectStep.Email, ConnectStep.Filter, ConnectStep.Verify];
 }

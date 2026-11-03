@@ -28,6 +28,7 @@ public static partial class ConnectedMailboxEndpoints
 		MapDirect(group);
 		MapInbox(group);
 		MapSetup(group);
+		MapProbe(group);
 
 		return app;
 	}

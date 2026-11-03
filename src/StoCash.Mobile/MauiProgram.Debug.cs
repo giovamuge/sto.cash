@@ -100,10 +100,10 @@ public static partial class MauiProgram
 				case "maui-sheet-nav":
 					await MauiSheetRepro.ShowAsync(top, onNavigationPage: true);
 					break;
-				case "detection":
+				case "mail":
 					await Nav.PushAsync(
 						top,
-						Chrome.Detail(services.GetRequiredService<DetectionScreen>())
+						Chrome.Detail(services.GetRequiredService<MailScreen>())
 					);
 					break;
 				case "payment":

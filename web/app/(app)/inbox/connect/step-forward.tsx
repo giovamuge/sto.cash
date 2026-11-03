@@ -1,0 +1,188 @@
+import { getTranslations } from "next-intl/server"
+
+import { AutoRefresh } from "@/components/auto-refresh"
+import { CopyButton } from "@/components/copy-button"
+import { MailboxInbox } from "@/components/mailbox-inbox"
+import { ButtonLink } from "@/components/ui/button"
+import type { ConnectedMailbox } from "@/lib/api/types"
+
+const GMAIL_FORWARDING =
+	"https://mail.google.com/mail/u/0/#settings/fwdandpop"
+
+/**
+ * Google's own gate: Gmail forwards nothing to an address until the address
+ * has proved it receives mail. Once per email, however many banks follow. Google sends it a confirmation link (a code, in
+ * its older format); StoCash intercepts it on this mailbox's address and shows
+ * it here, so the user confirms without ever needing access to that inbox.
+ *
+ * Going on is always allowed, arrived or not: the user may have confirmed
+ * from somewhere else, and nothing here is the proof anyway. The probe at the
+ * end is — it only comes back if Google forwards through the filter.
+ */
+export async function StepForward({
+	mailbox,
+	next,
+	retry,
+}: {
+	mailbox: ConnectedMailbox
+	next: string
+	/** This same step, to look again for Google's message. */
+	retry: string
+}) {
+	const t = await getTranslations("connect.forward")
+	const common = await getTranslations("common")
+	const code = mailbox.forwardingConfirmationCode
+	const link = mailbox.forwardingConfirmationUrl
+
+	return (
+		<div className="flex flex-col gap-5 p-4 sm:p-6">
+			<ol className="flex list-decimal flex-col gap-3 pl-5 text-sm">
+				<li>
+					{t("openSettings")}{" "}
+					<ButtonLink
+						href={GMAIL_FORWARDING}
+						target="_blank"
+						rel="noopener noreferrer"
+						variant="outline"
+						size="xs"
+					>
+						{t("openGmail")} ↗
+					</ButtonLink>
+				</li>
+				<li>
+					{t("addAddress")}
+					<div className="mt-2 flex flex-wrap items-center gap-2 rounded-tile border-2 border-ink bg-paper-200 p-2.5">
+						<code className="min-w-0 flex-1 break-all font-mono text-body font-bold">
+							{mailbox.ingestAddress}
+						</code>
+						<CopyButton
+							value={mailbox.ingestAddress ?? ""}
+							label={common("copy")}
+							copiedLabel={common("copied")}
+							size="xs"
+						/>
+					</div>
+				</li>
+				<li>{t("waitCode")}</li>
+			</ol>
+
+			{code || link ? (
+				<div className="anim-pop flex flex-col items-center gap-3 rounded-tile border-3 border-ink bg-honey p-4 text-center">
+					<span className="micro-label">
+						{t("codeArrived")}
+					</span>
+					{link ? (
+						<>
+							<ButtonLink
+								href={link}
+								target="_blank"
+								rel="noopener noreferrer"
+								variant="outline"
+							>
+								{t("confirmLink")} ↗
+							</ButtonLink>
+							<p className="max-w-[48ch] text-xs">
+								{t("confirmHint")}
+							</p>
+						</>
+					) : null}
+					{code ? (
+						<>
+							<div className="flex items-center gap-3">
+								<code className="font-mono text-3xl font-extrabold tracking-label">
+									{code}
+								</code>
+								<CopyButton
+									value={code}
+									label={common("copy")}
+									copiedLabel={common("copied")}
+									size="sm"
+								/>
+							</div>
+							<p className="max-w-[48ch] text-xs">
+								{t("pasteCode")}
+							</p>
+						</>
+					) : null}
+					<p className="max-w-[48ch] rounded-xl bg-paper-50 px-3 py-2 text-xs font-bold">
+						⚠ {t("doNotForwardAll")}
+					</p>
+					<ConfirmForwarding
+						next={next}
+						label={t("done")}
+					/>
+				</div>
+			) : (
+				<div className="flex flex-col gap-3">
+					{mailbox.forwardingBlocked ? (
+						<div className="flex flex-col gap-3 rounded-tile border-2 border-ember-600 bg-ember-600/10 p-3">
+							<p className="text-xs font-bold text-ember-600">
+								{t("blocked")}
+							</p>
+							<div className="flex flex-wrap gap-2">
+								<ButtonLink
+									href={retry}
+									variant="outline"
+									size="xs"
+								>
+									{t("retry")}
+								</ButtonLink>
+								<ButtonLink
+									href="/inbox/connect"
+									variant="outline"
+									size="xs"
+								>
+									{t("otherEmail")}
+								</ButtonLink>
+							</div>
+						</div>
+					) : (
+						<div className="flex items-center gap-3 rounded-tile border-2 border-dashed border-paper-400 bg-paper-100 p-4">
+							<span className="anim-blink text-moss">
+								●
+							</span>
+							<p className="text-xs text-ink-700">
+								{t("waiting")}
+							</p>
+							<AutoRefresh />
+						</div>
+					)}
+					<ConfirmForwarding
+						next={next}
+						label={t("alreadyConfirmed")}
+					/>
+				</div>
+			)}
+
+			<MailboxInbox mailbox={mailbox} />
+		</div>
+	)
+}
+
+/**
+ * Going on is the owner's word that Google's confirmation is done: nothing
+ * on sto.cash's side can see it. So the button says what it declares, and
+ * whose the responsibility is, before it is pressed — and it is the primary
+ * action of the step, because it is the way forward.
+ */
+async function ConfirmForwarding({
+	next,
+	label,
+}: {
+	next: string
+	label: string
+}) {
+	const t = await getTranslations("connect.forward")
+
+	return (
+		<div className="flex flex-col items-start gap-3 rounded-tile border-2 border-ink bg-paper-50 p-4 text-left">
+			<p className="micro-label">{t("declare.title")}</p>
+			<p className="text-xs">{t("declare.what")}</p>
+			<p className="text-xs">{t("declare.responsibility")}</p>
+			<p className="text-xs text-ink-700">{t("provenLater")}</p>
+			<ButtonLink href={next} size="lg">
+				{label} →
+			</ButtonLink>
+		</div>
+	)
+}

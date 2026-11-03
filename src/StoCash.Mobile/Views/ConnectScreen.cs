@@ -9,8 +9,9 @@ using StoCash.Mobile.ViewModels;
 namespace StoCash.Mobile.Views;
 
 /// <summary>
-/// Connecting an email, one step per screenful: the email, its banks,
-/// Google's confirmation, one filter for all of them, the probe. The steps
+/// Connecting an email, one step per screenful: the email, Google's
+/// confirmation, the owner's own filter, the probe. Accounts are linked to the
+/// email afterwards, each from its own screen. The steps
 /// that wait on something outside the phone — Google's message arriving, a
 /// probe coming back — re-read the server every few seconds while visible, so
 /// the next step appears on its own.
@@ -29,8 +30,8 @@ internal sealed partial class ConnectScreen(
 	protected override string? Heading => Strings.Web("email.connect");
 
 	/// <summary>Called by whoever pushes the screen, before it appears.</summary>
-	internal void Start(Guid? mailboxId = null, Guid? accountId = null, bool adding = false) =>
-		model.Reset(mailboxId, accountId, adding);
+	internal void Start(Guid? mailboxId = null, Guid? accountId = null) =>
+		model.Reset(mailboxId, accountId);
 
 	protected override View Build() =>
 		new ScrollView
@@ -130,7 +131,6 @@ internal sealed partial class ConnectScreen(
 			step switch
 			{
 				ConnectStep.Email => EmailStep(),
-				ConnectStep.Banks => BanksStep(),
 				ConnectStep.Forward => ForwardStep(),
 				ConnectStep.Filter => FilterStep(),
 				ConnectStep.Verify => VerifyStep(),

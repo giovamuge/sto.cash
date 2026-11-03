@@ -4,15 +4,21 @@
  * state needs no second asset.
  */
 export type NavIconName =
+	| "home"
 	| "requests"
 	| "accounts"
 	| "link"
-	| "email"
-	| "banks"
+	| "inbox"
 	| "review"
 	| "settings"
 
 const PATHS: Record<NavIconName, React.ReactNode> = {
+	home: (
+		<>
+			<path d="M3 11 12 4l9 7" />
+			<path d="M5 9.5V20h5v-6h4v6h5V9.5" />
+		</>
+	),
 	requests: (
 		<>
 			<path d="M6 3h9l4 4v14H6z" />
@@ -25,16 +31,10 @@ const PATHS: Record<NavIconName, React.ReactNode> = {
 			<path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18" />
 		</>
 	),
-	email: (
+	inbox: (
 		<>
-			<rect x="3" y="5" width="18" height="14" rx="2" />
-			<path d="m3 7 9 6 9-6" />
-		</>
-	),
-	banks: (
-		<>
-			<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" />
-			<path d="M10 21h4" />
+			<path d="M3 13 6 4h12l3 9v7H3z" />
+			<path d="M3 13h5l1.5 3h5L16 13h5" />
 		</>
 	),
 	review: (

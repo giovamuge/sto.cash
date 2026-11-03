@@ -25,6 +25,7 @@ public static class ProfileSlug
 			"banks",
 			"email",
 			"help",
+			"inbox",
 			"link",
 			"login",
 			"logout",

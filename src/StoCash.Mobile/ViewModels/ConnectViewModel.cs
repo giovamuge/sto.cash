@@ -19,7 +19,7 @@ internal sealed partial class ConnectViewModel(StoCashApiClient api, ISessionFlo
 
 	public ConnectedMailboxResponse? Mailbox { get; private set; }
 
-	/// <summary>The banks on this mailbox.</summary>
+	/// <summary>The bank senders already on this mailbox, for the optional ready-made filter.</summary>
 	public IReadOnlyList<NotificationSourceResponse> Sources { get; private set; } = [];
 
 	public PayoutAccountResponse? Account { get; private set; }
@@ -33,30 +33,12 @@ internal sealed partial class ConnectViewModel(StoCashApiClient api, ISessionFlo
 
 	public bool ProbeLate => DateTimeOffset.UtcNow - ProbeSentAt > Patience;
 
-	public string? Filter { get; private set; }
-
 	public Guid? AccountId { get; private set; }
 
-	public ForwardingKind Kind => Mailbox is { } mailbox ? ForwardingKinds.Of(mailbox) : default;
-
-	/// <summary>
-	/// Adding a bank to an email already set up: the flow opens at the banks,
-	/// whatever the email's own step is, until one is added.
-	/// </summary>
-	public bool Adding { get; private set; }
-
 	public ConnectStep Step =>
-		Adding
-			? ConnectStep.Banks
-			: ConnectFlow.Resolve(
-				new ConnectState(
-					SelfHosted,
-					Mailbox,
-					Sources,
-					ForwardingConfirmed,
-					ProbeSentAt is not null
-				)
-			);
+		ConnectFlow.Resolve(
+			new ConnectState(SelfHosted, Mailbox, ForwardingConfirmed, ProbeSentAt is not null)
+		);
 
 	public IReadOnlyList<ConnectStep> Steps =>
 		ConnectFlow.Steps(SelfHosted, Mailbox?.Provider ?? FilterFormat.Gmail);
@@ -64,12 +46,10 @@ internal sealed partial class ConnectViewModel(StoCashApiClient api, ISessionFlo
 	internal StoCashApiClient Api => api;
 
 	/// <summary>Starts over, or resumes a mailbox where it was left.</summary>
-	public void Reset(Guid? mailboxId, Guid? accountId, bool adding = false)
+	public void Reset(Guid? mailboxId, Guid? accountId)
 	{
-		Adding = adding && mailboxId is not null;
 		Mailbox = null;
 		Sources = [];
-		Filter = null;
 		ForwardingConfirmed = false;
 		ProbeSentAt = null;
 		AccountId = accountId;
@@ -102,12 +82,6 @@ internal sealed partial class ConnectViewModel(StoCashApiClient api, ISessionFlo
 			}
 
 			await LoadInboxAsync();
-
-			Filter =
-				Step == ConnectStep.Filter && Kind is ForwardingKind.Sieve or ForwardingKind.Other
-					? await api.GetMailboxFilterAsync(Mailbox!.Id)
-					: null;
-
 			return null;
 		}
 		catch (ApiException failure) when (failure.IsUnauthorized)

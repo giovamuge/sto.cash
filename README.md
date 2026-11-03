@@ -445,20 +445,23 @@ the operator owns the mailbox, and there is no untrusted hop to attribute.
    whose setup it belonged to.
 4. The user pastes the code into Gmail. The address is now verified, and only
    now will a filter's `forwardTo` action actually run.
-5. `POST /notification-sources`, once per bank chosen, and
-   `GET /connected-mailboxes/{id}/filter` — one rule for all of them, which
-   the user imports.
-6. `POST /notification-sources/{id}/send-probe` — **now** the probe goes out.
-   It returns through the filter and moves the mailbox, and every bank on it,
-   to `Connected`.
+5. The user writes the forwarding filter in Gmail by hand, and says how it
+   picks the mail: `PUT /connected-mailboxes/{id}/probe-keywords` with the
+   words it looks for (at most 5 lines of 60 characters), or none when it
+   lets the `[StoCash-Verify]` marker through as an OR. A ready-made filter,
+   `GET /connected-mailboxes/{id}/filter`, is optional.
+6. `POST /connected-mailboxes/{id}/send-probe` — **now** the probe goes out,
+   carrying the declared words. It returns through the filter and moves the
+   mailbox, and every bank on it, to `Connected`. No bank is needed for this.
 
 Steps 1–4 happen once per mailbox, which is the whole reason the address is
-per mailbox rather than per source. A bank added to a connected mailbox is
-`Connected` at once, with no probe of its own — its filter is
-`GET /notification-sources/{id}/filter`, for that bank alone. The probe only
-proves the forwarding and the marker half of the filter; `firstNotificationAt`
-on a source is set by the first message from the bank's own sender, which is
-what proves the other half.
+per mailbox rather than per source. Accounts are linked afterwards:
+`PUT /payout-accounts/{id}/detection` finds or registers the bank's source on
+the chosen mailbox — two accounts at one bank share it, since its mail rarely
+says which account — and a source on a connected mailbox is `Connected` at
+once. The probe only proves the forwarding; `firstNotificationAt` on a source
+is set by the first message from the bank's own sender, which is what proves
+the filter catches it.
 
 A Workspace tenant may forbid external forwarding, in which case the
 confirmation of step 3 is never delivered and nothing reports a failure. Once
@@ -554,12 +557,13 @@ through a provider that already verified the address skips it.
 | `POST /payments` · `GET /payments` · `/payments/{id}` | Payments, newest first (accepts `description`, `callbackUrl`; `?offset=&limit=` reads a page, at most 100) |
 | `POST /payments/{id}/confirm-paid` · `/dismiss-review` | Manual review |
 | `POST /connected-mailboxes` · `GET` · `/{id}` · `DELETE /{id}` | Mailboxes, and their ingest addresses; removing a forwarding one takes its banks and inbox (409 for a direct one: disconnect it) |
-| `GET /connected-mailboxes/{id}/filter` | Every bank on the mailbox in one rule (409 with no bank yet) |
+| `GET /connected-mailboxes/{id}/filter` | Optional ready-made rule for every bank on the mailbox (409 with no bank yet) |
+| `PUT /connected-mailboxes/{id}/probe-keywords` · `POST /connected-mailboxes/{id}/send-probe` | The words the owner's filter looks for; "my filter is in place" (rate limited) |
 | `GET /connected-mailboxes/{id}/inbox` | What reached the address and what became of it, newest first (50); only a provider message keeps its body (7 days); entries last 30 days |
-| `POST /notification-sources` · `GET` · `/{id}` · `/{id}/filter` · `DELETE /{id}` | Bank onboarding |
-| `POST /notification-sources/{id}/send-probe` | "I have installed the filter" |
+| `POST /notification-sources` · `GET` · `/{id}` · `/{id}/filter` · `DELETE /{id}` | Bank senders behind detection (idempotent per mailbox and sender) |
 | `POST /notification-sources/{id}/templates` · `GET` · `DELETE` | Extraction templates |
 | `POST /payout-accounts` · `GET` · `PUT /{id}` · `/{id}/default` · `DELETE /{id}` | Where money arrives |
+| `PUT /payout-accounts/{id}/detection` · `DELETE` | Automatic detection for the account, from its bank's mail to one mailbox |
 | `GET /payout-accounts/{id}/wallet-pass` · `GET /wallet/status` | The account as an Apple Wallet pass (501 without a Pass Type ID certificate) |
 | `GET /payments/{id}/activity` | What happened on the payment's link |
 | `POST /payments/{id}/mark-paid` · `GET /payments/{id}/notices` | Settle by hand; the emails a payment caused |

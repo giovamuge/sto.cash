@@ -3,6 +3,7 @@ using StoCash.Domain.Payments;
 using StoCash.Domain.Schedules;
 using StoCash.Mobile.Client;
 using StoCash.Mobile.Client.Contracts;
+using StoCash.Mobile.Client.Rules;
 using StoCash.Mobile.Services;
 
 namespace StoCash.Mobile.ViewModels;
@@ -40,6 +41,7 @@ internal sealed partial class HomeViewModel(
 
 	private IReadOnlyList<PaymentResponse> _payments = [];
 	private IReadOnlyList<NotificationSourceResponse> _sources = [];
+	private IReadOnlyList<ConnectedMailboxResponse> _mailboxes = [];
 
 	/// <summary>
 	/// Raised when a read brought something new — not on every read: coming
@@ -58,17 +60,19 @@ internal sealed partial class HomeViewModel(
 		{
 			var accounts = api.ListPayoutAccountsAsync();
 			var sources = api.ListSourcesAsync();
+			var mailboxes = api.ListMailboxesAsync();
 			var payments = api.ListPaymentsAsync(null);
 			var schedules = api.ListSchedulesAsync();
 			var profile = api.GetProfileAsync();
 			var me = api.MeAsync();
-			await Task.WhenAll(accounts, sources, payments, schedules, profile, me);
+			await Task.WhenAll(accounts, sources, mailboxes, payments, schedules, profile, me);
 			OwnerName = (await me)
 				.DisplayName?.Split(' ', StringSplitOptions.RemoveEmptyEntries)
 				.FirstOrDefault();
 
 			Accounts = await accounts;
 			_sources = await sources;
+			_mailboxes = await mailboxes;
 			_payments = await payments;
 			Recent =
 			[
@@ -112,19 +116,11 @@ internal sealed partial class HomeViewModel(
 		Changed?.Invoke();
 	}
 
-	/// <summary>Whether payments into the account are noticed on their own.</summary>
-	public Detection DetectionFor(Guid accountId)
-	{
-		var linked = _sources.Where(source => source.PayoutAccountId == accountId).ToList();
-		return new Detection(
-			[
-				.. linked
-					.Where(source => source.State == EmailConnectionState.Connected)
-					.Select(source => source.DisplayName),
-			],
-			linked.Count(source => source.State == EmailConnectionState.Pending)
-		);
-	}
+	/// <summary>Whether payments into the account are noticed on their own; null when not watched.</summary>
+	public BankStatus? DetectionFor(Guid accountId) =>
+		Accounts.FirstOrDefault(account => account.Id == accountId) is { } account
+			? BankStatuses.For(account, _sources, _mailboxes)
+			: null;
 
 	/// <summary>
 	/// The total in the currency most of the requests use; requests are almost

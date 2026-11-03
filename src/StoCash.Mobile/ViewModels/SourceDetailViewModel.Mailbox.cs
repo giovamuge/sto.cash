@@ -4,7 +4,7 @@ using StoCash.Mobile.Client.Contracts;
 
 namespace StoCash.Mobile.ViewModels;
 
-/// <summary>The mailbox the source belongs to, and its sto.cash inbox.</summary>
+/// <summary>The email the bank writes to, and its sto.cash inbox.</summary>
 internal sealed partial class SourceDetailViewModel
 {
 	[ObservableProperty]

@@ -55,7 +55,6 @@ internal sealed partial class IngestionPipelineFixture : IDisposable
 				"Intesa Sanpaolo",
 				"@intesasanpaolo.com",
 				FilterFormat.Manual,
-				VerificationCodeGenerator.Generate(),
 				_timeProvider.GetUtcNow()
 			)
 		);

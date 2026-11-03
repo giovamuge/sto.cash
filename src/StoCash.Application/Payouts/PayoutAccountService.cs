@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using StoCash.Application.Mailboxes;
 using StoCash.Domain.Payouts;
 using StoCash.Infrastructure.Persistence;
 
@@ -13,7 +14,8 @@ namespace StoCash.Application.Payouts;
 /// </summary>
 public sealed partial class PayoutAccountService(
 	StoCashDbContext dbContext,
-	TimeProvider timeProvider
+	TimeProvider timeProvider,
+	MailboxRemovalService removals
 )
 {
 	public async Task<IReadOnlyList<PayoutAccount>> ListAsync(

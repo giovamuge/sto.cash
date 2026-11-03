@@ -66,7 +66,6 @@ public class SemanticEmailParserAmountRoleTests
 			"Bank",
 			"bank.example",
 			FilterFormat.Manual,
-			"123456",
 			SemanticParserFixture.ReceivedAt,
 			amountLabel: "Totale"
 		);

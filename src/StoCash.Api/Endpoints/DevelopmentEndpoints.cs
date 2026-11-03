@@ -34,11 +34,8 @@ public static class DevelopmentEndpoints
 
 		email.MapPost("/send-test", SendTestAsync);
 
-		app.MapGet(
-				"/dev/notification-sources/{id:guid}/verification-code",
-				GetVerificationCodeAsync
-			)
-			.WithTags("Dev - Notification sources");
+		app.MapGet("/dev/connected-mailboxes/{id:guid}/verification-code", GetVerificationCodeAsync)
+			.WithTags("Dev - Connected mailboxes");
 
 		return app;
 	}
@@ -103,12 +100,12 @@ public static class DevelopmentEndpoints
 
 	private static async Task<IResult> GetVerificationCodeAsync(Guid id, StoCashDbContext db)
 	{
-		var source = await db.NotificationSources.SingleOrDefaultAsync(candidate =>
+		var mailbox = await db.ConnectedMailboxes.SingleOrDefaultAsync(candidate =>
 			candidate.Id == id
 		);
 
-		return source is null
+		return mailbox?.VerificationCode is null
 			? TypedResults.NotFound()
-			: TypedResults.Ok(new { verificationCode = source.VerificationCode });
+			: TypedResults.Ok(new { verificationCode = mailbox.VerificationCode });
 	}
 }

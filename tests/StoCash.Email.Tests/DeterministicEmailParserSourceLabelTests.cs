@@ -14,7 +14,6 @@ public class DeterministicEmailParserSourceLabelTests
 			"N26",
 			"@n26.com",
 			FilterFormat.Manual,
-			"VRFYX7K29Q4M",
 			ReceivedAt,
 			amountLabel: "Totale accreditato"
 		);
@@ -43,7 +42,6 @@ public class DeterministicEmailParserSourceLabelTests
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Manual,
-			"VRFYX7K29Q4M",
 			ReceivedAt,
 			amountLabel: "Totale accreditato"
 		);
@@ -70,7 +68,6 @@ public class DeterministicEmailParserSourceLabelTests
 			"N26",
 			"@n26.com",
 			FilterFormat.Manual,
-			"VRFYX7K29Q4M",
 			ReceivedAt,
 			ibanLabel: "IBAN mittente"
 		);
@@ -113,7 +110,6 @@ public class DeterministicEmailParserSourceLabelTests
 			"N26",
 			"@n26.com",
 			FilterFormat.Manual,
-			"VRFYX7K29Q4M",
 			ReceivedAt,
 			debtorLabel: "Mittente pagamento"
 		);

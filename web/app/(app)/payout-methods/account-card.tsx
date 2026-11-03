@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useState } from "react"
 import { SubmitButton } from "@/components/submit-button"
 import { useTranslations } from "next-intl"
@@ -13,15 +14,16 @@ import { Button, ButtonLink } from "@/components/ui/button"
 import { MethodIcon } from "@/components/ui/method-icon"
 import { Tag } from "@/components/ui/pill"
 import type { PayoutAccount } from "@/lib/api/payouts"
+import type { BankStatus } from "@/lib/mailboxes/bank-status"
 import { bankFromIban, formatIban } from "@/lib/banks/from-iban"
 import { handleLink } from "@/lib/pay/links"
 import { handleOf, primaryMethodOf } from "@/lib/payouts/method"
 
-export type DetectionSummary = {
-	/** Names of the senders that confirm money into this account. */
-	connected: readonly string[]
-	pending: number
-}
+/**
+ * Whether payments into the account are noticed on their own: null when
+ * nothing watches it, otherwise where its bank's mail stands.
+ */
+export type DetectionSummary = BankStatus | null
 
 /**
  * One account: what a payer will see, and the three things an owner does with
@@ -74,12 +76,7 @@ export function AccountCard({
 				</div>
 			</div>
 
-			{kind === "iban" ? (
-				<Detection
-					accountId={account.id}
-					detection={detection}
-				/>
-			) : null}
+			<Detection accountId={account.id} detection={detection} />
 
 			<div className="flex flex-wrap items-center gap-2">
 				<Button
@@ -198,31 +195,28 @@ function Detection({
 	detection: DetectionSummary
 }) {
 	const t = useTranslations("payoutMethods")
+	const href = `/payout-methods/${accountId}`
 
-	if (detection.connected.length > 0) {
+	if (detection === "receiving" || detection === "waiting") {
 		return (
-			<p className="rounded-xl border-2 border-moss bg-moss/10 px-3 py-2 text-xs font-bold text-moss">
-				●{" "}
-				{t("detection.on", {
-					sources: detection.connected.join(", "),
-				})}
-			</p>
+			<Link
+				href={href}
+				className="rounded-xl border-2 border-moss bg-moss/10 px-3 py-2 text-xs font-bold text-moss no-underline"
+			>
+				● {t(`detection.${detection}`)} →
+			</Link>
 		)
 	}
 
 	return (
 		<div className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-dashed border-paper-400 bg-paper-200 px-3 py-2">
 			<p className="flex-1 text-xs text-ink-700">
-				{detection.pending > 0
-					? t("detection.pending")
+				{detection
+					? t(`detection.${detection}`)
 					: t("detection.off")}
 			</p>
-			<ButtonLink
-				href={`/banks/add?account=${accountId}`}
-				variant="honey"
-				size="xs"
-			>
-				{detection.pending > 0
+			<ButtonLink href={href} variant="honey" size="xs">
+				{detection
 					? t("detection.resume")
 					: t("detection.enable")}{" "}
 				→

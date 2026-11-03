@@ -51,13 +51,7 @@ internal sealed partial class ConnectScreen
 					? Notices.Error(Strings.Web("connect.forward.blocked"))
 					: Notices.Info(Strings.Web("connect.forward.waiting"))
 			);
-			step.Children.Add(
-				Rows.Group(
-					null,
-					Strings.Web("connect.forward.provenLater"),
-					Buttons.Outline(Strings.Web("connect.forward.alreadyConfirmed"), Confirmed())
-				)
-			);
+			step.Children.Add(Declaration(Strings.Web("connect.forward.alreadyConfirmed")));
 			step.Children.Add(Inbox());
 			return step;
 		}
@@ -75,10 +69,32 @@ internal sealed partial class ConnectScreen
 				code is null ? null : Copyable(Strings.Web("connect.forward.pasteCode"), code)
 			)
 		);
-		step.Children.Add(Buttons.Cta(Strings.Web("connect.forward.done"), Confirmed()));
+		step.Children.Add(Declaration(Strings.Web("connect.forward.done")));
 		step.Children.Add(Inbox());
 		return step;
 	}
+
+	/// <summary>
+	/// Going on is the owner's word that Google's confirmation is done: nothing
+	/// on sto.cash's side can see it. So what it declares, and whose the
+	/// responsibility is, are said before the button — the primary one, since it
+	/// is the way forward.
+	/// </summary>
+	private View Declaration(string label) =>
+		new VerticalStackLayout
+		{
+			Spacing = 12,
+			Children =
+			{
+				Rows.Group(
+					Strings.Web("connect.forward.declare.title"),
+					Strings.Web("connect.forward.provenLater"),
+					Rows.Row(Strings.Web("connect.forward.declare.what")),
+					Rows.Row(Strings.Web("connect.forward.declare.responsibility"))
+				),
+				Buttons.Cta($"{label} →", Confirmed()),
+			},
+		};
 
 	private Command Confirmed() =>
 		new(() =>

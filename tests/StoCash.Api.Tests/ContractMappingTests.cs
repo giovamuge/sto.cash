@@ -63,7 +63,6 @@ public class ContractMappingTests
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Gmail,
-			"VRFYX7K29Q4M",
 			Now,
 			["bonifico"],
 			amountLabel: "Importo",

@@ -98,6 +98,11 @@ export type ConnectedMailbox = {
 	forwardingBlocked: boolean
 	createdAt: string
 	verifiedAt: string | null
+	/**
+	 * The words the owner's own filter looks for, which every probe carries.
+	 * Empty when the filter matches the [StoCash-Verify] marker instead.
+	 */
+	probeKeywords: string[]
 }
 
 export type NotificationSource = {
@@ -111,8 +116,6 @@ export type NotificationSource = {
 	amountLabel: string | null
 	ibanLabel: string | null
 	debtorLabel: string | null
-	/** Which payout account this sender reports on. Descriptive only. */
-	payoutAccountId: string | null
 	createdAt: string
 	verifiedAt: string | null
 	/**
@@ -121,18 +124,6 @@ export type NotificationSource = {
 	 * the bank's sender too.
 	 */
 	firstNotificationAt: string | null
-}
-
-export type CreateNotificationSourceInput = {
-	connectedMailboxId: string
-	displayName: string
-	senderPattern: string
-	filterFormat: FilterFormat
-	contentKeywords?: string[] | null
-	amountLabel?: string | null
-	ibanLabel?: string | null
-	debtorLabel?: string | null
-	payoutAccountId?: string | null
 }
 
 export type ExtractionTemplate = {

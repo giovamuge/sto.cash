@@ -1,11 +1,14 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using StoCash.Domain.Mailboxes;
+using StoCash.Domain.Payouts;
 using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Application.Mailboxes;
 
 /// <summary>
-/// Taking a bank off a mailbox, or a forwarding mailbox off an account.
+/// Taking a bank off a mailbox, or a forwarding mailbox off an account. The
+/// accounts that pointed at a removed source are left watched by nothing.
 ///
 /// Neither touches the owner's own mailbox: StoCash cannot delete the filter
 /// or the forwarding address there, so the client tells the owner to. Mail
@@ -42,6 +45,13 @@ public sealed class MailboxRemovalService(StoCashDbContext dbContext)
 				source.Id == sourceId && source.OwnerUserId == ownerUserId
 			)
 			.ExecuteDeleteAsync(cancellationToken);
+		if (removed > 0)
+		{
+			await UnwatchAsync(
+				account => account.NotificationSourceId == sourceId,
+				cancellationToken
+			);
+		}
 
 		await transaction.CommitAsync(cancellationToken);
 		return removed > 0;
@@ -83,6 +93,10 @@ public sealed class MailboxRemovalService(StoCashDbContext dbContext)
 				sources.Any(source => source.Id == template.NotificationSourceId)
 			)
 			.ExecuteDeleteAsync(cancellationToken);
+		await UnwatchAsync(
+			account => sources.Any(source => source.Id == account.NotificationSourceId),
+			cancellationToken
+		);
 		await sources.ExecuteDeleteAsync(cancellationToken);
 		await dbContext
 			.InboxEntries.Where(entry => entry.ConnectedMailboxId == mailboxId)
@@ -94,4 +108,37 @@ public sealed class MailboxRemovalService(StoCashDbContext dbContext)
 		await transaction.CommitAsync(cancellationToken);
 		return MailboxRemoval.Removed;
 	}
+
+	/// <summary>
+	/// Removes a source once no account points at it any more. A bank's sender
+	/// shared by two accounts outlives the first one taken off; the second
+	/// takes it with it.
+	/// </summary>
+	public async Task RemoveSourceIfUnwatchedAsync(
+		Guid ownerUserId,
+		Guid sourceId,
+		CancellationToken cancellationToken = default
+	)
+	{
+		var watched = await dbContext.PayoutAccounts.AnyAsync(
+			account => account.NotificationSourceId == sourceId,
+			cancellationToken
+		);
+		if (!watched)
+		{
+			await RemoveSourceAsync(ownerUserId, sourceId, cancellationToken);
+		}
+	}
+
+	private Task UnwatchAsync(
+		Expression<Func<PayoutAccount, bool>> predicate,
+		CancellationToken cancellationToken
+	) =>
+		dbContext
+			.PayoutAccounts.Where(predicate)
+			.ExecuteUpdateAsync(
+				setters =>
+					setters.SetProperty(account => account.NotificationSourceId, (Guid?)null),
+				cancellationToken
+			);
 }

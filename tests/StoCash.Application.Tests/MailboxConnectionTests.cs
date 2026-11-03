@@ -22,12 +22,12 @@ public sealed class MailboxConnectionTests : IDisposable
 	public async Task A_probe_back_through_the_filter_connects_the_mailbox_and_every_bank_on_it()
 	{
 		var mailbox = await TestMailboxes.AddAsync(_database.Context, Owner);
-		var intesa = await Sources()
+		await Sources()
 			.CreateAsync(Owner, mailbox.Id, "Intesa", "@intesasanpaolo.com", FilterFormat.Gmail);
 		var fineco = await Sources()
 			.CreateAsync(Owner, mailbox.Id, "Fineco", "@fineco.it", FilterFormat.Gmail);
 
-		await Verification().TryHandleAsync(Probe(intesa.VerificationCode), Owner);
+		await Verification().TryHandleAsync(Probe(await SendProbeAsync(mailbox.Id)), Owner);
 
 		_database.Context.ChangeTracker.Clear();
 		Assert.Equal(
@@ -44,9 +44,8 @@ public sealed class MailboxConnectionTests : IDisposable
 	public async Task A_bank_added_to_a_proven_mailbox_is_connected_without_a_probe()
 	{
 		var mailbox = await TestMailboxes.AddAsync(_database.Context, Owner);
-		var intesa = await Sources()
-			.CreateAsync(Owner, mailbox.Id, "Intesa", "@intesasanpaolo.com", FilterFormat.Gmail);
-		await Verification().TryHandleAsync(Probe(intesa.VerificationCode), Owner);
+		await Verification().TryHandleAsync(Probe(await SendProbeAsync(mailbox.Id)), Owner);
+		_emailSender.SentMessages.Clear();
 
 		var fineco = await Sources()
 			.CreateAsync(Owner, mailbox.Id, "Fineco", "@fineco.it", FilterFormat.Gmail);
@@ -56,14 +55,58 @@ public sealed class MailboxConnectionTests : IDisposable
 		Assert.Empty(_emailSender.SentMessages);
 	}
 
+	/// <summary>
+	/// The forwarding is the mailbox's, so a mailbox with no bank on it yet
+	/// can be proven; banks added later need nothing more.
+	/// </summary>
+	[Fact]
+	public async Task A_mailbox_with_no_bank_yet_is_proven_by_its_own_probe()
+	{
+		var mailbox = await TestMailboxes.AddAsync(_database.Context, Owner);
+
+		await Verification().TryHandleAsync(Probe(await SendProbeAsync(mailbox.Id)), Owner);
+
+		_database.Context.ChangeTracker.Clear();
+		Assert.Equal(
+			EmailConnectionState.Connected,
+			(await _database.Context.ConnectedMailboxes.FindAsync(mailbox.Id))!.State
+		);
+	}
+
+	/// <summary>
+	/// Attribution: a probe that reached one customer's address cannot prove
+	/// another customer's mailbox, however its code got there.
+	/// </summary>
+	[Fact]
+	public async Task A_probe_attributed_to_another_account_proves_nothing()
+	{
+		var mailbox = await TestMailboxes.AddAsync(_database.Context, Owner);
+		var code = await SendProbeAsync(mailbox.Id);
+
+		await Verification().TryHandleAsync(Probe(code), Guid.NewGuid());
+
+		_database.Context.ChangeTracker.Clear();
+		Assert.Equal(
+			EmailConnectionState.Pending,
+			(await _database.Context.ConnectedMailboxes.FindAsync(mailbox.Id))!.State
+		);
+	}
+
 	public void Dispose() => _database.Dispose();
+
+	private async Task<string> SendProbeAsync(Guid mailboxId)
+	{
+		var mailbox = await TestMailboxes
+			.Service(_database.Context, _time, emailSender: _emailSender)
+			.SendProbeAsync(Owner, mailboxId);
+		return mailbox!.VerificationCode!;
+	}
 
 	private NotificationSourceService Sources() =>
 		new(
 			_database.Context,
 			_time,
-			new VerificationProbeSender(_emailSender, NullLogger<VerificationProbeSender>.Instance),
-			TestMailboxes.Service(_database.Context, _time),
+			TestMailboxes.Service(_database.Context, _time, emailSender: _emailSender),
 			Options.Create(new DeploymentOptions { Mode = DeploymentMode.Cloud })
 		);
 

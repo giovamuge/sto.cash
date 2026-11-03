@@ -28,6 +28,6 @@ export default async function LegacyConnectPage({
 		query.set("account", params.account)
 	}
 	redirect(
-		query.size > 0 ? `/email/connect?${query}` : "/email/connect",
+		query.size > 0 ? `/inbox/connect?${query}` : "/inbox/connect",
 	)
 }

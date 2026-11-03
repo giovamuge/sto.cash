@@ -14,7 +14,6 @@ public class NotificationSourceCreationTests
 			"Intesa Sanpaolo",
 			"@intesasanpaolo.it",
 			format,
-			"VRFYX7K29Q4M",
 			Now,
 			contentKeywords
 		);
@@ -65,7 +64,6 @@ public class NotificationSourceCreationTests
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Manual,
-			"VRFYX7K29Q4M",
 			Now,
 			amountLabel: "  Importo  ",
 			ibanLabel: "   ",
@@ -90,7 +88,6 @@ public class NotificationSourceCreationTests
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Manual,
-			"VRFY00000001",
 			Now
 		);
 

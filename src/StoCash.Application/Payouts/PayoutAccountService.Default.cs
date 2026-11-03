@@ -63,6 +63,13 @@ public sealed partial class PayoutAccountService
 		}
 
 		await dbContext.SaveChangesAsync(cancellationToken);
+
+		// The bank's source goes with its last account.
+		if (target.NotificationSourceId is { } source)
+		{
+			await removals.RemoveSourceIfUnwatchedAsync(ownerUserId, source, cancellationToken);
+		}
+
 		return true;
 	}
 }

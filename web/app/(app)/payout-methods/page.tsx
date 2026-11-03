@@ -1,16 +1,14 @@
 import { getTranslations } from "next-intl/server"
 
-import {
-	AccountCard,
-	type DetectionSummary,
-} from "@/app/(app)/payout-methods/account-card"
+import { AccountCard } from "@/app/(app)/payout-methods/account-card"
 import { QuickAdd } from "@/app/(app)/payout-methods/quick-add"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { Section } from "@/components/ui/section"
 import { me } from "@/lib/api/auth"
 import { listNotificationSources } from "@/lib/api/notification-sources"
+import { listConnectedMailboxes } from "@/lib/api/connected-mailboxes"
 import { listPayoutAccounts } from "@/lib/api/payouts"
-import type { NotificationSource } from "@/lib/api/types"
+import { accountStatus } from "@/lib/mailboxes/bank-status"
 
 /**
  * Where the money arrives. Adding comes first because an owner with no account
@@ -20,9 +18,10 @@ import type { NotificationSource } from "@/lib/api/types"
 export default async function PayoutMethodsPage() {
 	const t = await getTranslations("payoutMethods")
 
-	const [accounts, sources, user] = await Promise.all([
+	const [accounts, sources, mailboxes, user] = await Promise.all([
 		listPayoutAccounts(),
 		listNotificationSources().catch(() => []),
+		listConnectedMailboxes().catch(() => []),
 		me(),
 	])
 
@@ -57,9 +56,10 @@ export default async function PayoutMethodsPage() {
 							<AccountCard
 								key={account.id}
 								account={account}
-								detection={summarize(
+								detection={accountStatus(
+									account,
 									sources,
-									account.id,
+									mailboxes,
 								)}
 							/>
 						))
@@ -68,21 +68,4 @@ export default async function PayoutMethodsPage() {
 			</PageBody>
 		</>
 	)
-}
-
-function summarize(
-	sources: readonly NotificationSource[],
-	accountId: string,
-): DetectionSummary {
-	const linked = sources.filter(
-		(source) => source.payoutAccountId === accountId,
-	)
-
-	return {
-		connected: linked
-			.filter((source) => source.state === "Connected")
-			.map((source) => source.displayName),
-		pending: linked.filter((source) => source.state === "Pending")
-			.length,
-	}
 }

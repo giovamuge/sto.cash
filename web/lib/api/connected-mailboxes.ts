@@ -24,8 +24,9 @@ export function getMailboxInbox(id: string) {
 }
 
 /**
- * One rule for every bank on the mailbox, as text: Atom XML for Gmail, a
- * Sieve script, or plain instructions. 409 while the mailbox has no bank.
+ * A generated rule for every bank on the mailbox, as text: Atom XML for Gmail,
+ * a Sieve script, or plain instructions. Optional — the owner may write their
+ * filter by hand. 409 while the mailbox has no bank.
  */
 export function getMailboxFilter(id: string) {
 	return apiFetch<string>(`/connected-mailboxes/${id}/filter`)
@@ -90,4 +91,26 @@ export function connectMailbox(input: {
 		method: "POST",
 		body: input,
 	})
+}
+
+/**
+ * "My filter is in place." Mails the probe that must come back through the
+ * owner's own filter. Every call mints a fresh code, so it is also the retry.
+ */
+export function sendMailboxProbe(id: string) {
+	return apiFetch<ConnectedMailbox>(
+		`/connected-mailboxes/${id}/send-probe`,
+		{ method: "POST" },
+	)
+}
+
+/** The words the owner's filter looks for; empty means the marker. */
+export function setProbeKeywords(
+	id: string,
+	keywords: readonly string[],
+) {
+	return apiFetch<ConnectedMailbox>(
+		`/connected-mailboxes/${id}/probe-keywords`,
+		{ method: "PUT", body: { keywords } },
+	)
 }

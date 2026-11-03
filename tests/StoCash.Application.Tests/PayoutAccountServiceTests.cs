@@ -1,3 +1,4 @@
+using StoCash.Application.Mailboxes;
 using StoCash.Application.Payouts;
 
 namespace StoCash.Application.Tests;
@@ -13,7 +14,11 @@ public class PayoutAccountServiceTests : IDisposable
 
 	public PayoutAccountServiceTests()
 	{
-		_sut = new PayoutAccountService(_database.Context, _time);
+		_sut = new PayoutAccountService(
+			_database.Context,
+			_time,
+			new MailboxRemovalService(_database.Context)
+		);
 	}
 
 	public void Dispose() => _database.Dispose();
