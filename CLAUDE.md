@@ -352,8 +352,10 @@ It is hand-written because the shipped handlers are not AOT-compatible, and it
 never touches Data Protection, so there are no keys to persist. Sign-in is
 email/password, Google or GitHub (StoCash.Identity). Every route that reads or
 writes an owner's data requires authorization and scopes to that owner. The
-anonymous routes are rate limited per visitor (/pay, /u, sign-in and sign-up),
-signed (/inbound/email) or say nothing (/health).
+anonymous routes are rate limited per visitor (/pay, /u, sign-in and sign-up,
+the OAuth start and callbacks), signed and concurrency-limited
+(/inbound/email) or say nothing (/health). API keys are narrowed by scope
+(ApiScopes, one area per route group) and never manage keys.
 
 Behind the proxies, a visitor is X-Forwarded-For, believed only from
 Proxy:TrustedNetworks (StoCash.Api/Hosting). A new anonymous route that can be

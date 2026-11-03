@@ -15,13 +15,20 @@ namespace StoCash.Api.Endpoints;
 /// </summary>
 public static class ExternalAuthEndpoints
 {
+	/// <summary>
+	/// Starting writes a row (the single-use state) and finishing redeems one,
+	/// both anonymously: without a limit, a flood of either holds SQLite's one
+	/// writer, which the worker needs too. Shared with the Gmail callback.
+	/// </summary>
+	public const string RateLimitPolicy = "oauth";
+
 	public static IEndpointRouteBuilder MapExternalAuthEndpoints(this IEndpointRouteBuilder app)
 	{
 		var group = app.MapGroup("/auth").WithTags("Auth");
 
 		group.MapGet("/providers", ListProviders);
-		group.MapGet("/{provider}/start", StartAsync);
-		group.MapGet("/{provider}/callback", CallbackAsync);
+		group.MapGet("/{provider}/start", StartAsync).RequireRateLimiting(RateLimitPolicy);
+		group.MapGet("/{provider}/callback", CallbackAsync).RequireRateLimiting(RateLimitPolicy);
 
 		return app;
 	}

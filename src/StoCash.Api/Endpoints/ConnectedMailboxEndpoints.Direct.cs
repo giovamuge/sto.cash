@@ -22,7 +22,10 @@ public static partial class ConnectedMailboxEndpoints
 	private static void MapDirect(RouteGroupBuilder group)
 	{
 		group.MapPost("/gmail/authorize", AuthorizeGmailAsync);
-		group.MapGet("/gmail/callback", GmailCallbackAsync).AllowAnonymous();
+		group
+			.MapGet("/gmail/callback", GmailCallbackAsync)
+			.AllowAnonymous()
+			.RequireRateLimiting(ExternalAuthEndpoints.RateLimitPolicy);
 		group.MapGet("/{id:guid}/direct", DirectStatusAsync);
 		group.MapDelete("/{id:guid}/direct", DisconnectDirectAsync);
 	}
