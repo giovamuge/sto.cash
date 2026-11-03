@@ -11,17 +11,21 @@ namespace StoCash.Email.Parsing;
 /// </summary>
 public static class MimeEmail
 {
+	/// <param name="withAttachments">
+	/// Whether to read the PDFs' text: only for mail a configured bank sent,
+	/// since anyone who knows an ingest address can attach anything.
+	/// </param>
 	/// <returns>The message, and how many PDF attachments had no text layer.</returns>
 	public static async Task<(EmailMessage Message, int UnreadablePdfs)> ReadAsync(
 		MimeMessage mime,
 		string? deliveredTo,
-		CancellationToken cancellationToken
+		CancellationToken cancellationToken,
+		bool withAttachments = true
 	)
 	{
-		var (attachments, unreadable) = await PdfAttachmentText.ExtractAsync(
-			mime,
-			cancellationToken
-		);
+		var (attachments, unreadable) = withAttachments
+			? await PdfAttachmentText.ExtractAsync(mime, cancellationToken)
+			: ([], 0);
 
 		var message = new EmailMessage(
 			mime.From.Mailboxes.FirstOrDefault()?.Address ?? "unknown",

@@ -13,10 +13,13 @@ namespace StoCash.Api.Endpoints;
 ///
 /// Anonymous, because the caller is not an account: it is authenticated by the
 /// HMAC it sends (<see cref="RelaySignature"/>), which covers the envelope
-/// recipient and every byte of the message. Nothing is read from the body
-/// before that check passes. Not rate limited per address: every request comes
-/// from the relay's own network, and a caller without the secret is refused
-/// for the price of one hash.
+/// recipient and every byte of the message. Nothing is parsed before that
+/// check passes, and the body is not even read until the headers it needs are
+/// present and fresh. Not rate limited per address — every request comes from
+/// the relay's own network — but limited in how many are buffered at once
+/// (<see cref="ConcurrencyPolicy"/>): a body has to be held whole before its
+/// signature can be checked, so that is what bounds the memory a caller
+/// without the secret can make the API hold.
 ///
 /// Once signed, a message is always accepted, even for an address nobody
 /// holds, and then discarded — the redesign's rule for the catch-all (§2.4):
@@ -32,9 +35,21 @@ public static class InboundEmailEndpoints
 	public const string TimestampHeader = "X-StoCash-Timestamp";
 	public const string SignatureHeader = "X-StoCash-Signature";
 
+	/// <summary>The concurrency limit on buffered relay requests (Hosting).</summary>
+	public const string ConcurrencyPolicy = "inbound-relay";
+
+	/// <summary>
+	/// Where the buffer starts. Never the caller's Content-Length: that is a
+	/// claim, and a 25 MB one would be reserved before a byte was checked.
+	/// </summary>
+	private const int InitialBufferBytes = 64 * 1024;
+
 	public static IEndpointRouteBuilder MapInboundEmailEndpoints(this IEndpointRouteBuilder app)
 	{
-		app.MapPost("/inbound/email", ReceiveAsync).WithTags("Inbound").AllowAnonymous();
+		app.MapPost("/inbound/email", ReceiveAsync)
+			.WithTags("Inbound")
+			.AllowAnonymous()
+			.RequireRateLimiting(ConcurrencyPolicy);
 
 		return app;
 	}
@@ -58,6 +73,18 @@ public static class InboundEmailEndpoints
 			return TypedResults.StatusCode(StatusCodes.Status413PayloadTooLarge);
 		}
 
+		var timestamp = request.Headers[TimestampHeader].ToString();
+		var recipient = request.Headers[RecipientHeader].ToString();
+		var signature = request.Headers[SignatureHeader].ToString();
+		var now = timeProvider.GetUtcNow();
+		if (
+			RelaySignature.CheckHeaders(timestamp, recipient, signature, now)
+			!= RelaySignatureCheck.Valid
+		)
+		{
+			return TypedResults.Unauthorized();
+		}
+
 		if (
 			request.HttpContext.Features.Get<IHttpMaxRequestBodySizeFeature>() is
 			{ IsReadOnly: false } limit
@@ -72,14 +99,13 @@ public static class InboundEmailEndpoints
 			return TypedResults.StatusCode(StatusCodes.Status413PayloadTooLarge);
 		}
 
-		var recipient = request.Headers[RecipientHeader].ToString();
 		var check = RelaySignature.Verify(
 			secret,
-			request.Headers[TimestampHeader].ToString(),
+			timestamp,
 			recipient,
 			body.Digest,
-			request.Headers[SignatureHeader].ToString(),
-			timeProvider.GetUtcNow()
+			signature,
+			now
 		);
 
 		if (check != RelaySignatureCheck.Valid)
@@ -113,7 +139,7 @@ public static class InboundEmailEndpoints
 	)
 	{
 		using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-		var content = new MemoryStream((int)Math.Min(request.ContentLength ?? 0, MaxMessageBytes));
+		var content = new MemoryStream(InitialBufferBytes);
 		var buffer = ArrayPool<byte>.Shared.Rent(81920);
 
 		try

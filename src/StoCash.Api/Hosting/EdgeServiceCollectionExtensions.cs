@@ -74,6 +74,20 @@ public static class EdgeServiceCollectionExtensions
 				AuthEndpoints.RateLimitPolicy,
 				PerCaller(limits.GetValue("AuthPerMinute", 10))
 			);
+
+			// The relay's body is held whole until its signature is checked,
+			// so how many are held at once is what bounds the memory a caller
+			// without the secret can claim. Queued rather than refused: a
+			// refusal sends the message to the Worker's fallback address.
+			options.AddConcurrencyLimiter(
+				InboundEmailEndpoints.ConcurrencyPolicy,
+				limiter =>
+				{
+					limiter.PermitLimit = limits.GetValue("InboundConcurrency", 8);
+					limiter.QueueLimit = 64;
+					limiter.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+				}
+			);
 		});
 
 		return services;

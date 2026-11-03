@@ -42,4 +42,28 @@ public readonly record struct MessageAttribution(
 
 	/// <summary>Whether the message may go any further at all.</summary>
 	public bool IsUsable => Status != MessageAttributionStatus.Unattributable;
+
+	/// <summary>
+	/// Whether a configured bank on this mailbox writes from that address: the
+	/// mail worth the expensive work (downloading it in full, reading its
+	/// PDFs). Anything else is still recorded, but read no further than its
+	/// headers.
+	/// </summary>
+	public bool IsFromSource(string? from)
+	{
+		if (string.IsNullOrEmpty(from))
+		{
+			return false;
+		}
+
+		for (var index = 0; index < Sources.Count; index++)
+		{
+			if (Sources[index].MatchesSender(from))
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
 }

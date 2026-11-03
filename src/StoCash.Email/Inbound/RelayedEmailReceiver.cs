@@ -18,7 +18,9 @@ namespace StoCash.Email.Inbound;
 ///
 /// Attribution runs before the message is parsed: mail for an address nobody
 /// holds — the catch-all's dictionary traffic — costs one indexed lookup and
-/// no MIME or PDF work. After that it is the same
+/// no MIME or PDF work. PDFs are read only when one of that mailbox's banks
+/// sent the message, as the IMAP poller downloads only those in full: anyone
+/// who knows an address can send to it. After that it is the same
 /// <see cref="EmailIngestionPipeline"/> the IMAP poller runs.
 /// </summary>
 public sealed class RelayedEmailReceiver(
@@ -34,7 +36,8 @@ public sealed class RelayedEmailReceiver(
 	)
 	{
 		var scope = await sourceResolver.LoadScopeForAsync(envelopeRecipient, cancellationToken);
-		if (!scope.Attribute(envelopeRecipient).IsUsable)
+		var attribution = scope.Attribute(envelopeRecipient);
+		if (!attribution.IsUsable)
 		{
 			logger.LogInformation(
 				"Discarded a relayed message for {Recipient}: not a live ingest address",
@@ -47,7 +50,8 @@ public sealed class RelayedEmailReceiver(
 		var (message, unreadable) = await MimeEmail.ReadAsync(
 			mime,
 			envelopeRecipient,
-			cancellationToken
+			cancellationToken,
+			withAttachments: attribution.IsFromSource(mime.From.Mailboxes.FirstOrDefault()?.Address)
 		);
 		if (unreadable > 0)
 		{

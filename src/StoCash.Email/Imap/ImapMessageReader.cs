@@ -53,22 +53,7 @@ public sealed partial class ImapMessageReader(ILogger<ImapMessageReader> logger)
 			return true;
 		}
 
-		var from = envelope.From.Mailboxes.FirstOrDefault()?.Address;
-		if (string.IsNullOrEmpty(from))
-		{
-			return false;
-		}
-
-		var sources = attribution.Sources;
-		for (var index = 0; index < sources.Count; index++)
-		{
-			if (sources[index].MatchesSender(from))
-			{
-				return true;
-			}
-		}
-
-		return false;
+		return attribution.IsFromSource(envelope.From.Mailboxes.FirstOrDefault()?.Address);
 	}
 
 	/// <summary>

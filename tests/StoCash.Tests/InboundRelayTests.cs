@@ -40,6 +40,32 @@ public sealed class InboundRelayTests(StoCashHostFactory factory)
 		Assert.Equal("Pending", (await StatusAsync(client, session, payment.Id)));
 	}
 
+	/// <summary>
+	/// Checked from the headers alone, before a byte of the body is read: a
+	/// replayed or unsigned request cannot make the API buffer anything.
+	/// </summary>
+	[Fact]
+	public async Task A_stale_or_unsigned_request_is_refused_from_its_headers()
+	{
+		var (client, session, ingest, payment) = await ArrangeAsync();
+
+		var stale = Relay(Message(payment.Token), ingest);
+		stale.Headers.Remove(InboundEmailEndpoints.TimestampHeader);
+		stale.Headers.Add(
+			InboundEmailEndpoints.TimestampHeader,
+			DateTimeOffset
+				.UtcNow.AddHours(-1)
+				.ToUnixTimeSeconds()
+				.ToString(CultureInfo.InvariantCulture)
+		);
+		var unsigned = Relay(Message(payment.Token), ingest);
+		unsigned.Headers.Remove(InboundEmailEndpoints.SignatureHeader);
+
+		Assert.Equal(HttpStatusCode.Unauthorized, (await client.SendAsync(stale)).StatusCode);
+		Assert.Equal(HttpStatusCode.Unauthorized, (await client.SendAsync(unsigned)).StatusCode);
+		Assert.Equal("Pending", (await StatusAsync(client, session, payment.Id)));
+	}
+
 	private async Task<(HttpClient, string, string, PaymentPayload)> ArrangeAsync()
 	{
 		var client = factory.CreateClient();
