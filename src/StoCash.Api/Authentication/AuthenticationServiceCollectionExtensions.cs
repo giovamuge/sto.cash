@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using StoCash.Api.Authentication;
 
 namespace StoCash.Api.Authentication;
 
@@ -30,7 +31,8 @@ public static class AuthenticationServiceCollectionExtensions
 			.AddPolicy(
 				VerifiedEmailPolicy,
 				policy => policy.RequireClaim(StoCashClaims.EmailVerified, "true")
-			);
+			)
+			.AddScopePolicies();
 
 		return services;
 	}

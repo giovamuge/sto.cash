@@ -20,7 +20,8 @@ public static partial class ConnectedMailboxEndpoints
 	{
 		var group = app.MapGroup("/connected-mailboxes")
 			.WithTags("Connected Mailboxes")
-			.RequireAuthorization();
+			.RequireAuthorization()
+			.RequireScope(ApiScopes.Mailboxes);
 
 		group.MapPost("/", CreateAsync);
 		group.MapGet("/", ListAsync);

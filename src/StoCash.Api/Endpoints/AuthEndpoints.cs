@@ -25,7 +25,10 @@ public static class AuthEndpoints
 		group.MapPost("/sign-out", SignOutAsync).RequireAuthorization();
 		group.MapPost("/sign-out-everywhere", SignOutEverywhereAsync).RequireAuthorization();
 		group.MapGet("/me", MeAsync).RequireAuthorization();
-		group.MapPut("/me", UpdateProfileAsync).RequireAuthorization();
+		group
+			.MapPut("/me", UpdateProfileAsync)
+			.RequireAuthorization()
+			.RequireScope(ApiScopes.Profile);
 
 		return app;
 	}

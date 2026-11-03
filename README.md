@@ -529,6 +529,10 @@ Revocation takes effect on the next request.
 secret (`sk_…`) **once**, scoped and optionally expiring, used as a bearer
 token exactly like a session. This is the Stripe/GitHub model, with the same
 guardrails — scannable prefix, scopes, last-used tracking, instant revocation.
+A scope is `{area}:read` or `{area}:write` for `payments` (requests and
+recurring ones), `accounts`, `mailboxes` and `profile`; write does not imply
+read, an unknown scope is refused, and a key with none is unrestricted. No key
+can manage keys or rotate the webhook secret: that takes the owner's session.
 
 **Google and GitHub.** Authorization-code + PKCE, written directly rather than
 via the framework handlers. An external identity may open a new account freely,

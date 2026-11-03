@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.Configuration;
 using StoCash.Infrastructure.Persistence;
@@ -20,7 +21,10 @@ public static class IngestionStatusEndpoints
 {
 	public static IEndpointRouteBuilder MapIngestionStatusEndpoints(this IEndpointRouteBuilder app)
 	{
-		app.MapGet("/ingestion/status", GetAsync).WithTags("Ingestion").RequireAuthorization();
+		app.MapGet("/ingestion/status", GetAsync)
+			.WithTags("Ingestion")
+			.RequireAuthorization()
+			.RequireScope(ApiScopes.Mailboxes);
 
 		return app;
 	}

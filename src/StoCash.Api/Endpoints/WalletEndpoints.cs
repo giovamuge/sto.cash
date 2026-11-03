@@ -16,10 +16,14 @@ public static class WalletEndpoints
 
 	public static IEndpointRouteBuilder MapWalletEndpoints(this IEndpointRouteBuilder app)
 	{
-		app.MapGet("/wallet/status", GetStatus).WithTags("Wallet").RequireAuthorization();
+		app.MapGet("/wallet/status", GetStatus)
+			.WithTags("Wallet")
+			.RequireAuthorization()
+			.RequireScope(ApiScopes.Accounts);
 		app.MapGet("/payout-accounts/{id:guid}/wallet-pass", GetPassAsync)
 			.WithTags("Wallet")
-			.RequireAuthorization();
+			.RequireAuthorization()
+			.RequireScope(ApiScopes.Accounts);
 
 		return app;
 	}

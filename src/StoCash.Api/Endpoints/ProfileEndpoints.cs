@@ -13,7 +13,10 @@ public static partial class ProfileEndpoints
 {
 	public static IEndpointRouteBuilder MapProfileEndpoints(this IEndpointRouteBuilder app)
 	{
-		var group = app.MapGroup("/profile").WithTags("Profile").RequireAuthorization();
+		var group = app.MapGroup("/profile")
+			.WithTags("Profile")
+			.RequireAuthorization()
+			.RequireScope(ApiScopes.Profile);
 
 		group.MapGet("/", GetAsync);
 		group.MapPut("/", SaveAsync);

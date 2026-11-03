@@ -16,7 +16,8 @@ public static partial class PayoutAccountEndpoints
 	{
 		var group = app.MapGroup("/payout-accounts")
 			.WithTags("Payout accounts")
-			.RequireAuthorization();
+			.RequireAuthorization()
+			.RequireScope(ApiScopes.Accounts);
 
 		group.MapPost("/", CreateAsync);
 		group.MapGet("/", ListAsync);

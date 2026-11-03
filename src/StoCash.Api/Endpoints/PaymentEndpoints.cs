@@ -18,7 +18,10 @@ public static partial class PaymentEndpoints
 {
 	public static IEndpointRouteBuilder MapPaymentEndpoints(this IEndpointRouteBuilder app)
 	{
-		var group = app.MapGroup("/payments").WithTags("Payments").RequireAuthorization();
+		var group = app.MapGroup("/payments")
+			.WithTags("Payments")
+			.RequireAuthorization()
+			.RequireScope(ApiScopes.Payments);
 
 		group.MapPost("/", CreateAsync);
 		group.MapGet("/", ListAsync);

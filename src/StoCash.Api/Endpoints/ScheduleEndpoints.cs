@@ -13,7 +13,10 @@ public static class ScheduleEndpoints
 {
 	public static IEndpointRouteBuilder MapScheduleEndpoints(this IEndpointRouteBuilder app)
 	{
-		var group = app.MapGroup("/schedules").WithTags("Schedules").RequireAuthorization();
+		var group = app.MapGroup("/schedules")
+			.WithTags("Schedules")
+			.RequireAuthorization()
+			.RequireScope(ApiScopes.Payments);
 
 		group.MapPost("/", CreateAsync);
 		group.MapGet("/", ListAsync);

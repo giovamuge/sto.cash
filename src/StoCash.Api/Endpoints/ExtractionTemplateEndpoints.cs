@@ -13,7 +13,8 @@ public static class ExtractionTemplateEndpoints
 	{
 		var group = app.MapGroup("/notification-sources/{id:guid}/templates")
 			.WithTags("Notification Sources")
-			.RequireAuthorization();
+			.RequireAuthorization()
+			.RequireScope(ApiScopes.Mailboxes);
 
 		group.MapPost("/", CreateAsync);
 		group.MapGet("/", ListAsync);

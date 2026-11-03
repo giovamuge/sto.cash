@@ -16,7 +16,8 @@ public static partial class NotificationSourceEndpoints
 	{
 		var group = app.MapGroup("/notification-sources")
 			.WithTags("Notification Sources")
-			.RequireAuthorization();
+			.RequireAuthorization()
+			.RequireScope(ApiScopes.Mailboxes);
 
 		group.MapPost("/", CreateAsync);
 		group.MapGet("/", ListAsync);

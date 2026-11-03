@@ -17,7 +17,9 @@ public static class WebhookEndpoints
 {
 	public static IEndpointRouteBuilder MapWebhookEndpoints(this IEndpointRouteBuilder app)
 	{
-		var group = app.MapGroup("/webhooks/secret").WithTags("Webhooks").RequireAuthorization();
+		var group = app.MapGroup("/webhooks/secret")
+			.WithTags("Webhooks")
+			.RequireAuthorization(ApiScopes.SessionPolicy);
 
 		group.MapGet("/", GetAsync);
 		group.MapPost("/rotate", RotateAsync);
