@@ -42,7 +42,9 @@ public static class PdfAttachmentText
 			using var memory = new MemoryStream();
 			await part.Content.DecodeToAsync(memory, cancellationToken);
 
-			var text = PdfTextExtractor.TryExtractText(memory.ToArray());
+			var text = PdfTextExtractor.TryExtractText(
+				memory.GetBuffer().AsMemory(0, (int)memory.Length)
+			);
 			if (string.IsNullOrWhiteSpace(text))
 			{
 				unreadable++;

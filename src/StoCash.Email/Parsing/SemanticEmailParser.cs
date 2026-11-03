@@ -55,8 +55,9 @@ public sealed class SemanticEmailParser(
 		{
 			Subject = message.Subject is null
 				? null
-				: PlainTextExtractor.ToPlainText(message.Subject),
-			Body = PlainTextExtractor.ToPlainText(message.Body),
+				: PlainTextExtractor.ToPlainText(TextBounds.Clip(message.Subject)),
+			Body = PlainTextExtractor.ToPlainText(TextBounds.Clip(message.Body)),
+			AttachmentTexts = [.. message.AttachmentTexts.Select(TextBounds.Clip)],
 		};
 
 	/// <summary>
