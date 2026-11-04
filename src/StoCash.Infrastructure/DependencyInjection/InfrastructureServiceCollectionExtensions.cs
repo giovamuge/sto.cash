@@ -17,7 +17,9 @@ public static class InfrastructureServiceCollectionExtensions
 		string? connectionString
 	)
 	{
-		services.AddDbContext<StoCashDbContext>(options => options.UseSqlite(connectionString));
+		services.AddDbContext<StoCashDbContext>(options =>
+			options.UseSqlite(connectionString).AddInterceptors(RowVersionInterceptor.Instance)
+		);
 
 		// The identity tables are reached through plain ADO.NET rather than
 		// EF Core, so that path carries no reflection into a Native AOT build.

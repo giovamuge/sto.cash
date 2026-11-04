@@ -10,6 +10,10 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
 	{
 		builder.HasKey(payment => payment.Id);
 
+		// The worker, a relay retry and the owner can each settle the same
+		// payment at once; the version makes the second of them lose.
+		builder.Property<long>(RowVersionInterceptor.PropertyName).IsConcurrencyToken();
+
 		// Every scoped read filters on the owner first, and the tokenless
 		// fallback tiers additionally narrow by status — so the index carries
 		// both rather than leaving the status filter to a scan.

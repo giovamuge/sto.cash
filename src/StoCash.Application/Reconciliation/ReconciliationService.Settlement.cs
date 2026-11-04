@@ -1,5 +1,6 @@
 using StoCash.Application.Messaging;
 using StoCash.Domain.Payments;
+using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Application.Reconciliation;
 
@@ -9,6 +10,12 @@ namespace StoCash.Application.Reconciliation;
 /// questions stay separately readable: <em>which payment</em> is an
 /// attribution and matching problem, <em>what to do to it</em> is a state
 /// transition plus the one side effect the integrator hears about.
+///
+/// The worker, a relay retry and the owner can reach the same payment at
+/// once. Each transition is saved against the version it read and, when
+/// another writer got there first, judged again against what that writer
+/// left: a payment settled meanwhile reports AlreadyPaid, and the integrator
+/// hears about it once.
 /// </summary>
 public sealed partial class ReconciliationService
 {
@@ -22,20 +29,30 @@ public sealed partial class ReconciliationService
 		CancellationToken cancellationToken
 	)
 	{
-		if (gate == ConfirmationGate.Review && payment.FlagForReview(timeProvider.GetUtcNow()))
+		var now = timeProvider.GetUtcNow();
+		if (
+			gate == ConfirmationGate.Review
+			&& await dbContext.SaveResolvingConflictsAsync(
+				payment,
+				() => payment.FlagForReview(now),
+				cancellationToken
+			)
+		)
 		{
-			await dbContext.SaveChangesAsync(cancellationToken);
 			return new ReconciliationResult(ReconciliationOutcome.ReviewRequired, payment.Id);
 		}
 
-		var matchResult = payment.TryMarkPaid(
-			notification.Amount,
-			notification.Currency,
-			notification.ReceivedAt,
-			timeProvider.GetUtcNow()
+		var matchResult = await dbContext.SaveResolvingConflictsAsync(
+			payment,
+			() =>
+				payment.TryMarkPaid(
+					notification.Amount,
+					notification.Currency,
+					notification.ReceivedAt,
+					now
+				),
+			cancellationToken
 		);
-
-		await dbContext.SaveChangesAsync(cancellationToken);
 
 		// Only a fresh transition is worth announcing: replaying the same
 		// notification reports AlreadyPaid and must not call the integrator

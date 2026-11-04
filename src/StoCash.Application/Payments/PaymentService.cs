@@ -116,13 +116,17 @@ public sealed partial class PaymentService(
 			return PaymentReviewOutcome.NotFound();
 		}
 
-		if (!transition(payment, timeProvider.GetUtcNow()))
-		{
-			return PaymentReviewOutcome.NotAwaitingReview(payment);
-		}
-
-		await dbContext.SaveChangesAsync(cancellationToken);
-		return PaymentReviewOutcome.Applied(payment);
+		// Judged again against the current row when the worker changed it
+		// meanwhile: confirming a payment it has just settled is no longer a
+		// review to apply, and says so.
+		var now = timeProvider.GetUtcNow();
+		return await dbContext.SaveResolvingConflictsAsync(
+			payment,
+			() => transition(payment, now),
+			cancellationToken
+		)
+			? PaymentReviewOutcome.Applied(payment)
+			: PaymentReviewOutcome.NotAwaitingReview(payment);
 	}
 
 	private async Task<string> GenerateUniqueTokenAsync(CancellationToken cancellationToken)

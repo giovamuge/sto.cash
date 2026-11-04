@@ -11,6 +11,8 @@ public sealed class SqliteTestDatabase : IDisposable
 {
 	private readonly SqliteConnection _connection;
 
+	private readonly List<StoCashDbContext> _others = [];
+
 	public StoCashDbContext Context { get; }
 
 	public SqliteTestDatabase()
@@ -18,16 +20,34 @@ public sealed class SqliteTestDatabase : IDisposable
 		_connection = new SqliteConnection("Data Source=:memory:");
 		_connection.Open();
 
+		Context = CreateContext();
+		_others.Clear();
+		Context.Database.EnsureCreated();
+	}
+
+	/// <summary>
+	/// Another context on the same database: a second writer, for the cases
+	/// where two of them load the same row.
+	/// </summary>
+	public StoCashDbContext CreateContext()
+	{
 		var options = new DbContextOptionsBuilder<StoCashDbContext>()
 			.UseSqlite(_connection)
+			.AddInterceptors(RowVersionInterceptor.Instance)
 			.Options;
 
-		Context = new StoCashDbContext(options);
-		Context.Database.EnsureCreated();
+		var context = new StoCashDbContext(options);
+		_others.Add(context);
+		return context;
 	}
 
 	public void Dispose()
 	{
+		foreach (var context in _others)
+		{
+			context.Dispose();
+		}
+
 		Context.Dispose();
 		_connection.Dispose();
 	}

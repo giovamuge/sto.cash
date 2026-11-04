@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using StoCash.Domain.Payouts;
 using StoCash.Domain.Profiles;
+using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Application.Profiles;
 
@@ -64,12 +65,16 @@ public sealed partial class PayeeProfileService
 			return new UnlockResult(null);
 		}
 
-		var now = timeProvider.GetUtcNow();
-		var check = profile.CheckPasscode(passcode, now);
-
 		// Failed attempts and the lockout are state; they must be saved even
-		// when the answer is no, or the lockout would never engage.
-		await dbContext.SaveChangesAsync(cancellationToken);
+		// when the answer is no, or the lockout would never engage — and
+		// counted against the current row, or guesses sent in parallel would
+		// all read the same count and only one of them would be counted.
+		var now = timeProvider.GetUtcNow();
+		var check = await dbContext.SaveResolvingConflictsAsync(
+			profile,
+			() => profile.CheckPasscode(passcode, now),
+			cancellationToken
+		);
 
 		if (check != PasscodeCheck.Accepted)
 		{
