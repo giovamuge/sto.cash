@@ -1,9 +1,11 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using StoCash.Application.Abstractions;
+using StoCash.Application.Mailboxes;
 using StoCash.Application.Messaging;
 using StoCash.Application.NotificationSources;
 using StoCash.Email.Configuration;
+using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Email.Ingestion;
 
@@ -27,6 +29,8 @@ public sealed partial class EmailIngestionRunner(
 	IDirectMailboxReceiver directReceiver,
 	NotificationSourceResolver sourceResolver,
 	EmailIngestionPipeline pipeline,
+	MailboxInbox inbox,
+	StoCashDbContext dbContext,
 	IOptions<ImapReceiverOptions> options,
 	ILogger<EmailIngestionRunner> logger
 )
@@ -38,11 +42,16 @@ public sealed partial class EmailIngestionRunner(
 		var settings = options.Value;
 		var batches = new List<ReceivedBatch>(2);
 		var timedOut = false;
+		var cycle = new CycleScope(sourceResolver);
+
+		// Once a run, up front: the inbox's retention holds whether or not
+		// there is mail, and a run that breaks halfway has still kept it.
+		await inbox.PurgeExpiredAsync(cancellationToken);
 
 		if (settings.Enabled)
 		{
 			var operational = await ReceiveWithTimeoutAsync(
-				receiver.ReceiveNewMessagesAsync,
+				token => receiver.ReceiveNewMessagesAsync(cycle, token),
 				settings.CycleTimeout,
 				cancellationToken
 			);
@@ -85,7 +94,7 @@ public sealed partial class EmailIngestionRunner(
 				continue;
 			}
 
-			scope ??= await sourceResolver.LoadScopeAsync(cancellationToken);
+			scope ??= await cycle.GetAsync(cancellationToken);
 			processed += await ProcessAsync(batch, scope, cancellationToken);
 		}
 
@@ -98,6 +107,13 @@ public sealed partial class EmailIngestionRunner(
 	/// Processes a batch in order and acknowledges what was handled — also when
 	/// a message fails or the run is stopped halfway, so the checkpoint moves
 	/// past the handled messages and no further.
+	///
+	/// The change tracker is emptied after each message. The worker's one
+	/// context lives for the whole batch, and what a message leaves in it — the
+	/// payment, the inbox entry, whatever it read — is of no use to the next
+	/// but would be walked by every SaveChanges after it. Anything that must
+	/// survive a batch is therefore written by id, never through a tracked
+	/// entity (the Gmail acknowledgement, the mailbox checkpoint).
 	/// </summary>
 	private async Task<int> ProcessAsync(
 		ReceivedBatch batch,
@@ -111,6 +127,7 @@ public sealed partial class EmailIngestionRunner(
 			foreach (var message in batch.Messages)
 			{
 				await pipeline.ProcessAsync(message, scope, cancellationToken);
+				dbContext.ChangeTracker.Clear();
 				handled++;
 			}
 		}

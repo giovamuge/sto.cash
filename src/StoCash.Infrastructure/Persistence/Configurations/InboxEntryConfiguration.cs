@@ -29,7 +29,10 @@ public sealed class InboxEntryConfiguration : IEntityTypeConfiguration<InboxEntr
 		builder.Property(entry => entry.Outcome).HasMaxLength(InboxEntry.MaxOutcomeLength);
 		builder.Property(entry => entry.Kind).HasConversion<string>().HasMaxLength(24);
 
-		// What the purge scans on every recorded message.
+		// What the purge scans, once per run: the entries past their retention,
+		// and the bodies past theirs — a filtered index, since most entries
+		// never had a body.
 		builder.HasIndex(entry => entry.ExpiresAt);
+		builder.HasIndex(entry => entry.BodyExpiresAt).HasFilter("\"BodyExpiresAt\" IS NOT NULL");
 	}
 }

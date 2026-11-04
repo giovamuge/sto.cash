@@ -8,8 +8,14 @@ namespace StoCash.Application.Mailboxes;
 /// <summary>What keeps the inbox to its retention, and how a message is recognised again.</summary>
 public sealed partial class MailboxInbox
 {
-	private async Task PurgeAsync(DateTimeOffset now, CancellationToken cancellationToken)
+	/// <summary>
+	/// Deletes what has outlived its retention and wipes the bodies that have
+	/// outlived theirs. Reading an inbox hides expired entries and bodies
+	/// regardless, so this is about not keeping them, not about not showing them.
+	/// </summary>
+	public async Task PurgeExpiredAsync(CancellationToken cancellationToken = default)
 	{
+		var now = timeProvider.GetUtcNow();
 		await dbContext
 			.InboxEntries.Where(entry => entry.ExpiresAt <= now)
 			.ExecuteDeleteAsync(cancellationToken);

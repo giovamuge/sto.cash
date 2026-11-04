@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using MimeKit;
+using StoCash.Application.Mailboxes;
 using StoCash.Application.NotificationSources;
 using StoCash.Email.Ingestion;
 using StoCash.Email.Parsing;
@@ -26,6 +27,7 @@ namespace StoCash.Email.Inbound;
 public sealed class RelayedEmailReceiver(
 	NotificationSourceResolver sourceResolver,
 	EmailIngestionPipeline pipeline,
+	MailboxInbox inbox,
 	ILogger<RelayedEmailReceiver> logger
 )
 {
@@ -61,6 +63,11 @@ public sealed class RelayedEmailReceiver(
 			);
 		}
 
-		return await pipeline.ProcessAsync(message, scope, cancellationToken);
+		var result = await pipeline.ProcessAsync(message, scope, cancellationToken);
+
+		// A pushed message is a run of its own: there is no worker whose run
+		// could purge the inbox for it.
+		await inbox.PurgeExpiredAsync(cancellationToken);
+		return result;
 	}
 }

@@ -143,6 +143,9 @@ namespace StoCash.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BodyExpiresAt")
+                        .HasFilter("\"BodyExpiresAt\" IS NOT NULL");
+
                     b.HasIndex("ExpiresAt");
 
                     b.HasIndex("ConnectedMailboxId", "MessageKey")

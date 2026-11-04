@@ -1,6 +1,7 @@
 using System.Globalization;
 using StoCash.Application.Abstractions;
 using StoCash.Application.Messaging;
+using StoCash.Application.NotificationSources;
 using StoCash.Domain.Notifications;
 
 namespace StoCash.Email.Parsing;
@@ -38,14 +39,11 @@ namespace StoCash.Email.Parsing;
 /// </summary>
 public sealed class DeterministicEmailParser : IEmailParser
 {
-	public PaymentNotification? Parse(
-		EmailMessage message,
-		NotificationSource? source = null,
-		IReadOnlyList<ExtractionTemplate>? templates = null
-	)
+	public PaymentNotification? Parse(EmailMessage message, NotificationSourceMatch? match = null)
 	{
 		var texts = CandidateTextScanner.Collect(message);
-		var labels = EffectiveLabels.Resolve(source, templates);
+		var source = match?.Source;
+		var labels = match?.Labels ?? ExtractionLabels.Empty;
 
 		foreach (var text in texts)
 		{
@@ -76,7 +74,7 @@ public sealed class DeterministicEmailParser : IEmailParser
 		string primaryText,
 		IReadOnlyList<string> allTexts,
 		NotificationSource? source,
-		in EffectiveLabels labels,
+		ExtractionLabels labels,
 		DateTimeOffset receivedAt
 	)
 	{

@@ -104,22 +104,8 @@ public sealed partial class GmailMailboxReceiver(
 
 		return new ReceivedBatch(
 			[.. read.Select(entry => entry.Message)],
-			async (handled, acknowledgeCancellation) =>
-			{
-				if (handled == 0)
-				{
-					return;
-				}
-
-				// Each inbox's messages are oldest first, so the handled ones
-				// of an inbox are a prefix of its own and its boundary stops
-				// at the last of them.
-				foreach (var (credential, internalDate, _) in read.Take(handled))
-				{
-					credential.Advance(internalDate);
-				}
-				await dbContext.SaveChangesAsync(acknowledgeCancellation);
-			}
+			(handled, acknowledgeCancellation) =>
+				AcknowledgeAsync(read, handled, acknowledgeCancellation)
 		);
 	}
 

@@ -16,10 +16,7 @@ namespace StoCash.Email.Tests;
 /// </summary>
 public class EmailIngestionRunnerTests : IDisposable
 {
-	private readonly SqliteTestDatabase _database = new();
-	private readonly FakeTimeProvider _timeProvider = new(
-		new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-	);
+	private readonly IngestionRunnerFixture _fixture = new();
 
 	[Fact]
 	public async Task WhenImapIsDisabled_ReportsDisabled_AndNeverTouchesTheMailbox()
@@ -142,60 +139,9 @@ public class EmailIngestionRunnerTests : IDisposable
 		bool enabled = true,
 		TimeSpan? cycleTimeout = null,
 		IDirectMailboxReceiver? direct = null
-	)
-	{
-		var context = _database.Context;
-		var paymentOptions = Options.Create(new PaymentOptions());
-		var sourceResolver = new NotificationSourceResolver(
-			context,
-			TestMailboxes.Addresses,
-			TestOptions.Deployment()
-		);
+	) => _fixture.CreateRunner(receiver, enabled, cycleTimeout, direct);
 
-		var pipeline = new EmailIngestionPipeline(
-			new DeterministicEmailParser(),
-			new ReconciliationService(
-				context,
-				new PaymentCandidateResolver(context, paymentOptions),
-				TestCallbackNotifier.Unused(),
-				_timeProvider,
-				TestOptions.Reconciliation(),
-				TestOptions.Deployment()
-			),
-			new NotificationSourceVerificationService(
-				context,
-				_timeProvider,
-				NullLogger<NotificationSourceVerificationService>.Instance
-			),
-			new ForwardingConfirmationService(
-				context,
-				_timeProvider,
-				NullLogger<ForwardingConfirmationService>.Instance
-			),
-			sourceResolver,
-			new MailboxInbox(context, _timeProvider, TestOptions.Ingest()),
-			NullLogger<EmailIngestionPipeline>.Instance
-		);
-
-		var imapOptions = Options.Create(
-			new ImapReceiverOptions
-			{
-				Enabled = enabled,
-				CycleTimeout = cycleTimeout ?? TimeSpan.FromMinutes(2),
-			}
-		);
-
-		return new EmailIngestionRunner(
-			receiver,
-			direct ?? new DirectMailboxes(),
-			sourceResolver,
-			pipeline,
-			imapOptions,
-			NullLogger<EmailIngestionRunner>.Instance
-		);
-	}
-
-	public void Dispose() => _database.Dispose();
+	public void Dispose() => _fixture.Dispose();
 }
 
 /// <summary>The inboxes customers connected directly; none by default.</summary>

@@ -22,8 +22,12 @@ public sealed class MailboxInboxTests : IDisposable
 
 		Assert.Empty((await inbox.ListAsync(Anna, AnnasMailbox)).Items);
 
-		// The next recorded message purges what expired, rather than only hiding it.
+		// Recording does not purge: in a batch that is the same delete once per
+		// message. The purge is its own call, made once per run.
 		await inbox.RecordAsync(Message("second"), AnnasMailbox, Anna, InboxEntryKind.Unreadable);
+		Assert.Equal(2, _database.Context.InboxEntries.Count());
+
+		await inbox.PurgeExpiredAsync();
 		Assert.Single(_database.Context.InboxEntries);
 	}
 
@@ -39,7 +43,7 @@ public sealed class MailboxInboxTests : IDisposable
 		);
 
 		_time.SetUtcNow(Now.AddDays(8));
-		await inbox.RecordAsync(Message("later"), AnnasMailbox, Anna, InboxEntryKind.Unreadable);
+		await inbox.PurgeExpiredAsync();
 
 		_database.Context.ChangeTracker.Clear();
 		var google = Assert.Single(

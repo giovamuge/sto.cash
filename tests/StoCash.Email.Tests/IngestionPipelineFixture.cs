@@ -94,6 +94,7 @@ internal sealed partial class IngestionPipelineFixture : IDisposable
 		var receiver = new RelayedEmailReceiver(
 			resolver,
 			Pipeline(DeploymentMode.Cloud, resolver),
+			new MailboxInbox(_database.Context, _timeProvider, TestOptions.Ingest()),
 			NullLogger<RelayedEmailReceiver>.Instance
 		);
 
@@ -139,7 +140,6 @@ internal sealed partial class IngestionPipelineFixture : IDisposable
 				_timeProvider,
 				NullLogger<ForwardingConfirmationService>.Instance
 			),
-			resolver,
 			new MailboxInbox(context, _timeProvider, TestOptions.Ingest()),
 			NullLogger<EmailIngestionPipeline>.Instance
 		);

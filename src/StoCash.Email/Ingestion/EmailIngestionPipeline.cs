@@ -26,7 +26,6 @@ public sealed class EmailIngestionPipeline(
 	ReconciliationService reconciliationService,
 	NotificationSourceVerificationService verificationService,
 	ForwardingConfirmationService forwardingConfirmations,
-	NotificationSourceResolver sourceResolver,
 	MailboxInbox inbox,
 	ILogger<EmailIngestionPipeline> logger
 )
@@ -88,15 +87,15 @@ public sealed class EmailIngestionPipeline(
 		}
 
 		var matched = NotificationSourceResolver.Match(attribution.Sources, message.From);
-		var match = await sourceResolver.WithTemplatesAsync(matched, cancellationToken);
+		var match = scope.MatchFor(matched);
 
 		// Readable or not, the bank's own mail proves the filter's sender half.
-		if (match.Source is { } source)
+		if (match.Source is { } source && scope.ArrivalNeedsRecording(source))
 		{
 			await verificationService.RecordArrivalAsync(source.Id, cancellationToken);
 		}
 
-		var notification = parser.Parse(message, match.Source, match.Templates);
+		var notification = parser.Parse(message, match);
 		if (notification is null)
 		{
 			logger.LogWarning(

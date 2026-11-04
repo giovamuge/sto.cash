@@ -111,7 +111,7 @@ public class DeterministicEmailParserTokenTests
 			ReceivedAt
 		);
 
-		var notification = _parser.Parse(message, source, [template]);
+		var notification = _parser.Parse(message, NotificationSourceMatch.Of(source, [template]));
 
 		Assert.NotNull(notification);
 		Assert.Equal("PAYX7K29Q4M", notification.Token);

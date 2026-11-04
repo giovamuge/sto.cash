@@ -1,18 +1,21 @@
-using StoCash.Application.NotificationSources;
 using StoCash.Domain.Notifications;
 
-namespace StoCash.Email.Parsing;
+namespace StoCash.Application.NotificationSources;
 
 /// <summary>
-/// The label candidates in effect for one Parse call, pooled per field.
+/// The label candidates in effect for messages of one source, pooled per field.
 ///
 /// Labels from every configured ExtractionTemplate come first (in creation
 /// order), then the source's own single label. Pooling all templates — rather
 /// than trying to pick "the one right template" for an incoming message —
 /// means a source with several notification variants matches whichever
 /// variant actually arrived.
+///
+/// Built once per source per ingestion cycle (<see cref="NotificationSourceScope.MatchFor"/>),
+/// not once per message: compiling a template is work the next message of the
+/// same source would only repeat.
 /// </summary>
-internal readonly record struct EffectiveLabels(
+public sealed record ExtractionLabels(
 	IReadOnlyList<string> AmountLabels,
 	IReadOnlyList<string> IbanLabels,
 	IReadOnlyList<string> TokenLabels,
@@ -21,27 +24,27 @@ internal readonly record struct EffectiveLabels(
 {
 	private static readonly string[] None = [];
 
-	public static EffectiveLabels Empty { get; } = new(None, None, None, None);
+	public static ExtractionLabels Empty { get; } = new(None, None, None, None);
 
-	public static EffectiveLabels Resolve(
+	/// <param name="templates">The source's templates, oldest first.</param>
+	public static ExtractionLabels Pool(
 		NotificationSource? source,
-		IReadOnlyList<ExtractionTemplate>? templates
+		IReadOnlyList<ExtractionTemplate> templates
 	)
 	{
-		var templateCount = templates?.Count ?? 0;
-		if (templateCount == 0 && source is null)
+		if (templates.Count == 0 && source is null)
 		{
 			return Empty;
 		}
 
-		var amountLabels = new List<string>(templateCount + 1);
-		var ibanLabels = new List<string>(templateCount + 1);
-		var tokenLabels = new List<string>(templateCount + 1);
-		var debtorLabels = new List<string>(templateCount + 1);
+		var amountLabels = new List<string>(templates.Count + 1);
+		var ibanLabels = new List<string>(templates.Count + 1);
+		var tokenLabels = new List<string>(templates.Count + 1);
+		var debtorLabels = new List<string>(templates.Count + 1);
 
-		for (var index = 0; index < templateCount; index++)
+		foreach (var template in templates)
 		{
-			var compiled = ExtractionTemplateCompiler.Compile(templates![index].BodyText);
+			var compiled = ExtractionTemplateCompiler.Compile(template.BodyText);
 			AddIfPresent(amountLabels, compiled.AmountLabel);
 			AddIfPresent(ibanLabels, compiled.IbanLabel);
 			AddIfPresent(tokenLabels, compiled.TokenLabel);
@@ -52,7 +55,7 @@ internal readonly record struct EffectiveLabels(
 		AddIfPresent(ibanLabels, source?.IbanLabel);
 		AddIfPresent(debtorLabels, source?.DebtorLabel);
 
-		return new EffectiveLabels(amountLabels, ibanLabels, tokenLabels, debtorLabels);
+		return new ExtractionLabels(amountLabels, ibanLabels, tokenLabels, debtorLabels);
 	}
 
 	private static void AddIfPresent(List<string> labels, string? label)

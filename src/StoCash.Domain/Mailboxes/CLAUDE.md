@@ -23,5 +23,8 @@ EmailIngestionPipeline for every attributed message (MailboxInbox) and never
 for an unattributed one. Only a ProviderMessage keeps its body —
 TryKeepBody refuses every other kind, so a bank notification's amounts and
 names cannot end up here by mistake. Retention is in the entity (body and
-entry expiry) and the purge runs on every recorded message, not on a timer.
+entry expiry). The purge (MailboxInbox.PurgeExpiredAsync) runs once per
+ingestion run, up front, and once per relayed message — never per recorded
+message and never on an in-process timer. Reading hides what has expired
+whether or not it has been purged yet.
 The privacy exception this makes is recorded in the root CLAUDE.md.

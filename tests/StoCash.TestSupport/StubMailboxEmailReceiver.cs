@@ -41,6 +41,7 @@ public sealed class StubMailboxEmailReceiver : IMailboxEmailReceiver
 	public static StubMailboxEmailReceiver Hanging() => new([], null, hangsForever: true);
 
 	public async Task<ReceivedBatch> ReceiveNewMessagesAsync(
+		CycleScope scope,
 		CancellationToken cancellationToken = default
 	)
 	{

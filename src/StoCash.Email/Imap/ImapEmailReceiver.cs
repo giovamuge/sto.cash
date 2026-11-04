@@ -41,18 +41,23 @@ public sealed partial class ImapEmailReceiver(
 ) : IMailboxEmailReceiver
 {
 	public Task<ReceivedBatch> ReceiveNewMessagesAsync(
+		CycleScope scope,
 		CancellationToken cancellationToken = default
-	) => connectionManager.ExecuteAsync(ReceiveFromAsync, cancellationToken);
+	) =>
+		connectionManager.ExecuteAsync(
+			(client, token) => ReceiveFromAsync(client, scope, token),
+			cancellationToken
+		);
 
 	private async Task<ReceivedBatch> ReceiveFromAsync(
 		ImapClient client,
+		CycleScope cycleScope,
 		CancellationToken cancellationToken
 	)
 	{
 		var folder = await OpenFolderAsync(client, cancellationToken);
 
 		using var services = scopeFactory.CreateScope();
-		var scopeLoader = services.ServiceProvider.GetRequiredService<NotificationSourceResolver>();
 		var checkpoints = services.ServiceProvider.GetRequiredService<MailboxCheckpointStore>();
 
 		var uidValidity = folder.UidValidity;
@@ -85,7 +90,7 @@ public sealed partial class ImapEmailReceiver(
 
 		return await FetchNewMessagesAsync(
 			folder,
-			scopeLoader,
+			cycleScope,
 			uidValidity,
 			checkpoint.LastProcessedUid,
 			tipUid,

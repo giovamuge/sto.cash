@@ -17,9 +17,10 @@ namespace StoCash.Application.Mailboxes;
 /// a support question into something the owner can see.
 ///
 /// What is kept is decided by <see cref="InboxEntry"/>: only a provider message
-/// keeps its body, and everything expires. Expired entries are purged whenever
-/// a message is recorded rather than on a timer — mail arrives all the time on
-/// a live instance, and the purge is one indexed delete.
+/// keeps its body, and everything expires. Expired entries are purged by
+/// <see cref="PurgeExpiredAsync"/>, once per ingestion run or relayed message
+/// — not per recorded message, which in a batch is the same delete repeated —
+/// and never on a timer inside the application.
 /// </summary>
 public sealed partial class MailboxInbox(
 	StoCashDbContext dbContext,
@@ -41,8 +42,6 @@ public sealed partial class MailboxInbox(
 	)
 	{
 		var now = timeProvider.GetUtcNow();
-		await PurgeAsync(now, cancellationToken);
-
 		var key = MessageKeyOf(message);
 		Task<InboxEntry?> FindAsync(CancellationToken token) =>
 			dbContext.InboxEntries.SingleOrDefaultAsync(
