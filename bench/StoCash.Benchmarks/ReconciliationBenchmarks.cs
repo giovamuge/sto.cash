@@ -1,7 +1,5 @@
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Configs;
-using BenchmarkDotNet.Engines;
-using BenchmarkDotNet.Jobs;
 
 namespace StoCash.Benchmarks;
 
@@ -26,14 +24,7 @@ public class ReconciliationBenchmarks
 	/// </summary>
 	private sealed class Config : ManualConfig
 	{
-		public Config() =>
-			AddJob(
-				Job.Default.WithStrategy(RunStrategy.Monitoring)
-					.WithWarmupCount(5)
-					.WithIterationCount(100)
-					.WithInvocationCount(1)
-					.WithUnrollFactor(1)
-			);
+		public Config() => AddJob(SingleInvocationJob.Create(warmupCount: 5, iterationCount: 100));
 	}
 
 	private ReconciliationFixture _fixture = null!;
