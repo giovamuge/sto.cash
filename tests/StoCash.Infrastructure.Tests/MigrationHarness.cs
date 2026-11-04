@@ -45,6 +45,16 @@ internal sealed class MigrationHarness : IDisposable
 	}
 
 	/// <summary>
+	/// Every migration after the one under test too: the context reads with the
+	/// current model, which expects the current schema.
+	/// </summary>
+	public void MigrateToLatest()
+	{
+		Execute("PRAGMA foreign_keys = 0");
+		Context.GetService<IMigrator>().Migrate();
+	}
+
+	/// <summary>
 	/// Inserts one row. Columns not given get a value that satisfies NOT NULL
 	/// (unique per call, so unique indexes do not collide) and NULL otherwise.
 	/// </summary>

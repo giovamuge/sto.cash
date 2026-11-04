@@ -91,13 +91,15 @@ public static class ApplicationServiceCollectionExtensions
 		services.AddSingleton<CallbackUrlPolicy>();
 		services.AddScoped<WebhookSecretService>();
 
-		// A short timeout matters here: a callback destination that never
-		// answers would otherwise hold an ingestion cycle open. Redirects are
-		// off because a benign public URL could 302 to a private address,
-		// stepping around CallbackUrlPolicy.
+		// A short timeout matters here: callbacks are made after the batch, one
+		// after the other, and a destination that never answers costs the end
+		// of the run its whole timeout. Redirects are off because a benign
+		// public URL could 302 to a private address, stepping around
+		// CallbackUrlPolicy.
+		services.AddScoped<PaymentCallbackDelivery>();
 		services
 			.AddHttpClient<PaymentCallbackNotifier>(client =>
-				client.Timeout = TimeSpan.FromSeconds(10)
+				client.Timeout = TimeSpan.FromSeconds(5)
 			)
 			.ConfigurePrimaryHttpMessageHandler(() =>
 				new HttpClientHandler { AllowAutoRedirect = false }

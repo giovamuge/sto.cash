@@ -320,6 +320,9 @@ namespace StoCash.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("CallbackAttemptsLeft")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long?>("CallbackNotifiedAt")
                         .HasColumnType("INTEGER");
 
@@ -385,6 +388,9 @@ namespace StoCash.Infrastructure.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CallbackAttemptsLeft")
+                        .HasFilter("\"CallbackAttemptsLeft\" > 0");
 
                     b.HasIndex("RemindersEnabled");
 

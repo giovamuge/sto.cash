@@ -88,6 +88,7 @@ public sealed class DatesAsInstantsMigrationTests : IDisposable
 	[Fact]
 	public async Task The_payments_read_back_through_EF_at_the_same_instants()
 	{
+		_harness.MigrateToLatest();
 		var payments = await _harness
 			.Context.Payments.AsNoTracking()
 			.OrderBy(payment => payment.CreatedAt)

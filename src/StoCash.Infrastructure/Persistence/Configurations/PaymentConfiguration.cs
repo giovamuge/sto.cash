@@ -41,6 +41,11 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
 		// page reads one schedule's instalments.
 		builder.HasIndex(payment => payment.RemindersEnabled);
 
+		// The callbacks still owed: a handful at any time, among all payments.
+		builder
+			.HasIndex(payment => payment.CallbackAttemptsLeft)
+			.HasFilter("\"CallbackAttemptsLeft\" > 0");
+
 		// The owner's ledger newest first, and a schedule's instalments by due
 		// date, each a page at a time: the key is the order, so a page is a
 		// short walk of the index rather than a sort of everything the owner has.

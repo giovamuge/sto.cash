@@ -52,6 +52,7 @@ public class EmailIngestionPipelineAttributionTests : IDisposable
 			result.Reconciliation!.Value.Outcome
 		);
 		Assert.Equal(PaymentStatus.Pending, await _fixture.StatusOf(marcos.Id));
+		await _fixture.DeliverCallbacksAsync();
 		Assert.Empty(_fixture.Callbacks.Requests);
 	}
 

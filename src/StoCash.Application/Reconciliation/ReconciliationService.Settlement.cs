@@ -9,13 +9,12 @@ namespace StoCash.Application.Reconciliation;
 /// ranking, it makes no difference here. Split from the choosing so the two
 /// questions stay separately readable: <em>which payment</em> is an
 /// attribution and matching problem, <em>what to do to it</em> is a state
-/// transition plus the one side effect the integrator hears about.
+/// transition (which also queues the integrator's callback).
 ///
 /// The worker, a relay retry and the owner can reach the same payment at
 /// once. Each transition is saved against the version it read and, when
 /// another writer got there first, judged again against what that writer
-/// left: a payment settled meanwhile reports AlreadyPaid, and the integrator
-/// hears about it once.
+/// left: a payment settled meanwhile reports AlreadyPaid, and queues nothing.
 /// </summary>
 public sealed partial class ReconciliationService
 {
@@ -52,14 +51,11 @@ public sealed partial class ReconciliationService
 			cancellationToken
 		);
 
-		// Only a fresh transition is worth announcing: replaying the same
-		// notification reports AlreadyPaid and must not call the integrator
-		// again, or an idempotent ingestion would produce duplicate callbacks.
-		if (matchResult == PaymentMatchResult.Matched)
-		{
-			await NotifyCallbackAsync(payment, cancellationToken);
-		}
-
+		// The integrator is told later, by PaymentCallbackDelivery, and only of a
+		// fresh transition: TryMarkPaid queues the callback when it matches, and a
+		// replayed notification reports AlreadyPaid and queues nothing — so an
+		// idempotent ingestion cannot produce duplicate callbacks, and a slow
+		// destination cannot hold up the next message.
 		return new ReconciliationResult(MapOutcome(matchResult), payment.Id);
 	}
 

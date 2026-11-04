@@ -2,6 +2,8 @@ using Microsoft.Extensions.Logging;
 using MimeKit;
 using StoCash.Application.Mailboxes;
 using StoCash.Application.NotificationSources;
+using StoCash.Application.Reconciliation;
+using StoCash.Application.Webhooks;
 using StoCash.Email.Ingestion;
 using StoCash.Email.Parsing;
 
@@ -28,6 +30,7 @@ public sealed class RelayedEmailReceiver(
 	NotificationSourceResolver sourceResolver,
 	EmailIngestionPipeline pipeline,
 	MailboxInbox inbox,
+	PaymentCallbackDelivery callbacks,
 	ILogger<RelayedEmailReceiver> logger
 )
 {
@@ -68,6 +71,14 @@ public sealed class RelayedEmailReceiver(
 		// A pushed message is a run of its own: there is no worker whose run
 		// could purge the inbox for it.
 		await inbox.PurgeExpiredAsync(cancellationToken);
+
+		// Just the payment this message settled; a callback that fails here is
+		// tried again by the next worker run.
+		if (result.Reconciliation is { Outcome: ReconciliationOutcome.Matched, PaymentId: { } id })
+		{
+			await callbacks.DeliverAsync(id, cancellationToken);
+		}
+
 		return result;
 	}
 }

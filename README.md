@@ -660,12 +660,20 @@ put there to authenticate the call — is passed through untouched.
 Substituted values are percent-encoded: a value carrying an `&` would otherwise
 inject a query parameter your endpoint never expected.
 
-**Guarantees, and the lack of them.** A callback fires once, on the transition
-to `Paid` — replaying the same notification reports `AlreadyPaid` and does not
-call again. A failed call is logged and leaves the payment `Paid`: your server
-being down cannot undo a reconciliation. There is **no retry** — the outcome is
+**Guarantees, and the lack of them.** A callback is queued once, by the
+notification that moves the payment to `Paid` — replaying the same notification
+reports `AlreadyPaid` and queues nothing, and a payment you settle by hand
+(`mark-paid`, `confirm-paid`) queues none. It is made **after** the mail that
+settled the payment has been processed — after the whole batch in a worker run,
+right after the message on the relay — with a 5-second timeout, so a slow
+destination never holds mail up. A failed call (an error status, a timeout, a
+refused destination) leaves the payment `Paid` and is **tried again by each
+following worker run, up to 24 times**, then given up. Two processes that find
+the same callback owed do not both make it, but a call you answered with an
+error may have been acted on, so make the endpoint idempotent. The outcome is
 visible as `callbackNotifiedAt` on the payment, so polling `GET /payments/{id}`
-remains the fallback.
+remains the fallback. Payments settled before callbacks were queued are not
+retried.
 
 **Verifying the call.** Issue a signing key for your account first — deliveries
 made before you do carry no signature at all:

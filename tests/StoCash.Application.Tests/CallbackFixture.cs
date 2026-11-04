@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using StoCash.Application.Webhooks;
 
@@ -34,11 +35,10 @@ internal sealed class CallbackFixture : IAsyncDisposable
 		Users = new UserStore(auth.Connections);
 		Secrets = new WebhookSecretService(Users, Time);
 		Payments = new PaymentService(database.Context, Time, options);
+		Delivery = Deliverer(database.Context);
 		Service = new ReconciliationService(
 			database.Context,
 			new PaymentCandidateResolver(database.Context, options),
-			callbacks.Notifier,
-			Time,
 			TestOptions.Reconciliation(),
 			TestOptions.Deployment()
 		);
@@ -70,6 +70,23 @@ internal sealed class CallbackFixture : IAsyncDisposable
 	internal PaymentService Payments { get; }
 
 	internal ReconciliationService Service { get; }
+
+	internal PaymentCallbackDelivery Delivery { get; }
+
+	/// <summary>
+	/// A deliverer over the same callbacks, on a context of its own — a second
+	/// process reading the same database.
+	/// </summary>
+	internal PaymentCallbackDelivery Deliverer(StoCashDbContext context) =>
+		new(context, Callbacks.Notifier, Time, NullLogger<PaymentCallbackDelivery>.Instance);
+
+	internal StoCashDbContext OtherContext() => _database.CreateContext();
+
+	internal async Task ReconcileAndDeliverAsync(Payment payment, Guid owner)
+	{
+		await Service.ReconcileAsync(NotificationFor(payment), owner);
+		await Delivery.DeliverPendingAsync();
+	}
 
 	internal StoCashDbContext Context => _database.Context;
 

@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using StoCash.Application.Mailboxes;
 using StoCash.Application.Reconciliation;
+using StoCash.Application.Webhooks;
 using StoCash.Email.Ingestion;
 using StoCash.Infrastructure.Persistence;
 
@@ -20,6 +21,22 @@ internal sealed class IngestionRunnerFixture : IDisposable
 
 	internal StoCashDbContext Context => _database.Context;
 
+	internal TestCallbackNotifier Callbacks { get; }
+
+	private readonly DeploymentMode _mode;
+
+	internal IngestionRunnerFixture(
+		TestCallbackNotifier? callbacks = null,
+		DeploymentMode mode = DeploymentMode.Cloud
+	)
+	{
+		Callbacks = callbacks ?? new TestCallbackNotifier();
+		_mode = mode;
+	}
+
+	internal PaymentCallbackDelivery Delivery =>
+		new(Context, Callbacks.Notifier, Time, NullLogger<PaymentCallbackDelivery>.Instance);
+
 	internal MailboxInbox Inbox() => new(Context, Time, TestOptions.Ingest());
 
 	internal EmailIngestionRunner CreateRunner(
@@ -33,7 +50,7 @@ internal sealed class IngestionRunnerFixture : IDisposable
 		var sourceResolver = new NotificationSourceResolver(
 			Context,
 			TestMailboxes.Addresses,
-			TestOptions.Deployment()
+			TestOptions.Deployment(_mode)
 		);
 
 		var pipeline = new EmailIngestionPipeline(
@@ -41,10 +58,8 @@ internal sealed class IngestionRunnerFixture : IDisposable
 			new ReconciliationService(
 				Context,
 				new PaymentCandidateResolver(Context, paymentOptions),
-				TestCallbackNotifier.Unused(),
-				Time,
 				TestOptions.Reconciliation(),
-				TestOptions.Deployment()
+				TestOptions.Deployment(_mode)
 			),
 			new NotificationSourceVerificationService(
 				Context,
@@ -74,6 +89,7 @@ internal sealed class IngestionRunnerFixture : IDisposable
 			sourceResolver,
 			pipeline,
 			Inbox(),
+			Delivery,
 			Context,
 			imapOptions,
 			NullLogger<EmailIngestionRunner>.Instance

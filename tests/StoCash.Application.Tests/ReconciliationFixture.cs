@@ -21,8 +21,6 @@ internal sealed class ReconciliationFixture : IDisposable
 		Service = new ReconciliationService(
 			_database.Context,
 			new PaymentCandidateResolver(_database.Context, options),
-			TestCallbackNotifier.Unused(),
-			Time,
 			TestOptions.Reconciliation(),
 			TestOptions.Deployment()
 		);
