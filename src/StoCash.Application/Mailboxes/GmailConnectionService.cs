@@ -99,8 +99,12 @@ public sealed class GmailConnectionService(
 		}
 
 		// Spent before the exchange, so a slow or failing Google cannot leave
-		// the state open to a second attempt.
-		await states.UpdateAsync(pending, cancellationToken);
+		// the state open to a second attempt; of two callbacks at once only
+		// the first gets to exchange.
+		if (!await states.ConsumeAsync(pending, cancellationToken))
+		{
+			return new GmailConnectOutcome(GmailConnectStatus.InvalidState);
+		}
 
 		var grant = await google.ExchangeCodeAsync(
 			code,

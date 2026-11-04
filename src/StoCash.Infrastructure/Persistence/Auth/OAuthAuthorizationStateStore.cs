@@ -50,7 +50,12 @@ public sealed class OAuthAuthorizationStateStore(SqliteConnectionFactory connect
 		await command.ExecuteNonQueryAsync(cancellationToken);
 	}
 
-	public async Task UpdateAsync(
+	/// <summary>
+	/// Spends a single-use row the caller has consumed in memory. Only the
+	/// first of two concurrent redemptions changes the row; false tells the
+	/// other one it lost and must be refused.
+	/// </summary>
+	public async Task<bool> ConsumeAsync(
 		OAuthAuthorizationState state,
 		CancellationToken cancellationToken = default
 	)
@@ -59,11 +64,12 @@ public sealed class OAuthAuthorizationStateStore(SqliteConnectionFactory connect
 		await using var command = connection.CreateCommand();
 
 		command.CommandText = """
-			UPDATE OAuthAuthorizationStates SET ConsumedAt = $consumedAt WHERE Id = $id;
+			UPDATE OAuthAuthorizationStates SET ConsumedAt = $consumedAt
+			WHERE Id = $id AND ConsumedAt IS NULL;
 			""";
 
 		AddParameters(command, state);
-		await command.ExecuteNonQueryAsync(cancellationToken);
+		return await command.ExecuteNonQueryAsync(cancellationToken) == 1;
 	}
 
 	/// <summary>

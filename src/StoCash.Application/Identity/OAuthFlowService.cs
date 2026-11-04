@@ -84,8 +84,12 @@ public sealed class OAuthFlowService(
 		}
 
 		// Spend it before the exchange, so a slow or failing provider cannot
-		// leave the state open to a second attempt.
-		await states.UpdateAsync(pending, cancellationToken);
+		// leave the state open to a second attempt — and of two callbacks at
+		// once, only the first gets to exchange.
+		if (!await states.ConsumeAsync(pending, cancellationToken))
+		{
+			return ExternalSignInOutcome.Failed(ExternalSignInResult.InvalidState);
+		}
 
 		var identity = await adapter.ExchangeCodeAsync(
 			code,

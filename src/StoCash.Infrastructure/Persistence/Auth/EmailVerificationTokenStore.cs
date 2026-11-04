@@ -46,7 +46,12 @@ public sealed class EmailVerificationTokenStore(SqliteConnectionFactory connecti
 		await command.ExecuteNonQueryAsync(cancellationToken);
 	}
 
-	public async Task UpdateAsync(
+	/// <summary>
+	/// Spends a single-use row the caller has consumed in memory. Only the
+	/// first of two concurrent redemptions changes the row; false tells the
+	/// other one it lost and must be refused.
+	/// </summary>
+	public async Task<bool> ConsumeAsync(
 		EmailVerificationToken verification,
 		CancellationToken cancellationToken = default
 	)
@@ -55,11 +60,12 @@ public sealed class EmailVerificationTokenStore(SqliteConnectionFactory connecti
 		await using var command = connection.CreateCommand();
 
 		command.CommandText = """
-			UPDATE EmailVerificationTokens SET ConsumedAt = $consumedAt WHERE Id = $id;
+			UPDATE EmailVerificationTokens SET ConsumedAt = $consumedAt
+			WHERE Id = $id AND ConsumedAt IS NULL;
 			""";
 
 		AddParameters(command, verification);
-		await command.ExecuteNonQueryAsync(cancellationToken);
+		return await command.ExecuteNonQueryAsync(cancellationToken) == 1;
 	}
 
 	/// <summary>

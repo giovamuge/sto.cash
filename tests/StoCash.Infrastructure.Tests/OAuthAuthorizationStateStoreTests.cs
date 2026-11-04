@@ -63,12 +63,33 @@ public class OAuthAuthorizationStateStoreTests
 		await store.AddAsync(issued.State);
 
 		issued.State.TryConsume(Now.AddMinutes(1));
-		await store.UpdateAsync(issued.State);
+		Assert.True(await store.ConsumeAsync(issued.State));
 
 		var loaded = await store.FindByStateHashAsync(issued.State.StateHash);
 
 		Assert.NotNull(loaded);
 		Assert.False(loaded.IsRedeemable(Now.AddMinutes(2)));
+	}
+
+	/// <summary>
+	/// Two callbacks with the same state, read before either spent it: both
+	/// consume it in memory, and only the first may go on to the exchange.
+	/// </summary>
+	[Fact]
+	public async Task Of_two_concurrent_redemptions_only_the_first_spends_the_state()
+	{
+		await using var database = await SqliteAuthTestDatabase.CreateAsync();
+		var store = new OAuthAuthorizationStateStore(database.Connections);
+		var issued = Issue();
+		await store.AddAsync(issued.State);
+
+		var first = await store.FindByStateHashAsync(issued.State.StateHash);
+		var second = await store.FindByStateHashAsync(issued.State.StateHash);
+		Assert.True(first!.TryConsume(Now.AddMinutes(1)));
+		Assert.True(second!.TryConsume(Now.AddMinutes(1)));
+
+		Assert.True(await store.ConsumeAsync(first));
+		Assert.False(await store.ConsumeAsync(second));
 	}
 
 	/// <summary>
