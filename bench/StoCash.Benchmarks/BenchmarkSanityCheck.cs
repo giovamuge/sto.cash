@@ -18,6 +18,7 @@ internal static partial class BenchmarkSanityCheck
 
 		failures += await CheckReconciliationAsync();
 		failures += await CheckAuthenticationAsync();
+		failures += await CheckIngestionAsync();
 
 		Console.WriteLine(
 			failures == 0

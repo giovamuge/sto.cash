@@ -25,7 +25,9 @@
   <ItemGroup>
     <Using Include="StoCash.Application.Configuration" />
     <Using Include="StoCash.Application.Messaging" />
+    <Using Include="StoCash.Application.NotificationSources" />
     <Using Include="StoCash.Application.Reconciliation" />
+    <Using Include="StoCash.Domain.Notifications" />
     <Using Include="StoCash.Domain.Payments" />
     <Using Include="StoCash.Email.Parsing" />
     <Using Include="StoCash.TestSupport" />
