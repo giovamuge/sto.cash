@@ -11,6 +11,7 @@ using StoCash.Application.Profiles;
 using StoCash.Application.Reconciliation;
 using StoCash.Application.Schedules;
 using StoCash.Application.Security;
+using StoCash.Application.Summary;
 using StoCash.Application.Wallet;
 using StoCash.Application.Webhooks;
 
@@ -102,6 +103,7 @@ public static class ApplicationServiceCollectionExtensions
 			);
 
 		services.AddScoped<PaymentService>();
+		services.AddScoped<OwnerSummaryService>();
 		services.AddScoped<PayoutAccountService>();
 		services.AddSingleton<PassSigner>();
 		services.AddScoped<WalletPassService>();

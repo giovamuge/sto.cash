@@ -148,7 +148,7 @@ namespace StoCash.Infrastructure.Migrations
                     b.HasIndex("ConnectedMailboxId", "MessageKey")
                         .IsUnique();
 
-                    b.HasIndex("OwnerUserId", "ConnectedMailboxId");
+                    b.HasIndex("OwnerUserId", "ConnectedMailboxId", "ReceivedAt", "Id");
 
                     b.ToTable("InboxEntries");
                 });
@@ -385,12 +385,14 @@ namespace StoCash.Infrastructure.Migrations
 
                     b.HasIndex("RemindersEnabled");
 
-                    b.HasIndex("ScheduleId");
-
                     b.HasIndex("Token")
                         .IsUnique();
 
                     b.HasIndex("OwnerUserId", "Status");
+
+                    b.HasIndex("OwnerUserId", "CreatedAt", "Id");
+
+                    b.HasIndex("ScheduleId", "DueDate", "Id");
 
                     b.ToTable("Payments");
                 });
@@ -415,7 +417,7 @@ namespace StoCash.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("PaymentId");
+                    b.HasIndex("PaymentId", "OccurredAt", "Id");
 
                     b.ToTable("PaymentLinkEvents");
                 });
@@ -648,9 +650,9 @@ namespace StoCash.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("OwnerUserId");
-
                     b.HasIndex("Status");
+
+                    b.HasIndex("OwnerUserId", "CreatedAt", "Id");
 
                     b.ToTable("PaymentSchedules");
                 });

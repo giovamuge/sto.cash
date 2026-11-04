@@ -352,6 +352,11 @@ routes to named static handler methods rather than inline lambda bodies.
 Prefer TypedResults over Results. Endpoints must not switch on domain enums to
 pick behaviour — resolve a strategy instead (see MailFilterGeneratorRegistry).
 
+A list that can grow is paged in the database by keyset (`?limit=` up to 200,
+`?cursor=` opaque, the next one in `X-Next-Cursor`, body still an array) and,
+asked for with neither parameter, returns all of it. A new list route follows
+`Paging` and `PagedQuery`; it never loads a table to skip and take in memory.
+
 Authentication is an opaque bearer credential — a user session or an API key
 — resolved by StoCashAuthenticationHandler with a hash and an indexed lookup.
 It is hand-written because the shipped handlers are not AOT-compatible, and it

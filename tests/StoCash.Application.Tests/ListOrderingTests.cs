@@ -117,7 +117,7 @@ public sealed class ListOrderingTests : IDisposable
 			Options.Create(new CollectionOptions())
 		);
 
-		var listed = await service.ListAsync(Owner);
+		var listed = (await service.ListAsync(Owner)).Items;
 
 		Assert.Equal([Third, Second, First], listed.Select(schedule => schedule.CreatedAt));
 	}

@@ -40,7 +40,22 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
 		// The collection job reads only payments being chased; the schedule
 		// page reads one schedule's instalments.
 		builder.HasIndex(payment => payment.RemindersEnabled);
-		builder.HasIndex(payment => payment.ScheduleId);
+
+		// The owner's ledger newest first, and a schedule's instalments by due
+		// date, each a page at a time: the key is the order, so a page is a
+		// short walk of the index rather than a sort of everything the owner has.
+		builder.HasIndex(payment => new
+		{
+			payment.OwnerUserId,
+			payment.CreatedAt,
+			payment.Id,
+		});
+		builder.HasIndex(payment => new
+		{
+			payment.ScheduleId,
+			payment.DueDate,
+			payment.Id,
+		});
 
 		builder.Ignore(payment => payment.IsCollected);
 	}

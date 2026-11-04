@@ -18,6 +18,7 @@
     <Using Include="StoCash.Application.Messaging" />
     <Using Include="StoCash.Application.Mailboxes" />
     <Using Include="StoCash.Application.NotificationSources" />
+    <Using Include="StoCash.Application.Paging" />
     <Using Include="StoCash.Application.Payments" />
     <Using Include="StoCash.Application.Reconciliation" />
     <Using Include="StoCash.Application.Identity" />

@@ -13,8 +13,14 @@ public sealed class InboxEntryConfiguration : IEntityTypeConfiguration<InboxEntr
 		// A retried poll replays the same message: one entry per message.
 		builder.HasIndex(entry => new { entry.ConnectedMailboxId, entry.MessageKey }).IsUnique();
 
-		// The owner's inbox, newest first.
-		builder.HasIndex(entry => new { entry.OwnerUserId, entry.ConnectedMailboxId });
+		// The owner's inbox, newest first, a page at a time.
+		builder.HasIndex(entry => new
+		{
+			entry.OwnerUserId,
+			entry.ConnectedMailboxId,
+			entry.ReceivedAt,
+			entry.Id,
+		});
 
 		builder.Property(entry => entry.MessageKey).IsRequired().HasMaxLength(64);
 		builder.Property(entry => entry.From).IsRequired().HasMaxLength(InboxEntry.MaxFromLength);

@@ -87,8 +87,15 @@ public static class PublicPaymentEndpoints
 			return TypedResults.BadRequest(new { error = ex.Message });
 		}
 
-		db.PaymentLinkEvents.Add(recorded);
-		await db.SaveChangesAsync();
+		// Past the ceiling the event is dropped, and the answer is the same: the
+		// payer cannot tell, and has no use for telling. Two requests racing at
+		// the limit may both get in; the ceiling is for abuse, not for counting.
+		var kept = await db.PaymentLinkEvents.CountAsync(link => link.PaymentId == payment.Id);
+		if (kept < PaymentLinkEvent.MaxPerPayment)
+		{
+			db.PaymentLinkEvents.Add(recorded);
+			await db.SaveChangesAsync();
+		}
 
 		// Nothing is echoed back: the payer has no use for it, and a body
 		// would be one more thing to keep from leaking.

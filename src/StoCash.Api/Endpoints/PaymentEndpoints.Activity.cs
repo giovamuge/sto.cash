@@ -1,8 +1,7 @@
 using System.Security.Claims;
-using Microsoft.EntityFrameworkCore;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
-using StoCash.Infrastructure.Persistence;
+using StoCash.Application.Payments;
 
 namespace StoCash.Api.Endpoints;
 
@@ -14,34 +13,27 @@ namespace StoCash.Api.Endpoints;
 public static partial class PaymentEndpoints
 {
 	/// <summary>
-	/// What happened on this payment's public link. Owner-scoped like
-	/// everything else here: the events belong to the payment, and the
+	/// What happened on this payment's public link, newest first. Owner-scoped
+	/// like everything else here: the events belong to the payment, and the
 	/// payment belongs to one account.
 	/// </summary>
 	private static async Task<IResult> ActivityAsync(
 		Guid id,
+		int? limit,
+		string? cursor,
 		ClaimsPrincipal principal,
-		StoCashDbContext db
+		PaymentService payments,
+		HttpResponse response
 	)
 	{
-		var ownerUserId = principal.RequireUserId();
-
-		var owned = await db.Payments.AnyAsync(payment =>
-			payment.Id == id && payment.OwnerUserId == ownerUserId
-		);
-
-		if (!owned)
+		if (!Paging.TryRead(limit, null, cursor, out var page))
 		{
-			return TypedResults.NotFound();
+			return Paging.InvalidCursor();
 		}
 
-		var events = await db
-			.PaymentLinkEvents.AsNoTracking()
-			.Where(link => link.PaymentId == id)
-			.OrderByDescending(link => link.OccurredAt)
-			.ThenBy(link => link.Id)
-			.ToListAsync();
-
-		return TypedResults.Ok(events.Select(PaymentLinkEventResponse.FromDomain));
+		var events = await payments.ListActivityAsync(principal.RequireUserId(), id, page);
+		return events is null
+			? TypedResults.NotFound()
+			: Paging.Respond(events, response, PaymentLinkEventResponse.FromDomain);
 	}
 }

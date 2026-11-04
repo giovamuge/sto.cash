@@ -147,6 +147,22 @@
 		{
 			"key": "wallet_available",
 			"value": ""
+		},
+		{
+			"key": "payments_page_cursor",
+			"value": ""
+		},
+		{
+			"key": "payments_page_first_id",
+			"value": ""
+		},
+		{
+			"key": "activity_page_cursor",
+			"value": ""
+		},
+		{
+			"key": "activity_page_first_id",
+			"value": ""
 		}
 	],
 	"item": [
@@ -1738,6 +1754,249 @@
 							}
 						}
 					]
+				},
+				{
+					"name": "List payments - a page by cursor",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payments?limit=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "1"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('The page holds the limit and says where the next one starts', function () {",
+									"    pm.expect(pm.response.json().length).to.eql(1);",
+									"    pm.expect(pm.response.headers.has('X-Next-Cursor')).to.be.true;",
+									"});",
+									"pm.collectionVariables.set('payments_page_cursor', pm.response.headers.get('X-Next-Cursor'));",
+									"pm.collectionVariables.set('payments_page_first_id', pm.response.json()[0].id);",
+									"",
+									"// The cursor is opaque: it is kept and handed back, never built."
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "List payments - the next page follows the cursor",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payments?limit=1&cursor={{payments_page_cursor}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "1"
+								},
+								{
+									"key": "cursor",
+									"value": "{{payments_page_cursor}}"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('A different payment, not a repeat', function () {",
+									"    const page = pm.response.json();",
+									"    pm.expect(page.length).to.eql(1);",
+									"    pm.expect(page[0].id).to.not.eql(pm.collectionVariables.get('payments_page_first_id'));",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "List payments - a cursor nobody issued (400)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payments?cursor=not-a-cursor",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments"
+							],
+							"query": [
+								{
+									"key": "cursor",
+									"value": "not-a-cursor"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Link activity - a cursor nobody issued (400)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payments/{{payment_id}}/activity?cursor=not-a-cursor",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								"{{payment_id}}",
+								"activity"
+							],
+							"query": [
+								{
+									"key": "cursor",
+									"value": "not-a-cursor"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Summary - the caller's counts",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/me/summary",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"me",
+								"summary"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"const summary = pm.response.json();",
+									"const statuses = ['Pending', 'Paid', 'Failed', 'Expired', 'NeedsReview'];",
+									"",
+									"pm.test('Every status is counted, zero or not', function () {",
+									"    statuses.forEach(s => pm.expect(summary.paymentsByStatus[s]).to.be.a('number'));",
+									"});",
+									"",
+									"pm.test('The total is the sum of the statuses', function () {",
+									"    const sum = statuses.reduce((n, s) => n + summary.paymentsByStatus[s], 0);",
+									"    pm.expect(summary.payments).to.eql(sum);",
+									"    pm.expect(summary.payments).to.be.at.least(2);",
+									"});",
+									"",
+									"pm.test('Review, accounts and mailboxes are counts too', function () {",
+									"    pm.expect(summary.needingReview).to.eql(summary.paymentsByStatus.NeedsReview);",
+									"    pm.expect(summary.payoutAccounts).to.be.a('number');",
+									"    pm.expect(summary.connectedMailboxes).to.be.a('number');",
+									"});",
+									"",
+									"// What the console and the app count beside their navigation, in one",
+									"// answer instead of three full lists."
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Summary - no credential (401)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/me/summary",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"me",
+								"summary"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					]
 				}
 			]
 		},
@@ -2080,6 +2339,78 @@
 							}
 						}
 					]
+				},
+				{
+					"name": "Schedule instalments - a cursor nobody issued (400)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/schedules/{{schedule_id}}/payments?cursor=not-a-cursor",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"schedules",
+								"{{schedule_id}}",
+								"payments"
+							],
+							"query": [
+								{
+									"key": "cursor",
+									"value": "not-a-cursor"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "List schedules - a cursor nobody issued (400)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/schedules?cursor=not-a-cursor",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"schedules"
+							],
+							"query": [
+								{
+									"key": "cursor",
+									"value": "not-a-cursor"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					]
 				}
 			]
 		},
@@ -2332,6 +2663,43 @@
 							]
 						}
 					}
+				},
+				{
+					"name": "Inbox - a cursor nobody issued (400)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/{{connected_mailbox_id}}/inbox?cursor=not-a-cursor",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								"{{connected_mailbox_id}}",
+								"inbox"
+							],
+							"query": [
+								{
+									"key": "cursor",
+									"value": "not-a-cursor"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					]
 				},
 				{
 					"name": "Inbox of a mailbox that is not yours reads as empty",
@@ -5047,6 +5415,46 @@
 					]
 				},
 				{
+					"name": "Summary - an API key is refused (403)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{api_key}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/me/summary",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"me",
+								"summary"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 403', function () {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"",
+									"// The summary spans payments, accounts and mailboxes: a session only."
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "Unknown scope (400)",
 					"request": {
 						"method": "POST",
@@ -7141,6 +7549,95 @@
 									"        pm.expect(pm.response.json().status).to.eql(",
 									"            pm.collectionVariables.get('status_before_events'));",
 									"    });"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Link activity - a page by cursor",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payments/{{payment_id}}/activity?limit=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								"{{payment_id}}",
+								"activity"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "1"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('One event, and a cursor to the rest', function () {",
+									"    pm.expect(pm.response.json().length).to.eql(1);",
+									"    pm.expect(pm.response.headers.has('X-Next-Cursor')).to.be.true;",
+									"});",
+									"pm.collectionVariables.set('activity_page_cursor', pm.response.headers.get('X-Next-Cursor'));",
+									"pm.collectionVariables.set('activity_page_first_id', pm.response.json()[0].id);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Link activity - the next page follows the cursor",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payments/{{payment_id}}/activity?limit=1&cursor={{activity_page_cursor}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								"{{payment_id}}",
+								"activity"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "1"
+								},
+								{
+									"key": "cursor",
+									"value": "{{activity_page_cursor}}"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('The older event, not a repeat', function () {",
+									"    const page = pm.response.json();",
+									"    pm.expect(page.length).to.eql(1);",
+									"    pm.expect(page[0].id).to.not.eql(pm.collectionVariables.get('activity_page_first_id'));",
+									"});"
 								]
 							}
 						}
