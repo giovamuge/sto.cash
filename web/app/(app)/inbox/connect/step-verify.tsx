@@ -81,6 +81,12 @@ export async function StepVerify({
 						name="mailbox"
 						value={mailbox.id}
 					/>
+					{/* Kept when a resend is refused, so the wait goes on. */}
+					<input
+						type="hidden"
+						name="probe"
+						value={sentAt}
+					/>
 					{account ? (
 						<input
 							type="hidden"

@@ -1,5 +1,9 @@
 "use server"
 
+import {
+	backWithFailure,
+	succeeded,
+} from "@/app/(app)/action-failure"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { z } from "zod"
@@ -143,7 +147,9 @@ export async function markPaidAction(formData: FormData) {
 		return
 	}
 
-	await payments.markPaid(id).catch(() => undefined)
+	if (!(await succeeded(payments.markPaid(id)))) {
+		backWithFailure(`/payments/${id}`)
+	}
 	revalidatePath("/payments", "layout")
 }
 
@@ -159,7 +165,9 @@ export async function changeScheduleAction(formData: FormData) {
 		return
 	}
 
-	await schedules.changeSchedule(id, change).catch(() => undefined)
+	if (!(await succeeded(schedules.changeSchedule(id, change)))) {
+		backWithFailure(`/payments/recurring/${id}`)
+	}
 	revalidatePath("/payments", "layout")
 }
 

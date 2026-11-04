@@ -2,7 +2,7 @@ import "server-only"
 
 import { cache } from "react"
 
-import { apiFetch } from "@/lib/api/client"
+import { apiFetch, path } from "@/lib/api/client"
 import type {
 	ConnectedMailbox,
 	FilterFormat,
@@ -15,12 +15,16 @@ export const listConnectedMailboxes = cache(() =>
 )
 
 export function getConnectedMailbox(id: string) {
-	return apiFetch<ConnectedMailbox>(`/connected-mailboxes/${id}`)
+	return apiFetch<ConnectedMailbox>(
+		path`/connected-mailboxes/${id}`,
+	)
 }
 
 /** What reached the mailbox's ingest address, newest first. */
 export function getMailboxInbox(id: string) {
-	return apiFetch<InboxEntry[]>(`/connected-mailboxes/${id}/inbox`)
+	return apiFetch<InboxEntry[]>(
+		path`/connected-mailboxes/${id}/inbox`,
+	)
 }
 
 /**
@@ -29,7 +33,7 @@ export function getMailboxInbox(id: string) {
  * filter by hand. 409 while the mailbox has no bank.
  */
 export function getMailboxFilter(id: string) {
-	return apiFetch<string>(`/connected-mailboxes/${id}/filter`)
+	return apiFetch<string>(path`/connected-mailboxes/${id}/filter`)
 }
 
 /**
@@ -37,7 +41,7 @@ export function getMailboxFilter(id: string) {
  * owner's own forwarding and filter are theirs to delete — StoCash cannot.
  */
 export function deleteMailbox(id: string) {
-	return apiFetch<void>(`/connected-mailboxes/${id}`, {
+	return apiFetch<void>(path`/connected-mailboxes/${id}`, {
 		method: "DELETE",
 	})
 }
@@ -69,11 +73,13 @@ export function authorizeGmail(input: {
 }
 
 export function getDirectStatus(id: string) {
-	return apiFetch<DirectStatus>(`/connected-mailboxes/${id}/direct`)
+	return apiFetch<DirectStatus>(
+		path`/connected-mailboxes/${id}/direct`,
+	)
 }
 
 export function disconnectDirect(id: string) {
-	return apiFetch<void>(`/connected-mailboxes/${id}/direct`, {
+	return apiFetch<void>(path`/connected-mailboxes/${id}/direct`, {
 		method: "DELETE",
 	})
 }
@@ -99,7 +105,7 @@ export function connectMailbox(input: {
  */
 export function sendMailboxProbe(id: string) {
 	return apiFetch<ConnectedMailbox>(
-		`/connected-mailboxes/${id}/send-probe`,
+		path`/connected-mailboxes/${id}/send-probe`,
 		{ method: "POST" },
 	)
 }
@@ -110,7 +116,7 @@ export function setProbeKeywords(
 	keywords: readonly string[],
 ) {
 	return apiFetch<ConnectedMailbox>(
-		`/connected-mailboxes/${id}/probe-keywords`,
+		path`/connected-mailboxes/${id}/probe-keywords`,
 		{ method: "PUT", body: { keywords } },
 	)
 }

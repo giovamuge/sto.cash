@@ -7,6 +7,7 @@ import { PollStatus } from "@/components/poll-status"
 import { ButtonLink } from "@/components/ui/button"
 import { pillClasses } from "@/components/ui/pill"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
+import { LoadFailed } from "@/components/ui/load-failed"
 import { Section } from "@/components/ui/section"
 import {
 	getMailboxInbox,
@@ -34,24 +35,29 @@ export default async function InboxPage({
 	const email = await getTranslations("email")
 	const { mailbox: only } = await searchParams
 
+	// The emails are what the page is about: if they cannot be read, the
+	// error page says so (and offers to retry) rather than "none connected".
+	// The other two only name senders and accounts.
 	const [mailboxes, sources, accounts] = await Promise.all([
-		listConnectedMailboxes().catch(() => []),
+		listConnectedMailboxes(),
 		listNotificationSources().catch(() => []),
 		listPayoutAccounts().catch(() => []),
 	])
 	const shown = mailboxes.filter(
 		(mailbox) => !only || mailbox.id === only,
 	)
-	const rows: InboxRow[] = (
-		await Promise.all(
-			shown.map(async (mailbox) =>
-				(
-					await getMailboxInbox(mailbox.id).catch(() => [])
-				).map((entry) => ({ entry, mailbox })),
+	const inboxes = await Promise.all(
+		shown.map((mailbox) =>
+			getMailboxInbox(mailbox.id).then(
+				(entries) =>
+					entries.map((entry) => ({ entry, mailbox })),
+				() => null,
 			),
-		)
+		),
 	)
-		.flat()
+	const unreadable = inboxes.some((inbox) => inbox === null)
+	const rows: InboxRow[] = inboxes
+		.flatMap((inbox) => inbox ?? [])
 		.sort((left, right) =>
 			right.entry.receivedAt.localeCompare(
 				left.entry.receivedAt,
@@ -141,7 +147,8 @@ export default async function InboxPage({
 							</span>
 						}
 					>
-						{rows.length === 0 ? (
+						{unreadable ? <LoadFailed /> : null}
+						{rows.length === 0 && !unreadable ? (
 							<p className="p-4 text-xs text-ink-700">
 								{t("empty")}
 							</p>

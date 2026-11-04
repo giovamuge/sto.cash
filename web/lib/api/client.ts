@@ -48,6 +48,27 @@ export class ApiUnavailableError extends Error {
 	}
 }
 
+/**
+ * A request path with every interpolated value percent-encoded, so an id is
+ * one path segment whatever it contains. Unencoded, `fetch` resolves dot
+ * segments: an id of "../auth/me" would turn a DELETE of one account into a
+ * DELETE of the signed-in user.
+ */
+export function path(
+	strings: TemplateStringsArray,
+	...values: (string | number)[]
+): string {
+	return strings.reduce(
+		(built, part, index) =>
+			index === 0
+				? part
+				: built +
+					encodeURIComponent(String(values[index - 1])) +
+					part,
+		"",
+	)
+}
+
 /** The problem the API answers with when an action needs a verified address. */
 export const EMAIL_NOT_VERIFIED =
 	"https://sto.cash/problems/email-not-verified"

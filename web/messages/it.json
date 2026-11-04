@@ -38,7 +38,8 @@
 		"discardTitle": "Annullare le modifiche?",
 		"discardChanges": "Elimina modifiche",
 		"keepEditing": "Continua a modificare",
-		"verifyEmailRequired": "Conferma prima la tua email: apri il link che ti abbiamo inviato. Senza un indirizzo confermato non puoi creare richieste né conti."
+		"verifyEmailRequired": "Conferma prima la tua email: apri il link che ti abbiamo inviato. Senza un indirizzo confermato non puoi creare richieste né conti.",
+		"sectionUnavailable": "Non è stato possibile caricare questa parte. Ricarica la pagina tra poco."
 	},
 	"routeError": {
 		"title": "Qualcosa è andato storto",
@@ -82,7 +83,8 @@
 			"invalid": "Il link non è valido, è già stato usato o è scaduto.",
 			"resend": "Invia di nuovo",
 			"resent": "Se l'indirizzo è registrato, riceverai un nuovo link.",
-			"banner": "Conferma la tua email per usare tutte le funzioni."
+			"banner": "Conferma la tua email per usare tutte le funzioni.",
+			"continue": "Vai a sto.cash"
 		}
 	},
 	"payments": {

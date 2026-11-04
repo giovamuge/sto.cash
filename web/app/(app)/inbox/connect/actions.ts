@@ -159,13 +159,29 @@ export async function resendProbeAction(formData: FormData) {
 		return
 	}
 
-	await sendMailboxProbe(mailboxId).catch(() => undefined)
+	// A refused send (too many in a row, or an outage) is said as such: the
+	// page used to start waiting for a test that never went out.
+	const refusal = await sendMailboxProbe(mailboxId).then(
+		() => null,
+		(error: unknown) =>
+			error instanceof ApiError && error.status === 429
+				? "tooMany"
+				: "failed",
+	)
 
 	const query = new URLSearchParams({
 		mailbox: mailboxId,
 		confirmed: "1",
-		probe: String(Date.now()),
 	})
+	const previous = text(formData.get("probe"))
+	if (refusal) {
+		query.set("failed", refusal)
+		if (previous) {
+			query.set("probe", previous)
+		}
+	} else {
+		query.set("probe", String(Date.now()))
+	}
 	const account = text(formData.get("account"))
 	if (account) {
 		query.set("account", account)

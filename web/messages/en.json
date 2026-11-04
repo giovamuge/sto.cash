@@ -38,7 +38,8 @@
 		"discardTitle": "Discard your changes?",
 		"discardChanges": "Discard changes",
 		"keepEditing": "Keep editing",
-		"verifyEmailRequired": "Confirm your email first: open the link we sent you. Without a confirmed address you cannot create requests or accounts."
+		"verifyEmailRequired": "Confirm your email first: open the link we sent you. Without a confirmed address you cannot create requests or accounts.",
+		"sectionUnavailable": "This part could not be loaded. Reload the page in a moment."
 	},
 	"routeError": {
 		"title": "Something went wrong",
@@ -82,7 +83,8 @@
 			"invalid": "This link is invalid, already used, or expired.",
 			"resend": "Send again",
 			"resent": "If the address is registered, a new link is on its way.",
-			"banner": "Confirm your email to use every feature."
+			"banner": "Confirm your email to use every feature.",
+			"continue": "Go to sto.cash"
 		}
 	},
 	"payments": {

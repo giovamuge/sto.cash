@@ -3,6 +3,7 @@ import { getFormatter, getTranslations } from "next-intl/server"
 
 import { markPaidAction } from "@/app/(app)/payments/actions"
 import { ConfirmSubmit } from "@/components/confirm-submit"
+import { LoadFailed } from "@/components/ui/load-failed"
 import { Section } from "@/components/ui/section"
 import { getPaymentNotices } from "@/lib/api/payments"
 import type { Payment } from "@/lib/api/types"
@@ -20,13 +21,13 @@ export async function CollectionPanel({
 	const t = await getTranslations("collection")
 	const format = await getFormatter()
 	const notices = await getPaymentNotices(payment.id).catch(
-		() => [],
+		() => null,
 	)
 	const payable =
 		payment.status === "Pending" ||
 		payment.status === "NeedsReview"
 
-	if (!payable && notices.length === 0 && !payment.dueDate) {
+	if (!payable && notices?.length === 0 && !payment.dueDate) {
 		return null
 	}
 
@@ -64,7 +65,9 @@ export async function CollectionPanel({
 						: t("remindersOff")}
 				</p>
 
-				{notices.length > 0 ? (
+				{notices === null ? (
+					<LoadFailed />
+				) : notices.length > 0 ? (
 					<ol className="flex flex-col gap-1.5 border-l-2 border-ink pl-3">
 						{notices.map((notice) => (
 							<li

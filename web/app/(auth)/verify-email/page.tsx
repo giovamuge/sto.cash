@@ -1,8 +1,7 @@
-import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 import { SubmitButton } from "@/components/submit-button"
 
-import { Button } from "@/components/ui/button"
+import { ButtonLink } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { verifyEmail } from "@/lib/api/auth"
 import { resendVerificationAction } from "@/app/(auth)/actions"
@@ -15,10 +14,10 @@ import { resendVerificationAction } from "@/app/(auth)/actions"
 export default async function VerifyEmailPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ token?: string; email?: string }>
+	searchParams: Promise<{ token?: string; resent?: string }>
 }) {
 	const t = await getTranslations("auth.verifyEmail")
-	const { token, email } = await searchParams
+	const { token, resent } = await searchParams
 
 	let outcome: "pending" | "verified" | "invalid" = "pending"
 
@@ -35,18 +34,18 @@ export default async function VerifyEmailPage({
 		<Card className="space-y-5 text-center">
 			<h2 className="text-xl font-extrabold">{t("title")}</h2>
 			<p className="text-sm">{t(outcome)}</p>
+			{resent && outcome === "pending" ? (
+				<p role="status" className="text-sm font-bold">
+					{t("resent")}
+				</p>
+			) : null}
 
 			{outcome === "verified" ? (
-				<Link href="/" className="block">
-					<Button className="w-full">sto.cash →</Button>
-				</Link>
+				<ButtonLink href="/" className="w-full">
+					{t("continue")} →
+				</ButtonLink>
 			) : (
 				<form action={resendVerificationAction}>
-					<input
-						type="hidden"
-						name="email"
-						value={email ?? ""}
-					/>
 					<SubmitButton
 						variant="outline"
 						className="w-full"

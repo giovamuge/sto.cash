@@ -1,5 +1,6 @@
 import { getFormatter, getTranslations } from "next-intl/server"
 
+import { LoadFailed } from "@/components/ui/load-failed"
 import { Section } from "@/components/ui/section"
 import { getPaymentActivity } from "@/lib/api/payments"
 
@@ -15,18 +16,20 @@ export async function PaymentActivity({ id }: { id: string }) {
 	const t = await getTranslations("activity")
 	const format = await getFormatter()
 
-	const events = await getPaymentActivity(id).catch(() => [])
+	const events = await getPaymentActivity(id).catch(() => null)
 
 	return (
 		<Section
 			title={t("title").toUpperCase()}
 			aside={
 				<span className="font-medium text-ink-600">
-					{events.length}
+					{events?.length}
 				</span>
 			}
 		>
-			{events.length === 0 ? (
+			{events === null ? (
+				<LoadFailed />
+			) : events.length === 0 ? (
 				<p className="px-4 py-6 text-center text-xs text-ink-600">
 					{t("empty")}
 				</p>

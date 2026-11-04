@@ -1,6 +1,6 @@
 import "server-only"
 
-import { apiFetch } from "@/lib/api/client"
+import { apiFetch, path } from "@/lib/api/client"
 import type { ApiKey, IssuedApiKey } from "@/lib/api/types"
 
 export function listApiKeys() {
@@ -24,7 +24,7 @@ export function createApiKey(input: {
 }
 
 export function revokeApiKey(id: string) {
-	return apiFetch<void>(`/api-keys/${id}/revoke`, {
+	return apiFetch<void>(path`/api-keys/${id}/revoke`, {
 		method: "POST",
 	})
 }

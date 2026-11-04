@@ -2,7 +2,7 @@ import "server-only"
 
 import { cache } from "react"
 
-import { apiFetch } from "@/lib/api/client"
+import { apiFetch, path } from "@/lib/api/client"
 
 export type PayoutAccount = {
 	id: string
@@ -50,20 +50,20 @@ export function updatePayoutAccount(
 	id: string,
 	input: CreatePayoutAccountInput,
 ) {
-	return apiFetch<PayoutAccount>(`/payout-accounts/${id}`, {
+	return apiFetch<PayoutAccount>(path`/payout-accounts/${id}`, {
 		method: "PUT",
 		body: input,
 	})
 }
 
 export function setDefaultPayoutAccount(id: string) {
-	return apiFetch<void>(`/payout-accounts/${id}/default`, {
+	return apiFetch<void>(path`/payout-accounts/${id}/default`, {
 		method: "POST",
 	})
 }
 
 export function deletePayoutAccount(id: string) {
-	return apiFetch<void>(`/payout-accounts/${id}`, {
+	return apiFetch<void>(path`/payout-accounts/${id}`, {
 		method: "DELETE",
 	})
 }
@@ -88,7 +88,7 @@ export function enableDetection(
 	input: EnableDetectionInput,
 ) {
 	return apiFetch<PayoutAccount>(
-		`/payout-accounts/${id}/detection`,
+		path`/payout-accounts/${id}/detection`,
 		{
 			method: "PUT",
 			body: input,
@@ -98,7 +98,7 @@ export function enableDetection(
 
 /** Stops watching; the bank's sender goes once no account uses it. */
 export function disableDetection(id: string) {
-	return apiFetch<void>(`/payout-accounts/${id}/detection`, {
+	return apiFetch<void>(path`/payout-accounts/${id}/detection`, {
 		method: "DELETE",
 	})
 }

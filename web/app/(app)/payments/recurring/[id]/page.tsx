@@ -9,7 +9,7 @@ import { ConfirmSubmit } from "@/components/confirm-submit"
 import { ButtonLink } from "@/components/ui/button"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { Section } from "@/components/ui/section"
-import { FormSuccess } from "@/components/ui/field"
+import { FormError, FormSuccess } from "@/components/ui/field"
 import { ApiError } from "@/lib/api/client"
 import { listPayoutAccounts } from "@/lib/api/payouts"
 import {
@@ -27,11 +27,11 @@ export default async function SchedulePage({
 	searchParams,
 }: {
 	params: Promise<{ id: string }>
-	searchParams: Promise<{ created?: string }>
+	searchParams: Promise<{ created?: string; failed?: string }>
 }) {
 	const t = await getTranslations("recurring")
 	const format = await getFormatter()
-	const [{ id }, { created }] = await Promise.all([
+	const [{ id }, { created, failed }] = await Promise.all([
 		params,
 		searchParams,
 	])
@@ -80,6 +80,9 @@ export default async function SchedulePage({
 					</ButtonLink>
 				</div>
 
+				<FormError
+					messageKey={failed ? "common.genericError" : null}
+				/>
 				{created ? (
 					<FormSuccess>
 						✓{" "}

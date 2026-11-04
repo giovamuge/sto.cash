@@ -17,7 +17,7 @@ import { Section } from "@/components/ui/section"
 import { ApiError } from "@/lib/api/client"
 import { getPayment } from "@/lib/api/payments"
 import { SharePanel } from "@/components/share/share-panel"
-import { FormSuccess } from "@/components/ui/field"
+import { FormError, FormSuccess } from "@/components/ui/field"
 import { publicUrl } from "@/lib/public-url"
 
 export default async function PaymentPage({
@@ -25,13 +25,13 @@ export default async function PaymentPage({
 	searchParams,
 }: {
 	params: Promise<{ id: string }>
-	searchParams: Promise<{ created?: string }>
+	searchParams: Promise<{ created?: string; failed?: string }>
 }) {
 	const t = await getTranslations("payments")
 	const share = await getTranslations("share")
 	const common = await getTranslations("common")
 	const format = await getFormatter()
-	const [{ id }, { created }] = await Promise.all([
+	const [{ id }, { created, failed }] = await Promise.all([
 		params,
 		searchParams,
 	])
@@ -87,6 +87,9 @@ export default async function PaymentPage({
 					) : null}
 				</div>
 
+				<FormError
+					messageKey={failed ? "common.genericError" : null}
+				/>
 				{created ? (
 					<FormSuccess>✓ {t("createdBanner")}</FormSuccess>
 				) : null}

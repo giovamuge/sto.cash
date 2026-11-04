@@ -2,7 +2,7 @@ import "server-only"
 
 import { cache } from "react"
 
-import { apiFetch } from "@/lib/api/client"
+import { apiFetch, path } from "@/lib/api/client"
 import type {
 	ExtractionTemplate,
 	NotificationSource,
@@ -14,19 +14,21 @@ export const listNotificationSources = cache(() =>
 )
 
 export function getNotificationSource(id: string) {
-	return apiFetch<NotificationSource>(`/notification-sources/${id}`)
+	return apiFetch<NotificationSource>(
+		path`/notification-sources/${id}`,
+	)
 }
 
 /** Takes a bank sender off its mailbox, with its templates. */
 export function deleteNotificationSource(id: string) {
-	return apiFetch<void>(`/notification-sources/${id}`, {
+	return apiFetch<void>(path`/notification-sources/${id}`, {
 		method: "DELETE",
 	})
 }
 
 export function listTemplates(sourceId: string) {
 	return apiFetch<ExtractionTemplate[]>(
-		`/notification-sources/${sourceId}/templates`,
+		path`/notification-sources/${sourceId}/templates`,
 	)
 }
 
@@ -35,14 +37,14 @@ export function createTemplate(
 	input: { name: string; bodyText: string },
 ) {
 	return apiFetch<ExtractionTemplate>(
-		`/notification-sources/${sourceId}/templates`,
+		path`/notification-sources/${sourceId}/templates`,
 		{ method: "POST", body: input },
 	)
 }
 
 export function deleteTemplate(sourceId: string, templateId: string) {
 	return apiFetch<void>(
-		`/notification-sources/${sourceId}/templates/${templateId}`,
+		path`/notification-sources/${sourceId}/templates/${templateId}`,
 		{ method: "DELETE" },
 	)
 }

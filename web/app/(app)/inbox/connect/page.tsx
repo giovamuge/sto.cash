@@ -10,6 +10,7 @@ import { StepFilter } from "@/app/(app)/inbox/connect/step-filter"
 import { StepForward } from "@/app/(app)/inbox/connect/step-forward"
 import { StepVerify } from "@/app/(app)/inbox/connect/step-verify"
 import { ButtonLink } from "@/components/ui/button"
+import { FormError } from "@/components/ui/field"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { Stepper } from "@/components/ui/stepper"
 import { getConnectedMailbox } from "@/lib/api/connected-mailboxes"
@@ -21,6 +22,8 @@ type Params = {
 	confirmed?: string
 	/** When the probe went out, as epoch milliseconds. */
 	probe?: string
+	/** A resend the API refused: "tooMany", or anything else. */
+	failed?: string
 }
 
 /**
@@ -80,6 +83,15 @@ export default async function ConnectEmailPage({
 				}
 			/>
 			<PageBody>
+				<FormError
+					messageKey={
+						params.failed === "tooMany"
+							? "connect.filter.tooMany"
+							: params.failed
+								? "common.genericError"
+								: null
+					}
+				/>
 				<section className="section-shell">
 					<Stepper
 						steps={steps.map((name) =>

@@ -98,9 +98,20 @@ export async function signUpAction(
 	redirect("/verify-email")
 }
 
-export async function resendVerificationAction(formData: FormData) {
-	const email = formData.get("email")
-	if (typeof email === "string" && email.length > 0) {
-		await auth.resendVerification(email)
+/**
+ * Sends the link again to the signed-in account's own address. The address
+ * used to come from a hidden field nothing ever filled, so the button sent
+ * nothing; it never travels in the URL either. Without a session there is no
+ * address to send to, so the owner signs in first and comes back here.
+ */
+export async function resendVerificationAction() {
+	let email: string
+	try {
+		email = (await auth.me()).email
+	} catch {
+		redirect("/signin?next=/verify-email")
 	}
+
+	await auth.resendVerification(email)
+	redirect("/verify-email?resent=1")
 }

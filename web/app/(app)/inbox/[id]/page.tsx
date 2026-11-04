@@ -19,6 +19,7 @@ import {
 	ConnectionStateBadge,
 } from "@/components/ui/badge"
 import { ButtonLink } from "@/components/ui/button"
+import { FormError } from "@/components/ui/field"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { Section } from "@/components/ui/section"
 import { ApiError } from "@/lib/api/client"
@@ -38,12 +39,17 @@ import { forwardingKindOf } from "@/lib/mailboxes/forwarding-kind"
  */
 export default async function EmailPage({
 	params,
+	searchParams,
 }: {
 	params: Promise<{ id: string }>
+	searchParams: Promise<{ failed?: string }>
 }) {
 	const t = await getTranslations("email")
 	const common = await getTranslations("common")
-	const { id } = await params
+	const [{ id }, { failed }] = await Promise.all([
+		params,
+		searchParams,
+	])
 
 	const mailbox = await getConnectedMailbox(id).catch((error) => {
 		if (error instanceof ApiError && error.isNotFound) {
@@ -89,6 +95,9 @@ export default async function EmailPage({
 			/>
 
 			<PageBody>
+				<FormError
+					messageKey={failed ? "common.genericError" : null}
+				/>
 				<div>
 					<ButtonLink
 						href="/inbox"

@@ -3,6 +3,7 @@ import { getFormatter, getTranslations } from "next-intl/server"
 
 import { ButtonLink } from "@/components/ui/button"
 import { Tag } from "@/components/ui/pill"
+import { LoadFailed } from "@/components/ui/load-failed"
 import { Section } from "@/components/ui/section"
 import { getMailboxInbox } from "@/lib/api/connected-mailboxes"
 import type { PayoutAccount } from "@/lib/api/payouts"
@@ -69,7 +70,11 @@ export async function MailboxInbox({
 	)
 
 	if (entries === null) {
-		return null
+		return (
+			<Section title={t("title").toUpperCase()}>
+				<LoadFailed />
+			</Section>
+		)
 	}
 
 	return (
