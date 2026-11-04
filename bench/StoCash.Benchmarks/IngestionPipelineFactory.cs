@@ -36,8 +36,6 @@ internal static class IngestionPipelineFactory
 						}
 					)
 				),
-				TestCallbackNotifier.Unused(),
-				time,
 				TestOptions.Reconciliation(),
 				TestOptions.Deployment()
 			),
@@ -51,7 +49,6 @@ internal static class IngestionPipelineFactory
 				time,
 				NullLogger<ForwardingConfirmationService>.Instance
 			),
-			resolver,
 			new MailboxInbox(context, time, TestOptions.Ingest()),
 			NullLogger<EmailIngestionPipeline>.Instance
 		);

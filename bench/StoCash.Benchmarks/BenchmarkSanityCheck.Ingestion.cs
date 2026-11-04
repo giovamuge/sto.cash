@@ -2,10 +2,10 @@ namespace StoCash.Benchmarks;
 
 /// <summary>
 /// An ingestion benchmark that settles nothing is measuring the cheap exits
-/// (unattributable, not parseable, ambiguous), and one whose tracker is empty
-/// is not measuring the growth it exists for. So: every message of the batch
-/// must reach <c>Matched</c>, and the tracker must hold the whole scope plus
-/// the batch afterwards.
+/// (unattributable, not parseable, ambiguous). So every message of the batch
+/// must reach <c>Matched</c>. Since the scope is read without tracking, the
+/// tracker must hold what the batch itself wrote and nothing of the tenants:
+/// a count that grows with them is the regression this group exists to show.
 /// </summary>
 internal static partial class BenchmarkSanityCheck
 {
@@ -23,12 +23,12 @@ internal static partial class BenchmarkSanityCheck
 				{
 					var settled = await benchmarks.ProcessBatch();
 					var tracked = benchmarks.Fixture.Tracked;
-					var floor = (2 * tenants) + batch;
+					var ceiling = 2 * batch;
 
 					failures += Report(
-						settled == batch && tracked >= floor,
+						settled == batch && tracked <= ceiling,
 						$"ingestion, {tenants} tenants x {batch} messages",
-						$"{settled}/{batch} settled, {tracked} tracked (at least {floor})"
+						$"{settled}/{batch} settled, {tracked} tracked (at most {ceiling})"
 					);
 				}
 				finally
@@ -48,7 +48,7 @@ internal static partial class BenchmarkSanityCheck
 				var tracked = benchmarks.Fixture.Tracked;
 
 				failures += Report(
-					scope.AllSources.Count == tenants && tracked == 2 * tenants,
+					scope.AllSources.Count == tenants && tracked == 0,
 					$"scope load, {tenants} tenants",
 					$"{scope.AllSources.Count} sources, {tracked} tracked"
 				);

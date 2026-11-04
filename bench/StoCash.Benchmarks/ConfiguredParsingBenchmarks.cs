@@ -48,6 +48,7 @@ public class ConfiguredParsingBenchmarks
 	private EmailMessage _message = null!;
 	private NotificationSource _source = null!;
 	private IReadOnlyList<ExtractionTemplate> _templates = [];
+	private NotificationSourceMatch _match = NotificationSourceMatch.None;
 	private IReadOnlyList<string>[] _unseen = [];
 	private int _next;
 
@@ -85,7 +86,10 @@ public class ConfiguredParsingBenchmarks
 		// one on every call. So: first let the labels the benchmarks above rely
 		// on get cached, then fill the rest, so that every label below is a
 		// guaranteed miss and the ones above stay hits.
-		_parser.Parse(_message, _source, _templates);
+		// Compiled once per cycle in production (NotificationSourceScope), so
+		// the parse benchmarks below take the compiled match as given.
+		_match = NotificationSourceMatch.Of(_source, _templates);
+		_parser.Parse(_message, _match);
 		EmailFieldMatcher.MatchAmount(Body, CachedLabel);
 		for (var index = 0; index < CachedLabels; index++)
 		{
@@ -102,13 +106,13 @@ public class ConfiguredParsingBenchmarks
 	public PaymentNotification? Generic() => _parser.Parse(_message);
 
 	[Benchmark(Description = "source labels + two templates")]
-	public PaymentNotification? Configured() => _parser.Parse(_message, _source, _templates);
+	public PaymentNotification? Configured() => _parser.Parse(_message, _match);
 
 	[Benchmark(Description = "hybrid, source labels + two templates")]
 	public PaymentNotification? HybridConfigured() =>
-		_semantic.Parse(_message, _source, _templates);
+		_semantic.Parse(_message, _match);
 
-	[Benchmark(Description = "compile both templates (done per message)")]
+	[Benchmark(Description = "compile both templates (once per source per cycle)")]
 	public CompiledTemplateLabels CompileTemplates()
 	{
 		ExtractionTemplateCompiler.Compile(_templates[0].BodyText);

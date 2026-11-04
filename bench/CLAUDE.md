@@ -20,8 +20,8 @@ Rules for it, all learned by getting them wrong:
 - The fixture clears the EF change tracker after seeding. Leaving it full made
   the token path appear to scale with the number of pending payments, because
   SaveChanges walks the tracker — a property of the fixture, not of the code.
-  The exception is a benchmark about the tracker itself (ingestion): there the
-  scope load stays tracked, because a worker tick starts that way.
+  The ingestion group checks the tracker itself: the scope is read without
+  tracking, so what stays tracked must not grow with the tenants.
 - One DbContext per request where production has one. A context that lives
   across invocations answers from its identity map and measures nothing.
 - Shared state that the code under test fills up is part of the fixture.
