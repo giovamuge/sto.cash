@@ -39,17 +39,18 @@ report medians, and treat the allocation figures — which are deterministic —
 the sturdier signal. It also means tiered JIT is in play, and with one call
 per iteration it settles slowly: promotion waits on a 100 ms timer that
 restarts whenever new code is jitted, so a median taken early describes the
-JIT, not the code (reconciliation's 100-candidate case read 3.9 ms where the
-settled figure is 0.7). SingleInvocationJob sets `DOTNET_TC_CallCountingDelayMs=0`
-and the classes warm up for 30 to 60 iterations. Do not switch tiering off to
-get a flat series: it is flat at three times the settled figure. Read the
+JIT, not the code (the 100-candidate reconciliation case once read several
+times its settled figure). SingleInvocationJob sets
+`DOTNET_TC_CallCountingDelayMs=0` and the classes warm up for 30 to 60
+iterations. Do not switch tiering off to get a flat series: it is flat at a
+multiple of the settled figure, because nothing is PGO-optimized. Read the
 per-iteration series in the JSON export before trusting a median; one that
 falls between its first and last quarter was measured while the JIT was still
 working. These runs are also the ones that suffer when something else is using
 the machine — check the load first.
 
-Authentication runs against a SQLite file in WAL mode
-rather than `:memory:`, because its cost is the round trips.
+Authentication runs against a SQLite file in WAL mode rather than `:memory:`,
+because its cost is the round trips.
 
 Where a benchmark has to mirror a private piece of production code because no
 seam exists (the relay's buffering loop, the payer page's token lookup), it
