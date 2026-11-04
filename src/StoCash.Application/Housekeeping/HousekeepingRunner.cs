@@ -1,0 +1,50 @@
+using Microsoft.Extensions.Logging;
+using StoCash.Application.Payments;
+using StoCash.Infrastructure.Persistence.Auth;
+
+namespace StoCash.Application.Housekeeping;
+
+/// <summary>
+/// The things that would otherwise grow for ever, tidied once per run: requests
+/// nobody paid in time are marked Expired, and the sessions, sign-in attempts
+/// and verification links that ran out are removed.
+///
+/// Like every recurring job it does its work once and returns; when it runs
+/// is the operating system's business (the worker's timer), never this
+/// class's. Each step is one statement, so a run costs what there is to do
+/// and not the size of the tables, and a step that has nothing to do is cheap.
+/// </summary>
+public sealed class HousekeepingRunner(
+	PaymentService payments,
+	UserSessionStore sessions,
+	OAuthAuthorizationStateStore signInAttempts,
+	EmailVerificationTokenStore verifications,
+	TimeProvider timeProvider,
+	ILogger<HousekeepingRunner> logger
+)
+{
+	public async Task<HousekeepingOutcome> RunOnceAsync(
+		CancellationToken cancellationToken = default
+	)
+	{
+		var now = timeProvider.GetUtcNow();
+
+		var outcome = new HousekeepingOutcome(
+			await payments.ExpireOverdueAsync(cancellationToken),
+			await sessions.DeleteExpiredAsync(now, cancellationToken),
+			await signInAttempts.DeleteExpiredAsync(now, cancellationToken),
+			await verifications.DeleteExpiredAsync(now, cancellationToken)
+		);
+
+		logger.LogInformation(
+			"Housekeeping: {Expired} request(s) marked expired; removed {Sessions} session(s), "
+				+ "{Attempts} sign-in attempt(s), {Links} verification link(s)",
+			outcome.PaymentsExpired,
+			outcome.SessionsRemoved,
+			outcome.SignInAttemptsRemoved,
+			outcome.VerificationLinksRemoved
+		);
+
+		return outcome;
+	}
+}

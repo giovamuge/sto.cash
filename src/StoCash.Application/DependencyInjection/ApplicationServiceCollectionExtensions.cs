@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using StoCash.Application.Collections;
 using StoCash.Application.Configuration;
+using StoCash.Application.Housekeeping;
 using StoCash.Application.Identity;
 using StoCash.Application.Mailboxes;
 using StoCash.Application.NotificationSources;
@@ -113,6 +114,7 @@ public static class ApplicationServiceCollectionExtensions
 		services.AddScoped<NoticeComposer>();
 		services.AddScoped<NoticeDispatcher>();
 		services.AddScoped<CollectionRunner>();
+		services.AddScoped<HousekeepingRunner>();
 		services.AddScoped<PaymentCandidateResolver>();
 		services.AddScoped<ReconciliationService>();
 		// The ingest domain and server key are decoded once, not per message.

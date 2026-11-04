@@ -33,6 +33,8 @@ internal sealed class ReconciliationFixture : IDisposable
 
 	public PaymentService Payments { get; }
 
+	public StoCashDbContext Context => _database.Context;
+
 	public ReconciliationService Service { get; }
 
 	public DateTimeOffset Now => Time.GetUtcNow();

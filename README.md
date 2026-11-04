@@ -761,6 +761,11 @@ nothing .NET is resident.
 | `stocash-worker` | one run, then exits | systemd timer (5 min) → `docker run --rm` |
 | `stocash-worker collect` | one run, then exits | systemd timer (hourly) → `docker run --rm` |
 
+The hourly `collect` run also does the housekeeping: pending requests past their
+deadline become Expired (without waiting for a notification to reach them — and
+money the bank sent before the deadline still settles them), and expired
+sessions, sign-in attempts and verification links are removed.
+
 This is what makes moving from polling to an event-driven trigger (Gmail →
 Pub/Sub → HTTP) a change of caller rather than a rewrite. See
 [deploy/README.md](deploy/README.md) for exit codes, concurrency and failure
