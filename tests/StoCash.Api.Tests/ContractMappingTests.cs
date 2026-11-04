@@ -46,7 +46,7 @@ public class ContractMappingTests
 			Now,
 			TimeSpan.FromHours(24)
 		);
-		payment.TryMarkPaid(10m, "EUR", Now.AddMinutes(5), Now.AddMinutes(5));
+		payment.TryMarkPaid(10m, "EUR", Now.AddMinutes(5));
 
 		var response = PaymentResponse.FromDomain(payment);
 

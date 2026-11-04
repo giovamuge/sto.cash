@@ -43,7 +43,7 @@ public class CollectionRunnerTests
 		await fixture.Runner.RunOnceAsync();
 
 		// Reconciliation settles it; the job notices on its next run.
-		payment.TryMarkPaid(50m, "EUR", fixture.Time.GetUtcNow(), fixture.Time.GetUtcNow());
+		payment.TryMarkPaid(50m, "EUR", fixture.Time.GetUtcNow());
 		await fixture.Context.SaveChangesAsync();
 		fixture.Mail.SentMessages.Clear();
 

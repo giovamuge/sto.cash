@@ -66,7 +66,12 @@ public sealed class PaymentCandidateResolver(
 		var narrowed = await dbContext
 			.Payments.Where(payment =>
 				payment.OwnerUserId == ownerUserId
-				&& payment.Status == PaymentStatus.Pending
+				// Expired too: one the bank paid before it expired is still
+				// this notification's (Payment.IsOpenAt, below).
+				&& (
+					payment.Status == PaymentStatus.Pending
+					|| payment.Status == PaymentStatus.Expired
+				)
 				&& (
 					(iban != null && payment.ExpectedPayerIban == iban)
 					|| (
@@ -85,7 +90,7 @@ public sealed class PaymentCandidateResolver(
 		foreach (var payment in narrowed)
 		{
 			var fresh = payment.CreatedAt >= since || payment.DueDate is not null;
-			if (fresh && payment.ExpiresAt >= notification.ReceivedAt)
+			if (fresh && payment.IsOpenAt(notification.ReceivedAt))
 			{
 				candidates.Add(payment);
 			}

@@ -54,10 +54,9 @@ public sealed partial class ReconciliationService
 			return await TryMatchAsync(candidates[best], notification, gate, cancellationToken);
 		}
 
-		var now = timeProvider.GetUtcNow();
 		foreach (var candidate in candidates)
 		{
-			candidate.FlagForReview(now);
+			candidate.FlagForReview(notification.ReceivedAt);
 		}
 
 		await dbContext.SaveChangesAsync(cancellationToken);

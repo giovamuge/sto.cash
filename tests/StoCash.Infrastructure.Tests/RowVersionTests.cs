@@ -19,9 +19,9 @@ public sealed class RowVersionTests : IDisposable
 		var id = await SeedAsync();
 		var (first, second) = await LoadTwiceAsync(id);
 
-		first.Payment.TryMarkPaid(10m, "EUR", Now, Now);
+		first.Payment.TryMarkPaid(10m, "EUR", Now);
 		await first.Context.SaveChangesAsync();
-		second.Payment.TryMarkPaid(10m, "EUR", Now.AddMinutes(1), Now.AddMinutes(1));
+		second.Payment.TryMarkPaid(10m, "EUR", Now.AddMinutes(1));
 
 		await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() =>
 			second.Context.SaveChangesAsync()
@@ -34,12 +34,12 @@ public sealed class RowVersionTests : IDisposable
 		var id = await SeedAsync();
 		var (first, second) = await LoadTwiceAsync(id);
 
-		first.Payment.TryMarkPaid(10m, "EUR", Now, Now);
+		first.Payment.TryMarkPaid(10m, "EUR", Now);
 		await first.Context.SaveChangesAsync();
 
 		var result = await second.Context.SaveResolvingConflictsAsync(
 			second.Payment,
-			() => second.Payment.TryMarkPaid(10m, "EUR", Now.AddMinutes(1), Now.AddMinutes(1)),
+			() => second.Payment.TryMarkPaid(10m, "EUR", Now.AddMinutes(1)),
 			CancellationToken.None
 		);
 

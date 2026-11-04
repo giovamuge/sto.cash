@@ -29,12 +29,11 @@ public sealed partial class ReconciliationService
 		CancellationToken cancellationToken
 	)
 	{
-		var now = timeProvider.GetUtcNow();
 		if (
 			gate == ConfirmationGate.Review
 			&& await dbContext.SaveResolvingConflictsAsync(
 				payment,
-				() => payment.FlagForReview(now),
+				() => payment.FlagForReview(notification.ReceivedAt),
 				cancellationToken
 			)
 		)
@@ -48,8 +47,7 @@ public sealed partial class ReconciliationService
 				payment.TryMarkPaid(
 					notification.Amount,
 					notification.Currency,
-					notification.ReceivedAt,
-					now
+					notification.ReceivedAt
 				),
 			cancellationToken
 		);

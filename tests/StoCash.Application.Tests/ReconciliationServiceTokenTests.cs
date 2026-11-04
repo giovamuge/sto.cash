@@ -128,4 +128,30 @@ public class ReconciliationServiceTokenTests : IDisposable
 	}
 
 	public void Dispose() => _database.Dispose();
+
+	/// <summary>
+	/// The worker was down: the bank wrote before the request expired, and the
+	/// message is processed after. The bank's time decides.
+	/// </summary>
+	[Fact]
+	public async Task ReconcileAsync_NotificationSentBeforeExpiry_SettlesWhenProcessedAfter()
+	{
+		var options = Options.Create(new PaymentOptions { Expiration = TimeSpan.FromMinutes(10) });
+		var paymentService = new PaymentService(_database.Context, _timeProvider, options);
+		var payment = await paymentService.CreateAsync(Owner, 42.50m, "EUR");
+		var sent = _timeProvider.GetUtcNow().AddMinutes(5);
+
+		_timeProvider.Advance(TimeSpan.FromMinutes(30));
+		var result = await _sut.ReconcileAsync(
+			NotificationFor(payment, 42.50m, "EUR") with
+			{
+				ReceivedAt = sent,
+			},
+			Owner
+		);
+
+		Assert.Equal(ReconciliationOutcome.Matched, result.Outcome);
+		var stored = await _database.Context.Payments.FindAsync(payment.Id);
+		Assert.Equal(PaymentStatus.Paid, stored!.Status);
+	}
 }

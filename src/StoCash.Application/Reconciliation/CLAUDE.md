@@ -23,13 +23,28 @@ the operator owns the ingestion mailbox, so everything in it is theirs.
 
 When amount and currency are available, validate them as well.
 
+## Expiry: the bank's time decides
+
+Whether money came in time is judged by when the bank sent the notification
+(notification.ReceivedAt), never by when StoCash processed it — the owner's
+decision, 2026-11-03. A worker outage or a relay retry must not turn money
+that arrived before the deadline into an expired request, so Payment.IsOpenAt
+is the one rule: a request already marked Expired is still settled, or
+flagged, by a notification sent before it expired, and the candidate search
+includes such requests. A notification sent after the deadline marks a
+request still waiting as Expired and settles nothing.
+
+Concurrent writers (the worker, a relay retry, the owner) are serialized by
+the payment's row version: the loser reloads and is judged again against what
+the winner left, so a payment is settled — and announced — once.
+
 ## Fallback reconciliation (no token)
 
 Some notifications never echo the causale/token anywhere. When no token was
 found, PaymentCandidateResolver loads every pending payment of the attributed
 owner that either matches the notification's IBAN or matches its amount and
 currency exactly, and was created within PaymentOptions.FallbackMatchWindow
-and has not expired.
+and had not expired when the bank sent the notification.
 
 Those candidates are ranked together by CandidateScorer rather than resolved by
 ordered tiers. The score is the weighted share of the _notification's own_
