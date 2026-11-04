@@ -74,7 +74,9 @@ export function ProfileForm({ user }: { user: User }) {
 					name="defaultCallbackUrl"
 					type="url"
 					defaultValue={user.defaultCallbackUrl ?? ""}
-					placeholder="https://example.com/hook?token={token}"
+					placeholder={t("callbackPlaceholder", {
+						token: "{token}",
+					})}
 					autoComplete="off"
 					spellCheck={false}
 					className="font-token"

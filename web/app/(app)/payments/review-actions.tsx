@@ -17,12 +17,16 @@ import { SubmitButton } from "@/components/submit-button"
  */
 export async function ReviewActions({
 	id,
+	name,
 	layout,
 }: {
 	id: string
+	/** What the payment is called, so each button in a column is named for its own row. */
+	name: string
 	layout: "row" | "panel" | "fill"
 }) {
 	const t = await getTranslations("payments")
+	const common = await getTranslations("common")
 	const row = layout === "row"
 	const fill = layout === "fill"
 
@@ -32,6 +36,10 @@ export async function ReviewActions({
 			action={confirmPaidAction}
 			id={id}
 			label={row ? t("confirmShort") : t("review.confirm")}
+			accessibleLabel={common("named", {
+				label: row ? t("confirmShort") : t("review.confirm"),
+				name,
+			})}
 			variant="honey"
 			row={row}
 			fill={fill}
@@ -43,6 +51,10 @@ export async function ReviewActions({
 			action={dismissReviewAction}
 			id={id}
 			label={row ? t("dismissShort") : t("review.dismiss")}
+			accessibleLabel={common("named", {
+				label: row ? t("dismissShort") : t("review.dismiss"),
+				name,
+			})}
 			variant="outline"
 			row={row}
 			fill={fill}
@@ -66,6 +78,7 @@ function Action({
 	action,
 	id,
 	label,
+	accessibleLabel,
 	variant,
 	row,
 	fill,
@@ -73,6 +86,7 @@ function Action({
 	action: (formData: FormData) => Promise<void>
 	id: string
 	label: string
+	accessibleLabel: string
 	variant: "honey" | "outline"
 	row: boolean
 	fill: boolean
@@ -82,6 +96,7 @@ function Action({
 			<input type="hidden" name="id" value={id} />
 			<SubmitButton
 				variant={variant}
+				aria-label={accessibleLabel}
 				size={row ? "xs" : "sm"}
 				className={fill ? "w-full" : undefined}
 			>

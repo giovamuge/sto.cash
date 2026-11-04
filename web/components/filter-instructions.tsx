@@ -77,6 +77,12 @@ export async function FilterInstructions({
 									value={sender}
 									copy={common("copy")}
 									copied={common("copied")}
+									accessibleLabel={common(
+										"copyNamed",
+										{
+											name: sender,
+										},
+									)}
 								/>
 							</li>
 						))}
@@ -89,6 +95,9 @@ export async function FilterInstructions({
 							value={ingestAddress}
 							copy={common("copy")}
 							copied={common("copied")}
+							accessibleLabel={common("copyNamed", {
+								name: ingestAddress,
+							})}
 						/>
 					</div>
 				</li>
@@ -99,6 +108,9 @@ export async function FilterInstructions({
 							value="[StoCash-Verify]"
 							copy={common("copy")}
 							copied={common("copied")}
+							accessibleLabel={common("copyNamed", {
+								name: "[StoCash-Verify]",
+							})}
 						/>
 					</div>
 				</li>
@@ -119,6 +131,9 @@ export async function FilterInstructions({
 							value={text}
 							label={common("copy")}
 							copiedLabel={common("copied")}
+							accessibleLabel={common("copyNamed", {
+								name: t("ruleName"),
+							})}
 							variant="honey"
 							size="xs"
 						/>
@@ -128,7 +143,7 @@ export async function FilterInstructions({
 					</pre>
 				</div>
 			) : null}
-			<p className="rounded-xl bg-paper-200 px-3 py-2 text-xs text-ink-700">
+			<p className="rounded-tile bg-paper-200 px-3 py-2 text-xs text-ink-700">
 				🔒 {t("privacy")}
 			</p>
 		</div>
@@ -157,7 +172,7 @@ function OpenButton({
 
 function Privacy({ text }: { text: string }) {
 	return (
-		<li className="list-none rounded-xl bg-paper-200 px-3 py-2 text-xs text-ink-700">
+		<li className="list-none rounded-tile bg-paper-200 px-3 py-2 text-xs text-ink-700">
 			🔒 {text}
 		</li>
 	)

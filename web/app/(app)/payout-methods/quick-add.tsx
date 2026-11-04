@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 
 import { MethodForm } from "@/app/(app)/payout-methods/method-form"
@@ -33,10 +33,17 @@ export function QuickAdd({
 	const [text, setText] = useState("")
 	const detected = detectPayoutMethod(text)
 	const unrecognised = text.trim().length > 6 && !detected
+	const paste = useRef<HTMLInputElement>(null)
 
 	function open(next: Choice) {
 		setChoice(next)
 		setText("")
+	}
+
+	// The form that had focus is replaced by the paste field it came from.
+	function close() {
+		setChoice(null)
+		requestAnimationFrame(() => paste.current?.focus())
 	}
 
 	/**
@@ -59,7 +66,7 @@ export function QuickAdd({
 			<div className="anim-reveal flex flex-col gap-4 p-4">
 				<div className="flex items-center gap-3">
 					<MethodIcon kind={choice.kind} />
-					<span className="text-base font-bold">
+					<span className="text-lead font-bold">
 						{t(`kind.${choice.kind}`)}
 					</span>
 				</div>
@@ -68,7 +75,7 @@ export function QuickAdd({
 					kind={choice.kind}
 					initialValue={choice.value}
 					defaultHolder={defaultHolder}
-					onDone={() => setChoice(null)}
+					onDone={close}
 				/>
 			</div>
 		)
@@ -81,6 +88,7 @@ export function QuickAdd({
 					{t("quick.label")}
 				</label>
 				<Input
+					ref={paste}
 					id="quick-paste"
 					value={text}
 					onChange={(event) =>

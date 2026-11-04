@@ -39,7 +39,9 @@
 		"discardChanges": "Discard changes",
 		"keepEditing": "Keep editing",
 		"verifyEmailRequired": "Confirm your email first: open the link we sent you. Without a confirmed address you cannot create requests or accounts.",
-		"sectionUnavailable": "This part could not be loaded. Reload the page in a moment."
+		"sectionUnavailable": "This part could not be loaded. Reload the page in a moment.",
+		"copyNamed": "Copy {name}",
+		"named": "{label}: {name}"
 	},
 	"routeError": {
 		"title": "Something went wrong",
@@ -198,7 +200,8 @@
 			"revoke": "REVOKE",
 			"revoked": "Revoked",
 			"secretOnce": "Copy it now: you will not see it again.",
-			"scopes": "Scopes"
+			"scopes": "Scopes",
+			"namePlaceholder": "Deploy script"
 		},
 		"preview": {
 			"title": "Payer preview",
@@ -216,7 +219,8 @@
 			"keep": "No, keep it"
 		},
 		"developers": "Developers",
-		"developersHint": "Callback URL and API keys"
+		"developersHint": "Callback URL and API keys",
+		"callbackPlaceholder": "https://example.com/hook?token={token}"
 	},
 	"pay": {
 		"kicker": "payment request",
@@ -240,7 +244,8 @@
 		"dueBy": "due by {date}",
 		"copyField": "Copy {field}",
 		"notFoundTitle": "Link not valid",
-		"notFoundBody": "This payment link does not exist or is no longer active. Ask whoever sent it for a new one."
+		"notFoundBody": "This payment link does not exist or is no longer active. Ask whoever sent it for a new one.",
+		"bic": "BIC"
 	},
 	"activity": {
 		"title": "Link activity",
@@ -329,7 +334,10 @@
 			"scanBank": "Scan with a banking app: IBAN and holder fill in by themselves.",
 			"scanLink": "Scan with the camera to open the payment page.",
 			"walletFailed": "Couldn't add it to Wallet. Try again."
-		}
+		},
+		"ibanPlaceholder": "IT60 X054 2811 1010 0000 0123 456",
+		"holderPlaceholder": "Jane Doe",
+		"bicPlaceholder": "BPMOIT22XXX"
 	},
 	"account": {
 		"subtitle": "Where the money arrives, and whether sto.cash notices on its own.",
@@ -371,7 +379,9 @@
 			"add": "Add format",
 			"empty": "No format configured. These are only needed when automatic extraction is not enough.",
 			"delete": "Delete",
-			"noPlaceholder": "The text must contain at least one placeholder."
+			"noPlaceholder": "The text must contain at least one placeholder.",
+			"namePlaceholder": "SEPA transfer",
+			"bodyPlaceholder": "Amount: {amount}\nPayer IBAN: {iban}\nReference: {token}"
 		}
 	},
 	"request": {
@@ -441,7 +451,10 @@
 		"none": "None",
 		"createShort": "Create",
 		"timesPrompt": "Leave empty to keep going until you stop it.",
-		"ibanPrompt": "Helps recognise the transfer when the reference is missing."
+		"ibanPrompt": "Helps recognise the transfer when the reference is missing.",
+		"payerEmailPlaceholder": "jane@example.com",
+		"amountPlaceholder": "0.00",
+		"expectedIbanPlaceholder": "IT60X0542811101000000123456"
 	},
 	"share": {
 		"requestTitle": "Link to send",
@@ -514,7 +527,8 @@
 					"name": "Fastmail or other Sieve mail",
 					"hint": "A script to paste into your rules."
 				}
-			}
+			},
+			"addressPlaceholder": "jane.doe@gmail.com"
 		},
 		"forward": {
 			"openSettings": "Open Gmail's forwarding settings.",
@@ -583,7 +597,8 @@
 			"tooMany": "Too many sends in a row: wait a minute and try again.",
 			"send": "Send verification email",
 			"optionalDownload": "Would you rather import a ready-made filter? Optional:",
-			"manualRule": "Create a forwarding rule in your mailbox with these criteria:"
+			"manualRule": "Create a forwarding rule in your mailbox with these criteria:",
+			"ruleName": "filter rule"
 		},
 		"verify": {
 			"waiting": "Waiting for the test email to reach your sto.cash inbox.",
@@ -869,5 +884,10 @@
 		"listTitle": "Forwarded emails",
 		"empty": "Nothing yet. What you forward to sto.cash shows up here within seconds.",
 		"connect": "Connect an email"
+	},
+	"age": {
+		"minutes": "{count}m",
+		"hours": "{count}h",
+		"days": "{count}d"
 	}
 }

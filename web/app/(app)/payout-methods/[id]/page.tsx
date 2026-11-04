@@ -112,7 +112,7 @@ export default async function AccountPage({
 								{t(`detection.statusHint.${status!}`)}
 							</p>
 							{sharedWith.length > 0 ? (
-								<p className="rounded-xl bg-paper-200 px-3 py-2 text-xs text-ink-700">
+								<p className="rounded-tile bg-paper-200 px-3 py-2 text-xs text-ink-700">
 									{t("detection.shared", {
 										accounts:
 											sharedWith.join(", "),

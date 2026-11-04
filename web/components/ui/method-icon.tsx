@@ -11,9 +11,9 @@ const STYLE: Record<
 	{ bg: string; letter?: string }
 > = {
 	iban: { bg: "bg-ink text-paper-50" },
-	paypal: { bg: "bg-brand-paypal text-white", letter: "P" },
-	revolut: { bg: "bg-brand-revolut text-white", letter: "R" },
-	satispay: { bg: "bg-brand-satispay text-white", letter: "S" },
+	paypal: { bg: "bg-brand-paypal text-paper-50", letter: "P" },
+	revolut: { bg: "bg-brand-revolut text-paper-50", letter: "R" },
+	satispay: { bg: "bg-brand-satispay text-paper-50", letter: "S" },
 }
 
 export function MethodIcon({
@@ -33,8 +33,8 @@ export function MethodIcon({
 			className={cn(
 				"inline-flex shrink-0 items-center justify-center rounded-full border-2 border-ink font-bold",
 				size === "sm" && "h-7 w-7 text-xs",
-				size === "md" && "h-10 w-10 text-base",
-				size === "lg" && "h-12 w-12 text-lg",
+				size === "md" && "h-10 w-10 text-lead",
+				size === "lg" && "h-12 w-12 text-callout",
 				style.bg,
 				className,
 			)}

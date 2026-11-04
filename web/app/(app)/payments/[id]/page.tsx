@@ -143,7 +143,7 @@ export default async function PaymentPage({
 							<div className="micro-label">
 								{t("amount")}
 							</div>
-							<div className="font-mono text-3xl font-extrabold tabular-nums">
+							<div className="font-mono text-display font-extrabold tabular-nums">
 								{amount}
 							</div>
 						</div>
@@ -152,13 +152,19 @@ export default async function PaymentPage({
 								{t("token")}
 							</div>
 							<div className="mt-1 flex flex-wrap items-center gap-3">
-								<code className="rounded-xl border-2 border-ink bg-paper-50 px-3 py-1.5 font-mono text-lg font-bold text-ember">
+								<code className="rounded-tile border-2 border-ink bg-paper-50 px-3 py-1.5 font-mono text-callout font-bold text-ember">
 									{payment.token}
 								</code>
 								<CopyButton
 									value={payment.token}
 									label={common("copy")}
 									copiedLabel={common("copied")}
+									accessibleLabel={common(
+										"copyNamed",
+										{
+											name: t("token"),
+										},
+									)}
 								/>
 							</div>
 							<p className="mt-2 text-xs text-ink-700">
@@ -205,6 +211,7 @@ export default async function PaymentPage({
 							</p>
 							<ReviewActions
 								id={payment.id}
+								name={payment.description ?? amount}
 								layout="panel"
 							/>
 						</div>

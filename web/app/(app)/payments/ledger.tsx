@@ -30,6 +30,7 @@ export async function Ledger({
 	aside?: React.ReactNode
 }) {
 	const t = await getTranslations("payments")
+	const age = await getTranslations("age")
 	const format = await getFormatter()
 
 	const accountName = new Map(
@@ -73,7 +74,7 @@ export async function Ledger({
 										payment.payoutAccountId,
 									)
 								: null,
-							formatAge(payment.createdAt),
+							formatAge(age, payment.createdAt),
 						]
 							.filter(Boolean)
 							.join(" · ")
@@ -115,6 +116,7 @@ export async function Ledger({
 								{payment.status === "NeedsReview" ? (
 									<ReviewActions
 										id={payment.id}
+										name={title}
 										layout="row"
 									/>
 								) : null}

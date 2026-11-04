@@ -26,6 +26,7 @@ export function PollStatus() {
 
 async function PollReading() {
 	const t = await getTranslations("nav")
+	const age = await getTranslations("age")
 	const { lastIngestedAt } = await getIngestionStatus()
 
 	return (
@@ -34,7 +35,7 @@ async function PollReading() {
 			label={
 				lastIngestedAt
 					? t("lastMail", {
-							age: formatAge(lastIngestedAt),
+							age: formatAge(age, lastIngestedAt),
 						})
 					: t("noMailYet")
 			}

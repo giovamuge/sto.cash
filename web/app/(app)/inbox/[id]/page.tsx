@@ -120,6 +120,9 @@ export default async function EmailPage({
 							value={mailbox.ingestAddress}
 							copy={common("copy")}
 							copied={common("copied")}
+							accessibleLabel={common("copyNamed", {
+								name: mailbox.ingestAddress,
+							})}
 							className="p-4"
 						/>
 					) : (

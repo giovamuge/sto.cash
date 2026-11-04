@@ -53,7 +53,7 @@ export function StepEmail({
 					id="address"
 					name="address"
 					type="email"
-					placeholder="mario.rossi@gmail.com"
+					placeholder={t("addressPlaceholder")}
 					autoComplete="email"
 					autoFocus
 					required

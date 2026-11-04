@@ -44,6 +44,7 @@ export async function AccountCard({
 	detection: DetectionSummary
 }) {
 	const t = await getTranslations("payoutMethods")
+	const common = await getTranslations("common")
 	const kind = primaryMethodOf(account) ?? "iban"
 
 	return (
@@ -59,7 +60,14 @@ export async function AccountCard({
 								name="id"
 								value={account.id}
 							/>
-							<SubmitButton variant="ghost" size="xs">
+							<SubmitButton
+								variant="ghost"
+								size="xs"
+								aria-label={common("named", {
+									label: t("makeDefault"),
+									name: account.displayName,
+								})}
+							>
 								☆ {t("makeDefault")}
 							</SubmitButton>
 						</form>
@@ -69,6 +77,10 @@ export async function AccountCard({
 						action={deletePayoutMethodAction}
 						fields={{ id: account.id }}
 						label={t("remove")}
+						accessibleLabel={common("named", {
+							label: t("remove"),
+							name: account.displayName,
+						})}
 						confirm={t("removeConfirm")}
 						keep={t("keep")}
 						size="xs"
@@ -159,7 +171,7 @@ async function Detection({
 		return (
 			<Link
 				href={href}
-				className="rounded-xl border-2 border-moss bg-moss/10 px-3 py-2 text-xs font-bold text-moss no-underline"
+				className="rounded-tile border-2 border-moss bg-moss/10 px-3 py-2 text-xs font-bold text-moss no-underline"
 			>
 				● {t(`detection.${detection}`)} →
 			</Link>

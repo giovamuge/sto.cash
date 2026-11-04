@@ -28,6 +28,7 @@ import { me } from "@/lib/api/auth"
 
 export default async function SettingsPage() {
 	const t = await getTranslations("settings")
+	const common = await getTranslations("common")
 
 	const [user, keys, payoutAccounts] = await Promise.all([
 		me(),
@@ -161,6 +162,15 @@ export default async function SettingsPage() {
 											<SubmitButton
 												variant="outline"
 												size="xs"
+												aria-label={common(
+													"named",
+													{
+														label: t(
+															"apiKeys.revoke",
+														),
+														name: key.name,
+													},
+												)}
 												className="hover:border-ember-600 hover:bg-ember-600 hover:text-paper-50"
 											>
 												{t("apiKeys.revoke")}

@@ -44,7 +44,7 @@ export async function BankRows({
 			/>
 
 			{showBic && bic ? (
-				<DetailRow label="BIC" mono value={bic} />
+				<DetailRow label={t("bic")} mono value={bic} />
 			) : null}
 		</>
 	)

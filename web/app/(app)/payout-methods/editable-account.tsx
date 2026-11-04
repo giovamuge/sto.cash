@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 
 import { MethodForm } from "@/app/(app)/payout-methods/method-form"
@@ -26,7 +26,16 @@ export function EditableAccount({
 	children: React.ReactNode
 }) {
 	const t = useTranslations("payoutMethods")
+	const common = useTranslations("common")
 	const [editing, setEditing] = useState(false)
+	const edit = useRef<HTMLButtonElement>(null)
+
+	// The form takes focus as it opens; closing it replaces the form with the
+	// card, so focus goes back to the button that opened it.
+	function close() {
+		setEditing(false)
+		requestAnimationFrame(() => edit.current?.focus())
+	}
 
 	if (editing) {
 		return (
@@ -34,7 +43,7 @@ export function EditableAccount({
 				<MethodForm
 					kind={kind}
 					account={account}
-					onDone={() => setEditing(false)}
+					onDone={close}
 				/>
 			</div>
 		)
@@ -46,9 +55,14 @@ export function EditableAccount({
 
 			<div className="flex flex-wrap items-center gap-2">
 				<Button
+					ref={edit}
 					type="button"
 					variant="outline"
 					size="xs"
+					aria-label={common("named", {
+						label: t("edit"),
+						name: account.displayName,
+					})}
 					onClick={() => setEditing(true)}
 				>
 					{t("edit")}

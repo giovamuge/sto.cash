@@ -20,6 +20,7 @@ export async function TemplateSection({
 	templates: ExtractionTemplate[]
 }) {
 	const t = await getTranslations("account.templates")
+	const common = await getTranslations("common")
 
 	return (
 		<Section
@@ -66,6 +67,10 @@ export async function TemplateSection({
 								<SubmitButton
 									variant="ghost"
 									size="xs"
+									aria-label={common("named", {
+										label: t("delete"),
+										name: template.name,
+									})}
 								>
 									{t("delete")}
 								</SubmitButton>

@@ -92,7 +92,7 @@ export function AmountStep({
 						// keyboard produces. The action parses both.
 						type="text"
 						inputMode="decimal"
-						placeholder="0,00"
+						placeholder={t("amountPlaceholder")}
 						autoComplete="off"
 						className="h-16 flex-1 font-mono text-display-lg font-extrabold tabular-nums sm:text-display-lg"
 						autoFocus

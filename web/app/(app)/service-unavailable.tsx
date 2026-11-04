@@ -1,9 +1,8 @@
-import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 import { SubmitButton } from "@/components/submit-button"
 
 import { signOutAction } from "@/app/(app)/actions"
-import { Button } from "@/components/ui/button"
+import { ButtonLink } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 
 /**
@@ -32,7 +31,7 @@ export async function ServiceUnavailable() {
 		<main className="mx-auto flex min-h-dvh max-w-lg items-center px-4">
 			<Card className="w-full space-y-5">
 				<div className="space-y-2">
-					<h1 className="text-xl font-extrabold">
+					<h1 className="text-display-xs font-extrabold">
 						{t("unavailableTitle")}
 					</h1>
 					<p className="text-sm text-ink-700">
@@ -41,9 +40,7 @@ export async function ServiceUnavailable() {
 				</div>
 
 				<div className="flex flex-wrap items-center gap-3">
-					<Link href="/">
-						<Button>{t("retry")} →</Button>
-					</Link>
+					<ButtonLink href="/">{t("retry")} →</ButtonLink>
 
 					<form action={signOutAction}>
 						<SubmitButton variant="outline">

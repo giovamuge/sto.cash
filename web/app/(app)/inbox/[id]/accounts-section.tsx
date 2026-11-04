@@ -36,6 +36,7 @@ export async function AccountsSection({
 	unlinked: readonly NotificationSource[]
 }) {
 	const t = await getTranslations("email")
+	const common = await getTranslations("common")
 
 	return (
 		<Section
@@ -106,6 +107,10 @@ export async function AccountsSection({
 										mailbox: mailbox.id,
 									}}
 									label={t("removeSender")}
+									accessibleLabel={common("named", {
+										label: t("removeSender"),
+										name: source.senderPattern,
+									})}
 									confirm={t("removeSenderConfirm")}
 									keep={t("keep")}
 								/>

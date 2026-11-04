@@ -73,7 +73,10 @@ export function WhoStep({
 						· {t(`repeat.${summary.repeat}`)}
 					</span>
 				) : null}
-				<span className="text-ember">{t("change")}</span>
+				{/* Ember on the pill's honey hover is 3.1:1; ink, underlined, is not. */}
+				<span className="font-bold underline decoration-2 underline-offset-2">
+					{t("change")}
+				</span>
 			</button>
 
 			<Field
@@ -112,7 +115,7 @@ export function WhoStep({
 					<Input
 						id="expectedPayerIban"
 						name="expectedPayerIban"
-						placeholder="IT60X0542811101000000123456"
+						placeholder={t("expectedIbanPlaceholder")}
 						className="bg-paper-50 font-token uppercase"
 						autoComplete="off"
 						spellCheck={false}

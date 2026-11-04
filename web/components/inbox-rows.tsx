@@ -49,6 +49,7 @@ export async function InboxRows({
 	showMailbox?: boolean
 }) {
 	const t = await getTranslations("inbox")
+	const common = await getTranslations("common")
 	const format = await getFormatter()
 	const links = linkIndex({ accounts })
 
@@ -105,6 +106,10 @@ export async function InboxRows({
 						{entry.paymentId ? (
 							<Link
 								href={`/payments/${entry.paymentId}`}
+								aria-label={common("named", {
+									label: t("openPayment"),
+									name: entry.subject ?? entry.from,
+								})}
 								className="w-fit text-xs font-bold"
 							>
 								{t("openPayment")} →

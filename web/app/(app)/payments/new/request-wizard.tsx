@@ -1,7 +1,7 @@
 "use client"
 
 import { useActionState, useRef, useState } from "react"
-import { useTranslations } from "next-intl"
+import { useFormatter, useTranslations } from "next-intl"
 
 import { createPaymentAction } from "@/app/(app)/payments/actions"
 import { AmountStep } from "@/app/(app)/payments/new/amount-step"
@@ -12,6 +12,7 @@ import { useSteps } from "@/components/wizard"
 import type { PayoutAccount } from "@/lib/api/payouts"
 import type { FormState } from "@/lib/form"
 import { parseAmount } from "@/lib/money"
+import { formatPlainAmount } from "@/lib/format"
 
 /**
  * Two questions, one at a time: how much and what for, then who and where to.
@@ -30,6 +31,7 @@ export function RequestWizard({
 	defaultAccountId?: string
 }) {
 	const t = useTranslations("request")
+	const format = useFormatter()
 	const [state, action] = useActionState<FormState, FormData>(
 		createPaymentAction,
 		{},
@@ -113,7 +115,9 @@ export function RequestWizard({
 			<WhoStep
 				step={step}
 				summary={{
-					amount: amountValid ? parsed.toFixed(2) : "—",
+					amount: amountValid
+						? formatPlainAmount(format, parsed)
+						: "—",
 					currency,
 					description,
 					repeat,

@@ -38,6 +38,9 @@ export async function StepFilter({
 						value={mailbox.ingestAddress ?? ""}
 						copy={common("copy")}
 						copied={common("copied")}
+						accessibleLabel={common("copyNamed", {
+							name: mailbox.ingestAddress ?? "",
+						})}
 						className="mt-2"
 					/>
 				</li>
@@ -54,7 +57,7 @@ export async function StepFilter({
 				<li>{t("manual.spam")}</li>
 			</ol>
 
-			<p className="rounded-xl bg-paper-200 px-3 py-2 text-xs text-ink-700">
+			<p className="rounded-tile bg-paper-200 px-3 py-2 text-xs text-ink-700">
 				🔒 {t("privacy")}
 			</p>
 

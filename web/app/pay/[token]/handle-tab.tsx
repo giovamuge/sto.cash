@@ -6,7 +6,7 @@ import { DetailList } from "@/components/payee/detail-row"
 import { MethodPanel } from "@/components/payee/method-panel"
 import type { MethodTab } from "@/components/payee/method-tabs"
 import type { PublicPayment } from "@/lib/api/public"
-import { formatMoney } from "@/lib/format"
+import { formatMoney, formatPlainAmount } from "@/lib/format"
 import { renderLinkQrSvg } from "@/lib/pay/qr"
 
 /**
@@ -44,7 +44,10 @@ export async function handleTab({
 					{amountInLink ? null : (
 						<CopyRow
 							label={t("amountToEnter")}
-							value={payment.amount.toFixed(2)}
+							value={formatPlainAmount(
+								format,
+								payment.amount,
+							)}
 							display={formatMoney(
 								format,
 								payment.amount,

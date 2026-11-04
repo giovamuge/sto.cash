@@ -33,13 +33,13 @@ export function PayerContact({
 					type="email"
 					inputMode="email"
 					autoComplete="off"
-					placeholder="luca@example.com"
+					placeholder={t("payerEmailPlaceholder")}
 					value={email}
 					onChange={(event) => setEmail(event.target.value)}
 				/>
 			</Field>
 			{email.trim().length > 0 ? (
-				<label className="anim-pop flex items-start gap-2 rounded-xl bg-paper-200 p-2.5 text-xs">
+				<label className="anim-pop flex items-start gap-2 rounded-tile bg-paper-200 p-2.5 text-xs">
 					<input
 						type="checkbox"
 						name="reminders"

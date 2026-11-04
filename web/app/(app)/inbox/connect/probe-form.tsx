@@ -94,6 +94,9 @@ export function ProbeForm({
 						value={MARKER}
 						copy={common("copy")}
 						copied={common("copied")}
+						accessibleLabel={common("copyNamed", {
+							name: MARKER,
+						})}
 						className="w-fit"
 					/>
 				</NoteBox>

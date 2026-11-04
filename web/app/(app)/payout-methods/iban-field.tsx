@@ -1,5 +1,6 @@
 "use client"
 
+import { useId } from "react"
 import { useTranslations } from "next-intl"
 
 import { Field, Input } from "@/components/ui/field"
@@ -37,30 +38,37 @@ export function IbanField({
 	const t = useTranslations("payoutMethods")
 	const common = useTranslations("common")
 	const { complete, valid } = checkIban(iban)
+	// The field is on a page once per form — an edit form beside the add form
+	// would share fixed ids, and a label would point at the wrong input.
+	const id = useId()
+	const ibanId = `${id}-iban`
+	const statusId = `${id}-iban-status`
+	const holderId = `${id}-holder`
+	const bicId = `${id}-bic`
 
 	return (
 		<>
-			<Field label={t("iban")} htmlFor="iban">
+			<Field label={t("iban")} htmlFor={ibanId}>
 				<Input
-					id="iban"
+					id={ibanId}
 					name="iban"
 					value={formatIban(iban)}
 					onChange={(event) =>
 						onIbanChange(event.target.value)
 					}
-					placeholder="IT60 X054 2811 1010 0000 0123 456"
+					placeholder={t("ibanPlaceholder")}
 					className="font-token uppercase sm:text-lead"
 					inputMode="text"
 					autoComplete="off"
 					autoCapitalize="characters"
 					spellCheck={false}
 					aria-invalid={complete && !valid}
-					aria-describedby="iban-status"
+					aria-describedby={statusId}
 					autoFocus
 					required
 				/>
 				<p
-					id="iban-status"
+					id={statusId}
 					aria-live="polite"
 					className="min-h-4 text-xs font-bold"
 				>
@@ -80,12 +88,12 @@ export function IbanField({
 				</p>
 			</Field>
 
-			<Field label={t("holderName")} htmlFor="holderName">
+			<Field label={t("holderName")} htmlFor={holderId}>
 				<Input
-					id="holderName"
+					id={holderId}
 					name="holderName"
 					defaultValue={initialHolder}
-					placeholder="Mario Rossi"
+					placeholder={t("holderPlaceholder")}
 					autoComplete="name"
 					required
 				/>
@@ -97,15 +105,15 @@ export function IbanField({
 				</summary>
 				<Field
 					label={t("bic")}
-					htmlFor="bic"
+					htmlFor={bicId}
 					optional={common("optional")}
 					className="mt-2"
 				>
 					<Input
-						id="bic"
+						id={bicId}
 						name="bic"
 						defaultValue={initialBic}
-						placeholder="BPMOIT22XXX"
+						placeholder={t("bicPlaceholder")}
 						className="font-token uppercase"
 						autoComplete="off"
 						spellCheck={false}

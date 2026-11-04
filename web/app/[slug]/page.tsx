@@ -63,7 +63,7 @@ export default async function ProfilePage({
 		>
 			{result.kind === "locked" ? (
 				<div className="flex flex-col items-center gap-2 px-5 py-10">
-					<span aria-hidden="true" className="text-3xl">
+					<span aria-hidden="true" className="text-display">
 						🔒
 					</span>
 					<p className="max-w-[36ch] pb-2 text-center text-sm text-ink-700">
@@ -85,7 +85,7 @@ export default async function ProfilePage({
 									: undefined
 							}
 						/>
-						<h1 className="text-2xl font-bold">
+						<h1 className="text-display-sm font-bold">
 							{result.profile.displayName}
 						</h1>
 						{result.profile.message ? (

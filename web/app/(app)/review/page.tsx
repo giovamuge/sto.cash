@@ -18,6 +18,7 @@ import { formatMoney } from "@/lib/format"
  */
 export default async function ReviewPage() {
 	const t = await getTranslations("payments")
+	const age = await getTranslations("age")
 	const format = await getFormatter()
 
 	const payments = await listPayments("NeedsReview")
@@ -62,6 +63,7 @@ export default async function ReviewPage() {
 									<p className="mt-1 text-xs text-ink-600">
 										{t("createdAgo", {
 											age: formatAge(
+												age,
 												payment.createdAt,
 											),
 										})}
@@ -69,6 +71,11 @@ export default async function ReviewPage() {
 								</div>
 								<ReviewActions
 									id={payment.id}
+									name={
+										payment.description ??
+										payment.payerName ??
+										payment.token
+									}
 									layout="fill"
 								/>
 							</SectionRow>

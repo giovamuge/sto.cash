@@ -65,7 +65,7 @@ export default async function LinkPage({
 							/>
 						</Suspense>
 					) : (
-						<p className="rounded-xl border-2 border-ink bg-paper-200 px-3 py-2 text-xs font-bold">
+						<p className="rounded-tile border-2 border-ink bg-paper-200 px-3 py-2 text-xs font-bold">
 							{t("hiddenNotice")}
 						</p>
 					)

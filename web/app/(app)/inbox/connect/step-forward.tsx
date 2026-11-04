@@ -58,6 +58,9 @@ export async function StepForward({
 						value={mailbox.ingestAddress ?? ""}
 						copy={common("copy")}
 						copied={common("copied")}
+						accessibleLabel={common("copyNamed", {
+							name: mailbox.ingestAddress ?? "",
+						})}
 						className="mt-2"
 					/>
 				</li>
@@ -87,13 +90,19 @@ export async function StepForward({
 					{code ? (
 						<>
 							<div className="flex items-center gap-3">
-								<code className="font-mono text-3xl font-extrabold tracking-label">
+								<code className="font-mono text-display font-extrabold tracking-label">
 									{code}
 								</code>
 								<CopyButton
 									value={code}
 									label={common("copy")}
 									copiedLabel={common("copied")}
+									accessibleLabel={common(
+										"copyNamed",
+										{
+											name: t("codeArrived"),
+										},
+									)}
 									size="sm"
 								/>
 							</div>
@@ -102,7 +111,7 @@ export async function StepForward({
 							</p>
 						</>
 					) : null}
-					<p className="max-w-[48ch] rounded-xl bg-paper-50 px-3 py-2 text-xs font-bold">
+					<p className="max-w-[48ch] rounded-tile bg-paper-50 px-3 py-2 text-xs font-bold">
 						⚠ {t("doNotForwardAll")}
 					</p>
 					<ConfirmForwarding

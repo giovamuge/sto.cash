@@ -4,8 +4,8 @@ const SIZES = {
 	xs: "h-7.5 w-7.5 text-xs",
 	sm: "h-8.5 w-8.5 border-2 border-ink text-xs",
 	md: "h-9 w-9 border-2 border-ink text-sm",
-	lg: "h-16 w-16 border-3 border-ink text-xl",
-	xl: "h-20 w-20 border-3 border-ink text-3xl",
+	lg: "h-16 w-16 border-3 border-ink text-display-xs",
+	xl: "h-20 w-20 border-3 border-ink text-display",
 } as const
 
 /**

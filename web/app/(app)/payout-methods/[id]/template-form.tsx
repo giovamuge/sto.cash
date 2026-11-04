@@ -28,7 +28,7 @@ export function TemplateForm({ sourceId }: { sourceId: string }) {
 				<Input
 					id="template-name"
 					name="name"
-					placeholder="Bonifico SEPA"
+					placeholder={t("namePlaceholder")}
 					required
 				/>
 			</Field>
@@ -39,9 +39,11 @@ export function TemplateForm({ sourceId }: { sourceId: string }) {
 					name="bodyText"
 					rows={6}
 					spellCheck={false}
-					placeholder={
-						"Importo: {{amount}}\nIBAN ordinante: {{iban}}\nCausale: {{token}}"
-					}
+					placeholder={t("bodyPlaceholder", {
+						amount: "{{amount}}",
+						iban: "{{iban}}",
+						token: "{{token}}",
+					})}
 					required
 				/>
 			</Field>
