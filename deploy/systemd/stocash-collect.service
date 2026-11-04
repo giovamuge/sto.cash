@@ -17,7 +17,13 @@ ExecStart=/usr/bin/docker run --rm \
     stocash-worker:latest collect
 
 TimeoutStartSec=300
+
+# Same stop behaviour as stocash-worker.service: SIGTERM reaches the job
+# through the `docker run` client, TimeoutStopSec bounds the wait, and
+# ExecStopPost removes a container the client was killed without stopping.
 KillSignal=SIGTERM
+TimeoutStopSec=30
+ExecStopPost=-/usr/bin/docker rm -f stocash-collect
 
 # The timer is the retry: an email the server refused is picked again on the
 # next run, because it was never recorded as sent.

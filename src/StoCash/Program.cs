@@ -39,15 +39,33 @@ var app = builder.Build();
 
 // The API owns the schema: the worker never migrates, so a scheduled run can
 // never race a deployment.
+//
+// A stop signal during this block ends it between statements rather than
+// killing the process mid-migration: the host's own console lifetime is not
+// registered until app.Run(), so nothing else would hear it. Each migration is
+// transactional, so the database stays at the last one fully applied and the
+// next start resumes from there.
+const int ExitStoppedDuringStartup = 143; // 128 + SIGTERM, what a signalled process reports
+using (var shutdown = new ShutdownSignal())
 using (var scope = app.Services.CreateScope())
 {
-	var db = scope.ServiceProvider.GetRequiredService<StoCashDbContext>();
-	var connections = scope.ServiceProvider.GetRequiredService<SqliteConnectionFactory>();
-	await StoCashDatabaseInitializer.InitializeAsync(db, connections);
+	try
+	{
+		var db = scope.ServiceProvider.GetRequiredService<StoCashDbContext>();
+		var connections = scope.ServiceProvider.GetRequiredService<SqliteConnectionFactory>();
+		await StoCashDatabaseInitializer.InitializeAsync(db, connections, shutdown.Token);
 
-	// Mailboxes the migration built out of the old per-source MailboxAddress
-	// have no ingest address yet: SQL could not derive one. A no-op once done.
-	await scope.ServiceProvider.GetRequiredService<IngestAddressBackfill>().RunAsync();
+		// Mailboxes the migration built out of the old per-source MailboxAddress
+		// have no ingest address yet: SQL could not derive one. A no-op once done.
+		await scope
+			.ServiceProvider.GetRequiredService<IngestAddressBackfill>()
+			.RunAsync(shutdown.Token);
+	}
+	catch (OperationCanceledException) when (shutdown.Token.IsCancellationRequested)
+	{
+		app.Logger.LogWarning("Stopped while starting up; the next start resumes from here");
+		return ExitStoppedDuringStartup;
+	}
 }
 
 app.UseStoCashEdge();
@@ -83,5 +101,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.Run();
+return 0;
 
 public partial class Program;
