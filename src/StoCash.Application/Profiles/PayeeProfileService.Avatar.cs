@@ -85,7 +85,7 @@ public sealed partial class PayeeProfileService
 		CancellationToken cancellationToken = default
 	)
 	{
-		var profile = await FindPublishedAsync(slug, cancellationToken);
+		var profile = await FindPublishedAsync(slug, tracked: false, cancellationToken);
 		return profile is null || !profile.HasValidAccess(accessToken, timeProvider.GetUtcNow())
 			? null
 			: await ReadAvatarAsync(profile.Id, cancellationToken);

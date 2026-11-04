@@ -113,7 +113,9 @@ public static class PublicPaymentEndpoints
 
 		// An unknown token and a token belonging to someone else are the same
 		// answer, because from out here they are the same thing.
-		return await db.Payments.SingleOrDefaultAsync(candidate => candidate.Token == normalized);
+		return await db
+			.Payments.AsNoTracking()
+			.SingleOrDefaultAsync(candidate => candidate.Token == normalized);
 	}
 
 	/// <summary>

@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace StoCash.TestSupport;
 
@@ -15,8 +16,11 @@ public sealed class SqliteTestDatabase : IDisposable
 
 	public StoCashDbContext Context { get; }
 
-	public SqliteTestDatabase()
+	private readonly IInterceptor[] _interceptors;
+
+	public SqliteTestDatabase(params IInterceptor[] interceptors)
 	{
+		_interceptors = interceptors;
 		_connection = new SqliteConnection("Data Source=:memory:");
 		_connection.Open();
 
@@ -34,6 +38,7 @@ public sealed class SqliteTestDatabase : IDisposable
 		var options = new DbContextOptionsBuilder<StoCashDbContext>()
 			.UseSqlite(_connection)
 			.AddInterceptors(RowVersionInterceptor.Instance)
+			.AddInterceptors(_interceptors)
 			.Options;
 
 		var context = new StoCashDbContext(options);

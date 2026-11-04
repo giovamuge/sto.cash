@@ -294,6 +294,11 @@ and index it. A date filter or ordering belongs in the query — never load rows
 to sort or filter them in memory. Keep the convention: a date column that falls
 back to text is one that can no longer be ordered by the database.
 
+A query that reads and changes nothing — a public page, a list, a job deciding
+what to send — is `AsNoTracking`. A job that writes many rows saves them
+together, not one `SaveChanges` each, and never relies on a tracked entity
+surviving a batch (the worker clears its tracker between messages).
+
 Migrations use the entry-point project as startup project:
 
 ```bash

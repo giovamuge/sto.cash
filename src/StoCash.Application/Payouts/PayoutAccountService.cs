@@ -98,7 +98,8 @@ public sealed partial class PayoutAccountService(
 
 	/// <summary>
 	/// The account a payer should be shown: the one the payment names, or the
-	/// owner's default when it names none.
+	/// owner's default when it names none. Read-only: it only describes the
+	/// account to someone who cannot change it.
 	/// </summary>
 	public async Task<PayoutAccount?> ResolveForPaymentAsync(
 		Guid ownerUserId,
@@ -108,15 +109,19 @@ public sealed partial class PayoutAccountService(
 	{
 		if (payoutAccountId is { } id)
 		{
-			return await dbContext.PayoutAccounts.SingleOrDefaultAsync(
-				account => account.Id == id && account.OwnerUserId == ownerUserId,
-				cancellationToken
-			);
+			return await dbContext
+				.PayoutAccounts.AsNoTracking()
+				.SingleOrDefaultAsync(
+					account => account.Id == id && account.OwnerUserId == ownerUserId,
+					cancellationToken
+				);
 		}
 
-		return await dbContext.PayoutAccounts.SingleOrDefaultAsync(
-			account => account.OwnerUserId == ownerUserId && account.IsDefault,
-			cancellationToken
-		);
+		return await dbContext
+			.PayoutAccounts.AsNoTracking()
+			.SingleOrDefaultAsync(
+				account => account.OwnerUserId == ownerUserId && account.IsDefault,
+				cancellationToken
+			);
 	}
 }

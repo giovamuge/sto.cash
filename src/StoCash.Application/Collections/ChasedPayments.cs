@@ -10,7 +10,9 @@ namespace StoCash.Application.Collections;
 /// payment drops out for good once they have, so the set follows what is
 /// being chased rather than growing with history. Translated to one SQL
 /// query, the notice checks as correlated subqueries. A pending payment past
-/// its deadline is not chased: nobody can pay it any more.
+/// its deadline is not chased: nobody can pay it any more. Read without
+/// tracking: the job reads these payments to decide what to send and changes
+/// none of them.
 /// </summary>
 internal static class ChasedPayments
 {
@@ -20,7 +22,8 @@ internal static class ChasedPayments
 		CancellationToken cancellationToken
 	) =>
 		dbContext
-			.Payments.Where(payment =>
+			.Payments.AsNoTracking()
+			.Where(payment =>
 				(
 					payment.Status == PaymentStatus.Pending
 					&& payment.RemindersEnabled
