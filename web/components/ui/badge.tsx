@@ -83,31 +83,6 @@ export function ConnectionStateBadge({
 	)
 }
 
-/** The small chip naming a source inside an account row. */
-export function SourceChip({
-	name,
-	state,
-	label,
-}: {
-	name: string
-	state: EmailConnectionState
-	label: string
-}) {
-	return (
-		<span className="inline-flex items-center gap-1.5 rounded-full border-2 border-ink bg-paper-50 px-2.5 py-1 text-xs font-bold">
-			{name}
-			<span
-				className={cn(
-					"rounded-full px-1.5 py-px text-2xs",
-					CONNECTION_TONE[state],
-				)}
-			>
-				{label.toUpperCase()}
-			</span>
-		</span>
-	)
-}
-
 export function BankStatusBadge({
 	status,
 	label,

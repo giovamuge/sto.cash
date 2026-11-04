@@ -10,7 +10,7 @@ import {
 
 /**
  * How the owner's accounts, the bank senders that report on them and the
- * emails those senders write to point at each other, looked up by id.
+ * mailboxes those senders write to point at each other, looked up by id.
  *
  * The API hands each list back on its own and each record names the next by
  * id; every page that shows two of them together used to walk the lists with
@@ -78,7 +78,7 @@ export function linkIndex({
 		},
 
 		/**
-		 * What one email carries: its bank senders, the accounts they report on
+		 * What one mailbox carries: its bank senders, the accounts they report on
 		 * (in the owner's order, each with its sender) and the senders no
 		 * account uses.
 		 */

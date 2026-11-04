@@ -14,7 +14,7 @@ import { handleFromInput } from "@/lib/payouts/detect"
  * `saved` is a counter rather than a flag: a form that saves twice in a row
  * must see the second save as a change too, or it would not close itself.
  */
-export type MethodState = FormState & { saved?: number }
+export type AccountFormState = FormState & { saved?: number }
 
 const schema = z.object({
 	displayName: z.string().trim().min(1).max(200),
@@ -65,10 +65,10 @@ function revalidate() {
 	revalidatePath("/payments", "layout")
 }
 
-export async function savePayoutMethodAction(
-	previous: MethodState,
+export async function savePayoutAccountAction(
+	previous: AccountFormState,
 	formData: FormData,
-): Promise<MethodState> {
+): Promise<AccountFormState> {
 	const parsed = parse(formData)
 	if (!parsed.success) {
 		return { error: "payoutMethods.invalid" }
@@ -95,7 +95,7 @@ export async function savePayoutMethodAction(
 	return { saved: (previous.saved ?? 0) + 1 }
 }
 
-export async function setDefaultPayoutMethodAction(
+export async function setDefaultPayoutAccountAction(
 	formData: FormData,
 ) {
 	const id = formData.get("id")
@@ -107,7 +107,7 @@ export async function setDefaultPayoutMethodAction(
 	revalidate()
 }
 
-export async function deletePayoutMethodAction(formData: FormData) {
+export async function deletePayoutAccountAction(formData: FormData) {
 	const id = formData.get("id")
 	if (typeof id !== "string") {
 		return

@@ -28,11 +28,11 @@ import { listPayoutAccounts } from "@/lib/api/payouts"
 import { linkIndex } from "@/lib/mailboxes/links"
 
 /**
- * One email: its address, the accounts whose bank writes here, its sto.cash
+ * One mailbox: its address, the accounts whose bank writes here, its sto.cash
  * inbox, and the tools for its filter. Banks are never listed as such: what
- * the owner links to an email is an account.
+ * the owner links to a mailbox is an account.
  */
-export default async function EmailPage({
+export default async function MailboxPage({
 	params,
 	searchParams,
 }: {

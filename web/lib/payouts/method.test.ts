@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { PayoutAccount } from "@/lib/api/payouts"
-import {
-	methodsOf,
-	primaryMethodOf,
-	reconcilesAutomatically,
-} from "@/lib/payouts/method"
+import { methodsOf, primaryMethodOf } from "@/lib/payouts/method"
 
 function account(fields: Partial<PayoutAccount>): PayoutAccount {
 	return {
@@ -71,14 +67,5 @@ describe("primaryMethodOf", () => {
 
 	it("is null when nothing is configured", () => {
 		expect(primaryMethodOf(account({}))).toBeNull()
-	})
-})
-
-describe("reconcilesAutomatically", () => {
-	/** Only the bank notification carries the token back to StoCash. */
-	it("is true only for the bank transfer", () => {
-		expect(reconcilesAutomatically("iban")).toBe(true)
-		expect(reconcilesAutomatically("paypal")).toBe(false)
-		expect(reconcilesAutomatically("satispay")).toBe(false)
 	})
 })

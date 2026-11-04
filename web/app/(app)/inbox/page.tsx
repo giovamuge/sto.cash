@@ -21,7 +21,7 @@ import { listNotificationSources } from "@/lib/api/notification-sources"
 import { listPayoutAccounts } from "@/lib/api/payouts"
 
 /**
- * The owner's mail, in one place: the emails connected to sto.cash, with the
+ * The owner's mail, in one place: the mailboxes connected to sto.cash, with the
  * way to connect another — the forwarding setup — and below them everything
  * forwarded, from every email, newest first, to check for themselves what
  * arrived and what became of it. One email at a time when there are several.
@@ -36,10 +36,10 @@ export default async function InboxPage({
 }) {
 	const t = await getTranslations("inboxPage")
 	const inbox = await getTranslations("inbox")
-	const email = await getTranslations("email")
+	const tMailbox = await getTranslations("email")
 	const { mailbox: only } = await searchParams
 
-	// The emails are what the page is about: if they cannot be read, the
+	// The mailboxes are what the page is about: if they cannot be read, the
 	// error page says so (and offers to retry) rather than "none connected".
 	// The other two only name senders and accounts.
 	const [mailboxes, sources, accounts] = await Promise.all([
@@ -77,14 +77,14 @@ export default async function InboxPage({
 					<div className="flex flex-wrap items-center gap-3">
 						<PollStatus />
 						<ButtonLink href="/inbox/connect" size="lg">
-							+ {email("connect")}
+							+ {tMailbox("connect")}
 						</ButtonLink>
 					</div>
 				}
 			/>
 
 			<PageBody>
-				<Section title={email("listTitle").toUpperCase()}>
+				<Section title={tMailbox("listTitle").toUpperCase()}>
 					{mailboxes.length === 0 ? (
 						<EmptyState
 							action={
@@ -92,11 +92,11 @@ export default async function InboxPage({
 									href="/inbox/connect"
 									aria-label={t("connect")}
 								>
-									+ {email("connect")}
+									+ {tMailbox("connect")}
 								</ButtonLink>
 							}
 						>
-							{email("empty")}
+							{tMailbox("empty")}
 						</EmptyState>
 					) : (
 						<MailboxList

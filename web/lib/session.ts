@@ -51,8 +51,3 @@ export async function endSession() {
 	const store = await cookies()
 	store.delete(SESSION_COOKIE)
 }
-
-export async function hasSession(): Promise<boolean> {
-	const store = await cookies()
-	return store.has(SESSION_COOKIE)
-}

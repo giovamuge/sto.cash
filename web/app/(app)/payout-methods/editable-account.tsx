@@ -3,7 +3,7 @@
 import { useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 
-import { MethodForm } from "@/app/(app)/payout-methods/method-form"
+import { AccountForm } from "@/app/(app)/payout-methods/account-form"
 import { Button } from "@/components/ui/button"
 import type { PayoutAccount } from "@/lib/api/payouts"
 import type { PayoutMethodKind } from "@/lib/payouts/method"
@@ -40,7 +40,7 @@ export function EditableAccount({
 	if (editing) {
 		return (
 			<div className="anim-reveal border-b border-paper-300 bg-paper-100 p-4 last:border-b-0">
-				<MethodForm
+				<AccountForm
 					kind={kind}
 					account={account}
 					onDone={close}

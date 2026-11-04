@@ -16,7 +16,7 @@ import { linkIndex } from "@/lib/mailboxes/links"
  * cannot ask anyone for anything; the list follows, each account stating
  * whether payments into it are noticed automatically.
  */
-export default async function PayoutMethodsPage() {
+export default async function AccountsPage() {
 	const t = await getTranslations("payoutMethods")
 
 	const [accounts, sources, mailboxes, user] = await Promise.all([

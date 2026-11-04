@@ -18,9 +18,9 @@ import type {
 import { bankStatus } from "@/lib/mailboxes/bank-status"
 
 /**
- * The accounts whose bank writes to this email, each with where its mail
+ * The accounts whose bank writes to this mailbox, each with where its mail
  * stands — and, below them, the senders no account uses, which can be
- * removed. Banks are never listed as such: what the owner links to an email
+ * removed. Banks are never listed as such: what the owner links to a mailbox
  * is an account.
  */
 export async function AccountsSection({

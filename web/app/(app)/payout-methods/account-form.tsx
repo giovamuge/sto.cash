@@ -9,8 +9,8 @@ import {
 import { useTranslations } from "next-intl"
 
 import {
-	savePayoutMethodAction,
-	type MethodState,
+	savePayoutAccountAction,
+	type AccountFormState,
 } from "@/app/(app)/payout-methods/actions"
 import {
 	checkIban,
@@ -39,7 +39,7 @@ const HANDLE_FIELD = {
  * holder defaults to the user's own name, and the label defaults to the bank or
  * the service. The common case is therefore one paste and one press.
  */
-export function MethodForm({
+export function AccountForm({
 	kind,
 	account,
 	initialValue,
@@ -55,10 +55,10 @@ export function MethodForm({
 }) {
 	const t = useTranslations("payoutMethods")
 	const common = useTranslations("common")
-	const [state, action] = useActionState<MethodState, FormData>(
-		savePayoutMethodAction,
-		{},
-	)
+	const [state, action] = useActionState<
+		AccountFormState,
+		FormData
+	>(savePayoutAccountAction, {})
 	const [iban, setIban] = useState(
 		account?.iban ?? initialValue ?? "",
 	)

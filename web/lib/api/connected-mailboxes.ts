@@ -47,38 +47,10 @@ export function deleteMailbox(id: string) {
 	})
 }
 
-/** A directly connected Gmail inbox: which Google account granted read access. */
-export type DirectStatus = {
-	accountEmail: string
-	lastPolledAt: string | null
-	lastError: string | null
-	paused: boolean
-}
-
 /**
- * Google's consent page for read-only Gmail access. The browser is sent there;
- * Google sends it back to `/mailboxes/google/callback`. No password is ever
- * typed into sto.cash.
+ * Disconnects a mailbox read directly through Google: the grant is revoked at
+ * Google and deleted here.
  */
-export function authorizeGmail(input: {
-	returnUrl: string
-	loginHint?: string
-}) {
-	return apiFetch<{ url: string }>(
-		"/connected-mailboxes/gmail/authorize",
-		{
-			method: "POST",
-			body: input,
-		},
-	)
-}
-
-export function getDirectStatus(id: string) {
-	return apiFetch<DirectStatus>(
-		path`/connected-mailboxes/${id}/direct`,
-	)
-}
-
 export function disconnectDirect(id: string) {
 	return apiFetch<void>(path`/connected-mailboxes/${id}/direct`, {
 		method: "DELETE",

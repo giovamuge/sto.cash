@@ -2,8 +2,8 @@ import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 
 import {
-	deletePayoutMethodAction,
-	setDefaultPayoutMethodAction,
+	deletePayoutAccountAction,
+	setDefaultPayoutAccountAction,
 } from "@/app/(app)/payout-methods/actions"
 import { EditableAccount } from "@/app/(app)/payout-methods/editable-account"
 import { ConfirmSubmit } from "@/components/confirm-submit"
@@ -54,7 +54,7 @@ export async function AccountCard({
 			actions={
 				<>
 					{account.isDefault ? null : (
-						<form action={setDefaultPayoutMethodAction}>
+						<form action={setDefaultPayoutAccountAction}>
 							<input
 								type="hidden"
 								name="id"
@@ -74,7 +74,7 @@ export async function AccountCard({
 					)}
 					<span className="flex-1" />
 					<ConfirmSubmit
-						action={deletePayoutMethodAction}
+						action={deletePayoutAccountAction}
 						fields={{ id: account.id }}
 						label={t("remove")}
 						accessibleLabel={common("named", {

@@ -60,17 +60,6 @@ export function primaryMethodOf(
 	return methodsOf(account)[0] ?? null
 }
 
-/**
- * Only a bank transfer reconciles automatically: it is the one method whose
- * notification email carries the token back. The other two are links the payer
- * follows, and their confirmation still arrives by other means.
- */
-export function reconcilesAutomatically(
-	kind: PayoutMethodKind,
-): boolean {
-	return kind === "iban"
-}
-
 /** The handle a non-bank account carries, whichever method it is. */
 export function handleOf(account: PayoutAccount): string | null {
 	return (

@@ -3,7 +3,7 @@
 import { useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 
-import { MethodForm } from "@/app/(app)/payout-methods/method-form"
+import { AccountForm } from "@/app/(app)/payout-methods/account-form"
 import { Input } from "@/components/ui/field"
 import { MethodIcon } from "@/components/ui/method-icon"
 import { detectPayoutMethod } from "@/lib/payouts/detect"
@@ -70,7 +70,7 @@ export function QuickAdd({
 						{t(`kind.${choice.kind}`)}
 					</span>
 				</div>
-				<MethodForm
+				<AccountForm
 					key={`${choice.kind}-${choice.value ?? ""}`}
 					kind={choice.kind}
 					initialValue={choice.value}

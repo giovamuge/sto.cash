@@ -4,7 +4,7 @@ import { ButtonLink } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 
 /**
- * A payment, schedule or bank id that does not exist, or no longer does. Kept
+ * A payment, schedule, account or mailbox id that does not exist, or no longer does. Kept
  * inside the console layout so the sidebar is still there to leave by.
  */
 export default async function NotFound() {

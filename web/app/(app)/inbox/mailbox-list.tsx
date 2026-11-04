@@ -12,7 +12,7 @@ import type {
 } from "@/lib/api/types"
 
 /**
- * The emails whose notifications reach sto.cash, at the top of the inbox.
+ * The mailboxes whose notifications reach sto.cash, at the top of the inbox.
  * Each opens its own page — address, linked accounts, tools; one still being
  * set up resumes at the step it stopped at, worked out from the server's
  * records.
