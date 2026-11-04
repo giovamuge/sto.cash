@@ -17,6 +17,14 @@ services:
     image: stocash:latest
     container_name: stocash-api
     restart: unless-stopped
+    # On SIGTERM ASP.NET Core stops accepting connections and lets in-flight
+    # requests (POST /inbound/email among them) finish, for up to
+    # HostOptions.ShutdownTimeout — 30 s, the framework default, which this
+    # project leaves alone. Docker kills the container after 10 s unless told
+    # otherwise, so without this a request caught mid-stop is cut off. Keep it
+    # above that timeout; if ShutdownTimeout is ever set explicitly, move this
+    # with it.
+    stop_grace_period: 45s
     ports:
       - "127.0.0.1:8080:8080"
     volumes:

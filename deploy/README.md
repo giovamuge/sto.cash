@@ -242,6 +242,15 @@ mode (a stale lock after a hard kill) that neither of them has.
   `Persistent=true` means a machine that was off does not replay every missed
   tick — it runs once and returns to the normal cadence.
 
+## Stopping
+
+- **The API** gets 45 s (`stop_grace_period` in `docker-compose.yml`) after
+  SIGTERM. ASP.NET Core stops accepting connections and lets requests already
+  in flight — an inbound email being stored, say — finish, for up to its own
+  30 s `ShutdownTimeout`; the extra 15 s is margin, and Docker's default of 10 s
+  would have cut those requests off. If `ShutdownTimeout` is ever set
+  explicitly, move `stop_grace_period` with it.
+
 ## Secrets
 
 Secrets live in `/etc/stocash/worker.env`, root-owned and `0600`. They are
