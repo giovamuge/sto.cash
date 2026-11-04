@@ -495,6 +495,10 @@ namespace StoCash.Infrastructure.Migrations
 
                     b.HasIndex("OwnerUserId");
 
+                    b.HasIndex(new[] { "OwnerUserId" }, "IX_PayoutAccounts_OwnerUserId_Default")
+                        .IsUnique()
+                        .HasFilter("\"IsDefault\" = 1");
+
                     b.ToTable("PayoutAccounts");
                 });
 

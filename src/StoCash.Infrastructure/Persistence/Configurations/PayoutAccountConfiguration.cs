@@ -12,6 +12,13 @@ public sealed class PayoutAccountConfiguration : IEntityTypeConfiguration<Payout
 
 		builder.HasIndex(account => account.OwnerUserId);
 
+		// At most one default per owner, whatever two requests do at once:
+		// with two, the payer page could not tell which account to show.
+		builder
+			.HasIndex(account => account.OwnerUserId, "IX_PayoutAccounts_OwnerUserId_Default")
+			.IsUnique()
+			.HasFilter("\"IsDefault\" = 1");
+
 		builder.Property(account => account.DisplayName).IsRequired().HasMaxLength(200);
 
 		builder.Property(account => account.Iban).HasMaxLength(34);

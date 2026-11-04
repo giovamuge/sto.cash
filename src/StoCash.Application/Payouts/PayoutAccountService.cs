@@ -57,7 +57,17 @@ public sealed partial class PayoutAccountService(
 		);
 
 		dbContext.PayoutAccounts.Add(account);
-		await dbContext.SaveChangesAsync(cancellationToken);
+		try
+		{
+			await dbContext.SaveChangesAsync(cancellationToken);
+		}
+		catch (DbUpdateException ex) when (account.IsDefault && ex.IsUniqueViolation())
+		{
+			// Another first account was created at the same moment and took
+			// the default; this one is simply not it.
+			account.MarkDefault(false);
+			await dbContext.SaveChangesAsync(cancellationToken);
+		}
 
 		return account;
 	}
