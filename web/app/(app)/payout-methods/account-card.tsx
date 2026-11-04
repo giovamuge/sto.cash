@@ -16,7 +16,11 @@ import { bankFromIban } from "@/lib/banks/from-iban"
 import { formatIban } from "@/lib/banks/iban"
 import type { BankStatus } from "@/lib/mailboxes/bank-status"
 import { handleLink } from "@/lib/pay/links"
-import { handleOf, primaryMethodOf } from "@/lib/payouts/method"
+import {
+	displayKindOf,
+	handleOf,
+	primaryMethodOf,
+} from "@/lib/payouts/method"
 import { NoteBox } from "@/components/ui/section-parts"
 
 /**
@@ -45,7 +49,7 @@ export async function AccountCard({
 }) {
 	const t = await getTranslations("payoutMethods")
 	const common = await getTranslations("common")
-	const kind = primaryMethodOf(account) ?? "iban"
+	const kind = displayKindOf(account)
 
 	return (
 		<EditableAccount

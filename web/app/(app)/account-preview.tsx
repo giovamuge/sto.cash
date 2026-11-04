@@ -5,7 +5,7 @@ import { BankStatusBadge, Badge } from "@/components/ui/badge"
 import { MethodIcon } from "@/components/ui/method-icon"
 import type { PayoutAccount } from "@/lib/api/payouts"
 import type { BankStatus } from "@/lib/mailboxes/bank-status"
-import { primaryMethodOf } from "@/lib/payouts/method"
+import { displayKindOf } from "@/lib/payouts/method"
 
 /**
  * The accounts at a glance, as the app's Home shows them: one tile each,
@@ -33,9 +33,7 @@ export async function AccountPreview({
 						href={`/payout-methods/${account.id}`}
 						className="press flex h-full items-center gap-3 rounded-tile border-3 border-ink bg-paper-50 p-4 no-underline hover:bg-honey"
 					>
-						<MethodIcon
-							kind={primaryMethodOf(account) ?? "iban"}
-						/>
+						<MethodIcon kind={displayKindOf(account)} />
 						<span className="min-w-0 flex-1">
 							<span className="block truncate text-sm font-bold">
 								{account.displayName}

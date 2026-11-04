@@ -15,7 +15,7 @@ import { listPayoutAccounts } from "@/lib/api/payouts"
 import { getProfile } from "@/lib/api/profile"
 import { bankFromIban } from "@/lib/banks/from-iban"
 import { formatIban } from "@/lib/banks/iban"
-import { handleOf, primaryMethodOf } from "@/lib/payouts/method"
+import { displayKindOf, handleOf } from "@/lib/payouts/method"
 import { publicUrl } from "@/lib/public-url"
 
 /**
@@ -117,9 +117,7 @@ export default async function LinkPage({
 							accounts={accounts.map((account) => ({
 								id: account.id,
 								displayName: account.displayName,
-								kind:
-									primaryMethodOf(account) ??
-									"iban",
+								kind: displayKindOf(account),
 								// Named here, on the server: the bank register
 								// stays out of the browser.
 								detail: account.iban

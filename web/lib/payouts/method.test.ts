@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest"
 
 import type { PayoutAccount } from "@/lib/api/payouts"
-import { methodsOf, primaryMethodOf } from "@/lib/payouts/method"
+import {
+	displayKindOf,
+	methodsOf,
+	primaryMethodOf,
+} from "@/lib/payouts/method"
 
 function account(fields: Partial<PayoutAccount>): PayoutAccount {
 	return {
@@ -67,5 +71,32 @@ describe("primaryMethodOf", () => {
 
 	it("is null when nothing is configured", () => {
 		expect(primaryMethodOf(account({}))).toBeNull()
+	})
+})
+
+describe("displayKindOf", () => {
+	/** The phone's PayoutKinds.Of tests, case for case. */
+	it("shows a mixed record as the bank transfer it mostly is", () => {
+		expect(
+			displayKindOf(
+				account({
+					iban: "IT60X0542811101000000123456",
+					payPalHandle: "anna",
+				}),
+			),
+		).toBe("iban")
+	})
+
+	it("shows a handle as its own service", () => {
+		expect(
+			displayKindOf(account({ revolutHandle: "anna" })),
+		).toBe("revolut")
+		expect(
+			displayKindOf(account({ satispayHandle: "anna" })),
+		).toBe("satispay")
+	})
+
+	it("shows an account with no method as a bank transfer", () => {
+		expect(displayKindOf(account({}))).toBe("iban")
 	})
 })

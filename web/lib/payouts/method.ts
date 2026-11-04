@@ -60,6 +60,17 @@ export function primaryMethodOf(
 	return methodsOf(account)[0] ?? null
 }
 
+/**
+ * What an account is shown as, always one of the four: an account with no
+ * method at all (the API does not issue one) is a bank transfer, the method
+ * the others are exceptions to. The phone's twin is PayoutKinds.Of.
+ */
+export function displayKindOf(
+	account: PayoutAccount,
+): PayoutMethodKind {
+	return primaryMethodOf(account) ?? "iban"
+}
+
 /** The handle a non-bank account carries, whichever method it is. */
 export function handleOf(account: PayoutAccount): string | null {
 	return (

@@ -114,6 +114,7 @@ internal sealed partial class ConnectScreen
 				var screen = payment();
 				screen.PaymentId = id;
 				return Nav.PushAsync(this, Chrome.Detail(screen));
-			}
+			},
+			[.. model.Sources.Select(source => source.SenderPattern)]
 		);
 }

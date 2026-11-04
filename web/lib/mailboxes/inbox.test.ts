@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest"
 
-import { isUnrecognised, verdictOf } from "@/lib/mailboxes/inbox"
+import {
+	isUnrecognised,
+	matchesSender,
+	verdictOf,
+} from "@/lib/mailboxes/inbox"
 
 describe("verdictOf", () => {
 	it.each([
@@ -49,6 +53,15 @@ describe("isUnrecognised", () => {
 		).toBe(true)
 	})
 
+	it("flags a lookalike domain, which only ends the same way", () => {
+		expect(
+			isUnrecognised(
+				notice("noreply@evilintesasanpaolo.com"),
+				sources,
+			),
+		).toBe(true)
+	})
+
 	it("does not flag a sender that matches a bank by domain", () => {
 		expect(
 			isUnrecognised(
@@ -78,5 +91,36 @@ describe("isUnrecognised", () => {
 				sources,
 			),
 		).toBe(false)
+	})
+})
+
+describe("matchesSender", () => {
+	/** The phone's SenderMatch tests, case for case. */
+	it.each([
+		["@intesasanpaolo.com", "noreply@intesasanpaolo.com", true],
+		[
+			"@intesasanpaolo.com",
+			"noreply@Notifiche.IntesaSanpaolo.com",
+			true,
+		],
+		["intesasanpaolo.com", "noreply@intesasanpaolo.com", true],
+		["service@paypal.com", "SERVICE@paypal.com", true],
+		["service@paypal.com", "other@paypal.com", false],
+		[
+			"@intesasanpaolo.com",
+			"noreply@intesasanpaolo.com.attacker.tld",
+			false,
+		],
+		[
+			"@intesasanpaolo.com",
+			"noreply@evilintesasanpaolo.com",
+			false,
+		],
+		["@bank.example", "noreply@notbank.example", false],
+		["@bank.example", "no-at-sign", false],
+		["", "noreply@bank.example", false],
+		["@", "noreply@bank.example", false],
+	])("%s vs %s is %s", (pattern, from, expected) => {
+		expect(matchesSender(pattern, from)).toBe(expected)
 	})
 })

@@ -753,7 +753,7 @@
 	},
 	"onboarding": {
 		"title": "Get started",
-		"account": "Add where you get paid",
+		"account": "Add where to receive money",
 		"accountHint": "Bank, PayPal, Revolut or Satispay",
 		"detection": "Turn on automatic detection",
 		"detectionHint": "Optional: payments mark themselves paid",
@@ -788,23 +788,12 @@
 		}
 	},
 	"profile": {
-		"title": "Profile",
-		"create": "Create your link",
 		"createHint": "One page with every way to pay you, to share.",
-		"edit": "Edit profile",
-		"visible": "Page visible",
 		"visibleOff": "The link shows “not found”.",
-		"protect": "Ask for a code",
 		"protectOn": "Without the 6-digit code the page shows nothing.",
-		"changeCode": "Change code",
 		"codeTitle": "Security code",
 		"codeMessage": "6 digits, for whoever pays you.",
-		"codeInvalid": "The code must be 6 digits.",
-		"removeCode": "Remove the code",
 		"removeCodeConfirm": "Anyone with the link will see the page without a code.",
-		"photoChoose": "Choose a photo",
-		"photoRemove": "Remove photo",
-		"photoFailed": "Couldn't save the photo.",
 		"settings": "Settings"
 	},
 	"inbox": {

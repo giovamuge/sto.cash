@@ -56,9 +56,17 @@ export function linkIndex({
 		return accountsBySource.get(sourceId) ?? []
 	}
 
+	/** The bank senders configured on one mailbox. */
+	function sourcesOn(mailboxId: string) {
+		return sources.filter(
+			(source) => source.connectedMailboxId === mailboxId,
+		)
+	}
+
 	return {
 		sourceOf,
 		accountsOf,
+		sourcesOn,
 
 		mailboxOf: (
 			source: Pick<NotificationSource, "connectedMailboxId">,
@@ -83,9 +91,7 @@ export function linkIndex({
 		 * account uses.
 		 */
 		on(mailboxId: string) {
-			const here = sources.filter(
-				(source) => source.connectedMailboxId === mailboxId,
-			)
+			const here = sourcesOn(mailboxId)
 			const linked = accounts.flatMap((account) => {
 				const source = sourceOf(account)
 				return source?.connectedMailboxId === mailboxId

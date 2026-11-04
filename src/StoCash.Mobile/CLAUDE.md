@@ -212,13 +212,19 @@ design. What keeps the two from drifting:
   StoCash.Mobile.Client (`MessageCatalog`, via `Strings.Web(key, …)`). Fix a
   wording there and both change. `Ui/Localization/Strings*.cs` is only for
   what exists on the phone alone (signing in, phone-specific hints).
-- **One copy of the bank register.** `web/lib/banks/abi.json` is embedded the
-  same way (`BankDirectory`).
+- **One copy of the bank register and the bank catalog.**
+  `web/lib/banks/abi.json` (`BankDirectory`) and `web/lib/banks/catalog.json`
+  (`BankCatalog`) are embedded the same way, so the console and the phone
+  cannot recognise or offer different banks.
 - **Rules ported, not reinvented.** `StoCash.Mobile.Client/Rules` holds the C#
-  twins of the console's TypeScript — amount parsing, paste recognition,
-  payment links, link slugs, the connect-flow step resolver, the bank catalog
-  — tested with the web tests' own cases (`RulesTests`). Change one side,
-  change the other and its tests. IBAN checks reuse the domain's `Iban` and
+  twins of the console's TypeScript, each naming its twin in its summary —
+  amount parsing, paste recognition, payment links, link slugs
+  (`web/lib/link/slug.ts`), the connect-flow step resolver
+  (`web/lib/mailboxes/resolve-step.ts`), the kind an account is shown as, the
+  probe's keyword limits (`probe-keywords.ts`), and the inbox's outcome and
+  unknown-sender rules with the anchored sender match (`inbox.ts`) — tested
+  with the web tests' own cases (`RulesTests`, `ConnectFlowTests`). Change one
+  side, change the other and its tests. IBAN checks reuse the domain's `Iban` and
   `IbanChecksum`, so phone, console and API agree by construction.
 - **Links point at the console's origin** (`PublicLinks`, `WebBaseUrl` in
   MauiProgram), never the API's.

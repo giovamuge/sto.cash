@@ -1,4 +1,5 @@
 using StoCash.Domain.Notifications;
+using StoCash.Mobile.Client.Rules;
 using StoCash.Mobile.Ui.Components;
 using StoCash.Mobile.Ui.Localization;
 
@@ -99,13 +100,15 @@ internal sealed partial class ConnectScreen
 				$"{Strings.Web("connect.filter.send")} →",
 				new Command(async () =>
 				{
-					var phrases =
-						_filterMode == FilterMode.Keywords
-							? Phrases(_keywords ?? keywords.Text)
-							: [];
-					if (_filterMode == FilterMode.Keywords && phrases.Count == 0)
+					var byWords = _filterMode == FilterMode.Keywords;
+					var phrases = byWords ? ProbeKeywords.Read(_keywords ?? keywords.Text) : [];
+					if (ProbeKeywords.Check(phrases, required: byWords) is { } problem)
 					{
-						Render("connect.filter.keywordsRequired");
+						Render(
+							problem == ProbeKeywordProblem.Required
+								? "connect.filter.keywordsRequired"
+								: "connect.filter.keywordsTooLong"
+						);
 						return;
 					}
 
@@ -137,13 +140,4 @@ internal sealed partial class ConnectScreen
 			Strings.Web($"connect.filter.mode.{key}.name"),
 			Strings.Web($"connect.filter.mode.{key}.hint")
 		);
-
-	/// <summary>One phrase per line, blank lines dropped — the console's own reading.</summary>
-	private static List<string> Phrases(string? text) =>
-		[
-			.. (text ?? string.Empty)
-				.Split('\n')
-				.Select(line => line.Trim())
-				.Where(line => line.Length > 0),
-		];
 }

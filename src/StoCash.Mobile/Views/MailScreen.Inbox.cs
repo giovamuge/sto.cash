@@ -28,7 +28,14 @@ internal sealed partial class MailScreen
 							entries,
 							mailbox.IngestAddress,
 							mailbox.ForwardingConfirmationUrl,
-							OpenPaymentAsync
+							OpenPaymentAsync,
+							[
+								.. model
+									.Sources.Where(source =>
+										source.ConnectedMailboxId == mailbox.Id
+									)
+									.Select(source => source.SenderPattern),
+							]
 						),
 					},
 				}

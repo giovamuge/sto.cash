@@ -16,6 +16,10 @@ import {
 	filterFormatOf,
 	type ForwardingKind,
 } from "@/lib/mailboxes/forwarding-kind"
+import {
+	checkPhrases,
+	readPhrases,
+} from "@/lib/mailboxes/probe-keywords"
 
 /**
  * Every step ends in a redirect carrying only ids. The connect page then works
@@ -72,18 +76,6 @@ export async function connectMailboxAction(
 	redirect(connectUrl(mailbox.id, text(formData.get("account"))))
 }
 
-const KEYWORD_LIMIT = { count: 5, length: 60 } as const
-
-/** One phrase per line; blank lines dropped. */
-function phrases(value: FormDataEntryValue | null) {
-	return typeof value === "string"
-		? value
-				.split(/\r?\n/)
-				.map((line) => line.trim())
-				.filter((line) => line.length > 0)
-		: []
-}
-
 /**
  * "My filter is in place — send the test." The owner says how their filter
  * picks the mail: by words, which the test then carries, or by sender, in
@@ -100,22 +92,15 @@ export async function sendProbeAction(
 		return { error: "common.genericError" }
 	}
 
-	const keywords =
-		formData.get("mode") === "keywords"
-			? phrases(formData.get("keywords"))
-			: []
-	if (
-		formData.get("mode") === "keywords" &&
-		keywords.length === 0
-	) {
+	const byWords = formData.get("mode") === "keywords"
+	const keywords = byWords
+		? readPhrases(text(formData.get("keywords")))
+		: []
+	const problem = checkPhrases(keywords, { required: byWords })
+	if (problem === "required") {
 		return { error: "connect.filter.keywordsRequired" }
 	}
-	if (
-		keywords.length > KEYWORD_LIMIT.count ||
-		keywords.some(
-			(keyword) => keyword.length > KEYWORD_LIMIT.length,
-		)
-	) {
+	if (problem === "tooLong") {
 		return { error: "connect.filter.keywordsTooLong" }
 	}
 

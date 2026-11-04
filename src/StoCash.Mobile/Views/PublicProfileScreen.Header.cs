@@ -97,8 +97,8 @@ internal sealed partial class PublicProfileScreen
 			return;
 		}
 
-		var choose = Strings.Web("profile.photoChoose");
-		var remove = Strings.Web("profile.photoRemove");
+		var choose = Strings.Web(model.Avatar is null ? "link.avatar.add" : "link.avatar.change");
+		var remove = Strings.Web("link.avatar.remove");
 		var choice = model.Avatar is null
 			? await DisplayActionSheetAsync(null, Strings.Web("common.cancel"), null, choose)
 			: await DisplayActionSheetAsync(null, Strings.Web("common.cancel"), remove, choose);
@@ -135,7 +135,7 @@ internal sealed partial class PublicProfileScreen
 		}
 		else
 		{
-			await DisplayAlertAsync(Strings.Web("profile.photoFailed"), null, "OK");
+			await DisplayAlertAsync(Strings.Web("link.avatar.failed"), null, "OK");
 		}
 	}
 }

@@ -1,6 +1,10 @@
 import type { ConnectedMailbox } from "@/lib/api/types"
 
 /**
+ * The phone's twin is ConnectFlow.cs (StoCash.Mobile.Client/Rules), tested with
+ * the same cases: leaving the flow on one and resuming it on the other lands on
+ * the same step. Change one, change the other.
+ *
  * Where a user is in connecting an email, worked out from what the server
  * already knows rather than from anything the browser remembered. Leaving
  * halfway and coming back — from "Resume" on the email's card, days later —

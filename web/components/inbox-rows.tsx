@@ -51,7 +51,7 @@ export async function InboxRows({
 	const t = await getTranslations("inbox")
 	const common = await getTranslations("common")
 	const format = await getFormatter()
-	const links = linkIndex({ accounts })
+	const links = linkIndex({ accounts, sources })
 
 	return (
 		<ul>
@@ -86,7 +86,10 @@ export async function InboxRows({
 								</p>
 							</div>
 							<div className="flex flex-wrap gap-1.5">
-								{isUnrecognised(entry, sources) ? (
+								{isUnrecognised(
+									entry,
+									links.sourcesOn(mailbox.id),
+								) ? (
 									<Tag className="bg-ember-600 text-paper-50">
 										{t("unknownSender")}
 									</Tag>

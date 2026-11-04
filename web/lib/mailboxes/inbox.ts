@@ -31,9 +31,69 @@ export function verdictOf(
 }
 
 /**
+ * Whether a From address is traffic for a sender pattern: a port of
+ * NotificationSource.MatchesSender, which the API applies to every message.
+ *
+ * Anchored, not a substring. "@intesasanpaolo.com" must not match
+ * "noreply@intesasanpaolo.com.attacker.tld" — a domain anybody can register —
+ * so the pattern is compared with the address's own domain as a whole label,
+ * or with the whole address when the pattern names one. The phone's twin is
+ * SenderMatch.cs, tested with the same cases.
+ */
+export function matchesSender(
+	pattern: string,
+	from: string,
+): boolean {
+	const address = from.trim()
+	const wanted = pattern.trim()
+	const at = address.lastIndexOf("@")
+
+	if (address === "" || wanted === "" || at < 0) {
+		return false
+	}
+
+	// A pattern carrying a local part ("service@paypal.com") names one
+	// address and matches nothing else.
+	const patternAt = wanted.lastIndexOf("@")
+	if (patternAt > 0) {
+		return wanted.toLowerCase() === address.toLowerCase()
+	}
+
+	return domainMatches(
+		address.slice(at + 1),
+		patternAt === 0 ? wanted.slice(1) : wanted,
+	)
+}
+
+/**
+ * The domain itself, or a subdomain of it — a bank really does send from
+ * notifiche.bank.example — but only at a label boundary, so "notbank.example"
+ * and "bank.example.attacker.tld" both miss.
+ */
+function domainMatches(domain: string, pattern: string): boolean {
+	if (pattern === "") {
+		return false
+	}
+
+	const have = domain.toLowerCase()
+	const want = pattern.toLowerCase()
+	if (have === want) {
+		return true
+	}
+
+	const boundary = have.length - want.length - 1
+	return (
+		boundary > 0 &&
+		have[boundary] === "." &&
+		have.slice(boundary + 1) === want
+	)
+}
+
+/**
  * A bank notice from a sender no account's bank writes from. Entries recorded
  * before the source was tracked carry no id either, so a sender that still
- * matches one of the banks by domain is not flagged.
+ * matches one of the banks is not flagged. `sources` are the senders of the
+ * mailbox the message reached — another mailbox's banks say nothing about it.
  */
 export function isUnrecognised(
 	entry: Pick<InboxEntry, "kind" | "from" | "notificationSourceId">,
@@ -46,10 +106,8 @@ export function isUnrecognised(
 	) {
 		return false
 	}
-	const from = entry.from.toLowerCase()
+
 	return !sources.some((source) =>
-		from.endsWith(
-			source.senderPattern.toLowerCase().replace(/^@/, ""),
-		),
+		matchesSender(source.senderPattern, entry.from),
 	)
 }

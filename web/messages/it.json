@@ -788,23 +788,12 @@
 		}
 	},
 	"profile": {
-		"title": "Profilo",
-		"create": "Crea il tuo link",
 		"createHint": "Una pagina con tutti i modi per pagarti, da condividere.",
-		"edit": "Modifica profilo",
-		"visible": "Pagina visibile",
 		"visibleOff": "Chi apre il link vede «non trovata».",
-		"protect": "Richiedi un codice",
 		"protectOn": "Senza il codice di 6 cifre la pagina non mostra nulla.",
-		"changeCode": "Cambia codice",
 		"codeTitle": "Codice di sicurezza",
 		"codeMessage": "6 cifre, da dare a chi deve pagarti.",
-		"codeInvalid": "Il codice deve essere di 6 cifre.",
-		"removeCode": "Rimuovi il codice",
 		"removeCodeConfirm": "Chi ha il link vedrà la pagina senza codice.",
-		"photoChoose": "Scegli una foto",
-		"photoRemove": "Rimuovi la foto",
-		"photoFailed": "Non è stato possibile salvare la foto.",
 		"settings": "Impostazioni"
 	},
 	"inbox": {

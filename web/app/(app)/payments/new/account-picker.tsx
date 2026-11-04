@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl"
 
 import { MethodIcon } from "@/components/ui/method-icon"
 import type { PayoutAccount } from "@/lib/api/payouts"
-import { primaryMethodOf } from "@/lib/payouts/method"
+import { displayKindOf } from "@/lib/payouts/method"
 import { ChoiceCard } from "@/components/ui/choice-card"
 
 /**
@@ -51,7 +51,7 @@ export function AccountPicker({
 						defaultChecked={account.id === selected?.id}
 					>
 						<MethodIcon
-							kind={primaryMethodOf(account) ?? "iban"}
+							kind={displayKindOf(account)}
 							size="sm"
 						/>
 						<span className="min-w-0 flex-1 truncate text-xs font-bold">

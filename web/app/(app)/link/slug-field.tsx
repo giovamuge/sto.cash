@@ -8,17 +8,7 @@ import {
 	type SlugCheck,
 } from "@/app/(app)/link/actions"
 import { Field, Input } from "@/components/ui/field"
-
-/** What a slug can contain, applied as the owner types rather than after. */
-export function toSlug(value: string): string {
-	return value
-		.normalize("NFD")
-		.replace(/[̀-ͯ]/g, "")
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^-+/, "")
-		.slice(0, 32)
-}
+import { finalSlug, toSlug } from "@/lib/link/slug"
 
 /**
  * The link name, checked against the server a moment after typing stops, so
@@ -40,7 +30,7 @@ export function SlugField({
 	const [slug, setSlug] = useState(initial)
 	const [check, setCheck] = useState<SlugCheck | null>(null)
 	const [pending, startTransition] = useTransition()
-	const final = slug.replace(/-+$/, "")
+	const final = finalSlug(slug)
 
 	useEffect(() => {
 		if (final.length < 3 || final === unchanged) {
