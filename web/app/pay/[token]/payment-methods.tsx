@@ -70,72 +70,78 @@ export async function PaymentMethods({
 						caption={t("qrUnavailable")}
 					/>
 
-					<dl className="flex w-full flex-col divide-y divide-paper-300">
-						{payee.holderName ? (
-							<DetailRow
-								label={t("holder")}
-								value={
-									<span className="font-bold">
-										{payee.holderName}
-									</span>
-								}
-							/>
-						) : null}
-
-						<DetailRow
-							label={t("iban")}
-							mono
-							stacked
-							value={
-								<span className="font-bold">
-									{formatIban(payee.iban)}
-								</span>
-							}
-							action={
-								<CopyButton
-									value={payee.iban}
-									label={copy.label}
-									copiedLabel={copy.copied}
-									accessibleLabel={t("copyField", {
-										field: t("iban"),
-									})}
-									size="xs"
-									className="touch-target"
-								/>
-							}
-						/>
-
-						<DetailRow
-							label={t("causale")}
-							mono
-							value={
-								<span className="font-extrabold text-ember">
-									{payment.token}
-								</span>
-							}
-							action={
-								<CopyButton
-									value={payment.token}
-									label={copy.label}
-									copiedLabel={copy.copied}
-									accessibleLabel={t("copyField", {
-										field: t("causale"),
-									})}
-									size="xs"
-									className="touch-target"
-								/>
-							}
-						/>
-					</dl>
-
-					<p className="text-center text-xs text-ink-600">
-						{t("causaleWarning")}
-					</p>
-
 					<MethodTracker
 						token={payment.token}
 						method="SepaTransfer"
-					/>
+					>
+						<dl className="flex w-full flex-col divide-y divide-paper-300">
+							{payee.holderName ? (
+								<DetailRow
+									label={t("holder")}
+									value={
+										<span className="font-bold">
+											{payee.holderName}
+										</span>
+									}
+								/>
+							) : null}
+
+							<DetailRow
+								label={t("iban")}
+								mono
+								stacked
+								value={
+									<span className="font-bold">
+										{formatIban(payee.iban)}
+									</span>
+								}
+								action={
+									<CopyButton
+										value={payee.iban}
+										label={copy.label}
+										copiedLabel={copy.copied}
+										accessibleLabel={t(
+											"copyField",
+											{
+												field: t("iban"),
+											},
+										)}
+										size="xs"
+										className="touch-target"
+									/>
+								}
+							/>
+
+							<DetailRow
+								label={t("causale")}
+								mono
+								value={
+									<span className="font-extrabold text-ember">
+										{payment.token}
+									</span>
+								}
+								action={
+									<CopyButton
+										value={payment.token}
+										label={copy.label}
+										copiedLabel={copy.copied}
+										accessibleLabel={t(
+											"copyField",
+											{
+												field: t("causale"),
+											},
+										)}
+										size="xs"
+										className="touch-target"
+									/>
+								}
+							/>
+						</dl>
+
+						<p className="text-center text-xs text-ink-600">
+							{t("causaleWarning")}
+						</p>
+					</MethodTracker>
 				</div>
 			),
 		})
@@ -147,7 +153,11 @@ export async function PaymentMethods({
 				id: "paypal",
 				label: "PayPal",
 				handle: payee.payPalHandle,
-				href: payPalLink(payee.payPalHandle, payment.amount),
+				href: payPalLink(
+					payee.payPalHandle,
+					payment.amount,
+					payment.currency,
+				),
 				method: "PayPal",
 				amountInLink: true,
 				payment,
