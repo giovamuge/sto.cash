@@ -1,6 +1,8 @@
+import { Suspense } from "react"
 import { getTranslations } from "next-intl/server"
 
 import { PollIndicator } from "@/components/ui/page-header"
+import { PollSkeleton } from "@/components/ui/skeleton"
 import { formatAge } from "@/lib/age"
 import { getIngestionStatus } from "@/lib/api/ingestion"
 
@@ -12,7 +14,17 @@ import { getIngestionStatus } from "@/lib/api/ingestion"
  * is the failure it exists to surface. A payment stuck on Pending looks
  * identical to one nobody has paid; this is the difference.
  */
-export async function PollStatus() {
+export function PollStatus() {
+	// The reading is a call of its own, and the title above it should not wait
+	// for it.
+	return (
+		<Suspense fallback={<PollSkeleton />}>
+			<PollReading />
+		</Suspense>
+	)
+}
+
+async function PollReading() {
 	const t = await getTranslations("nav")
 	const { lastIngestedAt } = await getIngestionStatus()
 

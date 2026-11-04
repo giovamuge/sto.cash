@@ -5,7 +5,7 @@ import { markPaidAction } from "@/app/(app)/payments/actions"
 import { ConfirmSubmit } from "@/components/confirm-submit"
 import { LoadFailed } from "@/components/ui/load-failed"
 import { Section } from "@/components/ui/section"
-import { getPaymentNotices } from "@/lib/api/payments"
+import type { PaymentNotice } from "@/lib/api/payments"
 import type { Payment } from "@/lib/api/types"
 
 /**
@@ -15,14 +15,15 @@ import type { Payment } from "@/lib/api/types"
  */
 export async function CollectionPanel({
 	payment,
+	notices: pending,
 }: {
 	payment: Payment
+	/** Started with the page; null when it could not be read. */
+	notices: Promise<PaymentNotice[] | null>
 }) {
 	const t = await getTranslations("collection")
 	const format = await getFormatter()
-	const notices = await getPaymentNotices(payment.id).catch(
-		() => null,
-	)
+	const notices = await pending
 	const payable =
 		payment.status === "Pending" ||
 		payment.status === "NeedsReview"

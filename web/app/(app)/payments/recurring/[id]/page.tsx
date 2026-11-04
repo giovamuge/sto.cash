@@ -36,16 +36,19 @@ export default async function SchedulePage({
 		searchParams,
 	])
 
-	const schedule = await getSchedule(id).catch((error) => {
+	// The instalments need only the id, so they are read with the schedule,
+	// not after it. An unknown schedule has no instalments either: a 404 from
+	// either read is the same answer.
+	const [schedule, occurrences, accounts] = await Promise.all([
+		getSchedule(id),
+		listScheduleOccurrences(id),
+		listPayoutAccounts().catch(() => []),
+	]).catch((error) => {
 		if (error instanceof ApiError && error.isNotFound) {
 			notFound()
 		}
 		throw error
 	})
-	const [occurrences, accounts] = await Promise.all([
-		listScheduleOccurrences(id),
-		listPayoutAccounts().catch(() => []),
-	])
 
 	const amount = format.number(schedule.amount, {
 		style: "currency",

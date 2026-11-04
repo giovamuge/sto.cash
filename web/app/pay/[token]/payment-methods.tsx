@@ -1,7 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server"
 
 import { DetailRow, Qr } from "@/app/pay/[token]/method-parts"
-import { formatIban } from "@/lib/banks/from-iban"
+import { formatIban } from "@/lib/banks/iban"
 import {
 	MethodTabs,
 	type MethodTab,

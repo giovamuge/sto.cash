@@ -3,6 +3,7 @@ import "server-only"
 import { cookies } from "next/headers"
 
 import { callerHeaders } from "@/lib/api/caller"
+import { apiUrl } from "@/lib/api/url"
 import { SESSION_COOKIE } from "@/lib/session"
 
 /**
@@ -21,9 +22,6 @@ import { SESSION_COOKIE } from "@/lib/session"
  * go through a Server Action. That is the intended shape anyway: it keeps the
  * client bundle small, which is what matters on a small VPS.
  */
-
-const BASE_URL =
-	process.env.STOCASH_API_URL ?? "http://localhost:5145"
 
 /**
  * The API could not be reached at all — refused, unresolved, timed out.
@@ -46,27 +44,6 @@ export class ApiUnavailableError extends Error {
 		super(`StoCash API unreachable at ${url}`, { cause })
 		this.name = "ApiUnavailableError"
 	}
-}
-
-/**
- * A request path with every interpolated value percent-encoded, so an id is
- * one path segment whatever it contains. Unencoded, `fetch` resolves dot
- * segments: an id of "../auth/me" would turn a DELETE of one account into a
- * DELETE of the signed-in user.
- */
-export function path(
-	strings: TemplateStringsArray,
-	...values: (string | number)[]
-): string {
-	return strings.reduce(
-		(built, part, index) =>
-			index === 0
-				? part
-				: built +
-					encodeURIComponent(String(values[index - 1])) +
-					part,
-		"",
-	)
 }
 
 /** The problem the API answers with when an action needs a verified address. */
@@ -140,7 +117,7 @@ export async function apiFetch<T>(
 		}
 	}
 
-	const url = `${BASE_URL}${path}`
+	const url = apiUrl(path)
 
 	let response: Response
 	try {
@@ -189,7 +166,7 @@ export async function apiFetchBytes(
 ): Promise<{ data: Uint8Array; type: string } | null> {
 	const token = await bearer()
 	try {
-		const response = await fetch(`${BASE_URL}${path}`, {
+		const response = await fetch(apiUrl(path), {
 			headers: {
 				...(await callerHeaders()),
 				...(token

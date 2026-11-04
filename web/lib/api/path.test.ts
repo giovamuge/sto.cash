@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { path } from "@/lib/api/client"
+import { path } from "@/lib/api/url"
 
 describe("path", () => {
 	it("keeps an id one path segment whatever it contains", () => {

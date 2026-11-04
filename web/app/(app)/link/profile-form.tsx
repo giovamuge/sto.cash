@@ -3,7 +3,10 @@
 import { useActionState, useState } from "react"
 import { useTranslations } from "next-intl"
 
-import { AccountChecklist } from "@/app/(app)/link/account-checklist"
+import {
+	AccountChecklist,
+	type ChecklistAccount,
+} from "@/app/(app)/link/account-checklist"
 import {
 	saveProfileAction,
 	type ProfileState,
@@ -14,7 +17,6 @@ import { Button } from "@/components/ui/button"
 import { SubmitButton } from "@/components/submit-button"
 import { Field, FormError, Input } from "@/components/ui/field"
 import { Stepper } from "@/components/ui/stepper"
-import type { PayoutAccount } from "@/lib/api/payouts"
 import type { Profile } from "@/lib/api/profile"
 import { cn } from "@/lib/cn"
 
@@ -31,7 +33,7 @@ export function ProfileForm({
 	origin,
 }: {
 	profile: Profile | null
-	accounts: readonly PayoutAccount[]
+	accounts: readonly ChecklistAccount[]
 	defaultName: string
 	origin: string
 }) {

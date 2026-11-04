@@ -2,7 +2,7 @@ import { getFormatter, getTranslations } from "next-intl/server"
 
 import { LoadFailed } from "@/components/ui/load-failed"
 import { Section } from "@/components/ui/section"
-import { getPaymentActivity } from "@/lib/api/payments"
+import type { PaymentLinkEvent } from "@/lib/api/payments"
 
 /**
  * What happened on the payment's public link, for the owner.
@@ -12,11 +12,16 @@ import { getPaymentActivity } from "@/lib/api/payments"
  * device, no location and no identity to show — and the hint says so, rather
  * than leaving the reader to assume the data is being withheld.
  */
-export async function PaymentActivity({ id }: { id: string }) {
+export async function PaymentActivity({
+	events: pending,
+}: {
+	/** Started with the page; null when it could not be read. */
+	events: Promise<PaymentLinkEvent[] | null>
+}) {
 	const t = await getTranslations("activity")
 	const format = await getFormatter()
 
-	const events = await getPaymentActivity(id).catch(() => null)
+	const events = await pending
 
 	return (
 		<Section

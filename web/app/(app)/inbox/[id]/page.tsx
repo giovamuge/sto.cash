@@ -1,8 +1,9 @@
 import Link from "next/link"
+import { Suspense } from "react"
 import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
 
-import { resendProbeAction } from "@/app/(app)/inbox/connect/actions"
+import { MailboxTools } from "@/app/(app)/inbox/[id]/mailbox-tools"
 import {
 	disconnectDirectAction,
 	removeMailboxAction,
@@ -10,10 +11,8 @@ import {
 } from "@/app/(app)/inbox/actions"
 import { ConfirmSubmit } from "@/components/confirm-submit"
 import { CopyButton } from "@/components/copy-button"
-import { FilterInstructions } from "@/components/filter-instructions"
 import { MailboxInbox } from "@/components/mailbox-inbox"
 import { PollStatus } from "@/components/poll-status"
-import { SubmitButton } from "@/components/submit-button"
 import {
 	BankStatusBadge,
 	ConnectionStateBadge,
@@ -22,15 +21,15 @@ import { ButtonLink } from "@/components/ui/button"
 import { FormError } from "@/components/ui/field"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { Section } from "@/components/ui/section"
+import { SectionSkeleton } from "@/components/ui/skeleton"
 import { ApiError } from "@/lib/api/client"
 import {
 	getConnectedMailbox,
-	getMailboxFilter,
+	getMailboxInbox,
 } from "@/lib/api/connected-mailboxes"
 import { listNotificationSources } from "@/lib/api/notification-sources"
 import { listPayoutAccounts } from "@/lib/api/payouts"
 import { bankStatus } from "@/lib/mailboxes/bank-status"
-import { forwardingKindOf } from "@/lib/mailboxes/forwarding-kind"
 
 /**
  * One email: its address, the accounts whose bank writes here, its sto.cash
@@ -51,6 +50,13 @@ export default async function EmailPage({
 		searchParams,
 	])
 
+	// None of these needs the mailbox record, only its id: they are in flight
+	// while it is read. The inbox streams in behind the page; a failed read is
+	// null, said as such in its section.
+	const inbox = getMailboxInbox(id).catch(() => null)
+	const sourcesRead = listNotificationSources().catch(() => [])
+	const accountsRead = listPayoutAccounts().catch(() => [])
+
 	const mailbox = await getConnectedMailbox(id).catch((error) => {
 		if (error instanceof ApiError && error.isNotFound) {
 			notFound()
@@ -58,8 +64,8 @@ export default async function EmailPage({
 		throw error
 	})
 	const [allSources, accounts] = await Promise.all([
-		listNotificationSources().catch(() => []),
-		listPayoutAccounts().catch(() => []),
+		sourcesRead,
+		accountsRead,
 	])
 	const sources = allSources.filter(
 		(source) => source.connectedMailboxId === mailbox.id,
@@ -80,11 +86,6 @@ export default async function EmailPage({
 	)
 	const direct = mailbox.method === "Direct"
 	const unfinished = !direct && mailbox.state === "Pending"
-	const kind = forwardingKindOf(mailbox)
-	const filterText =
-		!direct && sources.length > 0 && kind !== "Gmail"
-			? await getMailboxFilter(mailbox.id).catch(() => null)
-			: null
 
 	return (
 		<>
@@ -231,62 +232,18 @@ export default async function EmailPage({
 
 				<MailboxInbox
 					mailbox={mailbox}
+					entries={inbox}
 					sources={sources}
 					accounts={accounts}
 				/>
 
 				{direct ? null : (
-					<Section title={t("toolsTitle").toUpperCase()}>
-						<div className="flex flex-col gap-5 p-4">
-							<div className="flex flex-wrap items-center gap-3">
-								<p className="min-w-0 flex-1 text-xs text-ink-700">
-									{t("resendHint")}
-								</p>
-								<form action={resendProbeAction}>
-									<input
-										type="hidden"
-										name="mailbox"
-										value={mailbox.id}
-									/>
-									<SubmitButton
-										variant="outline"
-										size="sm"
-									>
-										{t("resend")}
-									</SubmitButton>
-								</form>
-							</div>
-							<div className="flex flex-col gap-3 border-t-2 border-dashed border-paper-400 pt-4">
-								<h3 className="micro-label">
-									{t("generateTitle")}
-								</h3>
-								{sources.length === 0 ||
-								!mailbox.ingestAddress ? (
-									<p className="text-xs text-ink-700">
-										{t("generateEmpty")}
-									</p>
-								) : (
-									<>
-										<p className="text-xs text-ink-700">
-											{t("generateHint")}
-										</p>
-										<FilterInstructions
-											kind={kind}
-											ingestAddress={
-												mailbox.ingestAddress
-											}
-											senders={sources.map(
-												(source) =>
-													source.senderPattern,
-											)}
-											download={`/inbox/${mailbox.id}/filter`}
-											text={filterText}
-										/>
-									</>
-								)}
-							</div>
-						</div>
-					</Section>
+					<Suspense fallback={<SectionSkeleton />}>
+						<MailboxTools
+							mailbox={mailbox}
+							sources={sources}
+						/>
+					</Suspense>
 				)}
 
 				<Section title={t("removeTitle").toUpperCase()}>

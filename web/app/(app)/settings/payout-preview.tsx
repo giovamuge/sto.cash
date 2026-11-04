@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server"
 import { pillClasses } from "@/components/ui/pill"
 import { Section } from "@/components/ui/section"
 import type { PayoutAccount } from "@/lib/api/payouts"
-import { formatIban } from "@/lib/banks/from-iban"
+import { formatIban } from "@/lib/banks/iban"
 import { payPalLink, satispayLink } from "@/lib/pay/links"
 import { renderEpcQrSvg } from "@/lib/pay/qr"
 

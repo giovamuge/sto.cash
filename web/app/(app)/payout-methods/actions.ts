@@ -5,7 +5,8 @@ import { z } from "zod"
 
 import { ApiError } from "@/lib/api/client"
 import * as payouts from "@/lib/api/payouts"
-import { normalizeIban } from "@/lib/banks/from-iban"
+import { bankFromIban } from "@/lib/banks/from-iban"
+import { normalizeIban } from "@/lib/banks/iban"
 import { handleFromInput } from "@/lib/payouts/detect"
 
 /**
@@ -51,7 +52,7 @@ function parse(formData: FormData) {
 			optional(formData.get("displayName")) ??
 			// Naming the method is busywork when the bank is already known, so
 			// an unnamed one falls back to what it plainly is.
-			optional(formData.get("bankName")) ??
+			(iban ? bankFromIban(iban)?.name : undefined) ??
 			optional(formData.get("defaultName")),
 		holderName: optional(formData.get("holderName")),
 		bic: optional(formData.get("bic")),

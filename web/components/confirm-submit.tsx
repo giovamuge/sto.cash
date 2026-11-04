@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { SubmitButton } from "@/components/submit-button"
 
-import { Button } from "@/components/ui/button"
+import { Button, type ButtonProps } from "@/components/ui/button"
 
 /**
  * A destructive action asked twice, inline. A browser confirm() would block
@@ -16,12 +16,14 @@ export function ConfirmSubmit({
 	label,
 	confirm,
 	keep,
+	size = "sm",
 }: {
 	action: (formData: FormData) => Promise<void>
 	fields: Record<string, string>
 	label: string
 	confirm: string
 	keep: string
+	size?: ButtonProps["size"]
 }) {
 	const [asking, setAsking] = useState(false)
 
@@ -30,7 +32,7 @@ export function ConfirmSubmit({
 			<Button
 				type="button"
 				variant="ghost"
-				size="sm"
+				size={size}
 				onClick={() => setAsking(true)}
 			>
 				{label}
@@ -55,12 +57,12 @@ export function ConfirmSubmit({
 			<Button
 				type="button"
 				variant="outline"
-				size="sm"
+				size={size}
 				onClick={() => setAsking(false)}
 			>
 				{keep}
 			</Button>
-			<SubmitButton variant="danger" size="sm">
+			<SubmitButton variant="danger" size={size}>
 				{label}
 			</SubmitButton>
 		</form>

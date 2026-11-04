@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import { notFound } from "next/navigation"
 import { getFormatter, getTranslations } from "next-intl/server"
 import { SubmitButton } from "@/components/submit-button"
@@ -14,8 +15,13 @@ import { PaymentStatusBadge } from "@/components/ui/badge"
 import { ButtonLink } from "@/components/ui/button"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { Section } from "@/components/ui/section"
+import { SectionSkeleton } from "@/components/ui/skeleton"
 import { ApiError } from "@/lib/api/client"
-import { getPayment } from "@/lib/api/payments"
+import {
+	getPayment,
+	getPaymentActivity,
+	getPaymentNotices,
+} from "@/lib/api/payments"
 import { SharePanel } from "@/components/share/share-panel"
 import { FormError, FormSuccess } from "@/components/ui/field"
 import { publicUrl } from "@/lib/public-url"
@@ -35,6 +41,12 @@ export default async function PaymentPage({
 		params,
 		searchParams,
 	])
+
+	// The two secondary sections need only the id, so they start with the
+	// payment instead of after it, and stream in behind it. A failed read is
+	// null, said as such in the section, so nothing here can reject unseen.
+	const activity = getPaymentActivity(id).catch(() => null)
+	const notices = getPaymentNotices(id).catch(() => null)
 
 	const payment = await getPayment(id).catch((error) => {
 		// A payment belonging to someone else answers 404 as well — the API
@@ -95,21 +107,27 @@ export default async function PaymentPage({
 				) : null}
 
 				{payment.status === "Pending" ? (
-					<SharePanel
-						title={share("requestTitle")}
-						url={publicUrl(`/pay/${payment.token}`)}
-						subject={share("requestSubject", { amount })}
-						message={
-							payment.description
-								? share("requestMessageFor", {
-										amount,
-										description:
-											payment.description,
-									})
-								: share("requestMessage", { amount })
-						}
-						hint={share("requestHint")}
-					/>
+					<Suspense fallback={<SectionSkeleton />}>
+						<SharePanel
+							title={share("requestTitle")}
+							url={publicUrl(`/pay/${payment.token}`)}
+							subject={share("requestSubject", {
+								amount,
+							})}
+							message={
+								payment.description
+									? share("requestMessageFor", {
+											amount,
+											description:
+												payment.description,
+										})
+									: share("requestMessage", {
+											amount,
+										})
+							}
+							hint={share("requestHint")}
+						/>
+					</Suspense>
 				) : null}
 
 				<Section
@@ -238,9 +256,26 @@ export default async function PaymentPage({
 					</Section>
 				) : null}
 
-				<CollectionPanel payment={payment} />
+				{/* A panel with nothing to show renders nothing, so its
+				    placeholder is only worth drawing when it will not. */}
+				<Suspense
+					fallback={
+						payment.status === "Pending" ||
+						payment.status === "NeedsReview" ||
+						payment.dueDate ? (
+							<SectionSkeleton />
+						) : null
+					}
+				>
+					<CollectionPanel
+						payment={payment}
+						notices={notices}
+					/>
+				</Suspense>
 
-				<PaymentActivity id={payment.id} />
+				<Suspense fallback={<SectionSkeleton />}>
+					<PaymentActivity events={activity} />
+				</Suspense>
 			</PageBody>
 		</>
 	)

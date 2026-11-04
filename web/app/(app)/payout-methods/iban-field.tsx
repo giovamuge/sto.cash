@@ -3,13 +3,13 @@
 import { useTranslations } from "next-intl"
 
 import { Field, Input } from "@/components/ui/field"
+import type { IbanBank } from "@/lib/banks/from-iban"
 import {
-	bankFromIban,
 	formatIban,
 	isValidIban,
 	looksLikeIban,
 	normalizeIban,
-} from "@/lib/banks/from-iban"
+} from "@/lib/banks/iban"
 
 /**
  * An IBAN checked as it is typed.
@@ -22,18 +22,21 @@ import {
  */
 export function IbanField({
 	iban,
+	bank,
 	onIbanChange,
 	initialHolder,
 	initialBic,
 }: {
 	iban: string
+	/** The bank behind a valid IBAN, once it is known (see useIbanBank). */
+	bank: IbanBank | null
 	onIbanChange: (value: string) => void
 	initialHolder: string
 	initialBic: string
 }) {
 	const t = useTranslations("payoutMethods")
 	const common = useTranslations("common")
-	const { complete, valid, bank } = checkIban(iban)
+	const { complete, valid } = checkIban(iban)
 
 	return (
 		<>
@@ -88,12 +91,6 @@ export function IbanField({
 				/>
 			</Field>
 
-			<input
-				type="hidden"
-				name="bankName"
-				value={bank?.name ?? ""}
-			/>
-
 			<details className="text-xs">
 				<summary className="w-fit cursor-pointer font-bold text-ink-700">
 					{t("bicToggle")}
@@ -123,11 +120,6 @@ export function IbanField({
 export function checkIban(iban: string) {
 	const normalized = normalizeIban(iban)
 	const complete = looksLikeIban(normalized)
-	const valid = complete && isValidIban(normalized)
 
-	return {
-		complete,
-		valid,
-		bank: valid ? bankFromIban(normalized) : null,
-	}
+	return { complete, valid: complete && isValidIban(normalized) }
 }

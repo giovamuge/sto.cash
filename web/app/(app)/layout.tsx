@@ -3,7 +3,6 @@ import { redirect } from "next/navigation"
 import { getTranslations } from "next-intl/server"
 
 import { Sidebar } from "@/app/(app)/sidebar"
-import { Messages } from "@/components/messages"
 import { ServiceUnavailable } from "@/app/(app)/service-unavailable"
 import { SESSION_EXPIRED } from "@/lib/session"
 import { ApiError, ApiUnavailableError } from "@/lib/api/client"
@@ -17,8 +16,20 @@ export default async function AppLayout({
 }: {
 	children: React.ReactNode
 }) {
-	const verify = await getTranslations("auth.verifyEmail")
-	const nav = await getTranslations("nav")
+	// Everything the shell needs is asked for at once: the sidebar's counts do
+	// not depend on who the user is (the API tells them apart by the token), so
+	// they start with the session check rather than after it. Failure is
+	// swallowed: a broken count must not take down the page it decorates, and
+	// the pages below read the same lists, deduplicated per request.
+	const counts = Promise.all([
+		listPayments().catch(() => []),
+		listPayoutAccounts().catch(() => []),
+		listConnectedMailboxes().catch(() => []),
+	])
+	const [verify, nav] = await Promise.all([
+		getTranslations("auth.verifyEmail"),
+		getTranslations("nav"),
+	])
 
 	// The proxy only checked that a cookie exists. This is where an
 	// expired or revoked token is actually discovered, on the first call the
@@ -44,14 +55,7 @@ export default async function AppLayout({
 		throw error
 	}
 
-	// The sidebar counts what the pages below it list, and both reads are
-	// deduplicated per request, so this costs no extra round trip. Failure is
-	// swallowed: a broken count must not take down the page it decorates.
-	const [payments, accounts, mailboxes] = await Promise.all([
-		listPayments().catch(() => []),
-		listPayoutAccounts().catch(() => []),
-		listConnectedMailboxes().catch(() => []),
-	])
+	const [payments, accounts, mailboxes] = await counts
 
 	return (
 		<div className="grid min-h-dvh grid-cols-1 md:grid-cols-[268px_1fr]">
@@ -85,22 +89,7 @@ export default async function AppLayout({
 					</div>
 				)}
 
-				<Messages
-					namespaces={[
-						"common",
-						"payments",
-						"request",
-						"account",
-						"connect",
-						"email",
-						"link",
-						"payoutMethods",
-						"settings",
-						"routeError",
-					]}
-				>
-					{children}
-				</Messages>
+				{children}
 			</main>
 		</div>
 	)

@@ -8,7 +8,6 @@ import { ProfileMethods } from "@/app/[slug]/profile-methods"
 import { PayerServiceUnavailable } from "@/app/pay/[token]/service-unavailable"
 import { Messages } from "@/components/messages"
 import {
-	getPublicAvatar,
 	getPublicProfile,
 	profileCookieName,
 } from "@/lib/api/public-profile"
@@ -52,11 +51,6 @@ export default async function ProfilePage({
 		notFound()
 	}
 
-	const avatar =
-		result.kind === "found" && result.profile.hasAvatar
-			? await getPublicAvatar(slug, token)
-			: null
-
 	return (
 		<PublicCard
 			aside={
@@ -81,10 +75,10 @@ export default async function ProfilePage({
 			) : (
 				<>
 					<div className="flex flex-col items-center gap-2 px-5 pb-1 pt-7 text-center">
-						{avatar ? (
-							// eslint-disable-next-line @next/next/no-img-element -- a data URL, nothing to optimise
+						{result.profile.hasAvatar ? (
+							// eslint-disable-next-line @next/next/no-img-element -- served by ./avatar, already scaled to 512 px
 							<img
-								src={avatar}
+								src={`/${slug}/avatar`}
 								alt=""
 								className="h-20 w-20 rounded-full border-3 border-ink object-cover"
 							/>

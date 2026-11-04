@@ -8,7 +8,8 @@ import {
 import { CopyButton } from "@/components/copy-button"
 import { ButtonLink } from "@/components/ui/button"
 import type { PublicPayee } from "@/lib/api/public"
-import { bankFromIban, formatIban } from "@/lib/banks/from-iban"
+import { bankFromIban } from "@/lib/banks/from-iban"
+import { formatIban } from "@/lib/banks/iban"
 import { handleLink, type HandleMethod } from "@/lib/pay/links"
 import { renderEpcQrSvg, renderLinkQrSvg } from "@/lib/pay/qr"
 

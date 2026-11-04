@@ -1,10 +1,12 @@
 import Link from "next/link"
+import { Suspense } from "react"
 import { getFormatter, getTranslations } from "next-intl/server"
 
 import { ButtonLink } from "@/components/ui/button"
 import { Tag } from "@/components/ui/pill"
 import { LoadFailed } from "@/components/ui/load-failed"
 import { Section } from "@/components/ui/section"
+import { SectionSkeleton } from "@/components/ui/skeleton"
 import { getMailboxInbox } from "@/lib/api/connected-mailboxes"
 import type { PayoutAccount } from "@/lib/api/payouts"
 import type {
@@ -53,21 +55,34 @@ export type InboxRow = { entry: InboxEntry; mailbox: Mailbox }
  * the mailbox's own confirmation URL, which the API accepts only on Google's
  * domains.
  */
-export async function MailboxInbox({
-	mailbox,
-	sources = [],
-	accounts = [],
-}: {
+export function MailboxInbox(props: InboxProps) {
+	// A call of its own: the page around it should not wait for it.
+	return (
+		<Suspense fallback={<SectionSkeleton />}>
+			<InboxSection {...props} />
+		</Suspense>
+	)
+}
+
+type InboxProps = {
 	mailbox: Mailbox
+	/** A read the page started early; read here when it did not. Null: unreadable. */
+	entries?: Promise<InboxEntry[] | null>
 	/** The bank senders on this mailbox, to tell a known sender from a stray one. */
 	sources?: readonly NotificationSource[]
 	/** The accounts those senders report on, which is how a message is named. */
 	accounts?: readonly AccountName[]
-}) {
+}
+
+async function InboxSection({
+	mailbox,
+	entries: pending,
+	sources = [],
+	accounts = [],
+}: InboxProps) {
 	const t = await getTranslations("inbox")
-	const entries = await getMailboxInbox(mailbox.id).catch(
-		() => null,
-	)
+	const entries = await (pending ??
+		getMailboxInbox(mailbox.id).catch(() => null))
 
 	if (entries === null) {
 		return (

@@ -22,6 +22,35 @@ const nextConfig: NextConfig = {
 	reactCompiler: true,
 
 	poweredByHeader: false,
+
+	// Links already sent. Banks are part of the account they report on now;
+	// the connected emails are part of the inbox. A query string is carried
+	// over by Next. /banks/connect is not here: it works out the mailbox of a
+	// source through the API, so it stays a page.
+	async redirects() {
+		return [
+			{
+				source: "/banks",
+				destination: "/payout-methods",
+				permanent: false,
+			},
+			{
+				source: "/banks/:path((?!connect$).*)",
+				destination: "/payout-methods",
+				permanent: false,
+			},
+			{
+				source: "/email",
+				destination: "/inbox",
+				permanent: false,
+			},
+			{
+				source: "/email/:path*",
+				destination: "/inbox/:path*",
+				permanent: false,
+			},
+		]
+	},
 }
 
 export default withNextIntl(nextConfig)

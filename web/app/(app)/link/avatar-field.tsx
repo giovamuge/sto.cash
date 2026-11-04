@@ -16,10 +16,10 @@ const SIZE = 512
  * never travels — the same as the app does.
  */
 export function AvatarField({
-	avatar,
+	hasAvatar,
 	name,
 }: {
-	avatar: string | null
+	hasAvatar: boolean
 	name: string
 }) {
 	const t = useTranslations("link.avatar")
@@ -27,6 +27,9 @@ export function AvatarField({
 	const input = useRef<HTMLInputElement>(null)
 	const [error, setError] = useState<string | null>(null)
 	const [pending, start] = useTransition()
+	// The picture keeps one URL, so a new one is told apart by a counter: the
+	// browser would otherwise keep showing the old bytes.
+	const [version, setVersion] = useState(0)
 
 	async function choose(file: File) {
 		setError(null)
@@ -45,6 +48,8 @@ export function AvatarField({
 			const result = await uploadAvatarAction(form)
 			if (result.error) {
 				setError(messages(result.error))
+			} else {
+				setVersion((current) => current + 1)
 			}
 		})
 	}
@@ -61,10 +66,10 @@ export function AvatarField({
 
 	return (
 		<div className="flex items-center gap-4">
-			{avatar ? (
-				// eslint-disable-next-line @next/next/no-img-element -- a data URL, nothing to optimise
+			{hasAvatar ? (
+				// eslint-disable-next-line @next/next/no-img-element -- the owner's own upload, already scaled to 512 px
 				<img
-					src={avatar}
+					src={`/link/avatar?v=${version}`}
 					alt=""
 					className="h-16 w-16 shrink-0 rounded-full border-3 border-ink object-cover"
 				/>
@@ -82,9 +87,9 @@ export function AvatarField({
 						className="text-ember underline-offset-2 hover:underline disabled:opacity-50"
 						onClick={() => input.current?.click()}
 					>
-						{avatar ? t("change") : t("add")}
+						{hasAvatar ? t("change") : t("add")}
 					</button>
-					{avatar ? (
+					{hasAvatar ? (
 						<button
 							type="button"
 							disabled={pending}
