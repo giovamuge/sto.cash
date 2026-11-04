@@ -1,5 +1,6 @@
 /**
- * Reads an amount the way the person in front of the keyboard writes it.
+ * Reads an amount the way the person in front of the keyboard writes it — the
+ * same rule as the app's AmountParser, tested with the same cases.
  *
  * An Italian types `42,50`. A `<input type="number">` refuses it outright on an
  * Italian keyboard layout, and `Number("42,50")` is NaN — so the field either
@@ -12,37 +13,45 @@
  * decided by order, not by locale guessing.
  */
 export function parseAmount(input: string): number | null {
-	const text = input.trim().replace(/\s/g, "")
-
-	if (text.length === 0) {
-		return null
-	}
-
-	if (!/^\d{1,3}(?:[.,]?\d+)*$/.test(text) && !/^\d+$/.test(text)) {
+	const text = input.replace(/\s/g, "")
+	if (
+		text.length === 0 ||
+		text.length > MAX_LENGTH ||
+		!/^[\d.,]+$/.test(text)
+	) {
 		return null
 	}
 
 	const lastComma = text.lastIndexOf(",")
 	const lastDot = text.lastIndexOf(".")
+	const at = Math.max(lastComma, lastDot)
 
-	let normalized: string
-
-	if (lastComma >= 0 && lastDot >= 0) {
-		// Both present: the later one separates the decimals.
-		const decimalSeparator = lastComma > lastDot ? "," : "."
-		const groupSeparator = decimalSeparator === "," ? "." : ","
-
-		normalized = text
-			.split(groupSeparator)
-			.join("")
-			.replace(decimalSeparator, ".")
-	} else if (lastComma >= 0) {
-		normalized = text.replace(",", ".")
-	} else {
-		normalized = text
+	let integer = text
+	let fraction = ""
+	if (at >= 0) {
+		const decimal = text.charAt(at)
+		const group = decimal === "," ? "." : ","
+		integer = text.slice(0, at)
+		fraction = text.slice(at + 1)
+		// A second decimal separator ("1.234.567", "4,,5") is no amount.
+		if (integer.includes(decimal)) {
+			return null
+		}
+		integer = integer.split(group).join("")
 	}
 
-	const value = Number(normalized)
+	// Cents at most, never rounded: "1,999" or "1.234" could be a thousand
+	// or a typo, and guessing either way asks for the wrong amount.
+	if (
+		!/^\d+$/.test(integer) ||
+		(at >= 0 && !/^\d{1,2}$/.test(fraction))
+	) {
+		return null
+	}
 
+	const value = Number(`${integer}.${fraction || "0"}`)
 	return Number.isFinite(value) && value > 0 ? value : null
 }
+
+/** Longer than any amount anyone types; a cap before any work. */
+const MAX_LENGTH = 24

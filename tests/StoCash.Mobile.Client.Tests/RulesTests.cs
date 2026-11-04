@@ -14,6 +14,9 @@ public class RulesTests
 	[InlineData("1.234,56", 1234.56)]
 	[InlineData("1,234.56", 1234.56)]
 	[InlineData(" 120 ", 120)]
+	[InlineData("1 234,56", 1234.56)]
+	[InlineData("1.234.567,89", 1234567.89)]
+	[InlineData("0,99", 0.99)]
 	public void Amounts_read_in_either_convention(string input, double expected) =>
 		Assert.Equal((decimal)expected, AmountParser.Parse(input));
 
@@ -23,7 +26,20 @@ public class RulesTests
 	[InlineData("-5")]
 	[InlineData("abc")]
 	[InlineData("12e3")]
+	[InlineData("4,,5")]
+	[InlineData("1.2.3,4,5")]
 	public void Nonsense_is_no_amount(string input) => Assert.Null(AmountParser.Parse(input));
+
+	/// <summary>The web tests' own "refuses to guess" cases.</summary>
+	[Theory]
+	[InlineData("1,999")]
+	[InlineData("1.234")]
+	[InlineData("1.234,567")]
+	[InlineData(",50")]
+	[InlineData("5.")]
+	[InlineData("1.234.567")]
+	public void An_ambiguous_amount_is_refused_rather_than_guessed(string input) =>
+		Assert.Null(AmountParser.Parse(input));
 
 	[Fact]
 	public void An_IBAN_is_recognised_however_it_was_typed_and_checked()
@@ -74,6 +90,7 @@ public class RulesTests
 	public void Links_carry_an_amount_only_where_it_is_safe()
 	{
 		Assert.Equal("https://paypal.me/anna/42.50EUR", PaymentLinks.PayPal("anna", 42.5m));
+		Assert.Equal("https://paypal.me/anna/42.50USD", PaymentLinks.PayPal("anna", 42.5m, "usd"));
 		Assert.Equal("https://revolut.me/anna", PaymentLinks.For(PayoutKind.Revolut, "anna", 10m));
 		Assert.DoesNotContain("10", PaymentLinks.For(PayoutKind.Satispay, "anna", 10m));
 		Assert.Contains("a%2F..%2Fb", PaymentLinks.PayPal("a/../b"));
