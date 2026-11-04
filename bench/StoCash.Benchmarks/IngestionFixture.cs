@@ -1,8 +1,4 @@
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
-using StoCash.Application.Mailboxes;
 using StoCash.Email.Ingestion;
-using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Benchmarks;
 
@@ -22,8 +18,6 @@ namespace StoCash.Benchmarks;
 internal sealed class IngestionFixture : IDisposable
 {
 	private const string Sender = "noreply@intesasanpaolo.com";
-
-	private static readonly SemanticEmailParser Parser = NewParser();
 
 	private readonly SqliteTestDatabase _database = new();
 	private readonly FakeTimeProvider _time = new(SampleNotifications.ReceivedAt);
@@ -94,7 +88,7 @@ internal sealed class IngestionFixture : IDisposable
 			TestMailboxes.Addresses,
 			TestOptions.Deployment()
 		);
-		Pipeline = NewPipeline(context, Resolver, _time);
+		Pipeline = IngestionPipelineFactory.Create(context, Resolver, _time);
 	}
 
 	public IReadOnlyList<EmailMessage> Messages { get; }
@@ -113,55 +107,6 @@ internal sealed class IngestionFixture : IDisposable
 			SampleNotifications.Realistic.Replace("PAYX7K29Q4M", token),
 			SampleNotifications.ReceivedAt,
 			deliveredTo
-		);
-
-	private static SemanticEmailParser NewParser()
-	{
-		var options = TestOptions.SemanticParsing();
-		return new SemanticEmailParser(
-			new DeterministicEmailParser(),
-			new TransactionInterpreter(options),
-			options
-		);
-	}
-
-	private static EmailIngestionPipeline NewPipeline(
-		StoCashDbContext context,
-		NotificationSourceResolver resolver,
-		TimeProvider time
-	) =>
-		new(
-			Parser,
-			new ReconciliationService(
-				context,
-				new PaymentCandidateResolver(
-					context,
-					Options.Create(
-						new PaymentOptions
-						{
-							Expiration = TimeSpan.FromHours(48),
-							FallbackMatchWindow = TimeSpan.FromHours(48),
-						}
-					)
-				),
-				TestCallbackNotifier.Unused(),
-				time,
-				TestOptions.Reconciliation(),
-				TestOptions.Deployment()
-			),
-			new NotificationSourceVerificationService(
-				context,
-				time,
-				NullLogger<NotificationSourceVerificationService>.Instance
-			),
-			new ForwardingConfirmationService(
-				context,
-				time,
-				NullLogger<ForwardingConfirmationService>.Instance
-			),
-			resolver,
-			new MailboxInbox(context, time, TestOptions.Ingest()),
-			NullLogger<EmailIngestionPipeline>.Instance
 		);
 
 	public void Dispose() => _database.Dispose();
