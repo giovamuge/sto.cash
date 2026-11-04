@@ -22,6 +22,7 @@ internal static partial class BenchmarkSanityCheck
 		failures += await CheckRelayAsync();
 		failures += await CheckHtmlAsync();
 		failures += CheckConfigured();
+		failures += await CheckPayerPageAsync();
 
 		Console.WriteLine(
 			failures == 0

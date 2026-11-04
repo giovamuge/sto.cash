@@ -12,6 +12,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\StoCash.Email\StoCash.Email.csproj" />
+    <!-- Only for the response contracts the JSON and payer-page benchmarks
+         serialize; nothing in src/ points back at a benchmark. -->
+    <ProjectReference Include="..\..\src\StoCash.Api\StoCash.Api.csproj" />
     <!-- The same SQLite fixture and callback stub the tests use. Reconciliation
          cannot be measured without a database, and a second copy of that setup
          would be one more thing to keep in step with the real one. -->
