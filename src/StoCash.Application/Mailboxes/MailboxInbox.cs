@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using StoCash.Application.Configuration;
@@ -22,7 +20,7 @@ namespace StoCash.Application.Mailboxes;
 /// a message is recorded rather than on a timer — mail arrives all the time on
 /// a live instance, and the purge is one indexed delete.
 /// </summary>
-public sealed class MailboxInbox(
+public sealed partial class MailboxInbox(
 	StoCashDbContext dbContext,
 	TimeProvider timeProvider,
 	IOptions<IngestOptions> options
@@ -45,30 +43,58 @@ public sealed class MailboxInbox(
 		await PurgeAsync(now, cancellationToken);
 
 		var key = MessageKeyOf(message);
-		var entry = await dbContext.InboxEntries.SingleOrDefaultAsync(
-			candidate =>
-				candidate.ConnectedMailboxId == connectedMailboxId && candidate.MessageKey == key,
-			cancellationToken
-		);
-
-		if (entry is null)
-		{
-			entry = InboxEntry.Record(
-				connectedMailboxId,
-				ownerUserId,
-				key,
-				message.From,
-				message.Subject,
-				message.ReceivedAt,
-				now + options.Value.InboxRetention
+		Task<InboxEntry?> FindAsync(CancellationToken token) =>
+			dbContext.InboxEntries.SingleOrDefaultAsync(
+				candidate =>
+					candidate.ConnectedMailboxId == connectedMailboxId
+					&& candidate.MessageKey == key,
+				token
 			);
-			dbContext.InboxEntries.Add(entry);
+
+		var entry = await FindAsync(cancellationToken);
+		if (entry is not null)
+		{
+			Update(entry);
+			await dbContext.SaveChangesAsync(cancellationToken);
+			return;
 		}
 
-		entry.Classify(kind, outcome, paymentId, notificationSourceId);
-		entry.TryKeepBody(message.Body, now + options.Value.InboxBodyRetention);
+		entry = InboxEntry.Record(
+			connectedMailboxId,
+			ownerUserId,
+			key,
+			message.From,
+			message.Subject,
+			message.ReceivedAt,
+			now + options.Value.InboxRetention
+		);
+		Update(entry);
+		dbContext.InboxEntries.Add(entry);
+		try
+		{
+			await dbContext.SaveChangesAsync(cancellationToken);
+		}
+		catch (DbUpdateException ex) when (ex.IsUniqueViolation())
+		{
+			// A relay retry recorded the same message while this attempt was
+			// running: the (mailbox, key) index keeps one entry, and this
+			// attempt updates it instead.
+			dbContext.Entry(entry).State = EntityState.Detached;
+			var recorded = await FindAsync(cancellationToken);
+			if (recorded is null)
+			{
+				throw;
+			}
 
-		await dbContext.SaveChangesAsync(cancellationToken);
+			Update(recorded);
+			await dbContext.SaveChangesAsync(cancellationToken);
+		}
+
+		void Update(InboxEntry target)
+		{
+			target.Classify(kind, outcome, paymentId, notificationSourceId);
+			target.TryKeepBody(message.Body, now + options.Value.InboxBodyRetention);
+		}
 	}
 
 	/// <summary>
@@ -120,34 +146,4 @@ public sealed class MailboxInbox(
 			.AsNoTracking()
 			.ToListAsync(cancellationToken);
 	}
-
-	private async Task PurgeAsync(DateTimeOffset now, CancellationToken cancellationToken)
-	{
-		await dbContext
-			.InboxEntries.Where(entry => entry.ExpiresAt <= now)
-			.ExecuteDeleteAsync(cancellationToken);
-
-		await dbContext
-			.InboxEntries.Where(entry => entry.BodyExpiresAt != null && entry.BodyExpiresAt <= now)
-			.ExecuteUpdateAsync(
-				setters =>
-					setters
-						.SetProperty(entry => entry.Body, (string?)null)
-						.SetProperty(entry => entry.BodyExpiresAt, (DateTimeOffset?)null),
-				cancellationToken
-			);
-	}
-
-	/// <summary>
-	/// Stable across retries of the same message, distinct between messages.
-	/// Hashed so the key carries nothing readable from the message itself.
-	/// </summary>
-	private static string MessageKeyOf(EmailMessage message) =>
-		Convert.ToHexString(
-			SHA256.HashData(
-				Encoding.UTF8.GetBytes(
-					$"{message.From}\n{message.Subject}\n{message.ReceivedAt.UtcTicks}\n{message.Body}"
-				)
-			)
-		);
 }

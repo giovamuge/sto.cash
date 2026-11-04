@@ -1,4 +1,5 @@
 using StoCash.Domain.Identity;
+using StoCash.Infrastructure.Persistence;
 using StoCash.Infrastructure.Persistence.Auth;
 
 namespace StoCash.Application.Identity;
@@ -47,7 +48,16 @@ public sealed class UserRegistrationService(
 		if (existing is null)
 		{
 			user = User.Register(normalizedEmail, displayName, passwordHash, now);
-			await users.AddAsync(user, cancellationToken);
+			try
+			{
+				await users.AddAsync(user, cancellationToken);
+			}
+			catch (Exception ex) when (ex.IsUniqueViolation())
+			{
+				// The same address registered a moment earlier, by another
+				// request: the answer the check above would have given.
+				return RegistrationOutcome.AlreadyRegistered();
+			}
 		}
 		else if (existing.TryPromoteToRegistered(displayName, passwordHash, now))
 		{

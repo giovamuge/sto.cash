@@ -12,25 +12,50 @@ namespace StoCash.Application.Mailboxes;
 ///
 /// Neither touches the owner's own mailbox: StoCash cannot delete the filter
 /// or the forwarding address there, so the client tells the owner to. Mail
-/// that keeps arriving afterwards is simply not attributed — a removed
-/// mailbox's address resolves to nobody, a removed bank's sender to no source.
-/// Payments already recorded stay; they are the owner's records, not the
-/// mailbox's.
-///
-/// A directly connected mailbox is not removed here: its grant has to be
-/// revoked at Google first, which is what disconnecting it does.
+/// that keeps arriving afterwards is simply not attributed. Payments already
+/// recorded stay. A directly connected mailbox is not removed here: its grant
+/// has to be revoked at Google first, which is what disconnecting it does.
 /// </summary>
 public sealed class MailboxRemovalService(StoCashDbContext dbContext)
 {
-	public async Task<bool> RemoveSourceAsync(
+	public Task<bool> RemoveSourceAsync(
 		Guid ownerUserId,
 		Guid sourceId,
 		CancellationToken cancellationToken = default
+	) => RemoveSourceAsync(ownerUserId, sourceId, onlyIfUnwatched: false, cancellationToken);
+
+	/// <summary>
+	/// Removes a source once no account points at it any more — checked inside
+	/// the removal's own transaction, so an account starting to watch it at
+	/// that moment never ends up pointing at a source that is gone.
+	/// </summary>
+	public Task<bool> RemoveSourceIfUnwatchedAsync(
+		Guid ownerUserId,
+		Guid sourceId,
+		CancellationToken cancellationToken = default
+	) => RemoveSourceAsync(ownerUserId, sourceId, onlyIfUnwatched: true, cancellationToken);
+
+	private async Task<bool> RemoveSourceAsync(
+		Guid ownerUserId,
+		Guid sourceId,
+		bool onlyIfUnwatched,
+		CancellationToken cancellationToken
 	)
 	{
 		await using var transaction = await dbContext.Database.BeginTransactionAsync(
 			cancellationToken
 		);
+
+		if (
+			onlyIfUnwatched
+			&& await dbContext.PayoutAccounts.AnyAsync(
+				account => account.NotificationSourceId == sourceId,
+				cancellationToken
+			)
+		)
+		{
+			return false;
+		}
 
 		await dbContext
 			.ExtractionTemplates.Where(template =>
@@ -107,27 +132,6 @@ public sealed class MailboxRemovalService(StoCashDbContext dbContext)
 
 		await transaction.CommitAsync(cancellationToken);
 		return MailboxRemoval.Removed;
-	}
-
-	/// <summary>
-	/// Removes a source once no account points at it any more. A bank's sender
-	/// shared by two accounts outlives the first one taken off; the second
-	/// takes it with it.
-	/// </summary>
-	public async Task RemoveSourceIfUnwatchedAsync(
-		Guid ownerUserId,
-		Guid sourceId,
-		CancellationToken cancellationToken = default
-	)
-	{
-		var watched = await dbContext.PayoutAccounts.AnyAsync(
-			account => account.NotificationSourceId == sourceId,
-			cancellationToken
-		);
-		if (!watched)
-		{
-			await RemoveSourceAsync(ownerUserId, sourceId, cancellationToken);
-		}
 	}
 
 	private Task UnwatchAsync(

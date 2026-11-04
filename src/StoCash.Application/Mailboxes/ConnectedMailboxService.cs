@@ -40,11 +40,13 @@ public sealed partial class ConnectedMailboxService(
 
 		var normalized = address.Trim().ToLowerInvariant();
 
-		var existing = await dbContext.ConnectedMailboxes.SingleOrDefaultAsync(
-			mailbox => mailbox.OwnerUserId == ownerUserId && mailbox.Address == normalized,
-			cancellationToken
-		);
+		Task<ConnectedMailbox?> FindAsync(CancellationToken token) =>
+			dbContext.ConnectedMailboxes.SingleOrDefaultAsync(
+				mailbox => mailbox.OwnerUserId == ownerUserId && mailbox.Address == normalized,
+				token
+			);
 
+		var existing = await FindAsync(cancellationToken);
 		if (existing is not null)
 		{
 			return existing;
@@ -68,10 +70,8 @@ public sealed partial class ConnectedMailboxService(
 			created.MarkConnected(now);
 		}
 
-		dbContext.ConnectedMailboxes.Add(created);
-		await dbContext.SaveChangesAsync(cancellationToken);
-
-		return created;
+		// A double submit passes the check above twice; the index keeps one.
+		return await dbContext.AddOrGetExistingAsync(created, FindAsync, cancellationToken);
 	}
 
 	/// <summary>

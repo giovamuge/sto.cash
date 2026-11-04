@@ -51,10 +51,14 @@ public sealed class NotificationSourceService(
 			);
 
 		var pattern = senderPattern?.Trim() ?? string.Empty;
-		var existing = await dbContext.NotificationSources.SingleOrDefaultAsync(
-			source => source.ConnectedMailboxId == mailbox.Id && source.SenderPattern == pattern,
-			cancellationToken
-		);
+		Task<NotificationSource?> FindAsync(CancellationToken token) =>
+			dbContext.NotificationSources.SingleOrDefaultAsync(
+				source =>
+					source.ConnectedMailboxId == mailbox.Id && source.SenderPattern == pattern,
+				token
+			);
+
+		var existing = await FindAsync(cancellationToken);
 		if (existing is not null)
 		{
 			return existing;
@@ -83,9 +87,9 @@ public sealed class NotificationSourceService(
 			source.MarkConnected(now);
 		}
 
-		dbContext.NotificationSources.Add(source);
-		await dbContext.SaveChangesAsync(cancellationToken);
-
-		return source;
+		// Two accounts at the same bank turned on at once both pass the check
+		// above; the (mailbox, sender) index lets one source through and the
+		// other request shares it.
+		return await dbContext.AddOrGetExistingAsync(source, FindAsync, cancellationToken);
 	}
 }
