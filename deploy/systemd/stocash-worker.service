@@ -35,9 +35,18 @@ ExecStart=/usr/bin/docker run --rm \
 # can log a precise reason.
 TimeoutStartSec=300
 
-# Docker forwards SIGTERM to the worker, which cancels the run without
-# advancing the checkpoint.
+# On stop (`systemctl stop`, TimeoutStartSec expiring, a reboot) systemd sends
+# SIGTERM to the `docker run` client, which proxies it to the worker; the
+# worker cancels the run without advancing the checkpoint and exits 3. Only the
+# client is in this unit's cgroup — the container is not — so if the worker
+# ignored SIGTERM, TimeoutStopSec would SIGKILL the client and leave the
+# container running, still holding the name and still writing. Hence both
+# lines: a bound short enough that a reboot does not wait out systemd's 90 s
+# default, and ExecStopPost to remove whatever the client left behind. The
+# worker winds down within seconds, so 30 s is generous.
 KillSignal=SIGTERM
+TimeoutStopSec=30
+ExecStopPost=-/usr/bin/docker rm -f stocash-worker
 
 # Never restart automatically: the timer is the retry mechanism. A restart
 # loop is exactly the aggressive retry that risks processing a mailbox twice.
