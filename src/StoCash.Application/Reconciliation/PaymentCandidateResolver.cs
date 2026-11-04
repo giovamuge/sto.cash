@@ -43,10 +43,8 @@ public sealed class PaymentCandidateResolver(
 	/// amount and currency exactly. Ranking happens afterwards, in
 	/// <see cref="CandidateScorer"/>.
 	///
-	/// SQLite's EF Core provider only translates DateTimeOffset equality, not
-	/// ordering comparisons, so the fully translatable predicates narrow the
-	/// set server-side and the freshness window is applied in memory. The
-	/// dataset is small at MVP scale, so this is not a performance concern.
+	/// The whole filter runs in SQL, the dates included: only the payments a
+	/// notification can still reach are read, however many an owner has had.
 	/// </summary>
 	public async Task<IReadOnlyList<Payment>> FindCandidatesAsync(
 		Guid ownerUserId,
@@ -63,15 +61,21 @@ public sealed class PaymentCandidateResolver(
 			return [];
 		}
 
-		var narrowed = await dbContext
+		var receivedAt = notification.ReceivedAt;
+		var since = receivedAt - options.Value.FallbackMatchWindow;
+
+		return await dbContext
 			.Payments.Where(payment =>
 				payment.OwnerUserId == ownerUserId
 				// Expired too: one the bank paid before it expired is still
-				// this notification's (Payment.IsOpenAt, below).
+				// this notification's (Payment.IsOpenAt).
 				&& (
 					payment.Status == PaymentStatus.Pending
 					|| payment.Status == PaymentStatus.Expired
 				)
+				// Payment.IsOpenAt: money sent by the deadline was in time.
+				&& payment.ExpiresAt >= receivedAt
+				&& (payment.CreatedAt >= since || payment.DueDate != null)
 				&& (
 					(iban != null && payment.ExpectedPayerIban == iban)
 					|| (
@@ -83,19 +87,5 @@ public sealed class PaymentCandidateResolver(
 				)
 			)
 			.ToListAsync(cancellationToken);
-
-		var since = notification.ReceivedAt - options.Value.FallbackMatchWindow;
-
-		var candidates = new List<Payment>(narrowed.Count);
-		foreach (var payment in narrowed)
-		{
-			var fresh = payment.CreatedAt >= since || payment.DueDate is not null;
-			if (fresh && payment.IsOpenAt(notification.ReceivedAt))
-			{
-				candidates.Add(payment);
-			}
-		}
-
-		return candidates;
 	}
 }

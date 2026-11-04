@@ -64,13 +64,12 @@ public sealed class ScheduleService(
 		CancellationToken cancellationToken = default
 	)
 	{
-		var schedules = await dbContext
+		return await dbContext
 			.PaymentSchedules.AsNoTracking()
 			.Where(schedule => schedule.OwnerUserId == ownerUserId)
+			.OrderByDescending(schedule => schedule.CreatedAt)
+			.ThenBy(schedule => schedule.Id)
 			.ToListAsync(cancellationToken);
-
-		schedules.Sort(static (left, right) => right.CreatedAt.CompareTo(left.CreatedAt));
-		return schedules;
 	}
 
 	public Task<PaymentSchedule?> GetAsync(
@@ -90,13 +89,12 @@ public sealed class ScheduleService(
 		CancellationToken cancellationToken = default
 	)
 	{
-		var payments = await dbContext
+		return await dbContext
 			.Payments.AsNoTracking()
 			.Where(payment => payment.ScheduleId == id && payment.OwnerUserId == ownerUserId)
+			.OrderByDescending(payment => payment.DueDate)
+			.ThenBy(payment => payment.Id)
 			.ToListAsync(cancellationToken);
-
-		payments.Sort(static (left, right) => Nullable.Compare(right.DueDate, left.DueDate));
-		return payments;
 	}
 
 	public Task<bool> PauseAsync(

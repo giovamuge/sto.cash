@@ -82,12 +82,11 @@ public sealed partial class PaymentService
 			return [];
 		}
 
-		var notices = await dbContext
+		return await dbContext
 			.PaymentNotices.AsNoTracking()
 			.Where(notice => notice.PaymentId == id)
+			.OrderBy(notice => notice.SentAt)
+			.ThenBy(notice => notice.Id)
 			.ToListAsync(cancellationToken);
-
-		notices.Sort(static (left, right) => left.SentAt.CompareTo(right.SentAt));
-		return notices;
 	}
 }

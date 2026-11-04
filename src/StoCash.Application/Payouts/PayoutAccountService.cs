@@ -23,15 +23,11 @@ public sealed partial class PayoutAccountService(
 		CancellationToken cancellationToken = default
 	)
 	{
-		var accounts = await dbContext
+		return await dbContext
 			.PayoutAccounts.Where(account => account.OwnerUserId == ownerUserId)
+			.OrderBy(account => account.CreatedAt)
+			.ThenBy(account => account.Id)
 			.ToListAsync(cancellationToken);
-
-		// Client-side: SQLite/EF Core cannot translate ORDER BY on a
-		// DateTimeOffset column.
-		accounts.Sort(static (left, right) => left.CreatedAt.CompareTo(right.CreatedAt));
-
-		return accounts;
 	}
 
 	public async Task<PayoutAccount> CreateAsync(

@@ -111,8 +111,6 @@ public sealed class NotificationSourceResolver(
 
 	/// <summary>
 	/// Loads the templates configured for a matched source, oldest first.
-	/// Ordering is applied client-side: SQLite/EF Core cannot translate
-	/// ORDER BY on a DateTimeOffset column.
 	/// </summary>
 	public async Task<NotificationSourceMatch> WithTemplatesAsync(
 		NotificationSource? source,
@@ -126,9 +124,9 @@ public sealed class NotificationSourceResolver(
 
 		var templates = await dbContext
 			.ExtractionTemplates.Where(template => template.NotificationSourceId == source.Id)
+			.OrderBy(template => template.CreatedAt)
+			.ThenBy(template => template.Id)
 			.ToListAsync(cancellationToken);
-
-		templates.Sort(static (left, right) => left.CreatedAt.CompareTo(right.CreatedAt));
 
 		return new NotificationSourceMatch(source, templates);
 	}

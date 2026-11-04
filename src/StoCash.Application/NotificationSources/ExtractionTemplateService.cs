@@ -51,28 +51,23 @@ public sealed class ExtractionTemplateService(StoCashDbContext dbContext, TimePr
 		return template;
 	}
 
-	/// <summary>
-	/// Orders client-side: SQLite/EF Core cannot translate ORDER BY on a
-	/// DateTimeOffset column server-side (the same limitation worked around
-	/// for range comparisons in PaymentCandidateResolver).
-	/// </summary>
+	/// <summary>The templates of one of the owner's sources, oldest first.</summary>
 	public async Task<IReadOnlyList<ExtractionTemplate>> ListAsync(
 		Guid ownerUserId,
 		Guid notificationSourceId,
 		CancellationToken cancellationToken = default
 	)
 	{
-		var templates = await dbContext
+		return await dbContext
 			.ExtractionTemplates.Where(template =>
 				template.NotificationSourceId == notificationSourceId
 				&& dbContext.NotificationSources.Any(source =>
 					source.Id == notificationSourceId && source.OwnerUserId == ownerUserId
 				)
 			)
+			.OrderBy(template => template.CreatedAt)
+			.ThenBy(template => template.Id)
 			.ToListAsync(cancellationToken);
-
-		templates.Sort(static (left, right) => left.CreatedAt.CompareTo(right.CreatedAt));
-		return templates;
 	}
 
 	public async Task<bool> DeleteAsync(

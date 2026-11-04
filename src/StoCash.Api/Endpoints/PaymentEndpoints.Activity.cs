@@ -35,11 +35,12 @@ public static partial class PaymentEndpoints
 			return TypedResults.NotFound();
 		}
 
-		var events = await db.PaymentLinkEvents.Where(link => link.PaymentId == id).ToListAsync();
-
-		// Newest first, client-side: SQLite/EF Core cannot translate ORDER BY
-		// on a DateTimeOffset column.
-		events.Sort(static (left, right) => right.OccurredAt.CompareTo(left.OccurredAt));
+		var events = await db
+			.PaymentLinkEvents.AsNoTracking()
+			.Where(link => link.PaymentId == id)
+			.OrderByDescending(link => link.OccurredAt)
+			.ThenBy(link => link.Id)
+			.ToListAsync();
 
 		return TypedResults.Ok(events.Select(PaymentLinkEventResponse.FromDomain));
 	}

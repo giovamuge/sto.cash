@@ -31,7 +31,7 @@ public sealed class NoticeDispatcher(
 	)
 	{
 		var now = timeProvider.GetUtcNow();
-		var payments = await ChasedPayments.LoadAsync(dbContext, cancellationToken);
+		var payments = await ChasedPayments.LoadAsync(dbContext, now, cancellationToken);
 		var ids = payments.Select(payment => payment.Id).ToList();
 		var history = (
 			await dbContext
@@ -49,12 +49,6 @@ public sealed class NoticeDispatcher(
 			if (sent + failed >= budget)
 			{
 				break;
-			}
-
-			// Chasing a payment nobody can pay any more helps no one.
-			if (payment.Status == PaymentStatus.Pending && payment.ExpiresAt < now)
-			{
-				continue;
 			}
 
 			// A payment can owe two notices at once — the owner's and the

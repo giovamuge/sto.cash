@@ -23,13 +23,6 @@ public sealed class InboxEntryConfiguration : IEntityTypeConfiguration<InboxEntr
 		builder.Property(entry => entry.Outcome).HasMaxLength(InboxEntry.MaxOutcomeLength);
 		builder.Property(entry => entry.Kind).HasConversion<string>().HasMaxLength(24);
 
-		// SQLite cannot compare or sort a DateTimeOffset stored as text, and
-		// these three are exactly what the inbox filters and orders on. As
-		// integers (UTC ticks, offset packed below) both translate to SQL.
-		builder.Property(entry => entry.ReceivedAt).HasConversion<long>();
-		builder.Property(entry => entry.ExpiresAt).HasConversion<long>();
-		builder.Property(entry => entry.BodyExpiresAt).HasConversion<long?>();
-
 		// What the purge scans on every recorded message.
 		builder.HasIndex(entry => entry.ExpiresAt);
 	}

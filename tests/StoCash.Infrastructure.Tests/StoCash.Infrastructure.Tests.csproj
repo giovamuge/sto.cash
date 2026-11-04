@@ -13,6 +13,7 @@
     <Using Include="StoCash.Domain.Notifications" />
     <Using Include="StoCash.Infrastructure.Configuration" />
     <Using Include="StoCash.Infrastructure.Persistence" />
+    <Using Include="StoCash.Infrastructure.Persistence.Converters" />
     <Using Include="StoCash.Infrastructure.Persistence.Auth" />
     <Using Include="StoCash.Domain.Identity" />
     <Using Include="StoCash.TestSupport" />

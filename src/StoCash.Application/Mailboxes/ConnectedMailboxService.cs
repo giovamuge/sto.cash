@@ -74,22 +74,17 @@ public sealed partial class ConnectedMailboxService(
 		return await dbContext.AddOrGetExistingAsync(created, FindAsync, cancellationToken);
 	}
 
-	/// <summary>
-	/// Every mailbox the caller owns, oldest first. Ordered client-side:
-	/// SQLite/EF Core cannot translate ORDER BY on a DateTimeOffset column.
-	/// </summary>
+	/// <summary>Every mailbox the caller owns, oldest first.</summary>
 	public async Task<IReadOnlyList<ConnectedMailbox>> ListAsync(
 		Guid ownerUserId,
 		CancellationToken cancellationToken = default
 	)
 	{
-		var mailboxes = await dbContext
+		return await dbContext
 			.ConnectedMailboxes.Where(mailbox => mailbox.OwnerUserId == ownerUserId)
+			.OrderBy(mailbox => mailbox.CreatedAt)
+			.ThenBy(mailbox => mailbox.Id)
 			.ToListAsync(cancellationToken);
-
-		mailboxes.Sort(static (left, right) => left.CreatedAt.CompareTo(right.CreatedAt));
-
-		return mailboxes;
 	}
 
 	public Task<ConnectedMailbox?> GetAsync(

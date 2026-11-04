@@ -49,14 +49,14 @@ public static partial class ConnectedMailboxEndpoints
 		var sources = await db
 			.NotificationSources.AsNoTracking()
 			.Where(source => source.ConnectedMailboxId == id && source.OwnerUserId == ownerUserId)
+			// Oldest first, so the rule reads in the order the banks were added.
+			.OrderBy(source => source.CreatedAt)
+			.ThenBy(source => source.Id)
 			.ToListAsync(cancellationToken);
 		if (sources.Count == 0)
 		{
 			return TypedResults.Conflict();
 		}
-
-		// Oldest first, so the rule reads in the order the banks were added.
-		sources.Sort(static (left, right) => left.CreatedAt.CompareTo(right.CreatedAt));
 
 		var generator = generators.For(mailbox.Provider);
 		var request = new MailFilterRequest(

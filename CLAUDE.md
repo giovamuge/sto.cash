@@ -288,6 +288,12 @@ Configurations are registered explicitly in OnModelCreating, not through
 ApplyConfigurationsFromAssembly: assembly scanning is reflection the trimmer
 cannot follow, and the explicit list costs nothing.
 
+Every `DateTimeOffset` is stored as an integer instant (UtcInstantConverter,
+registered as a model convention, not per column), so SQLite can compare, sort
+and index it. A date filter or ordering belongs in the query — never load rows
+to sort or filter them in memory. Keep the convention: a date column that falls
+back to text is one that can no longer be ordered by the database.
+
 Migrations use the entry-point project as startup project:
 
 ```bash

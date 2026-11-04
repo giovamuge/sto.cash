@@ -26,17 +26,20 @@ public static partial class PaymentEndpoints
 	{
 		var ownerUserId = principal.RequireUserId();
 
-		var payments = status is null
-			? await db.Payments.Where(payment => payment.OwnerUserId == ownerUserId).ToListAsync()
-			: await db
-				.Payments.Where(payment =>
-					payment.OwnerUserId == ownerUserId && payment.Status == status
-				)
-				.ToListAsync();
-
 		// Newest first: the request just created is the one being looked for.
-		// Sorted here because SQLite cannot ORDER BY a DateTimeOffset column.
-		payments.Sort(static (left, right) => right.CreatedAt.CompareTo(left.CreatedAt));
+		var payments = status is null
+			? await db
+				.Payments.AsNoTracking()
+				.Where(payment => payment.OwnerUserId == ownerUserId)
+				.OrderByDescending(payment => payment.CreatedAt)
+				.ThenBy(payment => payment.Id)
+				.ToListAsync()
+			: await db
+				.Payments.AsNoTracking()
+				.Where(payment => payment.OwnerUserId == ownerUserId && payment.Status == status)
+				.OrderByDescending(payment => payment.CreatedAt)
+				.ThenBy(payment => payment.Id)
+				.ToListAsync();
 
 		return TypedResults.Ok(
 			Paging.Of(payments, offset, limit).Select(PaymentResponse.FromDomain)
