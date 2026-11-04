@@ -17,6 +17,7 @@ import { formatIban } from "@/lib/banks/iban"
 import type { BankStatus } from "@/lib/mailboxes/bank-status"
 import { handleLink } from "@/lib/pay/links"
 import { handleOf, primaryMethodOf } from "@/lib/payouts/method"
+import { NoteBox } from "@/components/ui/section-parts"
 
 /**
  * Whether payments into the account are noticed on their own: null when
@@ -166,7 +167,7 @@ async function Detection({
 	}
 
 	return (
-		<div className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-dashed border-paper-400 bg-paper-200 px-3 py-2">
+		<NoteBox className="flex flex-wrap items-center gap-2 bg-paper-200 px-3 py-2">
 			<p className="flex-1 text-xs text-ink-700">
 				{detection
 					? t(`detection.${detection}`)
@@ -178,6 +179,6 @@ async function Detection({
 					: t("detection.enable")}{" "}
 				→
 			</ButtonLink>
-		</div>
+		</NoteBox>
 	)
 }

@@ -1,38 +1,6 @@
 import * as React from "react"
 
 /**
- * The two pieces every payment method panel is built from. They live here
- * rather than beside one of the panels because both the bank transfer and the
- * handle-based methods use them, and the whole point is that the two read as
- * one design rather than as a QR and an afterthought.
- */
-
-/** The scannable square, or an honest note when there is nothing to encode. */
-export function Qr({
-	svg,
-	caption,
-}: {
-	svg: string | null
-	caption: string
-}) {
-	if (!svg) {
-		return (
-			<p className="flex h-[200px] w-[200px] items-center justify-center rounded-tile border-3 border-dashed border-paper-400 p-3 text-center text-xs text-ink-600">
-				{caption}
-			</p>
-		)
-	}
-
-	return (
-		// Inline SVG from our own server; nothing here is user-authored markup.
-		<div
-			className="rounded-tile border-3 border-ink bg-paper-50 p-1.5 [&>svg]:block [&>svg]:h-[184px] [&>svg]:w-[184px]"
-			dangerouslySetInnerHTML={{ __html: svg }}
-		/>
-	)
-}
-
-/**
  * label / value / action, on the design's three-column rhythm. The action is
  * its own grid cell rather than part of the value, so the copy buttons line up
  * down the right edge whatever the values beside them are.
@@ -92,5 +60,18 @@ export function DetailRow({
 				{action}
 			</dd>
 		</div>
+	)
+}
+
+/** The rows of one method panel: a divided list of label / value / action. */
+export function DetailList({
+	children,
+}: {
+	children: React.ReactNode
+}) {
+	return (
+		<dl className="flex w-full flex-col divide-y divide-paper-300">
+			{children}
+		</dl>
 	)
 }

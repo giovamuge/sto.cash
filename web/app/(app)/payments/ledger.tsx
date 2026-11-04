@@ -1,11 +1,9 @@
 import Link from "next/link"
 import { getFormatter, getTranslations } from "next-intl/server"
-import { SubmitButton } from "@/components/submit-button"
 
-import {
-	confirmPaidAction,
-	dismissReviewAction,
-} from "@/app/(app)/payments/actions"
+import { EmptyState, SectionRow } from "@/components/ui/section-parts"
+import { formatMoney } from "@/lib/format"
+import { ReviewActions } from "@/app/(app)/payments/review-actions"
 import { PaymentStatusBadge } from "@/components/ui/badge"
 import { ButtonLink } from "@/components/ui/button"
 import { Section } from "@/components/ui/section"
@@ -50,14 +48,15 @@ export async function Ledger({
 			}
 		>
 			{payments.length === 0 ? (
-				<div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-					<p className="text-xs text-ink-600">
-						{t("empty")}
-					</p>
-					<ButtonLink href="/payments/new">
-						+ {t("new")}
-					</ButtonLink>
-				</div>
+				<EmptyState
+					action={
+						<ButtonLink href="/payments/new">
+							+ {t("new")}
+						</ButtonLink>
+					}
+				>
+					{t("empty")}
+				</EmptyState>
 			) : (
 				<ul>
 					{payments.map((payment) => {
@@ -80,9 +79,10 @@ export async function Ledger({
 							.join(" · ")
 
 						return (
-							<li
+							<SectionRow
+								as="li"
 								key={payment.id}
-								className="relative border-b border-paper-300 transition-colors last:border-b-0 hover:bg-paper-100"
+								className="relative p-0 transition-colors hover:bg-paper-100"
 							>
 								<div className="flex items-center gap-3 px-4 py-3">
 									<div className="min-w-0 flex-1">
@@ -98,13 +98,10 @@ export async function Ledger({
 									</div>
 									<div className="flex flex-col items-end gap-1">
 										<span className="font-mono text-sm font-bold tabular-nums">
-											{format.number(
+											{formatMoney(
+												format,
 												payment.amount,
-												{
-													style: "currency",
-													currency:
-														payment.currency,
-												},
+												payment.currency,
 											)}
 										</span>
 										<PaymentStatusBadge
@@ -116,49 +113,16 @@ export async function Ledger({
 									</div>
 								</div>
 								{payment.status === "NeedsReview" ? (
-									<div className="relative z-10 flex justify-end gap-2 px-4 pb-3">
-										<RowAction
-											action={
-												dismissReviewAction
-											}
-											id={payment.id}
-											label={t("dismissShort")}
-											variant="outline"
-										/>
-										<RowAction
-											action={confirmPaidAction}
-											id={payment.id}
-											label={t("confirmShort")}
-											variant="honey"
-										/>
-									</div>
+									<ReviewActions
+										id={payment.id}
+										layout="row"
+									/>
 								) : null}
-							</li>
+							</SectionRow>
 						)
 					})}
 				</ul>
 			)}
 		</Section>
-	)
-}
-
-function RowAction({
-	action,
-	id,
-	label,
-	variant,
-}: {
-	action: (formData: FormData) => Promise<void>
-	id: string
-	label: string
-	variant: "honey" | "outline"
-}) {
-	return (
-		<form action={action}>
-			<input type="hidden" name="id" value={id} />
-			<SubmitButton variant={variant} size="xs">
-				{label}
-			</SubmitButton>
-		</form>
 	)
 }

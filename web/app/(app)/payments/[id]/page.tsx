@@ -1,12 +1,10 @@
 import { Suspense } from "react"
 import { notFound } from "next/navigation"
 import { getFormatter, getTranslations } from "next-intl/server"
-import { SubmitButton } from "@/components/submit-button"
 
-import {
-	confirmPaidAction,
-	dismissReviewAction,
-} from "@/app/(app)/payments/actions"
+import { formatMoment, formatMoney } from "@/lib/format"
+import { Detail, SectionNote } from "@/components/ui/section-parts"
+import { ReviewActions } from "@/app/(app)/payments/review-actions"
 import { PaymentActivity } from "@/app/(app)/payments/[id]/activity"
 import { CollectionPanel } from "@/app/(app)/payments/[id]/collection-panel"
 import { CopyButton } from "@/components/copy-button"
@@ -57,10 +55,11 @@ export default async function PaymentPage({
 		throw error
 	})
 
-	const amount = format.number(payment.amount, {
-		style: "currency",
-		currency: payment.currency,
-	})
+	const amount = formatMoney(
+		format,
+		payment.amount,
+		payment.currency,
+	)
 
 	return (
 		<>
@@ -168,50 +167,30 @@ export default async function PaymentPage({
 						</div>
 					</div>
 
-					<dl className="grid gap-x-6 gap-y-3 border-t-2 border-dashed border-paper-400 bg-paper-200 p-4 sm:grid-cols-2 lg:grid-cols-4">
-						<Row
-							label={t("created")}
-							value={format.dateTime(
-								new Date(payment.createdAt),
-								{
-									dateStyle: "medium",
-									timeStyle: "short",
-								},
-							)}
-						/>
-						<Row
-							label={t("expires")}
-							value={format.dateTime(
-								new Date(payment.expiresAt),
-								{
-									dateStyle: "medium",
-									timeStyle: "short",
-								},
-							)}
-						/>
-						<Row
-							label={t("paidAt")}
-							value={
-								payment.paidAt
-									? format.dateTime(
-											new Date(payment.paidAt),
-											{
-												dateStyle: "medium",
-												timeStyle: "short",
-											},
-										)
-									: common("none")
-							}
-						/>
-						<Row
+					<SectionNote
+						as="dl"
+						inset
+						className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4"
+					>
+						<Detail label={t("created")}>
+							{formatMoment(format, payment.createdAt)}
+						</Detail>
+						<Detail label={t("expires")}>
+							{formatMoment(format, payment.expiresAt)}
+						</Detail>
+						<Detail label={t("paidAt")}>
+							{payment.paidAt
+								? formatMoment(format, payment.paidAt)
+								: common("none")}
+						</Detail>
+						<Detail
 							label={t("expectedIban")}
-							value={
-								payment.expectedPayerIban ??
-								common("none")
-							}
 							mono={Boolean(payment.expectedPayerIban)}
-						/>
-					</dl>
+						>
+							{payment.expectedPayerIban ??
+								common("none")}
+						</Detail>
+					</SectionNote>
 				</Section>
 
 				{payment.status === "NeedsReview" ? (
@@ -224,34 +203,10 @@ export default async function PaymentPage({
 							<p className="flex-1 text-xs">
 								{t("review.explain")}
 							</p>
-							<div className="flex gap-2">
-								<form action={confirmPaidAction}>
-									<input
-										type="hidden"
-										name="id"
-										value={payment.id}
-									/>
-									<SubmitButton
-										variant="honey"
-										size="sm"
-									>
-										{t("review.confirm")}
-									</SubmitButton>
-								</form>
-								<form action={dismissReviewAction}>
-									<input
-										type="hidden"
-										name="id"
-										value={payment.id}
-									/>
-									<SubmitButton
-										variant="outline"
-										size="sm"
-									>
-										{t("review.dismiss")}
-									</SubmitButton>
-								</form>
-							</div>
+							<ReviewActions
+								id={payment.id}
+								layout="panel"
+							/>
 						</div>
 					</Section>
 				) : null}
@@ -278,30 +233,5 @@ export default async function PaymentPage({
 				</Suspense>
 			</PageBody>
 		</>
-	)
-}
-
-function Row({
-	label,
-	value,
-	mono,
-}: {
-	label: string
-	value: string
-	mono?: boolean
-}) {
-	return (
-		<div>
-			<dt className="micro-label">{label}</dt>
-			<dd
-				className={
-					mono
-						? "mt-0.5 break-all font-mono text-xs"
-						: "mt-0.5 break-words text-xs"
-				}
-			>
-				{value}
-			</dd>
-		</div>
 	)
 }

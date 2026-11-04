@@ -1,6 +1,8 @@
 import Link from "next/link"
-import { getFormatter, getTranslations } from "next-intl/server"
+import { getTranslations } from "next-intl/server"
 
+import { SectionNote } from "@/components/ui/section-parts"
+import { DateTime } from "@/components/date-time"
 import { markPaidAction } from "@/app/(app)/payments/actions"
 import { ConfirmSubmit } from "@/components/confirm-submit"
 import { LoadFailed } from "@/components/ui/load-failed"
@@ -22,7 +24,6 @@ export async function CollectionPanel({
 	notices: Promise<PaymentNotice[] | null>
 }) {
 	const t = await getTranslations("collection")
-	const format = await getFormatter()
 	const notices = await pending
 	const payable =
 		payment.status === "Pending" ||
@@ -41,10 +42,10 @@ export async function CollectionPanel({
 							{t("dueDate")}
 						</span>
 						<strong>
-							{format.dateTime(
-								new Date(payment.dueDate),
-								{ dateStyle: "long" },
-							)}
+							<DateTime
+								value={payment.dueDate}
+								style="long"
+							/>
 						</strong>
 					</p>
 				) : null}
@@ -77,15 +78,10 @@ export async function CollectionPanel({
 								<span className="font-bold">
 									{t(`kind.${notice.kind}`)}
 								</span>{" "}
-								<span className="text-ink-600">
-									{format.dateTime(
-										new Date(notice.sentAt),
-										{
-											dateStyle: "medium",
-											timeStyle: "short",
-										},
-									)}
-								</span>
+								<DateTime
+									value={notice.sentAt}
+									className="text-ink-600"
+								/>
 							</li>
 						))}
 					</ol>
@@ -93,7 +89,7 @@ export async function CollectionPanel({
 			</div>
 
 			{payable ? (
-				<div className="border-t-2 border-dashed border-paper-400 bg-paper-200 p-4">
+				<SectionNote as="div" inset>
 					<ConfirmSubmit
 						action={markPaidAction}
 						fields={{ id: payment.id }}
@@ -101,7 +97,7 @@ export async function CollectionPanel({
 						confirm={t("markPaidConfirm")}
 						keep={t("keep")}
 					/>
-				</div>
+				</SectionNote>
 			) : null}
 		</Section>
 	)

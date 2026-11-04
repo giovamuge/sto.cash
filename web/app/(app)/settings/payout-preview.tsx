@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server"
 
+import { SectionRow } from "@/components/ui/section-parts"
 import { pillClasses } from "@/components/ui/pill"
 import { Section } from "@/components/ui/section"
 import type { PayoutAccount } from "@/lib/api/payouts"
@@ -33,11 +34,11 @@ export async function PayoutPreview({
 
 	return (
 		<Section title={t("preview.title").toUpperCase()}>
-			<p className="border-b border-paper-300 px-4 py-3 text-xs text-ink-700">
+			<SectionRow as="p" className="text-xs text-ink-700">
 				{t("preview.hint", {
 					amount: SAMPLE_AMOUNT.toFixed(2),
 				})}
-			</p>
+			</SectionRow>
 			<div className="flex flex-col gap-3 p-4">
 				{accounts.map((account) => (
 					<AccountPreview

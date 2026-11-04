@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
+import type { FormState } from "@/lib/form"
 import * as apiKeys from "@/lib/api/api-keys"
 
 /**
@@ -10,7 +11,7 @@ import * as apiKeys from "@/lib/api/api-keys"
  * the secret is returned once and never again, so it comes back in the action
  * state and the page shows it until the next render.
  */
-export type KeyState = { error?: string; secret?: string }
+export type KeyState = FormState & { secret?: string }
 
 const createSchema = z.object({
 	name: z.string().trim().min(1).max(200),

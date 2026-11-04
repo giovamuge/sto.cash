@@ -20,6 +20,7 @@ import { listPayoutAccounts } from "@/lib/api/payouts"
 import { BANK_CATALOG } from "@/lib/banks/catalog"
 import { suggestCatalogBank } from "@/lib/banks/suggest"
 import { bankStatus } from "@/lib/mailboxes/bank-status"
+import { linkIndex } from "@/lib/mailboxes/links"
 
 /**
  * One account and whether payments into it are noticed on their own. The
@@ -45,20 +46,15 @@ export default async function AccountPage({
 		notFound()
 	}
 
-	const source = sources.find(
-		(candidate) => candidate.id === account.notificationSourceId,
-	)
-	const mailbox = mailboxes.find(
-		(candidate) => candidate.id === source?.connectedMailboxId,
-	)
-	const sharedWith = accounts
-		.filter(
-			(other) =>
-				other.id !== account.id &&
-				source &&
-				other.notificationSourceId === source.id,
-		)
-		.map((other) => other.displayName)
+	const links = linkIndex({ accounts, sources, mailboxes })
+	const source = links.sourceOf(account)
+	const mailbox = source ? links.mailboxOf(source) : undefined
+	const sharedWith = source
+		? links
+				.accountsOf(source.id)
+				.filter((other) => other.id !== account.id)
+				.map((other) => other.displayName)
+		: []
 	const templates = source
 		? await listTemplates(source.id).catch(() => [])
 		: []

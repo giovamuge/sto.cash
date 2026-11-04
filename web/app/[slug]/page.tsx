@@ -12,6 +12,7 @@ import {
 	profileCookieName,
 } from "@/lib/api/public-profile"
 import { PublicCard } from "@/components/public-card"
+import { Avatar } from "@/components/ui/avatar"
 
 /**
  * sto.cash/{slug}: how to pay someone — their coordinates and nothing else.
@@ -75,21 +76,15 @@ export default async function ProfilePage({
 			) : (
 				<>
 					<div className="flex flex-col items-center gap-2 px-5 pb-1 pt-7 text-center">
-						{result.profile.hasAvatar ? (
-							// eslint-disable-next-line @next/next/no-img-element -- served by ./avatar, already scaled to 512 px
-							<img
-								src={`/${slug}/avatar`}
-								alt=""
-								className="h-20 w-20 rounded-full border-3 border-ink object-cover"
-							/>
-						) : (
-							<span className="flex h-20 w-20 items-center justify-center rounded-full border-3 border-ink bg-ember text-3xl font-bold text-white">
-								{result.profile.displayName
-									.trim()
-									.charAt(0)
-									.toUpperCase()}
-							</span>
-						)}
+						<Avatar
+							name={result.profile.displayName}
+							size="xl"
+							src={
+								result.profile.hasAvatar
+									? `/${slug}/avatar`
+									: undefined
+							}
+						/>
 						<h1 className="text-2xl font-bold">
 							{result.profile.displayName}
 						</h1>

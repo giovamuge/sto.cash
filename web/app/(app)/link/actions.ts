@@ -6,8 +6,7 @@ import { z } from "zod"
 
 import { ApiError } from "@/lib/api/client"
 import * as profiles from "@/lib/api/profile"
-
-export type ProfileState = { error?: string }
+import { text, type FormState } from "@/lib/form"
 
 export type SlugCheck = { available: boolean; reason: string }
 
@@ -36,20 +35,15 @@ const schema = z.object({
 		.optional(),
 })
 
-function text(value: FormDataEntryValue | null) {
-	const trimmed = typeof value === "string" ? value.trim() : ""
-	return trimmed.length > 0 ? trimmed : undefined
-}
-
 /**
  * Saves the whole profile, then the code. Two calls because the code has its
  * own endpoint — it is never read back, so it cannot ride along with fields
  * that are — but one action, so the owner presses one button.
  */
 export async function saveProfileAction(
-	_previous: ProfileState,
+	_previous: FormState,
 	formData: FormData,
-): Promise<ProfileState> {
+): Promise<FormState> {
 	const parsed = schema.safeParse({
 		slug: formData.get("slug"),
 		displayName: formData.get("displayName"),
@@ -111,7 +105,7 @@ const AVATAR_MAX_BYTES = 512 * 1024
  */
 export async function uploadAvatarAction(
 	formData: FormData,
-): Promise<ProfileState> {
+): Promise<FormState> {
 	const file = formData.get("avatar")
 	if (
 		!(file instanceof File) ||
@@ -140,7 +134,7 @@ export async function uploadAvatarAction(
 	return {}
 }
 
-export async function removeAvatarAction(): Promise<ProfileState> {
+export async function removeAvatarAction(): Promise<FormState> {
 	try {
 		await profiles.removeProfileAvatar()
 	} catch {

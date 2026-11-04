@@ -1,8 +1,12 @@
 import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 
+import {
+	EmptyState,
+	SectionNote,
+} from "@/components/ui/section-parts"
 import { MailboxList } from "@/app/(app)/inbox/mailbox-list"
-import { InboxRows, type InboxRow } from "@/components/mailbox-inbox"
+import { InboxRows, type InboxRow } from "@/components/inbox-rows"
 import { PollStatus } from "@/components/poll-status"
 import { ButtonLink } from "@/components/ui/button"
 import { pillClasses } from "@/components/ui/pill"
@@ -82,17 +86,18 @@ export default async function InboxPage({
 			<PageBody>
 				<Section title={email("listTitle").toUpperCase()}>
 					{mailboxes.length === 0 ? (
-						<div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-							<p className="max-w-[52ch] text-sm">
-								{email("empty")}
-							</p>
-							<ButtonLink
-								href="/inbox/connect"
-								aria-label={t("connect")}
-							>
-								+ {email("connect")}
-							</ButtonLink>
-						</div>
+						<EmptyState
+							action={
+								<ButtonLink
+									href="/inbox/connect"
+									aria-label={t("connect")}
+								>
+									+ {email("connect")}
+								</ButtonLink>
+							}
+						>
+							{email("empty")}
+						</EmptyState>
 					) : (
 						<MailboxList
 							mailboxes={mailboxes}
@@ -160,9 +165,7 @@ export default async function InboxPage({
 								showMailbox={shown.length > 1}
 							/>
 						)}
-						<p className="border-t-2 border-dashed border-paper-400 px-4 py-2 text-xs text-ink-700">
-							{inbox("privacy")}
-						</p>
+						<SectionNote>{inbox("privacy")}</SectionNote>
 					</Section>
 				)}
 			</PageBody>

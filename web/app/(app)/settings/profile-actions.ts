@@ -3,13 +3,9 @@
 import { revalidatePath } from "next/cache"
 
 import { updateProfile } from "@/lib/api/auth"
+import { text, type FormState } from "@/lib/form"
 
-export type ProfileState = { error?: string; saved?: boolean }
-
-function optional(value: FormDataEntryValue | null) {
-	const text = typeof value === "string" ? value.trim() : ""
-	return text.length > 0 ? text : null
-}
+export type UserProfileState = FormState & { saved?: boolean }
 
 /**
  * Both fields are sent every time, including when blank — blank is how the user
@@ -17,15 +13,14 @@ function optional(value: FormDataEntryValue | null) {
  * "unchanged" state to encode.
  */
 export async function updateProfileAction(
-	_previous: ProfileState,
+	_previous: UserProfileState,
 	formData: FormData,
-): Promise<ProfileState> {
+): Promise<UserProfileState> {
 	try {
 		await updateProfile({
-			displayName: optional(formData.get("displayName")),
-			defaultCallbackUrl: optional(
-				formData.get("defaultCallbackUrl"),
-			),
+			displayName: text(formData.get("displayName")) ?? null,
+			defaultCallbackUrl:
+				text(formData.get("defaultCallbackUrl")) ?? null,
 		})
 	} catch {
 		// The one rejection a correct client can provoke is a malformed

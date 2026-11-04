@@ -3,10 +3,8 @@
 import { useActionState, useState } from "react"
 import { useTranslations } from "next-intl"
 
-import {
-	connectMailboxAction,
-	type ConnectState,
-} from "@/app/(app)/inbox/connect/actions"
+import { connectMailboxAction } from "@/app/(app)/inbox/connect/actions"
+import type { FormState } from "@/lib/form"
 import { SubmitButton } from "@/components/submit-button"
 import { Field, FormError, Input } from "@/components/ui/field"
 import {
@@ -14,6 +12,7 @@ import {
 	guessForwardingKind,
 	type ForwardingKind,
 } from "@/lib/mailboxes/forwarding-kind"
+import { ChoiceCard } from "@/components/ui/choice-card"
 
 /**
  * The email whose notifications should reach sto.cash. The kind of mail is
@@ -29,7 +28,7 @@ export function StepEmail({
 	selfHosted: boolean
 }) {
 	const t = useTranslations("connect.email")
-	const [state, action] = useActionState<ConnectState, FormData>(
+	const [state, action] = useActionState<FormState, FormData>(
 		connectMailboxAction,
 		{},
 	)
@@ -79,28 +78,25 @@ export function StepEmail({
 					</legend>
 					<div className="grid gap-2 sm:grid-cols-2">
 						{FORWARDING_KINDS.map((option) => (
-							<label
+							<ChoiceCard
 								key={option}
-								className="press flex cursor-pointer flex-col rounded-tile border-2 border-ink bg-paper-50 p-3 has-[:checked]:bg-honey has-[:focus-visible]:outline"
+								hideInput
+								className="flex-col items-stretch gap-0"
+								name="kind"
+								value={option}
+								checked={kind === option}
+								onChange={() => {
+									setKind(option)
+									setChosen(true)
+								}}
 							>
-								<input
-									type="radio"
-									name="kind"
-									value={option}
-									checked={kind === option}
-									onChange={() => {
-										setKind(option)
-										setChosen(true)
-									}}
-									className="sr-only"
-								/>
 								<span className="text-sm font-bold">
 									{t(`kinds.${option}.name`)}
 								</span>
 								<span className="text-xs text-ink-700">
 									{t(`kinds.${option}.hint`)}
 								</span>
-							</label>
+							</ChoiceCard>
 						))}
 					</div>
 				</fieldset>

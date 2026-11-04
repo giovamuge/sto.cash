@@ -3,13 +3,13 @@
 import { useActionState, useState } from "react"
 import { useTranslations } from "next-intl"
 
-import {
-	sendProbeAction,
-	type ConnectState,
-} from "@/app/(app)/inbox/connect/actions"
-import { CopyButton } from "@/components/copy-button"
+import { sendProbeAction } from "@/app/(app)/inbox/connect/actions"
+import type { FormState } from "@/lib/form"
 import { SubmitButton } from "@/components/submit-button"
 import { Field, FormError, Textarea } from "@/components/ui/field"
+import { ChoiceCard } from "@/components/ui/choice-card"
+import { CopyableValue } from "@/components/copyable-value"
+import { NoteBox } from "@/components/ui/section-parts"
 
 const MARKER = "[StoCash-Verify]"
 
@@ -35,7 +35,7 @@ export function ProbeForm({
 	// Words are the common case and the stronger test: the probe then
 	// passes the owner's real rule, not a second one beside it.
 	const [mode, setMode] = useState<Mode>("keywords")
-	const [state, action] = useActionState<ConnectState, FormData>(
+	const [state, action] = useActionState<FormState, FormData>(
 		sendProbeAction,
 		{},
 	)
@@ -52,18 +52,15 @@ export function ProbeForm({
 					{t("mode.legend")}
 				</legend>
 				{(["keywords", "sender"] as const).map((option) => (
-					<label
+					<ChoiceCard
 						key={option}
-						className="press flex cursor-pointer items-start gap-3 rounded-tile border-2 border-ink bg-paper-50 p-3 has-[:checked]:bg-honey"
+						className="items-start"
+						inputClassName="mt-1"
+						name="mode"
+						value={option}
+						checked={mode === option}
+						onChange={() => setMode(option)}
 					>
-						<input
-							type="radio"
-							name="mode"
-							value={option}
-							checked={mode === option}
-							onChange={() => setMode(option)}
-							className="mt-1"
-						/>
 						<span className="flex flex-col gap-0.5">
 							<span className="text-sm font-bold">
 								{t(`mode.${option}.name`)}
@@ -72,7 +69,7 @@ export function ProbeForm({
 								{t(`mode.${option}.hint`)}
 							</span>
 						</span>
-					</label>
+					</ChoiceCard>
 				))}
 			</fieldset>
 
@@ -91,20 +88,15 @@ export function ProbeForm({
 					/>
 				</Field>
 			) : (
-				<div className="flex flex-col gap-2 rounded-tile border-2 border-dashed border-paper-400 bg-paper-100 p-3">
+				<NoteBox className="flex flex-col gap-2">
 					<p className="text-xs">{t("markerHint")}</p>
-					<span className="inline-flex w-fit items-center gap-2 rounded-tile border-2 border-ink bg-paper-200 px-2 py-1">
-						<code className="font-mono text-xs font-bold">
-							{MARKER}
-						</code>
-						<CopyButton
-							value={MARKER}
-							label={common("copy")}
-							copiedLabel={common("copied")}
-							size="xs"
-						/>
-					</span>
-				</div>
+					<CopyableValue
+						value={MARKER}
+						copy={common("copy")}
+						copied={common("copied")}
+						className="w-fit"
+					/>
+				</NoteBox>
 			)}
 
 			<FormError messageKey={state.error} />

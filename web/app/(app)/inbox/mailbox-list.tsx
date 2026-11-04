@@ -1,6 +1,8 @@
 import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 
+import { linkIndex } from "@/lib/mailboxes/links"
+import { SectionRow } from "@/components/ui/section-parts"
 import { ConnectionStateBadge } from "@/components/ui/badge"
 import { ButtonLink } from "@/components/ui/button"
 import type { PayoutAccount } from "@/lib/api/payouts"
@@ -25,26 +27,21 @@ export async function MailboxList({
 	accounts: readonly PayoutAccount[]
 }) {
 	const t = await getTranslations("email")
+	const links = linkIndex({ accounts, sources })
 
 	return (
 		<ul>
 			{mailboxes.map((mailbox) => {
-				const linked = accounts.filter((account) =>
-					sources.some(
-						(source) =>
-							source.id ===
-								account.notificationSourceId &&
-							source.connectedMailboxId === mailbox.id,
-					),
-				).length
+				const linked = links.on(mailbox.id).linked.length
 				const unfinished =
 					mailbox.method === "Forwarding" &&
 					mailbox.state === "Pending"
 
 				return (
-					<li
+					<SectionRow
+						as="li"
 						key={mailbox.id}
-						className="flex flex-wrap items-center gap-3 border-b border-paper-300 px-4 py-3 last:border-b-0"
+						className="flex flex-wrap items-center gap-3"
 					>
 						<div className="min-w-0 flex-1">
 							<Link
@@ -78,7 +75,7 @@ export async function MailboxList({
 								{t("resume")} →
 							</ButtonLink>
 						) : null}
-					</li>
+					</SectionRow>
 				)
 			})}
 		</ul>

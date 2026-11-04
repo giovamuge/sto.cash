@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl"
 import { MethodIcon } from "@/components/ui/method-icon"
 import type { PayoutAccount } from "@/lib/api/payouts"
 import { primaryMethodOf } from "@/lib/payouts/method"
+import { ChoiceCard } from "@/components/ui/choice-card"
 
 /**
  * Where this payment should arrive. Asked only when there is a choice to
@@ -42,19 +43,13 @@ export function AccountPicker({
 			</legend>
 			<div className="grid gap-2 sm:grid-cols-2">
 				{accounts.map((account) => (
-					<label
+					<ChoiceCard
 						key={account.id}
-						className="press flex cursor-pointer items-center gap-3 rounded-tile border-2 border-ink bg-paper-50 p-3 has-[:checked]:bg-honey"
+						hideInput
+						name="payoutAccountId"
+						value={account.id}
+						defaultChecked={account.id === selected?.id}
 					>
-						<input
-							type="radio"
-							name="payoutAccountId"
-							value={account.id}
-							defaultChecked={
-								account.id === selected?.id
-							}
-							className="sr-only"
-						/>
 						<MethodIcon
 							kind={primaryMethodOf(account) ?? "iban"}
 							size="sm"
@@ -62,7 +57,7 @@ export function AccountPicker({
 						<span className="min-w-0 flex-1 truncate text-xs font-bold">
 							{account.displayName}
 						</span>
-					</label>
+					</ChoiceCard>
 				))}
 			</div>
 		</fieldset>

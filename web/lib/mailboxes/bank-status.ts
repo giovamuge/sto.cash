@@ -26,27 +26,3 @@ export function bankStatus(
 	}
 	return source.firstNotificationAt ? "receiving" : "waiting"
 }
-
-/**
- * Where detection stands for one account: null when nothing watches it,
- * otherwise the status of the source it points at.
- */
-export function accountStatus(
-	account: { notificationSourceId: string | null },
-	sources: readonly NotificationSource[],
-	mailboxes: readonly ConnectedMailbox[],
-): BankStatus | null {
-	const source = sources.find(
-		(candidate) => candidate.id === account.notificationSourceId,
-	)
-	if (!source) {
-		return null
-	}
-
-	return bankStatus(
-		source,
-		mailboxes.find(
-			(mailbox) => mailbox.id === source.connectedMailboxId,
-		),
-	)
-}

@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl"
 
 import { MethodIcon } from "@/components/ui/method-icon"
 import type { PayoutMethodKind } from "@/lib/payouts/method"
+import { ChoiceCard } from "@/components/ui/choice-card"
 
 /** An account as the checklist shows it: named, and said in a few words. */
 export type ChecklistAccount = {
@@ -35,20 +36,16 @@ export function AccountChecklist({
 			</legend>
 			{accounts.map((account) => {
 				return (
-					<label
+					<ChoiceCard
 						key={account.id}
-						className="press flex cursor-pointer items-center gap-3 rounded-tile border-2 border-ink bg-paper-50 p-3 has-[:checked]:bg-honey"
+						type="checkbox"
+						name="account"
+						value={account.id}
+						defaultChecked={
+							selected === null ||
+							selected.includes(account.id)
+						}
 					>
-						<input
-							type="checkbox"
-							name="account"
-							value={account.id}
-							defaultChecked={
-								selected === null ||
-								selected.includes(account.id)
-							}
-							className="h-4 w-4 accent-ink"
-						/>
 						<MethodIcon kind={account.kind} size="sm" />
 						<span className="min-w-0 flex-1">
 							<span className="block truncate text-xs font-bold">
@@ -58,7 +55,7 @@ export function AccountChecklist({
 								{account.detail}
 							</span>
 						</span>
-					</label>
+					</ChoiceCard>
 				)
 			})}
 		</fieldset>

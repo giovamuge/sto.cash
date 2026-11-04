@@ -3,10 +3,8 @@
 import { useActionState } from "react"
 import { useTranslations } from "next-intl"
 
-import {
-	createTemplateAction,
-	type ActionState,
-} from "@/app/(app)/payout-methods/[id]/actions"
+import { createTemplateAction } from "@/app/(app)/payout-methods/[id]/actions"
+import type { FormState } from "@/lib/form"
 import { SubmitButton } from "@/components/submit-button"
 import {
 	Field,
@@ -17,7 +15,7 @@ import {
 
 export function TemplateForm({ sourceId }: { sourceId: string }) {
 	const t = useTranslations("account.templates")
-	const [state, action] = useActionState<ActionState, FormData>(
+	const [state, action] = useActionState<FormState, FormData>(
 		createTemplateAction,
 		{},
 	)

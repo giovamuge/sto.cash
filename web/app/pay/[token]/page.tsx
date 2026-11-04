@@ -10,6 +10,8 @@ import type { PublicPayment } from "@/lib/api/public"
 import { getPublicPayment } from "@/lib/api/public"
 import { PayerServiceUnavailable } from "@/app/pay/[token]/service-unavailable"
 import { PublicCard } from "@/components/public-card"
+import { Avatar } from "@/components/ui/avatar"
+import { formatMoment, formatMoney } from "@/lib/format"
 
 /**
  * What the payer sees. No account, no session — they hold a token and nothing
@@ -49,7 +51,6 @@ export default async function PayPage({
 
 	const settled = payment.status === "Paid"
 	const holder = payment.payee?.holderName
-	const initial = (holder?.trim().charAt(0) || "?").toUpperCase()
 
 	return (
 		<PublicCard
@@ -63,9 +64,7 @@ export default async function PayPage({
 			{/* Who, how much, for what — read top to bottom in one glance. */}
 			<div className="flex flex-col items-center gap-3 px-5 pb-2 pt-7 text-center">
 				<span className="flex items-center gap-2.5 text-lead">
-					<span className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-ink bg-ember text-sm font-bold text-white">
-						{initial}
-					</span>
+					<Avatar name={holder} size="md" />
 					<span>
 						{holder ? (
 							<strong className="font-bold">
@@ -79,10 +78,11 @@ export default async function PayPage({
 				</span>
 
 				<span className="font-mono text-display-xl font-extrabold leading-none tabular-nums">
-					{format.number(payment.amount, {
-						style: "currency",
-						currency: payment.currency,
-					})}
+					{formatMoney(
+						format,
+						payment.amount,
+						payment.currency,
+					)}
 				</span>
 
 				{payment.description ? (
@@ -101,11 +101,10 @@ export default async function PayPage({
 					{payment.dueDate && !settled ? (
 						<Tag className="px-3">
 							{t("dueBy", {
-								date: format.dateTime(
-									new Date(payment.dueDate),
-									{
-										dateStyle: "long",
-									},
+								date: formatMoment(
+									format,
+									payment.dueDate,
+									"long",
 								),
 							})}
 						</Tag>
@@ -128,11 +127,10 @@ export default async function PayPage({
 					<PaymentMethods payment={payment} />
 					<p className="px-5 pb-4 text-center text-xs text-ink-600">
 						{t("expires", {
-							date: format.dateTime(
-								new Date(payment.expiresAt),
-								{
-									dateStyle: "long",
-								},
+							date: formatMoment(
+								format,
+								payment.expiresAt,
+								"long",
 							),
 						})}
 					</p>

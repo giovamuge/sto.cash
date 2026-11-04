@@ -10,6 +10,7 @@ import {
 	sendMailboxProbe,
 	setProbeKeywords,
 } from "@/lib/api/connected-mailboxes"
+import { text, type FormState } from "@/lib/form"
 import {
 	FORWARDING_KINDS,
 	filterFormatOf,
@@ -21,13 +22,6 @@ import {
  * out the next step from the server's own records, so these actions never
  * have to know what comes after them.
  */
-export type ConnectState = { error?: string }
-
-function text(value: FormDataEntryValue | null) {
-	const trimmed = typeof value === "string" ? value.trim() : ""
-	return trimmed.length > 0 ? trimmed : undefined
-}
-
 function connectUrl(mailboxId: string, account?: string) {
 	const query = new URLSearchParams({ mailbox: mailboxId })
 	if (account) {
@@ -44,9 +38,9 @@ const mailboxSchema = z.object({
 })
 
 export async function connectMailboxAction(
-	_previous: ConnectState,
+	_previous: FormState,
 	formData: FormData,
-): Promise<ConnectState> {
+): Promise<FormState> {
 	const parsed = mailboxSchema.safeParse({
 		address: formData.get("address"),
 		kind: formData.get("kind") ?? "Other",
@@ -98,9 +92,9 @@ function phrases(value: FormDataEntryValue | null) {
  * tells the page when to offer help.
  */
 export async function sendProbeAction(
-	_previous: ConnectState,
+	_previous: FormState,
 	formData: FormData,
-): Promise<ConnectState> {
+): Promise<FormState> {
 	const mailboxId = text(formData.get("mailbox"))
 	if (!mailboxId) {
 		return { error: "common.genericError" }

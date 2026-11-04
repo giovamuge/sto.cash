@@ -7,6 +7,7 @@ import {
 	removeAvatarAction,
 	uploadAvatarAction,
 } from "@/app/(app)/link/actions"
+import { Avatar } from "@/components/ui/avatar"
 
 const SIZE = 512
 
@@ -66,18 +67,15 @@ export function AvatarField({
 
 	return (
 		<div className="flex items-center gap-4">
-			{hasAvatar ? (
-				// eslint-disable-next-line @next/next/no-img-element -- the owner's own upload, already scaled to 512 px
-				<img
-					src={`/link/avatar?v=${version}`}
-					alt=""
-					className="h-16 w-16 shrink-0 rounded-full border-3 border-ink object-cover"
-				/>
-			) : (
-				<span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-3 border-ink bg-ember text-xl font-bold text-white">
-					{name.trim().charAt(0).toUpperCase()}
-				</span>
-			)}
+			<Avatar
+				name={name}
+				size="lg"
+				src={
+					hasAvatar
+						? `/link/avatar?v=${version}`
+						: undefined
+				}
+			/>
 			<div className="flex flex-col items-start gap-1">
 				<span className="micro-label">{t("title")}</span>
 				<div className="flex gap-3 text-sm font-bold">

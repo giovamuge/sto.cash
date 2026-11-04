@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server"
 import { CopyButton } from "@/components/copy-button"
 import { ButtonLink } from "@/components/ui/button"
 import type { ForwardingKind } from "@/lib/mailboxes/forwarding-kind"
+import { CopyableValue } from "@/components/copyable-value"
 
 const GMAIL_FILTERS =
 	"https://mail.google.com/mail/u/0/#settings/filters"
@@ -72,7 +73,7 @@ export async function FilterInstructions({
 					<ul className="mt-2 flex flex-wrap gap-2">
 						{senders.map((sender) => (
 							<li key={sender}>
-								<Value
+								<CopyableValue
 									value={sender}
 									copy={common("copy")}
 									copied={common("copied")}
@@ -84,7 +85,7 @@ export async function FilterInstructions({
 				<li>
 					{t("outlook.forward")}
 					<div className="mt-2">
-						<Value
+						<CopyableValue
 							value={ingestAddress}
 							copy={common("copy")}
 							copied={common("copied")}
@@ -94,7 +95,7 @@ export async function FilterInstructions({
 				<li>
 					{t("outlook.marker")}
 					<div className="mt-2">
-						<Value
+						<CopyableValue
 							value="[StoCash-Verify]"
 							copy={common("copy")}
 							copied={common("copied")}
@@ -151,30 +152,6 @@ function OpenButton({
 		>
 			{label} ↗
 		</ButtonLink>
-	)
-}
-
-function Value({
-	value,
-	copy,
-	copied,
-}: {
-	value: string
-	copy: string
-	copied: string
-}) {
-	return (
-		<span className="inline-flex max-w-full items-center gap-2 rounded-tile border-2 border-ink bg-paper-200 px-2 py-1">
-			<code className="min-w-0 break-all font-mono text-xs font-bold">
-				{value}
-			</code>
-			<CopyButton
-				value={value}
-				label={copy}
-				copiedLabel={copied}
-				size="xs"
-			/>
-		</span>
 	)
 }
 
