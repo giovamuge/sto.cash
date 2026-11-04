@@ -24,7 +24,7 @@ public class ReconciliationBenchmarks
 	/// </summary>
 	private sealed class Config : ManualConfig
 	{
-		public Config() => AddJob(SingleInvocationJob.Create(warmupCount: 5, iterationCount: 100));
+		public Config() => AddJob(SingleInvocationJob.Create(warmupCount: 60, iterationCount: 100));
 	}
 
 	private ReconciliationFixture _fixture = null!;

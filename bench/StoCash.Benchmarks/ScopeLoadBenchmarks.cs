@@ -14,7 +14,7 @@ public class ScopeLoadBenchmarks
 {
 	private sealed class Config : ManualConfig
 	{
-		public Config() => AddJob(SingleInvocationJob.Create(warmupCount: 3, iterationCount: 20));
+		public Config() => AddJob(SingleInvocationJob.Create(warmupCount: 30, iterationCount: 25));
 	}
 
 	private IngestionFixture _fixture = null!;
