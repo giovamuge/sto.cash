@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using StoCash.Application.Configuration;
 using StoCash.Application.Messaging;
 using StoCash.Application.NotificationSources;
+using StoCash.Application.Paging;
 using StoCash.Application.Reconciliation;
 using StoCash.Domain.Mailboxes;
 using StoCash.Infrastructure.Persistence;
@@ -16,9 +17,10 @@ namespace StoCash.Application.Mailboxes;
 /// a support question into something the owner can see.
 ///
 /// What is kept is decided by <see cref="InboxEntry"/>: only a provider message
-/// keeps its body, and everything expires. Expired entries are purged whenever
-/// a message is recorded rather than on a timer — mail arrives all the time on
-/// a live instance, and the purge is one indexed delete.
+/// keeps its body, and everything expires. Expired entries are purged by
+/// <see cref="PurgeExpiredAsync"/>, once per ingestion run or relayed message
+/// — not per recorded message, which in a batch is the same delete repeated —
+/// and never on a timer inside the application.
 /// </summary>
 public sealed partial class MailboxInbox(
 	StoCashDbContext dbContext,
@@ -40,8 +42,6 @@ public sealed partial class MailboxInbox(
 	)
 	{
 		var now = timeProvider.GetUtcNow();
-		await PurgeAsync(now, cancellationToken);
-
 		var key = MessageKeyOf(message);
 		Task<InboxEntry?> FindAsync(CancellationToken token) =>
 			dbContext.InboxEntries.SingleOrDefaultAsync(
@@ -125,25 +125,4 @@ public sealed partial class MailboxInbox(
 				cancellationToken
 			)
 			: Task.CompletedTask;
-
-	/// <summary>The newest entries of one of the owner's mailboxes, unexpired.</summary>
-	public async Task<IReadOnlyList<InboxEntry>> ListAsync(
-		Guid ownerUserId,
-		Guid connectedMailboxId,
-		CancellationToken cancellationToken = default
-	)
-	{
-		var now = timeProvider.GetUtcNow();
-
-		return await dbContext
-			.InboxEntries.Where(entry =>
-				entry.OwnerUserId == ownerUserId
-				&& entry.ConnectedMailboxId == connectedMailboxId
-				&& entry.ExpiresAt > now
-			)
-			.OrderByDescending(entry => entry.ReceivedAt)
-			.Take(PageSize)
-			.AsNoTracking()
-			.ToListAsync(cancellationToken);
-	}
 }

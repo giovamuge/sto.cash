@@ -38,6 +38,17 @@ Concurrent writers (the worker, a relay retry, the owner) are serialized by
 the payment's row version: the loser reloads and is judged again against what
 the winner left, so a payment is settled — and announced — once.
 
+## The integrator's callback
+
+Reconciliation never calls an integrator. The notification that settles a
+payment (`Payment.TryMarkPaid` returning Matched) queues the callback on the
+payment itself (`CallbackAttemptsLeft`); a replayed notification reports
+AlreadyPaid and queues nothing, and a payment settled by hand queues none. The
+call is made by `PaymentCallbackDelivery`, after the batch in a worker run and
+right after the one message on the relay, with a short timeout, and retried by
+the following worker runs until the attempts run out. Each attempt is claimed
+by saving against the row version first, so two processes cannot both make it.
+
 ## Fallback reconciliation (no token)
 
 Some notifications never echo the causale/token anywhere. When no token was

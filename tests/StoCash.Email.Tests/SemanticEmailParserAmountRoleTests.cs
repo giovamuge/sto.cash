@@ -83,7 +83,7 @@ public class SemanticEmailParserAmountRoleTests
 				"Saldo Totale: 1.250,00 EUR\nHai ricevuto un bonifico di 50,00 EUR",
 				SemanticParserFixture.ReceivedAt
 			),
-			source
+			NotificationSourceMatch.Of(source)
 		);
 
 		Assert.NotNull(notification);

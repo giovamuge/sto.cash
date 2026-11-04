@@ -24,7 +24,7 @@ public class DeterministicEmailParserSourceLabelTests
 			ReceivedAt
 		);
 
-		var notification = _parser.Parse(message, source);
+		var notification = _parser.Parse(message, NotificationSourceMatch.Of(source));
 
 		Assert.NotNull(notification);
 		Assert.Null(notification.Token);
@@ -52,7 +52,7 @@ public class DeterministicEmailParserSourceLabelTests
 			ReceivedAt
 		);
 
-		var notification = _parser.Parse(message, source);
+		var notification = _parser.Parse(message, NotificationSourceMatch.Of(source));
 
 		Assert.NotNull(notification);
 		Assert.Equal(1.50m, notification.Amount);
@@ -79,7 +79,7 @@ public class DeterministicEmailParserSourceLabelTests
 			ReceivedAt
 		);
 
-		var notification = _parser.Parse(message, source);
+		var notification = _parser.Parse(message, NotificationSourceMatch.Of(source));
 
 		Assert.NotNull(notification);
 		Assert.Equal("IT60X0542811101000000123456", notification.Iban);
@@ -120,7 +120,7 @@ public class DeterministicEmailParserSourceLabelTests
 			ReceivedAt
 		);
 
-		var notification = _parser.Parse(message, source);
+		var notification = _parser.Parse(message, NotificationSourceMatch.Of(source));
 
 		Assert.NotNull(notification);
 		Assert.Equal("Jane Doe", notification.Debtor);

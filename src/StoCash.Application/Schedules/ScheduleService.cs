@@ -12,7 +12,7 @@ namespace StoCash.Application.Schedules;
 /// Recurring requests, as the owner manages them. Every lookup is scoped to
 /// the owner, and one belonging to someone else answers as missing.
 /// </summary>
-public sealed class ScheduleService(
+public sealed partial class ScheduleService(
 	StoCashDbContext dbContext,
 	OccurrenceIssuer issuer,
 	TimeProvider timeProvider,
@@ -59,20 +59,6 @@ public sealed class ScheduleService(
 		return schedule;
 	}
 
-	public async Task<IReadOnlyList<PaymentSchedule>> ListAsync(
-		Guid ownerUserId,
-		CancellationToken cancellationToken = default
-	)
-	{
-		var schedules = await dbContext
-			.PaymentSchedules.AsNoTracking()
-			.Where(schedule => schedule.OwnerUserId == ownerUserId)
-			.ToListAsync(cancellationToken);
-
-		schedules.Sort(static (left, right) => right.CreatedAt.CompareTo(left.CreatedAt));
-		return schedules;
-	}
-
 	public Task<PaymentSchedule?> GetAsync(
 		Guid ownerUserId,
 		Guid id,
@@ -82,22 +68,6 @@ public sealed class ScheduleService(
 			schedule => schedule.Id == id && schedule.OwnerUserId == ownerUserId,
 			cancellationToken
 		);
-
-	/// <summary>The instalments issued so far, most recent first.</summary>
-	public async Task<IReadOnlyList<Payment>> ListOccurrencesAsync(
-		Guid ownerUserId,
-		Guid id,
-		CancellationToken cancellationToken = default
-	)
-	{
-		var payments = await dbContext
-			.Payments.AsNoTracking()
-			.Where(payment => payment.ScheduleId == id && payment.OwnerUserId == ownerUserId)
-			.ToListAsync(cancellationToken);
-
-		payments.Sort(static (left, right) => Nullable.Compare(right.DueDate, left.DueDate));
-		return payments;
-	}
 
 	public Task<bool> PauseAsync(
 		Guid ownerUserId,

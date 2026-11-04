@@ -60,14 +60,19 @@ public static class ScheduleEndpoints
 	private static async Task<IResult> ListAsync(
 		int? offset,
 		int? limit,
+		string? cursor,
 		ClaimsPrincipal principal,
-		ScheduleService service
+		ScheduleService service,
+		HttpResponse response
 	)
 	{
-		var schedules = await service.ListAsync(principal.RequireUserId());
-		return TypedResults.Ok(
-			Paging.Of(schedules, offset, limit).Select(ScheduleResponse.FromDomain)
-		);
+		if (!Paging.TryRead(limit, offset, cursor, out var page))
+		{
+			return Paging.InvalidCursor();
+		}
+
+		var schedules = await service.ListAsync(principal.RequireUserId(), page);
+		return Paging.Respond(schedules, response, ScheduleResponse.FromDomain);
 	}
 
 	private static async Task<IResult> GetAsync(
@@ -84,12 +89,20 @@ public static class ScheduleEndpoints
 
 	private static async Task<IResult> PaymentsAsync(
 		Guid id,
+		int? limit,
+		string? cursor,
 		ClaimsPrincipal principal,
-		ScheduleService service
+		ScheduleService service,
+		HttpResponse response
 	)
 	{
-		var payments = await service.ListOccurrencesAsync(principal.RequireUserId(), id);
-		return TypedResults.Ok(payments.Select(PaymentResponse.FromDomain));
+		if (!Paging.TryRead(limit, null, cursor, out var page))
+		{
+			return Paging.InvalidCursor();
+		}
+
+		var payments = await service.ListOccurrencesAsync(principal.RequireUserId(), id, page);
+		return Paging.Respond(payments, response, PaymentResponse.FromDomain);
 	}
 
 	private static async Task<IResult> PauseAsync(

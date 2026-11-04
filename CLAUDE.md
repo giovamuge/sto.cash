@@ -288,6 +288,17 @@ Configurations are registered explicitly in OnModelCreating, not through
 ApplyConfigurationsFromAssembly: assembly scanning is reflection the trimmer
 cannot follow, and the explicit list costs nothing.
 
+Every `DateTimeOffset` is stored as an integer instant (UtcInstantConverter,
+registered as a model convention, not per column), so SQLite can compare, sort
+and index it. A date filter or ordering belongs in the query — never load rows
+to sort or filter them in memory. Keep the convention: a date column that falls
+back to text is one that can no longer be ordered by the database.
+
+A query that reads and changes nothing — a public page, a list, a job deciding
+what to send — is `AsNoTracking`. A job that writes many rows saves them
+together, not one `SaveChanges` each, and never relies on a tracked entity
+surviving a batch (the worker clears its tracker between messages).
+
 Migrations use the entry-point project as startup project:
 
 ```bash
@@ -345,6 +356,11 @@ Minimal APIs. StoCash.Api is a class library, not a host. Endpoint files map
 routes to named static handler methods rather than inline lambda bodies.
 Prefer TypedResults over Results. Endpoints must not switch on domain enums to
 pick behaviour — resolve a strategy instead (see MailFilterGeneratorRegistry).
+
+A list that can grow is paged in the database by keyset (`?limit=` up to 200,
+`?cursor=` opaque, the next one in `X-Next-Cursor`, body still an array) and,
+asked for with neither parameter, returns all of it. A new list route follows
+`Paging` and `PagedQuery`; it never loads a table to skip and take in memory.
 
 Authentication is an opaque bearer credential — a user session or an API key
 — resolved by StoCashAuthenticationHandler with a hash and an indexed lookup.

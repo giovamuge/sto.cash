@@ -18,15 +18,27 @@ public static partial class ConnectedMailboxEndpoints
 
 	private static async Task<IResult> GetInboxAsync(
 		Guid id,
+		int? limit,
+		string? cursor,
 		ClaimsPrincipal principal,
 		MailboxInbox inbox,
 		TimeProvider timeProvider,
+		HttpResponse response,
 		CancellationToken cancellationToken
 	)
 	{
-		var entries = await inbox.ListAsync(principal.RequireUserId(), id, cancellationToken);
+		if (!Paging.TryRead(limit, null, cursor, out var page))
+		{
+			return Paging.InvalidCursor();
+		}
+
+		var entries = await inbox.ListAsync(principal.RequireUserId(), id, page, cancellationToken);
 		var now = timeProvider.GetUtcNow();
 
-		return TypedResults.Ok(entries.Select(entry => InboxEntryResponse.FromDomain(entry, now)));
+		return Paging.Respond(
+			entries,
+			response,
+			entry => InboxEntryResponse.FromDomain(entry, now)
+		);
 	}
 }

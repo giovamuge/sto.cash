@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using StoCash.Application.Collections;
 using StoCash.Application.Configuration;
+using StoCash.Application.Housekeeping;
 using StoCash.Application.Identity;
 using StoCash.Application.Mailboxes;
 using StoCash.Application.NotificationSources;
@@ -11,6 +12,7 @@ using StoCash.Application.Profiles;
 using StoCash.Application.Reconciliation;
 using StoCash.Application.Schedules;
 using StoCash.Application.Security;
+using StoCash.Application.Summary;
 using StoCash.Application.Wallet;
 using StoCash.Application.Webhooks;
 
@@ -89,19 +91,22 @@ public static class ApplicationServiceCollectionExtensions
 		services.AddSingleton<CallbackUrlPolicy>();
 		services.AddScoped<WebhookSecretService>();
 
-		// A short timeout matters here: a callback destination that never
-		// answers would otherwise hold an ingestion cycle open. Redirects are
-		// off because a benign public URL could 302 to a private address,
-		// stepping around CallbackUrlPolicy.
+		// A short timeout matters here: callbacks are made after the batch, one
+		// after the other, and a destination that never answers costs the end
+		// of the run its whole timeout. Redirects are off because a benign
+		// public URL could 302 to a private address, stepping around
+		// CallbackUrlPolicy.
+		services.AddScoped<PaymentCallbackDelivery>();
 		services
 			.AddHttpClient<PaymentCallbackNotifier>(client =>
-				client.Timeout = TimeSpan.FromSeconds(10)
+				client.Timeout = TimeSpan.FromSeconds(5)
 			)
 			.ConfigurePrimaryHttpMessageHandler(() =>
 				new HttpClientHandler { AllowAutoRedirect = false }
 			);
 
 		services.AddScoped<PaymentService>();
+		services.AddScoped<OwnerSummaryService>();
 		services.AddScoped<PayoutAccountService>();
 		services.AddSingleton<PassSigner>();
 		services.AddScoped<WalletPassService>();
@@ -111,6 +116,7 @@ public static class ApplicationServiceCollectionExtensions
 		services.AddScoped<NoticeComposer>();
 		services.AddScoped<NoticeDispatcher>();
 		services.AddScoped<CollectionRunner>();
+		services.AddScoped<HousekeepingRunner>();
 		services.AddScoped<PaymentCandidateResolver>();
 		services.AddScoped<ReconciliationService>();
 		// The ingest domain and server key are decoded once, not per message.

@@ -13,8 +13,14 @@ public sealed class InboxEntryConfiguration : IEntityTypeConfiguration<InboxEntr
 		// A retried poll replays the same message: one entry per message.
 		builder.HasIndex(entry => new { entry.ConnectedMailboxId, entry.MessageKey }).IsUnique();
 
-		// The owner's inbox, newest first.
-		builder.HasIndex(entry => new { entry.OwnerUserId, entry.ConnectedMailboxId });
+		// The owner's inbox, newest first, a page at a time.
+		builder.HasIndex(entry => new
+		{
+			entry.OwnerUserId,
+			entry.ConnectedMailboxId,
+			entry.ReceivedAt,
+			entry.Id,
+		});
 
 		builder.Property(entry => entry.MessageKey).IsRequired().HasMaxLength(64);
 		builder.Property(entry => entry.From).IsRequired().HasMaxLength(InboxEntry.MaxFromLength);
@@ -23,14 +29,10 @@ public sealed class InboxEntryConfiguration : IEntityTypeConfiguration<InboxEntr
 		builder.Property(entry => entry.Outcome).HasMaxLength(InboxEntry.MaxOutcomeLength);
 		builder.Property(entry => entry.Kind).HasConversion<string>().HasMaxLength(24);
 
-		// SQLite cannot compare or sort a DateTimeOffset stored as text, and
-		// these three are exactly what the inbox filters and orders on. As
-		// integers (UTC ticks, offset packed below) both translate to SQL.
-		builder.Property(entry => entry.ReceivedAt).HasConversion<long>();
-		builder.Property(entry => entry.ExpiresAt).HasConversion<long>();
-		builder.Property(entry => entry.BodyExpiresAt).HasConversion<long?>();
-
-		// What the purge scans on every recorded message.
+		// What the purge scans, once per run: the entries past their retention,
+		// and the bodies past theirs — a filtered index, since most entries
+		// never had a body.
 		builder.HasIndex(entry => entry.ExpiresAt);
+		builder.HasIndex(entry => entry.BodyExpiresAt).HasFilter("\"BodyExpiresAt\" IS NOT NULL");
 	}
 }

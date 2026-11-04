@@ -1,4 +1,5 @@
 using StoCash.Application.Messaging;
+using StoCash.Application.NotificationSources;
 
 namespace StoCash.Application.Abstractions;
 
@@ -12,5 +13,8 @@ namespace StoCash.Application.Abstractions;
 /// </summary>
 public interface IMailboxEmailReceiver
 {
-	Task<ReceivedBatch> ReceiveNewMessagesAsync(CancellationToken cancellationToken = default);
+	Task<ReceivedBatch> ReceiveNewMessagesAsync(
+		CycleScope scope,
+		CancellationToken cancellationToken = default
+	);
 }

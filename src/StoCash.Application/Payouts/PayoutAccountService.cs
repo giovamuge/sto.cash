@@ -23,15 +23,11 @@ public sealed partial class PayoutAccountService(
 		CancellationToken cancellationToken = default
 	)
 	{
-		var accounts = await dbContext
+		return await dbContext
 			.PayoutAccounts.Where(account => account.OwnerUserId == ownerUserId)
+			.OrderBy(account => account.CreatedAt)
+			.ThenBy(account => account.Id)
 			.ToListAsync(cancellationToken);
-
-		// Client-side: SQLite/EF Core cannot translate ORDER BY on a
-		// DateTimeOffset column.
-		accounts.Sort(static (left, right) => left.CreatedAt.CompareTo(right.CreatedAt));
-
-		return accounts;
 	}
 
 	public async Task<PayoutAccount> CreateAsync(
@@ -102,7 +98,8 @@ public sealed partial class PayoutAccountService(
 
 	/// <summary>
 	/// The account a payer should be shown: the one the payment names, or the
-	/// owner's default when it names none.
+	/// owner's default when it names none. Read-only: it only describes the
+	/// account to someone who cannot change it.
 	/// </summary>
 	public async Task<PayoutAccount?> ResolveForPaymentAsync(
 		Guid ownerUserId,
@@ -112,15 +109,19 @@ public sealed partial class PayoutAccountService(
 	{
 		if (payoutAccountId is { } id)
 		{
-			return await dbContext.PayoutAccounts.SingleOrDefaultAsync(
-				account => account.Id == id && account.OwnerUserId == ownerUserId,
-				cancellationToken
-			);
+			return await dbContext
+				.PayoutAccounts.AsNoTracking()
+				.SingleOrDefaultAsync(
+					account => account.Id == id && account.OwnerUserId == ownerUserId,
+					cancellationToken
+				);
 		}
 
-		return await dbContext.PayoutAccounts.SingleOrDefaultAsync(
-			account => account.OwnerUserId == ownerUserId && account.IsDefault,
-			cancellationToken
-		);
+		return await dbContext
+			.PayoutAccounts.AsNoTracking()
+			.SingleOrDefaultAsync(
+				account => account.OwnerUserId == ownerUserId && account.IsDefault,
+				cancellationToken
+			);
 	}
 }

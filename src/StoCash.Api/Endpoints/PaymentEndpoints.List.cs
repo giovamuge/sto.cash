@@ -1,45 +1,31 @@
 using System.Security.Claims;
-using Microsoft.EntityFrameworkCore;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
+using StoCash.Application.Payments;
 using StoCash.Domain.Payments;
-using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Api.Endpoints;
 
 /// <summary>The owner's list of payments.</summary>
 public static partial class PaymentEndpoints
 {
-	/// <summary>
-	/// Written as two complete queries rather than one composed conditionally.
-	/// A query built up across statements cannot be statically analysed, which
-	/// is what EF's precompilation — and therefore any future Native AOT
-	/// build — requires.
-	/// </summary>
+	/// <summary>Newest first: the request just created is the one being looked for.</summary>
 	private static async Task<IResult> ListAsync(
 		PaymentStatus? status,
 		int? offset,
 		int? limit,
+		string? cursor,
 		ClaimsPrincipal principal,
-		StoCashDbContext db
+		PaymentService payments,
+		HttpResponse response
 	)
 	{
-		var ownerUserId = principal.RequireUserId();
+		if (!Paging.TryRead(limit, offset, cursor, out var page))
+		{
+			return Paging.InvalidCursor();
+		}
 
-		var payments = status is null
-			? await db.Payments.Where(payment => payment.OwnerUserId == ownerUserId).ToListAsync()
-			: await db
-				.Payments.Where(payment =>
-					payment.OwnerUserId == ownerUserId && payment.Status == status
-				)
-				.ToListAsync();
-
-		// Newest first: the request just created is the one being looked for.
-		// Sorted here because SQLite cannot ORDER BY a DateTimeOffset column.
-		payments.Sort(static (left, right) => right.CreatedAt.CompareTo(left.CreatedAt));
-
-		return TypedResults.Ok(
-			Paging.Of(payments, offset, limit).Select(PaymentResponse.FromDomain)
-		);
+		var listed = await payments.ListAsync(principal.RequireUserId(), status, page);
+		return Paging.Respond(listed, response, PaymentResponse.FromDomain);
 	}
 }

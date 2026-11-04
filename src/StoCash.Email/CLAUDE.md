@@ -90,6 +90,21 @@ no OCR — stays deterministic) and DeterministicEmailParser tries body, then su
 each attachment text in order, stopping at the first one containing a token.
 Amount/provider are read from that same source text, not always the body.
 
+## One cycle's work
+
+The runner loads the sources once per cycle (CycleScope, lazily, shared with
+the IMAP receiver that needs it to pick which mail to fetch): the mailboxes,
+their sources and the sources' templates, read-only, with the sources grouped
+by mailbox and each source's template labels compiled the first time a message
+of that source needs them (NotificationSourceScope.MatchFor). The parser takes
+that compiled match, not templates to compile.
+
+The worker holds one DbContext for the whole batch, so the runner empties its
+change tracker after every message. Whatever must outlive a message is written
+by id, never through an entity that was tracked: the Gmail boundary
+(MailboxCredential.WatchFrom, moved forward only by ExecuteUpdate) and the IMAP
+checkpoint. The inbox is purged once at the start of a run.
+
 ## Recipient attribution
 
 ImapMessageReader reads the recipient from Delivered-To, then X-Original-To,

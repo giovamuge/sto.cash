@@ -10,7 +10,13 @@ public sealed class PaymentScheduleConfiguration : IEntityTypeConfiguration<Paym
 	{
 		builder.HasKey(schedule => schedule.Id);
 
-		builder.HasIndex(schedule => schedule.OwnerUserId);
+		// The owner's schedules, newest first, a page at a time.
+		builder.HasIndex(schedule => new
+		{
+			schedule.OwnerUserId,
+			schedule.CreatedAt,
+			schedule.Id,
+		});
 
 		// The job scans only active schedules.
 		builder.HasIndex(schedule => schedule.Status);

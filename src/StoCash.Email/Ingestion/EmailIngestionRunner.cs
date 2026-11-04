@@ -1,9 +1,12 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using StoCash.Application.Abstractions;
+using StoCash.Application.Mailboxes;
 using StoCash.Application.Messaging;
 using StoCash.Application.NotificationSources;
+using StoCash.Application.Webhooks;
 using StoCash.Email.Configuration;
+using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Email.Ingestion;
 
@@ -27,6 +30,9 @@ public sealed partial class EmailIngestionRunner(
 	IDirectMailboxReceiver directReceiver,
 	NotificationSourceResolver sourceResolver,
 	EmailIngestionPipeline pipeline,
+	MailboxInbox inbox,
+	PaymentCallbackDelivery callbacks,
+	StoCashDbContext dbContext,
 	IOptions<ImapReceiverOptions> options,
 	ILogger<EmailIngestionRunner> logger
 )
@@ -35,14 +41,32 @@ public sealed partial class EmailIngestionRunner(
 		CancellationToken cancellationToken = default
 	)
 	{
+		// Once a run, up front: the inbox's retention holds whether or not
+		// there is mail, and a run that breaks halfway has still kept it.
+		await inbox.PurgeExpiredAsync(cancellationToken);
+
+		var outcome = await ReadAndProcessAsync(cancellationToken);
+
+		// After the batch, never inside it: a slow integrator holds up the end
+		// of the run, not the mail. This is also where a callback that failed
+		// before is tried again.
+		await callbacks.DeliverPendingAsync(cancellationToken);
+		return outcome;
+	}
+
+	private async Task<EmailIngestionOutcome> ReadAndProcessAsync(
+		CancellationToken cancellationToken
+	)
+	{
 		var settings = options.Value;
 		var batches = new List<ReceivedBatch>(2);
 		var timedOut = false;
+		var cycle = new CycleScope(sourceResolver);
 
 		if (settings.Enabled)
 		{
 			var operational = await ReceiveWithTimeoutAsync(
-				receiver.ReceiveNewMessagesAsync,
+				token => receiver.ReceiveNewMessagesAsync(cycle, token),
 				settings.CycleTimeout,
 				cancellationToken
 			);
@@ -85,44 +109,12 @@ public sealed partial class EmailIngestionRunner(
 				continue;
 			}
 
-			scope ??= await sourceResolver.LoadScopeAsync(cancellationToken);
+			scope ??= await cycle.GetAsync(cancellationToken);
 			processed += await ProcessAsync(batch, scope, cancellationToken);
 		}
 
 		return timedOut
 			? EmailIngestionOutcome.TimedOut(received, processed)
 			: EmailIngestionOutcome.Completed(received, processed);
-	}
-
-	/// <summary>
-	/// Processes a batch in order and acknowledges what was handled — also when
-	/// a message fails or the run is stopped halfway, so the checkpoint moves
-	/// past the handled messages and no further.
-	/// </summary>
-	private async Task<int> ProcessAsync(
-		ReceivedBatch batch,
-		NotificationSourceScope scope,
-		CancellationToken cancellationToken
-	)
-	{
-		var handled = 0;
-		try
-		{
-			foreach (var message in batch.Messages)
-			{
-				await pipeline.ProcessAsync(message, scope, cancellationToken);
-				handled++;
-			}
-		}
-		catch
-		{
-			await AcknowledgeAfterFailureAsync(batch, handled);
-			throw;
-		}
-
-		// Not cancellable: one UPDATE, and skipping it would only cost
-		// reading the same messages again.
-		await batch.AcknowledgeAsync(handled, CancellationToken.None);
-		return handled;
 	}
 }

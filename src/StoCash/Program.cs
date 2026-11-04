@@ -60,6 +60,7 @@ app.MapPublicPaymentEndpoints();
 app.MapPublicProfileEndpoints();
 app.MapAuthEndpoints();
 app.MapAccountEndpoints();
+app.MapSummaryEndpoints();
 app.MapExternalAuthEndpoints();
 app.MapApiKeyEndpoints();
 app.MapWebhookEndpoints();

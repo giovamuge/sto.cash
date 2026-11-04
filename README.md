@@ -555,27 +555,28 @@ through a provider that already verified the address skips it.
 |---|---|
 | `POST /auth/register` · `/sign-in` · `/sign-out` · `/sign-out-everywhere` | Accounts and sessions |
 | `GET /auth/me` · `/verify-email` · `POST /auth/resend-verification` | |
+| `GET /me/summary` | The caller's counts — payments in total and by status, those needing review, payout accounts, connected mailboxes — so a client does not download lists to count them (a session only, not an API key) |
 | `GET /auth/providers` · `/auth/{provider}/start` · `/callback` | External sign-in |
 | `POST /api-keys` · `GET /api-keys` · `POST /api-keys/{id}/revoke` | API keys |
 | `GET /webhooks/secret` · `POST /webhooks/secret/rotate` | Callback signing key |
-| `POST /payments` · `GET /payments` · `/payments/{id}` | Payments, newest first (accepts `description`, `callbackUrl`; `?offset=&limit=` reads a page, at most 100) |
+| `POST /payments` · `GET /payments` · `/payments/{id}` | Payments, newest first (accepts `description`, `callbackUrl`; [paged](#paging)) |
 | `POST /payments/{id}/confirm-paid` · `/dismiss-review` | Manual review |
 | `POST /connected-mailboxes` · `GET` · `/{id}` · `DELETE /{id}` | Mailboxes, and their ingest addresses; removing a forwarding one takes its banks and inbox (409 for a direct one: disconnect it) |
 | `GET /connected-mailboxes/{id}/filter` | Optional ready-made rule for every bank on the mailbox (409 with no bank yet) |
 | `PUT /connected-mailboxes/{id}/probe-keywords` · `POST /connected-mailboxes/{id}/send-probe` | The words the owner's filter looks for; "my filter is in place" (rate limited) |
-| `GET /connected-mailboxes/{id}/inbox` | What reached the address and what became of it, newest first (50); only a provider message keeps its body (7 days); entries last 30 days |
+| `GET /connected-mailboxes/{id}/inbox` | What reached the address and what became of it, newest first ([paged](#paging); the newest 50 without paging); only a provider message keeps its body (7 days); entries last 30 days |
 | `POST /notification-sources` · `GET` · `/{id}` · `/{id}/filter` · `DELETE /{id}` | Bank senders behind detection (idempotent per mailbox and sender) |
 | `POST /notification-sources/{id}/templates` · `GET` · `DELETE` | Extraction templates |
 | `POST /payout-accounts` · `GET` · `PUT /{id}` · `/{id}/default` · `DELETE /{id}` | Where money arrives |
 | `PUT /payout-accounts/{id}/detection` · `DELETE` | Automatic detection for the account, from its bank's mail to one mailbox |
 | `GET /payout-accounts/{id}/wallet-pass` · `GET /wallet/status` | The account as an Apple Wallet pass (501 without a Pass Type ID certificate) |
-| `GET /payments/{id}/activity` | What happened on the payment's link |
+| `GET /payments/{id}/activity` | What happened on the payment's link, newest first ([paged](#paging)) |
 | `POST /payments/{id}/mark-paid` · `GET /payments/{id}/notices` | Settle by hand; the emails a payment caused |
-| `POST /schedules` · `GET` · `/{id}` · `/{id}/payments` · `POST /{id}/pause` · `/resume` · `/end` | Recurring requests (`GET` also pages with `?offset=&limit=`) |
+| `POST /schedules` · `GET` · `/{id}` · `/{id}/payments` · `POST /{id}/pause` · `/resume` · `/end` | Recurring requests, newest first; the list and a schedule's instalments are [paged](#paging) |
 | `GET /profile` · `PUT /profile` · `PUT /profile/passcode` · `GET /profile/slug-availability` | The owner's public link |
 | `GET /profile/avatar` · `PUT` · `DELETE` | The profile photo: a JPEG or PNG body, at most 512 KB (413 beyond) |
 | `GET /u/{slug}` · `/u/{slug}/avatar` · `POST /u/{slug}/unlock` | **Public** — the profile page, its photo, and its optional security code |
-| `GET /pay/{token}` · `POST /pay/{token}/events` | **Public** — the payer's view and their activity, rate limited |
+| `GET /pay/{token}` · `POST /pay/{token}/events` | **Public** — the payer's view and their activity, rate limited; a payment keeps at most 100 events |
 | `POST /inbound/email` | **Relay only** — raw MIME pushed by the Cloudflare Email Worker, HMAC-signed |
 | `POST /dev/email/simulate` · `/dev/email/send-test` | **Development only** |
 
@@ -592,6 +593,25 @@ the description the owner wrote for the payer — and never the owner's fields, 
 it by default. It is rate limited because a token is 40 bits: enough that
 enumeration is impractical, but only while the request rate is capped.
 
+### Paging
+
+The lists that grow — payments, a payment's activity, a mailbox's inbox,
+schedules and a schedule's instalments — are read a page at a time, in the
+database:
+
+| | |
+|---|---|
+| `?limit=` | Rows in the page, 1–200 (100 when only a cursor is given) |
+| `?cursor=` | Where to continue, exactly as the previous page returned it |
+| `X-Next-Cursor` | Response header: the cursor of the following page, absent on the last |
+
+The body is still a plain JSON array, and a request with neither parameter gets
+the whole list as before (the inbox: its newest 50). A cursor is opaque — a
+position, not an offset — so rows created while a client reads are never
+skipped or repeated; one the API never issued is a `400`. `?offset=` remains on
+`/payments` and `/schedules` for clients that page by position, and gives way
+to a cursor.
+
 ### Postman
 
 [`postman/StoCash.postman_collection.json`](postman/) is a runnable end-to-end
@@ -607,7 +627,7 @@ npx newman run postman/StoCash.postman_collection.json \
   --env-var baseUrl=http://localhost:5145
 ```
 
-154 requests, 248 assertions. The dev-only folders need
+179 requests, 285 assertions. The dev-only folders need
 `ASPNETCORE_ENVIRONMENT=Development`.
 
 ---
@@ -640,12 +660,20 @@ put there to authenticate the call — is passed through untouched.
 Substituted values are percent-encoded: a value carrying an `&` would otherwise
 inject a query parameter your endpoint never expected.
 
-**Guarantees, and the lack of them.** A callback fires once, on the transition
-to `Paid` — replaying the same notification reports `AlreadyPaid` and does not
-call again. A failed call is logged and leaves the payment `Paid`: your server
-being down cannot undo a reconciliation. There is **no retry** — the outcome is
+**Guarantees, and the lack of them.** A callback is queued once, by the
+notification that moves the payment to `Paid` — replaying the same notification
+reports `AlreadyPaid` and queues nothing, and a payment you settle by hand
+(`mark-paid`, `confirm-paid`) queues none. It is made **after** the mail that
+settled the payment has been processed — after the whole batch in a worker run,
+right after the message on the relay — with a 5-second timeout, so a slow
+destination never holds mail up. A failed call (an error status, a timeout, a
+refused destination) leaves the payment `Paid` and is **tried again by each
+following worker run, up to 24 times**, then given up. Two processes that find
+the same callback owed do not both make it, but a call you answered with an
+error may have been acted on, so make the endpoint idempotent. The outcome is
 visible as `callbackNotifiedAt` on the payment, so polling `GET /payments/{id}`
-remains the fallback.
+remains the fallback. Payments settled before callbacks were queued are not
+retried.
 
 **Verifying the call.** Issue a signing key for your account first — deliveries
 made before you do carry no signature at all:
@@ -740,6 +768,11 @@ nothing .NET is resident.
 | `stocash` (API) | resident | `docker compose up -d` |
 | `stocash-worker` | one run, then exits | systemd timer (5 min) → `docker run --rm` |
 | `stocash-worker collect` | one run, then exits | systemd timer (hourly) → `docker run --rm` |
+
+The hourly `collect` run also does the housekeeping: pending requests past their
+deadline become Expired (without waiting for a notification to reach them — and
+money the bank sent before the deadline still settles them), and expired
+sessions, sign-in attempts and verification links are removed.
 
 This is what makes moving from polling to an event-driven trigger (Gmail →
 Pub/Sub → HTTP) a change of caller rather than a rewrite. See
@@ -924,9 +957,10 @@ kind and a timestamp — no IP address, no user agent, nothing identifying a
 device. That is a deliberate ceiling, not a gap to fill later.
 
 It is also the only write in the API an unauthenticated caller can make, which
-shapes it: it is rate limited like the read beside it, and it lands in its own
-table with its own vocabulary so an "opened" event is structurally incapable of
-looking like a reconciliation.
+shapes it: it is rate limited like the read beside it, a payment keeps at most
+100 events (later ones are dropped, with the same answer), and it lands in its
+own table with its own vocabulary so an "opened" event is structurally
+incapable of looking like a reconciliation.
 
 ---
 

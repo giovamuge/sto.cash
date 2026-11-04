@@ -21,8 +21,6 @@ internal sealed class ReconciliationFixture : IDisposable
 		Service = new ReconciliationService(
 			_database.Context,
 			new PaymentCandidateResolver(_database.Context, options),
-			TestCallbackNotifier.Unused(),
-			Time,
 			TestOptions.Reconciliation(),
 			TestOptions.Deployment()
 		);
@@ -32,6 +30,8 @@ internal sealed class ReconciliationFixture : IDisposable
 		new(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
 
 	public PaymentService Payments { get; }
+
+	public StoCashDbContext Context => _database.Context;
 
 	public ReconciliationService Service { get; }
 

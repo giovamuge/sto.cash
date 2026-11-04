@@ -28,11 +28,11 @@ namespace StoCash.Infrastructure.Migrations
                         .HasMaxLength(320)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER");
 
-                    b.Property<DateTimeOffset?>("ForwardingConfirmationAt")
-                        .HasColumnType("TEXT");
+                    b.Property<long?>("ForwardingConfirmationAt")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("ForwardingConfirmationCode")
                         .HasMaxLength(32)
@@ -67,8 +67,8 @@ namespace StoCash.Infrastructure.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset?>("VerifiedAt")
-                        .HasColumnType("TEXT");
+                    b.Property<long?>("VerifiedAt")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
@@ -143,12 +143,15 @@ namespace StoCash.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BodyExpiresAt")
+                        .HasFilter("\"BodyExpiresAt\" IS NOT NULL");
+
                     b.HasIndex("ExpiresAt");
 
                     b.HasIndex("ConnectedMailboxId", "MessageKey")
                         .IsUnique();
 
-                    b.HasIndex("OwnerUserId", "ConnectedMailboxId");
+                    b.HasIndex("OwnerUserId", "ConnectedMailboxId", "ReceivedAt", "Id");
 
                     b.ToTable("InboxEntries");
                 });
@@ -170,8 +173,8 @@ namespace StoCash.Infrastructure.Migrations
                     b.Property<uint>("UidValidity")
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("UpdatedAt")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
@@ -198,8 +201,8 @@ namespace StoCash.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset?>("LastPolledAt")
-                        .HasColumnType("TEXT");
+                    b.Property<long?>("LastPolledAt")
+                        .HasColumnType("INTEGER");
 
                     b.Property<byte[]>("ProtectedRefreshToken")
                         .IsRequired()
@@ -224,8 +227,8 @@ namespace StoCash.Infrastructure.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -259,8 +262,8 @@ namespace StoCash.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("DebtorLabel")
                         .HasMaxLength(100)
@@ -274,8 +277,8 @@ namespace StoCash.Infrastructure.Migrations
                     b.Property<int>("FilterFormat")
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTimeOffset?>("FirstNotificationAt")
-                        .HasColumnType("TEXT");
+                    b.Property<long?>("FirstNotificationAt")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("IbanLabel")
                         .HasMaxLength(100)
@@ -292,8 +295,8 @@ namespace StoCash.Infrastructure.Migrations
                     b.Property<int>("State")
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTimeOffset?>("VerifiedAt")
-                        .HasColumnType("TEXT");
+                    b.Property<long?>("VerifiedAt")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
@@ -317,15 +320,18 @@ namespace StoCash.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset?>("CallbackNotifiedAt")
-                        .HasColumnType("TEXT");
+                    b.Property<int>("CallbackAttemptsLeft")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("CallbackNotifiedAt")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("CallbackUrl")
                         .HasMaxLength(2048)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Currency")
                         .IsRequired()
@@ -343,14 +349,14 @@ namespace StoCash.Infrastructure.Migrations
                         .HasMaxLength(34)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset>("ExpiresAt")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("ExpiresAt")
+                        .HasColumnType("INTEGER");
 
                     b.Property<Guid>("OwnerUserId")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset?>("PaidAt")
-                        .HasColumnType("TEXT");
+                    b.Property<long?>("PaidAt")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("PayerEmail")
                         .HasMaxLength(254)
@@ -383,14 +389,19 @@ namespace StoCash.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("RemindersEnabled");
+                    b.HasIndex("CallbackAttemptsLeft")
+                        .HasFilter("\"CallbackAttemptsLeft\" > 0");
 
-                    b.HasIndex("ScheduleId");
+                    b.HasIndex("RemindersEnabled");
 
                     b.HasIndex("Token")
                         .IsUnique();
 
                     b.HasIndex("OwnerUserId", "Status");
+
+                    b.HasIndex("OwnerUserId", "CreatedAt", "Id");
+
+                    b.HasIndex("ScheduleId", "DueDate", "Id");
 
                     b.ToTable("Payments");
                 });
@@ -407,15 +418,15 @@ namespace StoCash.Infrastructure.Migrations
                     b.Property<int?>("Method")
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTimeOffset>("OccurredAt")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("OccurredAt")
+                        .HasColumnType("INTEGER");
 
                     b.Property<Guid>("PaymentId")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("PaymentId");
+                    b.HasIndex("PaymentId", "OccurredAt", "Id");
 
                     b.ToTable("PaymentLinkEvents");
                 });
@@ -432,8 +443,8 @@ namespace StoCash.Infrastructure.Migrations
                     b.Property<Guid>("PaymentId")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset>("SentAt")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("SentAt")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
@@ -452,8 +463,8 @@ namespace StoCash.Infrastructure.Migrations
                         .HasMaxLength(11)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("DisplayName")
                         .IsRequired()
@@ -512,8 +523,8 @@ namespace StoCash.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("BLOB");
 
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("DisplayName")
                         .IsRequired()
@@ -526,8 +537,8 @@ namespace StoCash.Infrastructure.Migrations
                     b.Property<bool>("IsPublished")
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTimeOffset?>("LockedUntil")
-                        .HasColumnType("TEXT");
+                    b.Property<long?>("LockedUntil")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Message")
                         .HasMaxLength(280)
@@ -548,8 +559,8 @@ namespace StoCash.Infrastructure.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("UpdatedAt")
+                        .HasColumnType("INTEGER");
 
                     b.Property<long>("Version")
                         .IsConcurrencyToken()
@@ -580,8 +591,8 @@ namespace StoCash.Infrastructure.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("UpdatedAt")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("ProfileId");
 
@@ -598,8 +609,8 @@ namespace StoCash.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Currency")
                         .IsRequired()
@@ -648,9 +659,9 @@ namespace StoCash.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("OwnerUserId");
-
                     b.HasIndex("Status");
+
+                    b.HasIndex("OwnerUserId", "CreatedAt", "Id");
 
                     b.ToTable("PaymentSchedules");
                 });

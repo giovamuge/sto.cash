@@ -12,7 +12,7 @@ namespace StoCash.Application.NotificationSources;
 /// the pasted example (dates, names, running numbers) varies between real
 /// emails.
 ///
-/// Compilation runs per template on every parse, so the scan is span-based:
+/// Compilation runs once per template per ingestion cycle, so the scan is span-based:
 /// <see cref="Regex.EnumerateMatches(ReadOnlySpan{char})"/> allocates no Match
 /// objects, and a placeholder name is compared in place. The only strings
 /// allocated are the labels actually returned.

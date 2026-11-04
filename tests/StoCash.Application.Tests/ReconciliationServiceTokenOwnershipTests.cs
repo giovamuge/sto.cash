@@ -40,8 +40,6 @@ public class ReconciliationServiceTokenOwnershipTests : IDisposable
 		new(
 			_database.Context,
 			new PaymentCandidateResolver(_database.Context, _paymentOptions),
-			TestCallbackNotifier.Unused(),
-			_timeProvider,
 			TestOptions.Reconciliation(),
 			deployment
 		);

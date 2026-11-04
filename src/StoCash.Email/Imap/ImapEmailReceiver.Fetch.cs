@@ -32,7 +32,7 @@ public sealed partial class ImapEmailReceiver
 
 	private async Task<ReceivedBatch> FetchNewMessagesAsync(
 		IMailFolder folder,
-		NotificationSourceResolver scopeLoader,
+		CycleScope cycleScope,
 		uint uidValidity,
 		uint lastProcessedUid,
 		uint tipUid,
@@ -46,7 +46,7 @@ public sealed partial class ImapEmailReceiver
 			return ReceivedBatch.Empty;
 		}
 
-		var scope = await scopeLoader.LoadScopeAsync(cancellationToken);
+		var scope = await cycleScope.GetAsync(cancellationToken);
 		var range = new UniqueIdRange(uidValidity, lastProcessedUid + 1, tipUid);
 
 		SearchQuery query = SearchQuery.Uids(range);
