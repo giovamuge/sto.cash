@@ -21,6 +21,14 @@ public sealed class ApiException(HttpStatusCode status, string? error = null)
 	public bool IsConflict => Status == HttpStatusCode.Conflict;
 
 	public bool IsNotFound => Status == HttpStatusCode.NotFound;
+
+	/// <summary>
+	/// Creating requests and accounts takes a verified address; the screen
+	/// says so instead of a generic error.
+	/// </summary>
+	public bool IsEmailNotVerified =>
+		Status == HttpStatusCode.Forbidden
+		&& Error == "https://sto.cash/problems/email-not-verified";
 }
 
 /// <summary>

@@ -66,7 +66,7 @@ public sealed class ConnectedMailboxTests(StoCashHostFactory factory)
 	public async Task Connecting_a_mailbox_issues_an_address_on_the_ingest_domain()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 
 		var mailbox = await ConnectAsync(client, session, "anna@gmail.com");
 
@@ -85,10 +85,14 @@ public sealed class ConnectedMailboxTests(StoCashHostFactory factory)
 	{
 		var client = factory.CreateClient();
 
-		var mine = await ConnectAsync(client, await SignedInSessionAsync(client), "anna@gmail.com");
+		var mine = await ConnectAsync(
+			client,
+			await SignedInSessionAsync(client, factory),
+			"anna@gmail.com"
+		);
 		var theirs = await ConnectAsync(
 			client,
-			await SignedInSessionAsync(client),
+			await SignedInSessionAsync(client, factory),
 			"anna@gmail.com"
 		);
 
@@ -99,7 +103,7 @@ public sealed class ConnectedMailboxTests(StoCashHostFactory factory)
 	public async Task The_generated_filter_forwards_to_that_mailboxs_own_address()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 
 		var mailbox = await ConnectAsync(client, session, "anna@gmail.com");
 		var source = await AddSourceAsync(client, session, mailbox.Id);
@@ -122,7 +126,7 @@ public sealed class ConnectedMailboxTests(StoCashHostFactory factory)
 		var client = factory.CreateClient();
 		var theirs = await ConnectAsync(
 			client,
-			await SignedInSessionAsync(client),
+			await SignedInSessionAsync(client, factory),
 			"anna@gmail.com"
 		);
 
@@ -130,7 +134,7 @@ public sealed class ConnectedMailboxTests(StoCashHostFactory factory)
 			client,
 			HttpMethod.Post,
 			"/notification-sources",
-			await SignedInSessionAsync(client),
+			await SignedInSessionAsync(client, factory),
 			new
 			{
 				connectedMailboxId = theirs.Id,

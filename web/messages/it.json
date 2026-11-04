@@ -37,7 +37,8 @@
 		"signOut": "Esci",
 		"discardTitle": "Annullare le modifiche?",
 		"discardChanges": "Elimina modifiche",
-		"keepEditing": "Continua a modificare"
+		"keepEditing": "Continua a modificare",
+		"verifyEmailRequired": "Conferma prima la tua email: apri il link che ti abbiamo inviato. Senza un indirizzo confermato non puoi creare richieste né conti."
 	},
 	"routeError": {
 		"title": "Qualcosa è andato storto",

@@ -16,7 +16,7 @@ public sealed class ListPagingTests(StoCashHostFactory factory) : IClassFixture<
 	public async Task Payments_come_in_pages_newest_first_and_whole_without_paging()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 		for (var amount = 1; amount <= 5; amount++)
 		{
 			var created = await SendAsync(
@@ -44,7 +44,7 @@ public sealed class ListPagingTests(StoCashHostFactory factory) : IClassFixture<
 	public async Task A_page_is_never_larger_than_the_cap()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 
 		var response = await SendAsync(
 			client,

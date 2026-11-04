@@ -79,7 +79,7 @@ public sealed class ForwardingOnboardingTests(StoCashHostFactory factory)
 	public async Task Googles_confirmation_code_reaches_the_mailbox_that_received_it()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 		var mailbox = await ConnectAsync(client, session);
 
 		Assert.Null(mailbox.ForwardingConfirmationCode);
@@ -116,7 +116,7 @@ public sealed class ForwardingOnboardingTests(StoCashHostFactory factory)
 	public async Task The_probe_is_sent_when_the_filter_is_in_place_and_connects_the_mailbox()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 		var mailbox = await ConnectAsync(client, session);
 
 		var before = ProbeCount();

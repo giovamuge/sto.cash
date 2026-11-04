@@ -515,6 +515,124 @@
 					]
 				},
 				{
+					"name": "Create payment - unverified address refused (403)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 403', function () {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"",
+									"pm.test('Says why: the address is not verified yet', function () {",
+									"    pm.expect(pm.response.json().type).to.eql(",
+									"        'https://sto.cash/problems/email-not-verified');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 10.00,\n  \"currency\": \"EUR\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/payments/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								""
+							]
+						}
+					}
+				},
+				{
+					"name": "Dev: verify my email (Development only)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', function () {",
+									"    pm.response.to.have.status(204);",
+									"});",
+									"",
+									"// Creating requests and accounts takes a verified address. In",
+									"// Development this stands in for following the emailed link."
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/dev/auth/me/verify-email",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"dev",
+								"auth",
+								"me",
+								"verify-email"
+							]
+						}
+					}
+				},
+				{
+					"name": "Me - reports the verified address",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/auth/me",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"me"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Email is verified', function () {",
+									"    pm.expect(pm.response.json().emailVerified).to.eql(true);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "Update profile - set display name and callback",
 					"request": {
 						"method": "PUT",

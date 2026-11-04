@@ -1,10 +1,13 @@
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
+using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.Abstractions;
 using StoCash.Application.Messaging;
 using StoCash.Application.NotificationSources;
 using StoCash.Email.Ingestion;
 using StoCash.Infrastructure.Persistence;
+using StoCash.Infrastructure.Persistence.Auth;
 
 namespace StoCash.Api.Endpoints;
 
@@ -36,6 +39,10 @@ public static class DevelopmentEndpoints
 
 		app.MapGet("/dev/connected-mailboxes/{id:guid}/verification-code", GetVerificationCodeAsync)
 			.WithTags("Dev - Connected mailboxes");
+
+		app.MapPost("/dev/auth/me/verify-email", VerifyMyEmailAsync)
+			.WithTags("Dev - Auth")
+			.RequireAuthorization();
 
 		return app;
 	}
@@ -96,6 +103,32 @@ public static class DevelopmentEndpoints
 		await sender.SendAsync(new OutgoingEmailMessage(request.To, request.Subject, request.Body));
 
 		return TypedResults.Ok();
+	}
+
+	/// <summary>
+	/// Proves the caller's address without the emailed link, so a scripted
+	/// run (the Postman collection) can create requests, which take a
+	/// verified address. Development only, like everything in this file.
+	/// </summary>
+	private static async Task<IResult> VerifyMyEmailAsync(
+		ClaimsPrincipal principal,
+		UserStore users,
+		TimeProvider clock,
+		CancellationToken cancellationToken
+	)
+	{
+		var user = await users.FindByIdAsync(principal.RequireUserId(), cancellationToken);
+		if (user is null)
+		{
+			return TypedResults.NotFound();
+		}
+
+		if (user.TryVerifyEmail(user.Email, clock.GetUtcNow()))
+		{
+			await users.UpdateAsync(user, cancellationToken);
+		}
+
+		return TypedResults.NoContent();
 	}
 
 	private static async Task<IResult> GetVerificationCodeAsync(Guid id, StoCashDbContext db)

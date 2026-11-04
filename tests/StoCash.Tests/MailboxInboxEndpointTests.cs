@@ -17,8 +17,8 @@ public sealed class MailboxInboxEndpointTests(StoCashHostFactory factory)
 	public async Task A_relayed_message_appears_in_its_owners_inbox_only()
 	{
 		var client = factory.CreateClient();
-		var anna = await SignedInSessionAsync(client);
-		var marco = await SignedInSessionAsync(client);
+		var anna = await SignedInSessionAsync(client, factory);
+		var marco = await SignedInSessionAsync(client, factory);
 
 		var created = await SendAsync(
 			client,

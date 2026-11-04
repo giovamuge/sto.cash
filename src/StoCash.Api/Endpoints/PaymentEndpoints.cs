@@ -23,7 +23,7 @@ public static partial class PaymentEndpoints
 			.RequireAuthorization()
 			.RequireScope(ApiScopes.Payments);
 
-		group.MapPost("/", CreateAsync);
+		group.MapPost("/", CreateAsync).RequireVerifiedEmail();
 		group.MapGet("/", ListAsync);
 		group.MapGet("/{id:guid}", GetAsync);
 		group.MapPost("/{id:guid}/confirm-paid", ConfirmPaidAsync);

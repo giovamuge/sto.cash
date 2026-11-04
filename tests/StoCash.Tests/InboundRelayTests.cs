@@ -69,7 +69,7 @@ public sealed class InboundRelayTests(StoCashHostFactory factory)
 	private async Task<(HttpClient, string, string, PaymentPayload)> ArrangeAsync()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 
 		var mailbox = await SendAsync(
 			client,

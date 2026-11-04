@@ -37,7 +37,8 @@
 		"signOut": "Sign out",
 		"discardTitle": "Discard your changes?",
 		"discardChanges": "Discard changes",
-		"keepEditing": "Keep editing"
+		"keepEditing": "Keep editing",
+		"verifyEmailRequired": "Confirm your email first: open the link we sent you. Without a confirmed address you cannot create requests or accounts."
 	},
 	"routeError": {
 		"title": "Something went wrong",

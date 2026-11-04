@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
+import { ApiError } from "@/lib/api/client"
 import * as payouts from "@/lib/api/payouts"
 import { normalizeIban } from "@/lib/banks/from-iban"
 import { handleFromInput } from "@/lib/payouts/detect"
@@ -84,8 +85,13 @@ export async function savePayoutMethodAction(
 		} else {
 			await payouts.createPayoutAccount(parsed.data)
 		}
-	} catch {
-		return { error: "payoutMethods.invalid" }
+	} catch (error) {
+		return {
+			error:
+				error instanceof ApiError && error.isEmailNotVerified
+					? "common.verifyEmailRequired"
+					: "payoutMethods.invalid",
+		}
 	}
 
 	revalidate()

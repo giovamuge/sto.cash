@@ -12,7 +12,7 @@ public sealed class ConnectedMailboxSetupTests(StoCashHostFactory factory)
 	public async Task The_mailbox_filter_carries_every_bank_in_one_rule()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 		var mailbox = await ConnectAsync(client, session);
 		await AddSourceAsync(client, session, mailbox.Id, "@intesasanpaolo.com");
 		await AddSourceAsync(client, session, mailbox.Id, "@fineco.it");
@@ -35,7 +35,7 @@ public sealed class ConnectedMailboxSetupTests(StoCashHostFactory factory)
 	public async Task A_mailbox_with_no_bank_has_no_filter()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 		var mailbox = await ConnectAsync(client, session);
 
 		var response = await SendAsync(
@@ -52,8 +52,8 @@ public sealed class ConnectedMailboxSetupTests(StoCashHostFactory factory)
 	public async Task Only_the_owner_removes_a_bank_or_a_mailbox()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
-		var stranger = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
+		var stranger = await SignedInSessionAsync(client, factory);
 		var mailbox = await ConnectAsync(client, session);
 		var source = await AddSourceAsync(client, session, mailbox.Id, "@intesasanpaolo.com");
 

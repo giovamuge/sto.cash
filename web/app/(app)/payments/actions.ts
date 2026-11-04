@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { z } from "zod"
 
+import { ApiError } from "@/lib/api/client"
 import * as payments from "@/lib/api/payments"
 import * as schedules from "@/lib/api/schedules"
 import { parseAmount } from "@/lib/money"
@@ -113,8 +114,8 @@ export async function createPaymentAction(
 				firstDueDate: dueDate,
 				occurrences: count ?? null,
 			})
-		} catch {
-			return { error: "common.genericError" }
+		} catch (error) {
+			return { error: creationError(error) }
 		}
 
 		revalidatePath("/payments", "layout")
@@ -128,8 +129,8 @@ export async function createPaymentAction(
 			dueDate,
 			reminders,
 		})
-	} catch {
-		return { error: "common.genericError" }
+	} catch (error) {
+		return { error: creationError(error) }
 	}
 
 	revalidatePath("/payments")
@@ -184,4 +185,11 @@ export async function dismissReviewAction(formData: FormData) {
 	revalidatePath(`/payments/${id}`)
 	revalidatePath("/payments")
 	revalidatePath("/review")
+}
+
+/** Why a request could not be created, as a message key. */
+function creationError(error: unknown) {
+	return error instanceof ApiError && error.isEmailNotVerified
+		? "common.verifyEmailRequired"
+		: "common.genericError"
 }

@@ -48,13 +48,24 @@ export class ApiUnavailableError extends Error {
 	}
 }
 
+/** The problem the API answers with when an action needs a verified address. */
+export const EMAIL_NOT_VERIFIED =
+	"https://sto.cash/problems/email-not-verified"
+
 export class ApiError extends Error {
 	constructor(
 		readonly status: number,
 		readonly detail: string | null,
+		/** A problem's type, when the API answered with one. */
+		readonly type: string | null = null,
 	) {
 		super(detail ?? `StoCash API returned ${status}`)
 		this.name = "ApiError"
+	}
+
+	/** Creating requests and accounts takes a verified address. */
+	get isEmailNotVerified() {
+		return this.status === 403 && this.type === EMAIL_NOT_VERIFIED
 	}
 
 	get isUnauthorized() {
@@ -128,7 +139,8 @@ export async function apiFetch<T>(
 	}
 
 	if (!response.ok) {
-		throw new ApiError(response.status, await readError(response))
+		const { error, type } = await readError(response)
+		throw new ApiError(response.status, error, type)
 	}
 
 	// 204 and empty bodies are normal for sign-out and revoke.
@@ -182,13 +194,22 @@ export async function apiFetchBytes(
  * an HTML error page from a proxy, an empty body — must not crash the parse,
  * so it degrades to null and the caller shows a generic message.
  */
-async function readError(response: Response): Promise<string | null> {
+async function readError(
+	response: Response,
+): Promise<{ error: string | null; type: string | null }> {
 	try {
 		const payload = await response.json()
-		return typeof payload?.error === "string"
-			? payload.error
-			: null
+		return {
+			error:
+				typeof payload?.error === "string"
+					? payload.error
+					: null,
+			type:
+				typeof payload?.type === "string"
+					? payload.type
+					: null,
+		}
 	} catch {
-		return null
+		return { error: null, type: null }
 	}
 }

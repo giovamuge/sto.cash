@@ -14,7 +14,7 @@ public sealed class PaymentRequestTests(StoCashHostFactory factory)
 	public async Task The_description_reaches_the_payer_page()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 
 		var created = await SendAsync(
 			client,
@@ -40,7 +40,7 @@ public sealed class PaymentRequestTests(StoCashHostFactory factory)
 	public async Task The_list_puts_the_newest_request_first()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 
 		foreach (var description in new[] { "first", "second", "third" })
 		{

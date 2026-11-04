@@ -78,7 +78,7 @@ public sealed class SignInFlowTests(StoCashHostFactory factory) : IClassFixture<
 	public async Task SignOut_EndsTheSessionImmediately()
 	{
 		var client = factory.CreateClient();
-		var token = await SignedInSessionAsync(client);
+		var token = await SignedInSessionAsync(client, factory);
 
 		await SendAsync(client, HttpMethod.Post, "/auth/sign-out", token);
 

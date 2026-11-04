@@ -14,7 +14,7 @@ public sealed class ApiKeyScopeTests(StoCashHostFactory factory) : IClassFixture
 	public async Task A_key_cannot_issue_keys_or_rotate_the_webhook_secret()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 		var key = await CreateKeyAsync(client, session, scopes: null);
 
 		var issue = await SendAsync(
@@ -34,7 +34,7 @@ public sealed class ApiKeyScopeTests(StoCashHostFactory factory) : IClassFixture
 	public async Task A_read_scope_reaches_its_area_to_read_and_nothing_else()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 		var key = await CreateKeyAsync(client, session, scopes: ["payments:read"]);
 
 		var list = await SendAsync(client, HttpMethod.Get, "/payments", key);
@@ -56,7 +56,7 @@ public sealed class ApiKeyScopeTests(StoCashHostFactory factory) : IClassFixture
 	public async Task An_unknown_scope_is_refused_rather_than_issued()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 
 		var response = await SendAsync(
 			client,

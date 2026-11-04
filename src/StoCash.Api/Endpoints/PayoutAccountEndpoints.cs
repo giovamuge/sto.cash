@@ -19,7 +19,7 @@ public static partial class PayoutAccountEndpoints
 			.RequireAuthorization()
 			.RequireScope(ApiScopes.Accounts);
 
-		group.MapPost("/", CreateAsync);
+		group.MapPost("/", CreateAsync).RequireVerifiedEmail();
 		group.MapGet("/", ListAsync);
 		group.MapPut("/{id:guid}", UpdateAsync);
 		group.MapPost("/{id:guid}/default", SetDefaultAsync);

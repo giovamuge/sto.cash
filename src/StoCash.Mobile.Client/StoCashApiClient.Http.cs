@@ -90,9 +90,13 @@ public sealed partial class StoCashApiClient
 			if (text.Length is > 0 and < 4096)
 			{
 				using var document = JsonDocument.Parse(text);
+				// The reason is either our own {"error": …} or a problem's type.
 				if (
 					document.RootElement.ValueKind == JsonValueKind.Object
-					&& document.RootElement.TryGetProperty("error", out var value)
+					&& (
+						document.RootElement.TryGetProperty("error", out var value)
+						|| document.RootElement.TryGetProperty("type", out value)
+					)
 					&& value.ValueKind == JsonValueKind.String
 				)
 				{
