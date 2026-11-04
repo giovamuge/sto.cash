@@ -7,8 +7,7 @@ import { ApiError } from "@/lib/api/client"
 import * as sources from "@/lib/api/notification-sources"
 import { disableDetection, enableDetection } from "@/lib/api/payouts"
 import { findBank } from "@/lib/banks/catalog"
-
-export type ActionState = { error?: string }
+import type { FormState } from "@/lib/form"
 
 const ACCOUNT_PAGE = "/payout-methods/[id]"
 
@@ -30,9 +29,9 @@ const detectionSchema = z.object({
  * mail is taken for this account's.
  */
 export async function enableDetectionAction(
-	_previous: ActionState,
+	_previous: FormState,
 	formData: FormData,
-): Promise<ActionState> {
+): Promise<FormState> {
 	const parsed = detectionSchema.safeParse({
 		account: formData.get("account"),
 		mailbox: formData.get("mailbox"),
@@ -79,9 +78,9 @@ const templateSchema = z.object({
 })
 
 export async function createTemplateAction(
-	_previous: ActionState,
+	_previous: FormState,
 	formData: FormData,
-): Promise<ActionState> {
+): Promise<FormState> {
 	const sourceId = formData.get("sourceId")
 	if (typeof sourceId !== "string") {
 		return { error: "common.genericError" }

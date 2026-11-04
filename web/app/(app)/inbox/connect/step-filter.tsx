@@ -1,10 +1,10 @@
 import { getTranslations } from "next-intl/server"
 
 import { ProbeForm } from "@/app/(app)/inbox/connect/probe-form"
-import { CopyButton } from "@/components/copy-button"
 import { ButtonLink } from "@/components/ui/button"
 import { listNotificationSources } from "@/lib/api/notification-sources"
 import type { ConnectedMailbox } from "@/lib/api/types"
+import { CopyableValue } from "@/components/copyable-value"
 
 /**
  * The owner writes the rule in their own mail, by hand: forward to this
@@ -33,17 +33,16 @@ export async function StepFilter({
 				<li>{t("manual.create")}</li>
 				<li>
 					{t("manual.forward")}
-					<div className="mt-2 flex flex-wrap items-center gap-2 rounded-tile border-2 border-ink bg-paper-200 p-2.5">
-						<code className="min-w-0 flex-1 break-all font-mono text-body font-bold">
-							{mailbox.ingestAddress}
-						</code>
-						<CopyButton
-							value={mailbox.ingestAddress ?? ""}
-							label={common("copy")}
-							copiedLabel={common("copied")}
-							size="xs"
-						/>
-					</div>
+					<CopyableValue
+						variant="row"
+						value={mailbox.ingestAddress ?? ""}
+						copy={common("copy")}
+						copied={common("copied")}
+						accessibleLabel={common("copyNamed", {
+							name: mailbox.ingestAddress ?? "",
+						})}
+						className="mt-2"
+					/>
 				</li>
 				<li>
 					{t("manual.match")}
@@ -58,7 +57,7 @@ export async function StepFilter({
 				<li>{t("manual.spam")}</li>
 			</ol>
 
-			<p className="rounded-xl bg-paper-200 px-3 py-2 text-xs text-ink-700">
+			<p className="rounded-tile bg-paper-200 px-3 py-2 text-xs text-ink-700">
 				🔒 {t("privacy")}
 			</p>
 

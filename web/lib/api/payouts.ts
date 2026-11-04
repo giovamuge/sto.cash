@@ -2,7 +2,8 @@ import "server-only"
 
 import { cache } from "react"
 
-import { apiFetch, path } from "@/lib/api/client"
+import { apiFetch } from "@/lib/api/client"
+import { path } from "@/lib/api/url"
 
 export type PayoutAccount = {
 	id: string

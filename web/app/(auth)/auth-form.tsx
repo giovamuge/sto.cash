@@ -2,9 +2,9 @@
 
 import { useActionState, useEffect, useRef } from "react"
 
-import type { AuthState } from "@/app/(auth)/actions"
 import { SubmitButton } from "@/components/submit-button"
 import { FormError } from "@/components/ui/field"
+import type { FormState } from "@/lib/form"
 
 /** The events React's change handling hears from a text field. */
 const EDITS = ["input", "change"]
@@ -22,13 +22,13 @@ export function AuthForm({
 	children,
 }: {
 	action: (
-		state: AuthState,
+		state: FormState,
 		formData: FormData,
-	) => Promise<AuthState>
+	) => Promise<FormState>
 	submitLabel: string
 	children: React.ReactNode
 }) {
-	const [state, formAction] = useActionState<AuthState, FormData>(
+	const [state, formAction] = useActionState<FormState, FormData>(
 		action,
 		{},
 	)

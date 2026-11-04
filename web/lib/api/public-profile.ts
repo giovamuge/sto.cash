@@ -2,6 +2,7 @@ import "server-only"
 
 import type { PublicPayee } from "@/lib/api/public"
 import { callerHeaders } from "@/lib/api/caller"
+import { apiUrl, path } from "@/lib/api/url"
 
 /**
  * A visitor's view of sto.cash/{slug}. Fetched without the authenticated
@@ -28,8 +29,15 @@ export type UnlockResult =
 	| { kind: "locked" }
 	| { kind: "unavailable" }
 
-const BASE_URL =
-	process.env.STOCASH_API_URL ?? "http://localhost:5145"
+/** The visitor's address for the API's limits, and the code they unlocked with. */
+async function visitorHeaders(
+	accessToken: string | undefined,
+): Promise<Record<string, string>> {
+	return {
+		...(await callerHeaders()),
+		...(accessToken ? { "X-Profile-Access": accessToken } : {}),
+	}
+}
 
 export async function getPublicProfile(
 	slug: string,
@@ -37,18 +45,10 @@ export async function getPublicProfile(
 ): Promise<PublicProfileResult> {
 	let response: Response
 	try {
-		response = await fetch(
-			`${BASE_URL}/u/${encodeURIComponent(slug)}`,
-			{
-				headers: {
-					...(await callerHeaders()),
-					...(accessToken
-						? { "X-Profile-Access": accessToken }
-						: {}),
-				},
-				cache: "no-store",
-			},
-		)
+		response = await fetch(apiUrl(path`/u/${slug}`), {
+			headers: await visitorHeaders(accessToken),
+			cache: "no-store",
+		})
 	} catch {
 		return { kind: "unavailable" }
 	}
@@ -68,24 +68,23 @@ export async function getPublicProfile(
 }
 
 /**
- * The profile picture as a data URL, read under the same access as the page,
- * or null. Inlined rather than linked: the picture of a page behind a code
- * needs the access header, which an <img> cannot send.
+ * The profile picture, read under the same access as the page, or null. Served
+ * by a route of our own rather than inlined: the picture of a page behind a
+ * code needs the access header, which an <img> cannot send, and inlined bytes
+ * would travel in the HTML on every render.
  */
 export async function getPublicAvatar(
 	slug: string,
 	accessToken: string | undefined,
-): Promise<string | null> {
+): Promise<{
+	data: Uint8Array
+	type: "image/png" | "image/jpeg"
+} | null> {
 	try {
 		const response = await fetch(
-			`${BASE_URL}/u/${encodeURIComponent(slug)}/avatar`,
+			apiUrl(path`/u/${slug}/avatar`),
 			{
-				headers: {
-					...(await callerHeaders()),
-					...(accessToken
-						? { "X-Profile-Access": accessToken }
-						: {}),
-				},
+				headers: await visitorHeaders(accessToken),
 				cache: "no-store",
 			},
 		)
@@ -96,8 +95,10 @@ export async function getPublicAvatar(
 		if (type !== "image/png" && type !== "image/jpeg") {
 			return null
 		}
-		const bytes = Buffer.from(await response.arrayBuffer())
-		return `data:${type};base64,${bytes.toString("base64")}`
+		return {
+			data: new Uint8Array(await response.arrayBuffer()),
+			type,
+		}
 	} catch {
 		return null
 	}
@@ -109,18 +110,15 @@ export async function unlockProfile(
 ): Promise<UnlockResult> {
 	let response: Response
 	try {
-		response = await fetch(
-			`${BASE_URL}/u/${encodeURIComponent(slug)}/unlock`,
-			{
-				method: "POST",
-				headers: {
-					...(await callerHeaders()),
-					"Content-Type": "application/json",
-				},
-				body: JSON.stringify({ passcode }),
-				cache: "no-store",
+		response = await fetch(apiUrl(path`/u/${slug}/unlock`), {
+			method: "POST",
+			headers: {
+				...(await callerHeaders()),
+				"Content-Type": "application/json",
 			},
-		)
+			body: JSON.stringify({ passcode }),
+			cache: "no-store",
+		})
 	} catch {
 		return { kind: "unavailable" }
 	}

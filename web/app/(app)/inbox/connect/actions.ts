@@ -10,24 +10,22 @@ import {
 	sendMailboxProbe,
 	setProbeKeywords,
 } from "@/lib/api/connected-mailboxes"
+import { text, type FormState } from "@/lib/form"
 import {
 	FORWARDING_KINDS,
 	filterFormatOf,
 	type ForwardingKind,
 } from "@/lib/mailboxes/forwarding-kind"
+import {
+	checkPhrases,
+	readPhrases,
+} from "@/lib/mailboxes/probe-keywords"
 
 /**
  * Every step ends in a redirect carrying only ids. The connect page then works
  * out the next step from the server's own records, so these actions never
  * have to know what comes after them.
  */
-export type ConnectState = { error?: string }
-
-function text(value: FormDataEntryValue | null) {
-	const trimmed = typeof value === "string" ? value.trim() : ""
-	return trimmed.length > 0 ? trimmed : undefined
-}
-
 function connectUrl(mailboxId: string, account?: string) {
 	const query = new URLSearchParams({ mailbox: mailboxId })
 	if (account) {
@@ -44,9 +42,9 @@ const mailboxSchema = z.object({
 })
 
 export async function connectMailboxAction(
-	_previous: ConnectState,
+	_previous: FormState,
 	formData: FormData,
-): Promise<ConnectState> {
+): Promise<FormState> {
 	const parsed = mailboxSchema.safeParse({
 		address: formData.get("address"),
 		kind: formData.get("kind") ?? "Other",
@@ -78,18 +76,6 @@ export async function connectMailboxAction(
 	redirect(connectUrl(mailbox.id, text(formData.get("account"))))
 }
 
-const KEYWORD_LIMIT = { count: 5, length: 60 } as const
-
-/** One phrase per line; blank lines dropped. */
-function phrases(value: FormDataEntryValue | null) {
-	return typeof value === "string"
-		? value
-				.split(/\r?\n/)
-				.map((line) => line.trim())
-				.filter((line) => line.length > 0)
-		: []
-}
-
 /**
  * "My filter is in place — send the test." The owner says how their filter
  * picks the mail: by words, which the test then carries, or by sender, in
@@ -98,30 +84,23 @@ function phrases(value: FormDataEntryValue | null) {
  * tells the page when to offer help.
  */
 export async function sendProbeAction(
-	_previous: ConnectState,
+	_previous: FormState,
 	formData: FormData,
-): Promise<ConnectState> {
+): Promise<FormState> {
 	const mailboxId = text(formData.get("mailbox"))
 	if (!mailboxId) {
 		return { error: "common.genericError" }
 	}
 
-	const keywords =
-		formData.get("mode") === "keywords"
-			? phrases(formData.get("keywords"))
-			: []
-	if (
-		formData.get("mode") === "keywords" &&
-		keywords.length === 0
-	) {
+	const byWords = formData.get("mode") === "keywords"
+	const keywords = byWords
+		? readPhrases(text(formData.get("keywords")))
+		: []
+	const problem = checkPhrases(keywords, { required: byWords })
+	if (problem === "required") {
 		return { error: "connect.filter.keywordsRequired" }
 	}
-	if (
-		keywords.length > KEYWORD_LIMIT.count ||
-		keywords.some(
-			(keyword) => keyword.length > KEYWORD_LIMIT.length,
-		)
-	) {
+	if (problem === "tooLong") {
 		return { error: "connect.filter.keywordsTooLong" }
 	}
 

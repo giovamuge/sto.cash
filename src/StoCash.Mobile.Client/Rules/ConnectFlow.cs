@@ -25,7 +25,8 @@ public sealed record ConnectState(
 
 /// <summary>
 /// Which step of connecting an email to show — the same function as the web
-/// console's email/connect/resolve-step.ts, so leaving the flow on one and
+/// console's resolveStep (web/lib/mailboxes/resolve-step.ts), tested with the
+/// same cases, so leaving the flow on one and
 /// resuming it on the other lands on the same step. The email is connected on
 /// its own, apart from any account: accounts are linked to it afterwards, each
 /// from its own screen. Google's confirmation comes before the filter, because

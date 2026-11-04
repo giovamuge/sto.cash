@@ -1,23 +1,27 @@
-"use client"
-
 import Link from "next/link"
-import { useState } from "react"
-import { SubmitButton } from "@/components/submit-button"
-import { useTranslations } from "next-intl"
+import { getTranslations } from "next-intl/server"
 
 import {
-	deletePayoutMethodAction,
-	setDefaultPayoutMethodAction,
+	deletePayoutAccountAction,
+	setDefaultPayoutAccountAction,
 } from "@/app/(app)/payout-methods/actions"
-import { MethodForm } from "@/app/(app)/payout-methods/method-form"
-import { Button, ButtonLink } from "@/components/ui/button"
+import { EditableAccount } from "@/app/(app)/payout-methods/editable-account"
+import { ConfirmSubmit } from "@/components/confirm-submit"
+import { SubmitButton } from "@/components/submit-button"
+import { ButtonLink } from "@/components/ui/button"
 import { MethodIcon } from "@/components/ui/method-icon"
 import { Tag } from "@/components/ui/pill"
 import type { PayoutAccount } from "@/lib/api/payouts"
+import { bankFromIban } from "@/lib/banks/from-iban"
+import { formatIban } from "@/lib/banks/iban"
 import type { BankStatus } from "@/lib/mailboxes/bank-status"
-import { bankFromIban, formatIban } from "@/lib/banks/from-iban"
 import { handleLink } from "@/lib/pay/links"
-import { handleOf, primaryMethodOf } from "@/lib/payouts/method"
+import {
+	displayKindOf,
+	handleOf,
+	primaryMethodOf,
+} from "@/lib/payouts/method"
+import { NoteBox } from "@/components/ui/section-parts"
 
 /**
  * Whether payments into the account are noticed on their own: null when
@@ -29,36 +33,65 @@ export type DetectionSummary = BankStatus | null
  * One account: what a payer will see, and the three things an owner does with
  * it — edit, make default, delete.
  *
- * Editing happens in place, in the same form used to add, so there is one way
- * to fill an IBAN in the whole console. Deleting asks once, inline, rather
- * than through a browser dialog that blocks the page.
+ * Everything here renders on the server; only the switch into the edit form
+ * is a client component (EditableAccount), so the bank register behind the
+ * account's name stays out of the browser. Editing happens in place, in the
+ * same form used to add, so there is one way to fill an IBAN in the whole
+ * console. Deleting asks once, inline, rather than through a browser dialog
+ * that blocks the page.
  */
-export function AccountCard({
+export async function AccountCard({
 	account,
 	detection,
 }: {
 	account: PayoutAccount
 	detection: DetectionSummary
 }) {
-	const t = useTranslations("payoutMethods")
-	const [editing, setEditing] = useState(false)
-	const [confirming, setConfirming] = useState(false)
-	const kind = primaryMethodOf(account) ?? "iban"
-
-	if (editing) {
-		return (
-			<div className="anim-reveal border-b border-paper-300 bg-paper-100 p-4 last:border-b-0">
-				<MethodForm
-					kind={kind}
-					account={account}
-					onDone={() => setEditing(false)}
-				/>
-			</div>
-		)
-	}
+	const t = await getTranslations("payoutMethods")
+	const common = await getTranslations("common")
+	const kind = displayKindOf(account)
 
 	return (
-		<div className="flex flex-col gap-3 border-b border-paper-300 p-4 last:border-b-0">
+		<EditableAccount
+			account={account}
+			kind={kind}
+			actions={
+				<>
+					{account.isDefault ? null : (
+						<form action={setDefaultPayoutAccountAction}>
+							<input
+								type="hidden"
+								name="id"
+								value={account.id}
+							/>
+							<SubmitButton
+								variant="ghost"
+								size="xs"
+								aria-label={common("named", {
+									label: t("makeDefault"),
+									name: account.displayName,
+								})}
+							>
+								☆ {t("makeDefault")}
+							</SubmitButton>
+						</form>
+					)}
+					<span className="flex-1" />
+					<ConfirmSubmit
+						action={deletePayoutAccountAction}
+						fields={{ id: account.id }}
+						label={t("remove")}
+						accessibleLabel={common("named", {
+							label: t("remove"),
+							name: account.displayName,
+						})}
+						confirm={t("removeConfirm")}
+						keep={t("keep")}
+						size="xs"
+					/>
+				</>
+			}
+		>
 			<div className="flex items-start gap-3">
 				<MethodIcon kind={kind} />
 				<div className="min-w-0 flex-1">
@@ -77,71 +110,12 @@ export function AccountCard({
 			</div>
 
 			<Detection accountId={account.id} detection={detection} />
-
-			<div className="flex flex-wrap items-center gap-2">
-				<Button
-					type="button"
-					variant="outline"
-					size="xs"
-					onClick={() => setEditing(true)}
-				>
-					{t("edit")}
-				</Button>
-				{account.isDefault ? null : (
-					<form action={setDefaultPayoutMethodAction}>
-						<input
-							type="hidden"
-							name="id"
-							value={account.id}
-						/>
-						<SubmitButton variant="ghost" size="xs">
-							☆ {t("makeDefault")}
-						</SubmitButton>
-					</form>
-				)}
-				<span className="flex-1" />
-				{confirming ? (
-					<form
-						action={deletePayoutMethodAction}
-						className="anim-pop flex items-center gap-2"
-					>
-						<input
-							type="hidden"
-							name="id"
-							value={account.id}
-						/>
-						<span className="text-xs font-bold">
-							{t("removeConfirm")}
-						</span>
-						<Button
-							type="button"
-							variant="ghost"
-							size="xs"
-							onClick={() => setConfirming(false)}
-						>
-							{t("keep")}
-						</Button>
-						<SubmitButton variant="danger" size="xs">
-							{t("remove")}
-						</SubmitButton>
-					</form>
-				) : (
-					<Button
-						type="button"
-						variant="ghost"
-						size="xs"
-						onClick={() => setConfirming(true)}
-					>
-						{t("remove")}
-					</Button>
-				)}
-			</div>
-		</div>
+		</EditableAccount>
 	)
 }
 
-function Summary({ account }: { account: PayoutAccount }) {
-	const t = useTranslations("payoutMethods")
+async function Summary({ account }: { account: PayoutAccount }) {
+	const t = await getTranslations("payoutMethods")
 
 	if (account.iban) {
 		const bank = bankFromIban(account.iban)
@@ -187,21 +161,21 @@ function Summary({ account }: { account: PayoutAccount }) {
  * watched sender collects payments that never reconcile, and this is the one
  * place that says so next to the account it concerns.
  */
-function Detection({
+async function Detection({
 	accountId,
 	detection,
 }: {
 	accountId: string
 	detection: DetectionSummary
 }) {
-	const t = useTranslations("payoutMethods")
+	const t = await getTranslations("payoutMethods")
 	const href = `/payout-methods/${accountId}`
 
 	if (detection === "receiving" || detection === "waiting") {
 		return (
 			<Link
 				href={href}
-				className="rounded-xl border-2 border-moss bg-moss/10 px-3 py-2 text-xs font-bold text-moss no-underline"
+				className="rounded-tile border-2 border-moss bg-moss/10 px-3 py-2 text-xs font-bold text-moss no-underline"
 			>
 				● {t(`detection.${detection}`)} →
 			</Link>
@@ -209,7 +183,7 @@ function Detection({
 	}
 
 	return (
-		<div className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-dashed border-paper-400 bg-paper-200 px-3 py-2">
+		<NoteBox className="flex flex-wrap items-center gap-2 bg-paper-200 px-3 py-2">
 			<p className="flex-1 text-xs text-ink-700">
 				{detection
 					? t(`detection.${detection}`)
@@ -221,6 +195,6 @@ function Detection({
 					: t("detection.enable")}{" "}
 				→
 			</ButtonLink>
-		</div>
+		</NoteBox>
 	)
 }

@@ -1,15 +1,13 @@
 import { getFormatter, getTranslations } from "next-intl/server"
 
-import { SubmitButton } from "@/components/submit-button"
-import {
-	confirmPaidAction,
-	dismissReviewAction,
-} from "@/app/(app)/payments/actions"
+import { EmptyState, SectionRow } from "@/components/ui/section-parts"
+import { ReviewActions } from "@/app/(app)/payments/review-actions"
 import { PollStatus } from "@/components/poll-status"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { Section } from "@/components/ui/section"
 import { formatAge } from "@/lib/age"
 import { listPayments } from "@/lib/api/payments"
+import { formatMoney } from "@/lib/format"
 
 /**
  * Where ambiguity goes to be resolved by a person.
@@ -20,6 +18,7 @@ import { listPayments } from "@/lib/api/payments"
  */
 export default async function ReviewPage() {
 	const t = await getTranslations("payments")
+	const age = await getTranslations("age")
 	const format = await getFormatter()
 
 	const payments = await listPayments("NeedsReview")
@@ -39,14 +38,12 @@ export default async function ReviewPage() {
 					drop="ember"
 				>
 					{payments.length === 0 ? (
-						<p className="px-4 py-10 text-center text-xs text-ink-600">
-							{t("review.empty")}
-						</p>
+						<EmptyState>{t("review.empty")}</EmptyState>
 					) : (
 						payments.map((payment) => (
-							<div
+							<SectionRow
 								key={payment.id}
-								className="grid items-center gap-5 border-b border-paper-300 p-4 last:border-b-0 sm:grid-cols-[1fr_220px]"
+								className="grid items-center gap-5 p-4 sm:grid-cols-[1fr_220px]"
 							>
 								<div>
 									<div className="text-lead font-bold">
@@ -54,13 +51,10 @@ export default async function ReviewPage() {
 											{payment.token}
 										</span>{" "}
 										·{" "}
-										{format.number(
+										{formatMoney(
+											format,
 											payment.amount,
-											{
-												style: "currency",
-												currency:
-													payment.currency,
-											},
+											payment.currency,
 										)}
 									</div>
 									<p className="mt-1 text-xs text-ink-700">
@@ -69,48 +63,22 @@ export default async function ReviewPage() {
 									<p className="mt-1 text-xs text-ink-600">
 										{t("createdAgo", {
 											age: formatAge(
+												age,
 												payment.createdAt,
 											),
 										})}
 									</p>
 								</div>
-								<div className="flex gap-2">
-									<form
-										action={confirmPaidAction}
-										className="flex-1"
-									>
-										<input
-											type="hidden"
-											name="id"
-											value={payment.id}
-										/>
-										<SubmitButton
-											variant="honey"
-											size="sm"
-											className="w-full"
-										>
-											{t("review.confirm")}
-										</SubmitButton>
-									</form>
-									<form
-										action={dismissReviewAction}
-										className="flex-1"
-									>
-										<input
-											type="hidden"
-											name="id"
-											value={payment.id}
-										/>
-										<SubmitButton
-											variant="outline"
-											size="sm"
-											className="w-full"
-										>
-											{t("review.dismiss")}
-										</SubmitButton>
-									</form>
-								</div>
-							</div>
+								<ReviewActions
+									id={payment.id}
+									name={
+										payment.description ??
+										payment.payerName ??
+										payment.token
+									}
+									layout="fill"
+								/>
+							</SectionRow>
 						))
 					)}
 				</Section>

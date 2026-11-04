@@ -38,7 +38,7 @@ export function RouteError({
 				<h1
 					ref={heading}
 					tabIndex={-1}
-					className="text-xl font-extrabold focus:outline-none"
+					className="text-display-xs font-extrabold focus:outline-none"
 				>
 					{t("title")}
 				</h1>

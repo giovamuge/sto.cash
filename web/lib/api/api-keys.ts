@@ -1,6 +1,7 @@
 import "server-only"
 
-import { apiFetch, path } from "@/lib/api/client"
+import { apiFetch } from "@/lib/api/client"
+import { path } from "@/lib/api/url"
 import type { ApiKey, IssuedApiKey } from "@/lib/api/types"
 
 export function listApiKeys() {

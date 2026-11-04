@@ -11,7 +11,7 @@ import { listConnectedMailboxes } from "@/lib/api/connected-mailboxes"
 import { listNotificationSources } from "@/lib/api/notification-sources"
 import { listPayments } from "@/lib/api/payments"
 import { listPayoutAccounts } from "@/lib/api/payouts"
-import { accountStatus } from "@/lib/mailboxes/bank-status"
+import { linkIndex } from "@/lib/mailboxes/links"
 
 /** How many requests the front page shows before "See all". */
 const RECENT = 5
@@ -33,6 +33,7 @@ export default async function HomePage() {
 			listNotificationSources().catch(() => []),
 			listConnectedMailboxes().catch(() => []),
 		])
+	const links = linkIndex({ accounts, sources, mailboxes })
 	const name = user.displayName?.trim()
 	const open = payments.filter(
 		(payment) => payment.status === "Pending",
@@ -63,11 +64,7 @@ export default async function HomePage() {
 				<AccountPreview
 					accounts={accounts.map((account) => ({
 						account,
-						status: accountStatus(
-							account,
-							sources,
-							mailboxes,
-						),
+						status: links.statusOf(account),
 					}))}
 				/>
 

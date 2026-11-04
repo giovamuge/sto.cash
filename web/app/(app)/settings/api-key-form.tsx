@@ -37,6 +37,9 @@ export function ApiKeyForm() {
 						value={state.secret}
 						label={common("copy")}
 						copiedLabel={common("copied")}
+						accessibleLabel={common("copyNamed", {
+							name: t("title"),
+						})}
 					/>
 				</div>
 			) : null}
@@ -53,7 +56,7 @@ export function ApiKeyForm() {
 					<Input
 						id="key-name"
 						name="name"
-						placeholder="Deploy script"
+						placeholder={t("namePlaceholder")}
 						required
 					/>
 				</Field>

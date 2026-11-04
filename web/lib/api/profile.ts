@@ -70,10 +70,7 @@ export function removeProfileAvatar() {
 	return apiFetch<void>("/profile/avatar", { method: "DELETE" })
 }
 
-/** The owner's own picture as a data URL, or null when there is none. */
-export async function getOwnAvatar(): Promise<string | null> {
-	const image = await apiFetchBytes("/profile/avatar")
-	return image
-		? `data:${image.type};base64,${Buffer.from(image.data).toString("base64")}`
-		: null
+/** The owner's own picture, or null when there is none or it cannot be read. */
+export function getOwnAvatar() {
+	return apiFetchBytes("/profile/avatar")
 }

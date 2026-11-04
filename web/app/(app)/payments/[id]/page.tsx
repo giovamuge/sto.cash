@@ -1,11 +1,10 @@
+import { Suspense } from "react"
 import { notFound } from "next/navigation"
 import { getFormatter, getTranslations } from "next-intl/server"
-import { SubmitButton } from "@/components/submit-button"
 
-import {
-	confirmPaidAction,
-	dismissReviewAction,
-} from "@/app/(app)/payments/actions"
+import { formatMoment, formatMoney } from "@/lib/format"
+import { Detail, SectionNote } from "@/components/ui/section-parts"
+import { ReviewActions } from "@/app/(app)/payments/review-actions"
 import { PaymentActivity } from "@/app/(app)/payments/[id]/activity"
 import { CollectionPanel } from "@/app/(app)/payments/[id]/collection-panel"
 import { CopyButton } from "@/components/copy-button"
@@ -14,8 +13,13 @@ import { PaymentStatusBadge } from "@/components/ui/badge"
 import { ButtonLink } from "@/components/ui/button"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { Section } from "@/components/ui/section"
+import { SectionSkeleton } from "@/components/ui/skeleton"
 import { ApiError } from "@/lib/api/client"
-import { getPayment } from "@/lib/api/payments"
+import {
+	getPayment,
+	getPaymentActivity,
+	getPaymentNotices,
+} from "@/lib/api/payments"
 import { SharePanel } from "@/components/share/share-panel"
 import { FormError, FormSuccess } from "@/components/ui/field"
 import { publicUrl } from "@/lib/public-url"
@@ -36,6 +40,12 @@ export default async function PaymentPage({
 		searchParams,
 	])
 
+	// The two secondary sections need only the id, so they start with the
+	// payment instead of after it, and stream in behind it. A failed read is
+	// null, said as such in the section, so nothing here can reject unseen.
+	const activity = getPaymentActivity(id).catch(() => null)
+	const notices = getPaymentNotices(id).catch(() => null)
+
 	const payment = await getPayment(id).catch((error) => {
 		// A payment belonging to someone else answers 404 as well — the API
 		// scopes every lookup by owner, so there is nothing extra to check.
@@ -45,10 +55,11 @@ export default async function PaymentPage({
 		throw error
 	})
 
-	const amount = format.number(payment.amount, {
-		style: "currency",
-		currency: payment.currency,
-	})
+	const amount = formatMoney(
+		format,
+		payment.amount,
+		payment.currency,
+	)
 
 	return (
 		<>
@@ -95,21 +106,27 @@ export default async function PaymentPage({
 				) : null}
 
 				{payment.status === "Pending" ? (
-					<SharePanel
-						title={share("requestTitle")}
-						url={publicUrl(`/pay/${payment.token}`)}
-						subject={share("requestSubject", { amount })}
-						message={
-							payment.description
-								? share("requestMessageFor", {
-										amount,
-										description:
-											payment.description,
-									})
-								: share("requestMessage", { amount })
-						}
-						hint={share("requestHint")}
-					/>
+					<Suspense fallback={<SectionSkeleton />}>
+						<SharePanel
+							title={share("requestTitle")}
+							url={publicUrl(`/pay/${payment.token}`)}
+							subject={share("requestSubject", {
+								amount,
+							})}
+							message={
+								payment.description
+									? share("requestMessageFor", {
+											amount,
+											description:
+												payment.description,
+										})
+									: share("requestMessage", {
+											amount,
+										})
+							}
+							hint={share("requestHint")}
+						/>
+					</Suspense>
 				) : null}
 
 				<Section
@@ -126,7 +143,7 @@ export default async function PaymentPage({
 							<div className="micro-label">
 								{t("amount")}
 							</div>
-							<div className="font-mono text-3xl font-extrabold tabular-nums">
+							<div className="font-mono text-display font-extrabold tabular-nums">
 								{amount}
 							</div>
 						</div>
@@ -135,13 +152,19 @@ export default async function PaymentPage({
 								{t("token")}
 							</div>
 							<div className="mt-1 flex flex-wrap items-center gap-3">
-								<code className="rounded-xl border-2 border-ink bg-paper-50 px-3 py-1.5 font-mono text-lg font-bold text-ember">
+								<code className="rounded-tile border-2 border-ink bg-paper-50 px-3 py-1.5 font-mono text-callout font-bold text-ember">
 									{payment.token}
 								</code>
 								<CopyButton
 									value={payment.token}
 									label={common("copy")}
 									copiedLabel={common("copied")}
+									accessibleLabel={common(
+										"copyNamed",
+										{
+											name: t("token"),
+										},
+									)}
 								/>
 							</div>
 							<p className="mt-2 text-xs text-ink-700">
@@ -150,50 +173,30 @@ export default async function PaymentPage({
 						</div>
 					</div>
 
-					<dl className="grid gap-x-6 gap-y-3 border-t-2 border-dashed border-paper-400 bg-paper-200 p-4 sm:grid-cols-2 lg:grid-cols-4">
-						<Row
-							label={t("created")}
-							value={format.dateTime(
-								new Date(payment.createdAt),
-								{
-									dateStyle: "medium",
-									timeStyle: "short",
-								},
-							)}
-						/>
-						<Row
-							label={t("expires")}
-							value={format.dateTime(
-								new Date(payment.expiresAt),
-								{
-									dateStyle: "medium",
-									timeStyle: "short",
-								},
-							)}
-						/>
-						<Row
-							label={t("paidAt")}
-							value={
-								payment.paidAt
-									? format.dateTime(
-											new Date(payment.paidAt),
-											{
-												dateStyle: "medium",
-												timeStyle: "short",
-											},
-										)
-									: common("none")
-							}
-						/>
-						<Row
+					<SectionNote
+						as="dl"
+						inset
+						className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4"
+					>
+						<Detail label={t("created")}>
+							{formatMoment(format, payment.createdAt)}
+						</Detail>
+						<Detail label={t("expires")}>
+							{formatMoment(format, payment.expiresAt)}
+						</Detail>
+						<Detail label={t("paidAt")}>
+							{payment.paidAt
+								? formatMoment(format, payment.paidAt)
+								: common("none")}
+						</Detail>
+						<Detail
 							label={t("expectedIban")}
-							value={
-								payment.expectedPayerIban ??
-								common("none")
-							}
 							mono={Boolean(payment.expectedPayerIban)}
-						/>
-					</dl>
+						>
+							{payment.expectedPayerIban ??
+								common("none")}
+						</Detail>
+					</SectionNote>
 				</Section>
 
 				{payment.status === "NeedsReview" ? (
@@ -206,67 +209,36 @@ export default async function PaymentPage({
 							<p className="flex-1 text-xs">
 								{t("review.explain")}
 							</p>
-							<div className="flex gap-2">
-								<form action={confirmPaidAction}>
-									<input
-										type="hidden"
-										name="id"
-										value={payment.id}
-									/>
-									<SubmitButton
-										variant="honey"
-										size="sm"
-									>
-										{t("review.confirm")}
-									</SubmitButton>
-								</form>
-								<form action={dismissReviewAction}>
-									<input
-										type="hidden"
-										name="id"
-										value={payment.id}
-									/>
-									<SubmitButton
-										variant="outline"
-										size="sm"
-									>
-										{t("review.dismiss")}
-									</SubmitButton>
-								</form>
-							</div>
+							<ReviewActions
+								id={payment.id}
+								name={payment.description ?? amount}
+								layout="panel"
+							/>
 						</div>
 					</Section>
 				) : null}
 
-				<CollectionPanel payment={payment} />
+				{/* A panel with nothing to show renders nothing, so its
+				    placeholder is only worth drawing when it will not. */}
+				<Suspense
+					fallback={
+						payment.status === "Pending" ||
+						payment.status === "NeedsReview" ||
+						payment.dueDate ? (
+							<SectionSkeleton />
+						) : null
+					}
+				>
+					<CollectionPanel
+						payment={payment}
+						notices={notices}
+					/>
+				</Suspense>
 
-				<PaymentActivity id={payment.id} />
+				<Suspense fallback={<SectionSkeleton />}>
+					<PaymentActivity events={activity} />
+				</Suspense>
 			</PageBody>
 		</>
-	)
-}
-
-function Row({
-	label,
-	value,
-	mono,
-}: {
-	label: string
-	value: string
-	mono?: boolean
-}) {
-	return (
-		<div>
-			<dt className="micro-label">{label}</dt>
-			<dd
-				className={
-					mono
-						? "mt-0.5 break-all font-mono text-xs"
-						: "mt-0.5 break-words text-xs"
-				}
-			>
-				{value}
-			</dd>
-		</div>
 	)
 }

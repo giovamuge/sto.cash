@@ -1,9 +1,6 @@
 import { getTranslations } from "next-intl/server"
 
-import {
-	resolveStep,
-	stepsFor,
-} from "@/app/(app)/inbox/connect/resolve-step"
+import { resolveStep, stepsFor } from "@/lib/mailboxes/resolve-step"
 import { StepDone } from "@/app/(app)/inbox/connect/step-done"
 import { StepEmail } from "@/app/(app)/inbox/connect/step-email"
 import { StepFilter } from "@/app/(app)/inbox/connect/step-filter"

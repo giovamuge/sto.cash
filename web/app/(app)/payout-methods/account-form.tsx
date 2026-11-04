@@ -9,8 +9,8 @@ import {
 import { useTranslations } from "next-intl"
 
 import {
-	savePayoutMethodAction,
-	type MethodState,
+	savePayoutAccountAction,
+	type AccountFormState,
 } from "@/app/(app)/payout-methods/actions"
 import {
 	checkIban,
@@ -20,6 +20,8 @@ import { SubmitButton } from "@/components/submit-button"
 import { Button } from "@/components/ui/button"
 import { Field, FormError, Input } from "@/components/ui/field"
 import type { PayoutAccount } from "@/lib/api/payouts"
+import { normalizeIban } from "@/lib/banks/iban"
+import { useIbanBank } from "@/lib/banks/use-iban-bank"
 import { handleLink } from "@/lib/pay/links"
 import { handleFromInput } from "@/lib/payouts/detect"
 import type { PayoutMethodKind } from "@/lib/payouts/method"
@@ -37,7 +39,7 @@ const HANDLE_FIELD = {
  * holder defaults to the user's own name, and the label defaults to the bank or
  * the service. The common case is therefore one paste and one press.
  */
-export function MethodForm({
+export function AccountForm({
 	kind,
 	account,
 	initialValue,
@@ -53,15 +55,17 @@ export function MethodForm({
 }) {
 	const t = useTranslations("payoutMethods")
 	const common = useTranslations("common")
-	const [state, action] = useActionState<MethodState, FormData>(
-		savePayoutMethodAction,
-		{},
-	)
+	const [state, action] = useActionState<
+		AccountFormState,
+		FormData
+	>(savePayoutAccountAction, {})
 	const [iban, setIban] = useState(
 		account?.iban ?? initialValue ?? "",
 	)
 	const check = kind === "iban" ? checkIban(iban) : null
-	const bankName = check?.bank?.name ?? null
+	const bank = useIbanBank(
+		check?.valid ? normalizeIban(iban) : null,
+	)
 
 	// Closes the form once a save lands; `saved` counts, so every save does.
 	const onSaved = useEffectEvent(onDone)
@@ -85,6 +89,7 @@ export function MethodForm({
 			{kind === "iban" ? (
 				<IbanField
 					iban={iban}
+					bank={bank}
 					onIbanChange={setIban}
 					initialHolder={
 						account?.holderName ?? defaultHolder ?? ""
@@ -113,7 +118,7 @@ export function MethodForm({
 					id={`displayName-${account?.id ?? kind}`}
 					name="displayName"
 					defaultValue={account?.displayName ?? ""}
-					placeholder={bankName ?? t(`kind.${kind}`)}
+					placeholder={bank?.name ?? t(`kind.${kind}`)}
 					autoComplete="off"
 				/>
 			</Field>

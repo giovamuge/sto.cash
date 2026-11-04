@@ -1,3 +1,5 @@
+import { useTranslations } from "next-intl"
+
 import { cn } from "@/lib/cn"
 
 /**
@@ -14,6 +16,33 @@ function Bone({ className }: { className?: string }) {
 			)}
 		/>
 	)
+}
+
+/**
+ * One section still on its way, for a page that streams its secondary parts
+ * in behind the main one (inside a Suspense boundary). Announced like a page
+ * skeleton, so the page is not "done" to a screen reader until it lands.
+ */
+export function SectionSkeleton() {
+	const t = useTranslations("common")
+
+	return (
+		<div role="status" aria-busy="true" className="section-shell">
+			<span className="sr-only">{t("loading")}</span>
+			<div className="section-strip">
+				<Bone className="h-3 w-32" />
+			</div>
+			<div className="space-y-3 p-4">
+				<Bone className="h-4 w-3/4" />
+				<Bone className="h-4 w-1/2" />
+			</div>
+		</div>
+	)
+}
+
+/** The place the mailbox heartbeat will be, so the header does not jump. */
+export function PollSkeleton() {
+	return <Bone className="h-8.5 w-44" />
 }
 
 /**

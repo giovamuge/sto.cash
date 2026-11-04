@@ -11,6 +11,7 @@ import { z } from "zod"
 import { ApiError } from "@/lib/api/client"
 import * as payments from "@/lib/api/payments"
 import * as schedules from "@/lib/api/schedules"
+import { text, type FormState } from "@/lib/form"
 import { parseAmount } from "@/lib/money"
 
 /**
@@ -21,10 +22,6 @@ import { parseAmount } from "@/lib/money"
  * Success is not a state: creating a request redirects to the payment's own
  * page, where the link to send is shown and still there after a refresh.
  */
-export type ActionState = {
-	error?: string
-}
-
 const createSchema = z.object({
 	amount: z.number().positive(),
 	currency: z.string().trim().length(3),
@@ -41,11 +38,6 @@ const createSchema = z.object({
 	repeat: z.enum(["once", "Weekly", "Monthly", "Yearly"]),
 	occurrences: z.number().int().min(1).max(520).optional(),
 })
-
-function optional(value: FormDataEntryValue | null) {
-	const text = typeof value === "string" ? value.trim() : ""
-	return text.length > 0 ? text : undefined
-}
 
 function errorFor(issues: z.ZodIssue[]): string {
 	const field = issues[0]?.path[0]
@@ -68,24 +60,22 @@ function errorFor(issues: z.ZodIssue[]): string {
  * on the schedule's page.
  */
 export async function createPaymentAction(
-	_previous: ActionState,
+	_previous: FormState,
 	formData: FormData,
-): Promise<ActionState> {
-	const occurrences = optional(formData.get("occurrences"))
+): Promise<FormState> {
+	const occurrences = text(formData.get("occurrences"))
 	const parsed = createSchema.safeParse({
 		// Parsed here rather than coerced by zod: `Number("42,50")` is NaN,
 		// which would reject an amount the user wrote correctly for their
 		// locale. Null falls through to the same "amountPositive" error.
 		amount: parseAmount(String(formData.get("amount") ?? "")),
 		currency: formData.get("currency"),
-		expectedPayerIban: optional(
-			formData.get("expectedPayerIban"),
-		),
-		payoutAccountId: optional(formData.get("payoutAccountId")),
-		payerName: optional(formData.get("payerName")),
-		description: optional(formData.get("description")),
-		dueDate: optional(formData.get("dueDate")),
-		payerEmail: optional(formData.get("payerEmail")),
+		expectedPayerIban: text(formData.get("expectedPayerIban")),
+		payoutAccountId: text(formData.get("payoutAccountId")),
+		payerName: text(formData.get("payerName")),
+		description: text(formData.get("description")),
+		dueDate: text(formData.get("dueDate")),
+		payerEmail: text(formData.get("payerEmail")),
 		reminders: formData.get("reminders") === "on",
 		repeat: formData.get("repeat") ?? "once",
 		occurrences: occurrences ? Number(occurrences) : undefined,

@@ -8,11 +8,11 @@ import { ProfileMethods } from "@/app/[slug]/profile-methods"
 import { PayerServiceUnavailable } from "@/app/pay/[token]/service-unavailable"
 import { Messages } from "@/components/messages"
 import {
-	getPublicAvatar,
 	getPublicProfile,
 	profileCookieName,
 } from "@/lib/api/public-profile"
 import { PublicCard } from "@/components/public-card"
+import { Avatar } from "@/components/ui/avatar"
 
 /**
  * sto.cash/{slug}: how to pay someone — their coordinates and nothing else.
@@ -52,11 +52,6 @@ export default async function ProfilePage({
 		notFound()
 	}
 
-	const avatar =
-		result.kind === "found" && result.profile.hasAvatar
-			? await getPublicAvatar(slug, token)
-			: null
-
 	return (
 		<PublicCard
 			aside={
@@ -68,7 +63,7 @@ export default async function ProfilePage({
 		>
 			{result.kind === "locked" ? (
 				<div className="flex flex-col items-center gap-2 px-5 py-10">
-					<span aria-hidden="true" className="text-3xl">
+					<span aria-hidden="true" className="text-display">
 						🔒
 					</span>
 					<p className="max-w-[36ch] pb-2 text-center text-sm text-ink-700">
@@ -81,22 +76,16 @@ export default async function ProfilePage({
 			) : (
 				<>
 					<div className="flex flex-col items-center gap-2 px-5 pb-1 pt-7 text-center">
-						{avatar ? (
-							// eslint-disable-next-line @next/next/no-img-element -- a data URL, nothing to optimise
-							<img
-								src={avatar}
-								alt=""
-								className="h-20 w-20 rounded-full border-3 border-ink object-cover"
-							/>
-						) : (
-							<span className="flex h-20 w-20 items-center justify-center rounded-full border-3 border-ink bg-ember text-3xl font-bold text-white">
-								{result.profile.displayName
-									.trim()
-									.charAt(0)
-									.toUpperCase()}
-							</span>
-						)}
-						<h1 className="text-2xl font-bold">
+						<Avatar
+							name={result.profile.displayName}
+							size="xl"
+							src={
+								result.profile.hasAvatar
+									? `/${slug}/avatar`
+									: undefined
+							}
+						/>
+						<h1 className="text-display-sm font-bold">
 							{result.profile.displayName}
 						</h1>
 						{result.profile.message ? (

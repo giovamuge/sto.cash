@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server"
 
+import { EmptyState } from "@/components/ui/section-parts"
 import { AccountCard } from "@/app/(app)/payout-methods/account-card"
 import { QuickAdd } from "@/app/(app)/payout-methods/quick-add"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
@@ -8,14 +9,14 @@ import { me } from "@/lib/api/auth"
 import { listNotificationSources } from "@/lib/api/notification-sources"
 import { listConnectedMailboxes } from "@/lib/api/connected-mailboxes"
 import { listPayoutAccounts } from "@/lib/api/payouts"
-import { accountStatus } from "@/lib/mailboxes/bank-status"
+import { linkIndex } from "@/lib/mailboxes/links"
 
 /**
  * Where the money arrives. Adding comes first because an owner with no account
  * cannot ask anyone for anything; the list follows, each account stating
  * whether payments into it are noticed automatically.
  */
-export default async function PayoutMethodsPage() {
+export default async function AccountsPage() {
 	const t = await getTranslations("payoutMethods")
 
 	const [accounts, sources, mailboxes, user] = await Promise.all([
@@ -24,6 +25,8 @@ export default async function PayoutMethodsPage() {
 		listConnectedMailboxes().catch(() => []),
 		me(),
 	])
+
+	const links = linkIndex({ accounts, sources, mailboxes })
 
 	return (
 		<>
@@ -48,19 +51,13 @@ export default async function PayoutMethodsPage() {
 					}
 				>
 					{accounts.length === 0 ? (
-						<p className="px-4 py-10 text-center text-xs text-ink-600">
-							{t("empty")}
-						</p>
+						<EmptyState>{t("empty")}</EmptyState>
 					) : (
 						accounts.map((account) => (
 							<AccountCard
 								key={account.id}
 								account={account}
-								detection={accountStatus(
-									account,
-									sources,
-									mailboxes,
-								)}
+								detection={links.statusOf(account)}
 							/>
 						))
 					)}

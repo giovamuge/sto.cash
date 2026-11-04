@@ -4,7 +4,7 @@ import {
 	resolveStep,
 	stepsFor,
 	type ConnectState,
-} from "@/app/(app)/inbox/connect/resolve-step"
+} from "@/lib/mailboxes/resolve-step"
 import type { ConnectedMailbox } from "@/lib/api/types"
 
 const gmail = {

@@ -1,5 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server"
 
+import { callerHeaders } from "@/lib/api/caller"
+import { apiUrl } from "@/lib/api/url"
+
 /**
  * Where Google sends the owner back after granting (or refusing) read-only
  * access to their Gmail. Registered at Google as
@@ -10,8 +13,6 @@ import { NextResponse, type NextRequest } from "next/server"
  * is what says whose mailbox this is, and the API checks it. The code and
  * state go straight to the API server-side, like sign-in's callback.
  */
-const API_URL = process.env.STOCASH_API_URL ?? "http://localhost:5145"
-
 /**
  * The return path the phone app asks for. The app opens Google inside a
  * system authentication session that is waiting for a `stocash://` link, so
@@ -40,8 +41,8 @@ export async function GET(request: NextRequest) {
 	}
 
 	const response = await fetch(
-		`${API_URL}/connected-mailboxes/gmail/callback?${query}`,
-		{ cache: "no-store" },
+		apiUrl(`/connected-mailboxes/gmail/callback?${query}`),
+		{ headers: await callerHeaders(), cache: "no-store" },
 	)
 	const result = (await response.json().catch(() => ({}))) as {
 		status?: string

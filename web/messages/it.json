@@ -39,7 +39,9 @@
 		"discardChanges": "Elimina modifiche",
 		"keepEditing": "Continua a modificare",
 		"verifyEmailRequired": "Conferma prima la tua email: apri il link che ti abbiamo inviato. Senza un indirizzo confermato non puoi creare richieste né conti.",
-		"sectionUnavailable": "Non è stato possibile caricare questa parte. Ricarica la pagina tra poco."
+		"sectionUnavailable": "Non è stato possibile caricare questa parte. Ricarica la pagina tra poco.",
+		"copyNamed": "Copia {name}",
+		"named": "{label}: {name}"
 	},
 	"routeError": {
 		"title": "Qualcosa è andato storto",
@@ -198,7 +200,8 @@
 			"revoke": "REVOCA",
 			"revoked": "Revocata",
 			"secretOnce": "Copiala ora: non la rivedrai più.",
-			"scopes": "Ambiti"
+			"scopes": "Ambiti",
+			"namePlaceholder": "Script di deploy"
 		},
 		"preview": {
 			"title": "Anteprima per chi paga",
@@ -216,7 +219,8 @@
 			"keep": "No, tienilo"
 		},
 		"developers": "Sviluppatori",
-		"developersHint": "URL di callback e chiavi API"
+		"developersHint": "URL di callback e chiavi API",
+		"callbackPlaceholder": "https://example.com/hook?token={token}"
 	},
 	"pay": {
 		"kicker": "richiesta di pagamento",
@@ -240,7 +244,8 @@
 		"dueBy": "entro il {date}",
 		"copyField": "Copia {field}",
 		"notFoundTitle": "Link non valido",
-		"notFoundBody": "Questo link di pagamento non esiste o non è più attivo. Chiedi a chi te l'ha inviato di mandartene uno nuovo."
+		"notFoundBody": "Questo link di pagamento non esiste o non è più attivo. Chiedi a chi te l'ha inviato di mandartene uno nuovo.",
+		"bic": "BIC"
 	},
 	"activity": {
 		"title": "Attività del link",
@@ -329,7 +334,10 @@
 			"scanBank": "Inquadra con l'app della banca: IBAN e intestatario si compilano da soli.",
 			"scanLink": "Inquadra con la fotocamera: si apre la pagina per pagare.",
 			"walletFailed": "Non è stato possibile aggiungerlo a Wallet. Riprova."
-		}
+		},
+		"ibanPlaceholder": "IT60 X054 2811 1010 0000 0123 456",
+		"holderPlaceholder": "Mario Rossi",
+		"bicPlaceholder": "BPMOIT22XXX"
 	},
 	"account": {
 		"subtitle": "Dove arrivano i soldi, e se sto.cash se ne accorge da solo.",
@@ -371,7 +379,9 @@
 			"add": "Aggiungi formato",
 			"empty": "Nessun formato configurato. Servono solo quando l'estrazione automatica non basta.",
 			"delete": "Elimina",
-			"noPlaceholder": "Il testo deve contenere almeno un segnaposto."
+			"noPlaceholder": "Il testo deve contenere almeno un segnaposto.",
+			"namePlaceholder": "Bonifico SEPA",
+			"bodyPlaceholder": "Importo: {amount}\nIBAN ordinante: {iban}\nCausale: {token}"
 		}
 	},
 	"request": {
@@ -441,7 +451,10 @@
 		"none": "Nessuno",
 		"createShort": "Crea",
 		"timesPrompt": "Lascia vuoto per continuare finché non la fermi.",
-		"ibanPrompt": "Aiuta a riconoscere il bonifico se manca la causale."
+		"ibanPrompt": "Aiuta a riconoscere il bonifico se manca la causale.",
+		"payerEmailPlaceholder": "luca@example.com",
+		"amountPlaceholder": "0,00",
+		"expectedIbanPlaceholder": "IT60X0542811101000000123456"
 	},
 	"share": {
 		"requestTitle": "Link da inviare",
@@ -514,7 +527,8 @@
 					"name": "Fastmail o altra posta con Sieve",
 					"hint": "Uno script da incollare nelle regole."
 				}
-			}
+			},
+			"addressPlaceholder": "mario.rossi@gmail.com"
 		},
 		"forward": {
 			"openSettings": "Apri le impostazioni di inoltro di Gmail.",
@@ -583,7 +597,8 @@
 			"tooMany": "Troppi invii ravvicinati: aspetta un minuto e riprova.",
 			"send": "Invia email di verifica",
 			"optionalDownload": "Preferisci importare un filtro già pronto? Facoltativo:",
-			"manualRule": "Crea nella tua casella una regola di inoltro con questi criteri:"
+			"manualRule": "Crea nella tua casella una regola di inoltro con questi criteri:",
+			"ruleName": "regola del filtro"
 		},
 		"verify": {
 			"waiting": "In attesa che la mail di prova arrivi nella tua casella sto.cash.",
@@ -773,23 +788,12 @@
 		}
 	},
 	"profile": {
-		"title": "Profilo",
-		"create": "Crea il tuo link",
 		"createHint": "Una pagina con tutti i modi per pagarti, da condividere.",
-		"edit": "Modifica profilo",
-		"visible": "Pagina visibile",
 		"visibleOff": "Chi apre il link vede «non trovata».",
-		"protect": "Richiedi un codice",
 		"protectOn": "Senza il codice di 6 cifre la pagina non mostra nulla.",
-		"changeCode": "Cambia codice",
 		"codeTitle": "Codice di sicurezza",
 		"codeMessage": "6 cifre, da dare a chi deve pagarti.",
-		"codeInvalid": "Il codice deve essere di 6 cifre.",
-		"removeCode": "Rimuovi il codice",
 		"removeCodeConfirm": "Chi ha il link vedrà la pagina senza codice.",
-		"photoChoose": "Scegli una foto",
-		"photoRemove": "Rimuovi la foto",
-		"photoFailed": "Non è stato possibile salvare la foto.",
 		"settings": "Impostazioni"
 	},
 	"inbox": {
@@ -869,5 +873,10 @@
 		"listTitle": "Email inoltrate",
 		"empty": "Ancora niente. Quello che inoltri a sto.cash compare qui entro pochi secondi.",
 		"connect": "Collega un'email"
+	},
+	"age": {
+		"minutes": "{count} min",
+		"hours": "{count} h",
+		"days": "{count} g"
 	}
 }

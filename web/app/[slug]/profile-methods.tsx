@@ -1,14 +1,15 @@
 import { getTranslations } from "next-intl/server"
 
-import { DetailRow, Qr } from "@/app/pay/[token]/method-parts"
+import { BankRows } from "@/components/payee/bank-rows"
+import { DetailList } from "@/components/payee/detail-row"
+import { MethodPanel } from "@/components/payee/method-panel"
 import {
 	MethodTabs,
 	type MethodTab,
-} from "@/app/pay/[token]/method-tabs"
-import { CopyButton } from "@/components/copy-button"
+} from "@/components/payee/method-tabs"
 import { ButtonLink } from "@/components/ui/button"
 import type { PublicPayee } from "@/lib/api/public"
-import { bankFromIban, formatIban } from "@/lib/banks/from-iban"
+import { bankFromIban } from "@/lib/banks/from-iban"
 import { handleLink, type HandleMethod } from "@/lib/pay/links"
 import { renderEpcQrSvg, renderLinkQrSvg } from "@/lib/pay/qr"
 
@@ -34,8 +35,6 @@ export async function ProfileMethods({
 	methods: readonly PublicPayee[]
 }) {
 	const t = await getTranslations("pay")
-	const common = await getTranslations("common")
-	const copy = { label: common("copy"), copied: common("copied") }
 	const tabs: MethodTab[] = []
 
 	for (const [index, payee] of methods.entries()) {
@@ -52,40 +51,16 @@ export async function ProfileMethods({
 				id: `iban-${index}`,
 				label: bank?.name ?? t("methodBank"),
 				panel: (
-					<div className="flex flex-col items-center gap-4 px-5 pb-6 pt-5">
-						<Qr svg={qr} caption={t("qrUnavailable")} />
-						<dl className="flex w-full flex-col divide-y divide-paper-300">
-							<DetailRow
-								label={t("holder")}
-								value={payee.holderName}
+					<MethodPanel qr={qr} caption={t("qrUnavailable")}>
+						<DetailList>
+							<BankRows
+								holderName={payee.holderName}
+								iban={payee.iban}
+								bic={payee.bic}
+								showBic
 							/>
-							<DetailRow
-								label={t("iban")}
-								mono
-								stacked
-								value={
-									<span className="font-bold">
-										{formatIban(payee.iban)}
-									</span>
-								}
-								action={
-									<CopyButton
-										value={payee.iban}
-										label={copy.label}
-										copiedLabel={copy.copied}
-										size="xs"
-									/>
-								}
-							/>
-							{payee.bic ? (
-								<DetailRow
-									label="BIC"
-									mono
-									value={payee.bic}
-								/>
-							) : null}
-						</dl>
-					</div>
+						</DetailList>
+					</MethodPanel>
 				),
 			})
 		}
@@ -101,11 +76,10 @@ export async function ProfileMethods({
 				id: `${handle.method}-${index}`,
 				label: handle.label,
 				panel: (
-					<div className="flex flex-col items-center gap-4 px-5 pb-6 pt-5">
-						<Qr
-							svg={await renderLinkQrSvg(href)}
-							caption={t("qrUnavailable")}
-						/>
+					<MethodPanel
+						qr={await renderLinkQrSvg(href)}
+						caption={t("qrUnavailable")}
+					>
 						<ButtonLink
 							href={href}
 							target="_blank"
@@ -115,7 +89,7 @@ export async function ProfileMethods({
 						>
 							{t("open")} {handle.label} →
 						</ButtonLink>
-					</div>
+					</MethodPanel>
 				),
 			})
 		}

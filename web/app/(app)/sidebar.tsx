@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 
+import { Avatar } from "@/components/ui/avatar"
 import { signOutAction } from "@/app/(app)/actions"
 import {
 	BottomNav,
@@ -36,11 +37,7 @@ export async function Sidebar({
 }) {
 	const t = await getTranslations("nav")
 
-	const initial = (
-		user.displayName?.trim().charAt(0) ||
-		user.email.charAt(0) ||
-		"?"
-	).toUpperCase()
+	const who = user.displayName || user.email
 
 	const links: NavLink[] = [
 		{ href: "/", label: t("home"), icon: "home" },
@@ -93,9 +90,9 @@ export async function Sidebar({
 				<Link
 					href="/settings"
 					aria-label={t("settings")}
-					className="flex h-8.5 w-8.5 items-center justify-center rounded-full border-2 border-ink bg-ember text-xs font-bold text-white no-underline"
+					className="no-underline"
 				>
-					{initial}
+					<Avatar name={who} size="sm" />
 				</Link>
 			</header>
 
@@ -117,12 +114,10 @@ export async function Sidebar({
 						href="/settings"
 						className="press mt-3.5 flex w-full items-center gap-2 rounded-tile border-2 border-ink bg-paper-50 px-2.5 py-2 no-underline hover:bg-honey"
 					>
-						<span className="flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-full bg-ember text-xs font-bold text-white">
-							{initial}
-						</span>
+						<Avatar name={who} size="xs" />
 						<span className="min-w-0 overflow-hidden">
 							<span className="block truncate text-xs font-bold">
-								{user.displayName || user.email}
+								{who}
 							</span>
 							<span className="block truncate text-xs text-ink-600">
 								{user.email}

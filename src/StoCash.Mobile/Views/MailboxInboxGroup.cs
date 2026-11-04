@@ -1,6 +1,7 @@
 using System.Globalization;
 using StoCash.Domain.Mailboxes;
 using StoCash.Mobile.Client.Contracts;
+using StoCash.Mobile.Client.Rules;
 using StoCash.Mobile.Ui;
 using StoCash.Mobile.Ui.Components;
 using StoCash.Mobile.Ui.Localization;
@@ -19,21 +20,16 @@ namespace StoCash.Mobile.Views;
 /// </summary>
 internal static class MailboxInboxGroup
 {
-	/// <summary>Reconciliation outcomes, grouped into what the owner needs to know.</summary>
-	private static readonly Dictionary<string, string> Outcome = new(StringComparer.Ordinal)
-	{
-		["Matched"] = "settled",
-		["AlreadyPaid"] = "settled",
-		["ReviewRequired"] = "review",
-		["Ambiguous"] = "review",
-		["NotATransaction"] = "notATransaction",
-	};
-
+	/// <param name="senders">
+	/// The bank senders on this mailbox, to flag a bank notice from none of
+	/// them. Null when the screen does not know them all: nothing is flagged.
+	/// </param>
 	public static View Build(
 		IReadOnlyList<InboxEntryResponse> entries,
 		string? ingestAddress,
 		string? confirmationUrl,
-		Func<Guid, Task> openPayment
+		Func<Guid, Task> openPayment,
+		IReadOnlyList<string>? senders = null
 	)
 	{
 		var rows = new List<View?>();
@@ -51,7 +47,7 @@ internal static class MailboxInboxGroup
 
 		foreach (var entry in entries)
 		{
-			rows.Add(Entry(entry, openPayment));
+			rows.Add(Entry(entry, openPayment, senders));
 			if (entry.Kind != InboxEntryKind.ProviderMessage)
 			{
 				continue;
@@ -75,24 +71,38 @@ internal static class MailboxInboxGroup
 		return Rows.Group(Strings.Web("inbox.title"), Strings.Web("inbox.privacy"), [.. rows]);
 	}
 
-	private static View Entry(InboxEntryResponse entry, Func<Guid, Task> openPayment)
+	private static View Entry(
+		InboxEntryResponse entry,
+		Func<Guid, Task> openPayment,
+		IReadOnlyList<string>? senders
+	)
 	{
-		var verdict =
-			entry.Kind == InboxEntryKind.Notification
-				? Outcome.GetValueOrDefault(entry.Outcome ?? string.Empty, "unmatched")
-				: null;
-		var (label, color) = verdict switch
+		var (label, color) = InboxRules.VerdictOf(entry.Kind, entry.Outcome) switch
 		{
-			"settled" => (Strings.Web("inbox.outcome.settled"), Theme.Role.Success),
-			"review" => (Strings.Web("inbox.outcome.review"), Theme.Role.Danger),
-			{ } other => (Strings.Web($"inbox.outcome.{other}"), Theme.Role.Tertiary),
+			InboxVerdict.Settled => (Strings.Web("inbox.outcome.settled"), Theme.Role.Success),
+			InboxVerdict.Review => (Strings.Web("inbox.outcome.review"), Theme.Role.Danger),
+			{ } other => (Strings.Web($"inbox.outcome.{other.Key()}"), Theme.Role.Tertiary),
 			null => (Strings.Web($"inbox.kind.{entry.Kind}"), Theme.Role.Warning),
 		};
+
+		// A bank notice from a sender none of this mailbox's banks writes from:
+		// a filter catching the wrong mail, which the inbox is where to see.
+		var unknown = senders is not null && InboxRules.IsUnrecognised(entry, senders);
 
 		return Rows.Row(
 			entry.Subject ?? Strings.Web("inbox.noSubject"),
 			$"{entry.From} · {entry.ReceivedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)}",
-			trailing: Pills.Badge(label, color),
+			trailing: unknown
+				? new HorizontalStackLayout
+				{
+					Spacing = 6,
+					Children =
+					{
+						Pills.Badge(Strings.Web("inbox.unknownSender"), Theme.Role.Danger),
+						Pills.Badge(label, color),
+					},
+				}
+				: Pills.Badge(label, color),
 			tapped: entry.PaymentId is { } id ? () => _ = openPayment(id) : null,
 			chevron: entry.PaymentId is not null
 		);

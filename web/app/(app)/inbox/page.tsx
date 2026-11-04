@@ -1,8 +1,12 @@
 import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 
+import {
+	EmptyState,
+	SectionNote,
+} from "@/components/ui/section-parts"
 import { MailboxList } from "@/app/(app)/inbox/mailbox-list"
-import { InboxRows, type InboxRow } from "@/components/mailbox-inbox"
+import { InboxRows, type InboxRow } from "@/components/inbox-rows"
 import { PollStatus } from "@/components/poll-status"
 import { ButtonLink } from "@/components/ui/button"
 import { pillClasses } from "@/components/ui/pill"
@@ -17,7 +21,7 @@ import { listNotificationSources } from "@/lib/api/notification-sources"
 import { listPayoutAccounts } from "@/lib/api/payouts"
 
 /**
- * The owner's mail, in one place: the emails connected to sto.cash, with the
+ * The owner's mail, in one place: the mailboxes connected to sto.cash, with the
  * way to connect another — the forwarding setup — and below them everything
  * forwarded, from every email, newest first, to check for themselves what
  * arrived and what became of it. One email at a time when there are several.
@@ -32,10 +36,10 @@ export default async function InboxPage({
 }) {
 	const t = await getTranslations("inboxPage")
 	const inbox = await getTranslations("inbox")
-	const email = await getTranslations("email")
+	const tMailbox = await getTranslations("email")
 	const { mailbox: only } = await searchParams
 
-	// The emails are what the page is about: if they cannot be read, the
+	// The mailboxes are what the page is about: if they cannot be read, the
 	// error page says so (and offers to retry) rather than "none connected".
 	// The other two only name senders and accounts.
 	const [mailboxes, sources, accounts] = await Promise.all([
@@ -73,26 +77,27 @@ export default async function InboxPage({
 					<div className="flex flex-wrap items-center gap-3">
 						<PollStatus />
 						<ButtonLink href="/inbox/connect" size="lg">
-							+ {email("connect")}
+							+ {tMailbox("connect")}
 						</ButtonLink>
 					</div>
 				}
 			/>
 
 			<PageBody>
-				<Section title={email("listTitle").toUpperCase()}>
+				<Section title={tMailbox("listTitle").toUpperCase()}>
 					{mailboxes.length === 0 ? (
-						<div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-							<p className="max-w-[52ch] text-sm">
-								{email("empty")}
-							</p>
-							<ButtonLink
-								href="/inbox/connect"
-								aria-label={t("connect")}
-							>
-								+ {email("connect")}
-							</ButtonLink>
-						</div>
+						<EmptyState
+							action={
+								<ButtonLink
+									href="/inbox/connect"
+									aria-label={t("connect")}
+								>
+									+ {tMailbox("connect")}
+								</ButtonLink>
+							}
+						>
+							{tMailbox("empty")}
+						</EmptyState>
 					) : (
 						<MailboxList
 							mailboxes={mailboxes}
@@ -160,9 +165,7 @@ export default async function InboxPage({
 								showMailbox={shown.length > 1}
 							/>
 						)}
-						<p className="border-t-2 border-dashed border-paper-400 px-4 py-2 text-xs text-ink-700">
-							{inbox("privacy")}
-						</p>
+						<SectionNote>{inbox("privacy")}</SectionNote>
 					</Section>
 				)}
 			</PageBody>

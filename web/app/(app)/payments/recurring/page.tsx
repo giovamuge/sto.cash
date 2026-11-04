@@ -1,6 +1,8 @@
 import Link from "next/link"
 import { getFormatter, getTranslations } from "next-intl/server"
 
+import { formatMoment, formatMoney } from "@/lib/format"
+import { EmptyState, SectionRow } from "@/components/ui/section-parts"
 import { ScheduleStatusBadge } from "@/app/(app)/payments/recurring/schedule-status"
 import { ButtonLink } from "@/components/ui/button"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
@@ -36,20 +38,22 @@ export default async function RecurringPage() {
 				</div>
 				<Section title={t("title").toUpperCase()}>
 					{schedules.length === 0 ? (
-						<div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-							<p className="max-w-[48ch] text-xs text-ink-600">
-								{t("empty")}
-							</p>
-							<ButtonLink href="/payments/new">
-								+ {t("new")}
-							</ButtonLink>
-						</div>
+						<EmptyState
+							action={
+								<ButtonLink href="/payments/new">
+									+ {t("new")}
+								</ButtonLink>
+							}
+						>
+							{t("empty")}
+						</EmptyState>
 					) : (
 						<ul>
 							{schedules.map((schedule) => (
-								<li
+								<SectionRow
+									as="li"
 									key={schedule.id}
-									className="relative flex items-center gap-3 border-b border-paper-300 px-4 py-3 last:border-b-0 hover:bg-paper-100"
+									className="relative flex items-center gap-3 hover:bg-paper-100"
 								>
 									<div className="min-w-0 flex-1">
 										<Link
@@ -71,14 +75,10 @@ export default async function RecurringPage() {
 													: null,
 												schedule.nextDueDate
 													? t("next", {
-															date: format.dateTime(
-																new Date(
-																	schedule.nextDueDate,
-																),
-																{
-																	dateStyle:
-																		"medium",
-																},
+															date: formatMoment(
+																format,
+																schedule.nextDueDate,
+																"medium",
 															),
 														})
 													: null,
@@ -89,20 +89,17 @@ export default async function RecurringPage() {
 									</div>
 									<div className="flex flex-col items-end gap-1">
 										<span className="font-mono text-sm font-bold tabular-nums">
-											{format.number(
+											{formatMoney(
+												format,
 												schedule.amount,
-												{
-													style: "currency",
-													currency:
-														schedule.currency,
-												},
+												schedule.currency,
 											)}
 										</span>
 										<ScheduleStatusBadge
 											status={schedule.status}
 										/>
 									</div>
-								</li>
+								</SectionRow>
 							))}
 						</ul>
 					)}

@@ -3,12 +3,11 @@
 import { useActionState } from "react"
 import { useTranslations } from "next-intl"
 
-import {
-	enableDetectionAction,
-	type ActionState,
-} from "@/app/(app)/payout-methods/[id]/actions"
+import { enableDetectionAction } from "@/app/(app)/payout-methods/[id]/actions"
+import type { FormState } from "@/lib/form"
 import { SubmitButton } from "@/components/submit-button"
 import { Field, FormError, Select } from "@/components/ui/field"
+import { ChoiceCard } from "@/components/ui/choice-card"
 
 type Choice = { id: string; label: string }
 
@@ -29,7 +28,7 @@ export function DetectionForm({
 	suggestedBank?: string
 }) {
 	const t = useTranslations("account.detection")
-	const [state, action] = useActionState<ActionState, FormData>(
+	const [state, action] = useActionState<FormState, FormData>(
 		enableDetectionAction,
 		{},
 	)
@@ -43,21 +42,18 @@ export function DetectionForm({
 					{t("mailbox")}
 				</legend>
 				{mailboxes.map((mailbox, index) => (
-					<label
+					<ChoiceCard
 						key={mailbox.id}
-						className="press flex cursor-pointer items-center gap-3 rounded-tile border-2 border-ink bg-paper-50 p-3 text-sm has-[:checked]:bg-honey"
+						className="text-sm"
+						name="mailbox"
+						value={mailbox.id}
+						defaultChecked={index === 0}
+						required
 					>
-						<input
-							type="radio"
-							name="mailbox"
-							value={mailbox.id}
-							defaultChecked={index === 0}
-							required
-						/>
 						<span className="min-w-0 break-all font-bold">
 							{mailbox.label}
 						</span>
-					</label>
+					</ChoiceCard>
 				))}
 			</fieldset>
 

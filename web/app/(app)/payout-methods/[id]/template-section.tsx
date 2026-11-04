@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server"
 
+import { EmptyState, SectionRow } from "@/components/ui/section-parts"
 import { deleteTemplateAction } from "@/app/(app)/payout-methods/[id]/actions"
 import { SubmitButton } from "@/components/submit-button"
 import { TemplateForm } from "@/app/(app)/payout-methods/[id]/template-form"
@@ -19,6 +20,7 @@ export async function TemplateSection({
 	templates: ExtractionTemplate[]
 }) {
 	const t = await getTranslations("account.templates")
+	const common = await getTranslations("common")
 
 	return (
 		<Section
@@ -29,20 +31,24 @@ export async function TemplateSection({
 				</span>
 			}
 		>
-			<p className="border-b border-paper-300 px-4 py-3 text-xs text-ink-700">
+			<SectionRow as="p" className="text-xs text-ink-700">
 				{t("hint")}
-			</p>
+			</SectionRow>
 
 			{templates.length === 0 ? (
-				<p className="border-b border-paper-300 px-4 py-6 text-center text-xs text-ink-600">
+				<EmptyState
+					compact
+					className="border-b border-paper-300"
+				>
 					{t("empty")}
-				</p>
+				</EmptyState>
 			) : (
 				<ul>
 					{templates.map((template) => (
-						<li
+						<SectionRow
+							as="li"
 							key={template.id}
-							className="flex items-center justify-between gap-3 border-b border-paper-300 px-4 py-2.5"
+							className="flex items-center justify-between gap-3 py-2.5 last:border-b"
 						>
 							<span className="text-xs font-bold">
 								{template.name}
@@ -61,11 +67,15 @@ export async function TemplateSection({
 								<SubmitButton
 									variant="ghost"
 									size="xs"
+									aria-label={common("named", {
+										label: t("delete"),
+										name: template.name,
+									})}
 								>
 									{t("delete")}
 								</SubmitButton>
 							</form>
-						</li>
+						</SectionRow>
 					))}
 				</ul>
 			)}

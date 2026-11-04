@@ -5,6 +5,8 @@ import { CopyButton } from "@/components/copy-button"
 import { MailboxInbox } from "@/components/mailbox-inbox"
 import { ButtonLink } from "@/components/ui/button"
 import type { ConnectedMailbox } from "@/lib/api/types"
+import { CopyableValue } from "@/components/copyable-value"
+import { NoteBox } from "@/components/ui/section-parts"
 
 const GMAIL_FORWARDING =
 	"https://mail.google.com/mail/u/0/#settings/fwdandpop"
@@ -51,17 +53,16 @@ export async function StepForward({
 				</li>
 				<li>
 					{t("addAddress")}
-					<div className="mt-2 flex flex-wrap items-center gap-2 rounded-tile border-2 border-ink bg-paper-200 p-2.5">
-						<code className="min-w-0 flex-1 break-all font-mono text-body font-bold">
-							{mailbox.ingestAddress}
-						</code>
-						<CopyButton
-							value={mailbox.ingestAddress ?? ""}
-							label={common("copy")}
-							copiedLabel={common("copied")}
-							size="xs"
-						/>
-					</div>
+					<CopyableValue
+						variant="row"
+						value={mailbox.ingestAddress ?? ""}
+						copy={common("copy")}
+						copied={common("copied")}
+						accessibleLabel={common("copyNamed", {
+							name: mailbox.ingestAddress ?? "",
+						})}
+						className="mt-2"
+					/>
 				</li>
 				<li>{t("waitCode")}</li>
 			</ol>
@@ -89,13 +90,19 @@ export async function StepForward({
 					{code ? (
 						<>
 							<div className="flex items-center gap-3">
-								<code className="font-mono text-3xl font-extrabold tracking-label">
+								<code className="font-mono text-display font-extrabold tracking-label">
 									{code}
 								</code>
 								<CopyButton
 									value={code}
 									label={common("copy")}
 									copiedLabel={common("copied")}
+									accessibleLabel={common(
+										"copyNamed",
+										{
+											name: t("codeArrived"),
+										},
+									)}
 									size="sm"
 								/>
 							</div>
@@ -104,7 +111,7 @@ export async function StepForward({
 							</p>
 						</>
 					) : null}
-					<p className="max-w-[48ch] rounded-xl bg-paper-50 px-3 py-2 text-xs font-bold">
+					<p className="max-w-[48ch] rounded-tile bg-paper-50 px-3 py-2 text-xs font-bold">
 						⚠ {t("doNotForwardAll")}
 					</p>
 					<ConfirmForwarding
@@ -137,7 +144,7 @@ export async function StepForward({
 							</div>
 						</div>
 					) : (
-						<div className="flex items-center gap-3 rounded-tile border-2 border-dashed border-paper-400 bg-paper-100 p-4">
+						<NoteBox className="flex items-center gap-3 p-4">
 							<span className="anim-blink text-moss">
 								●
 							</span>
@@ -145,7 +152,7 @@ export async function StepForward({
 								{t("waiting")}
 							</p>
 							<AutoRefresh />
-						</div>
+						</NoteBox>
 					)}
 					<ConfirmForwarding
 						next={next}

@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl"
 import { cn } from "@/lib/cn"
 
 const CONTROL =
-	"w-full rounded-xl border-2 border-ink bg-paper-100 px-2.5 py-2 text-base outline-none sm:text-body transition-shadow duration-100 focus:ring-2 focus:ring-ink disabled:opacity-50"
+	"w-full rounded-tile border-2 border-ink bg-paper-100 px-2.5 py-2 text-base outline-none sm:text-body transition-shadow duration-100 focus:ring-2 focus:ring-ink disabled:opacity-50"
 
 export function Input({
 	className,
@@ -154,7 +154,7 @@ export function FormError({
 	return (
 		<p
 			role="alert"
-			className="anim-pop rounded-xl border-2 border-ember-600 bg-ember-600/10 px-3 py-2 text-xs font-bold text-ember-600"
+			className="anim-pop rounded-tile border-2 border-ember-600 bg-ember-600/10 px-3 py-2 text-xs font-bold text-ember-600"
 		>
 			{t(messageKey)}
 		</p>
@@ -178,7 +178,7 @@ export function FormSuccess({
 	return (
 		<p
 			role="status"
-			className="anim-pop rounded-xl border-2 border-moss bg-moss/15 px-3 py-2 text-xs font-bold text-moss"
+			className="anim-pop rounded-tile border-2 border-moss bg-moss/15 px-3 py-2 text-xs font-bold text-moss"
 		>
 			{children}
 		</p>
