@@ -1,13 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using StoCash.Domain.Mailboxes;
-using StoCash.Infrastructure.Persistence;
 
-namespace StoCash.Email.Imap;
+namespace StoCash.Infrastructure.Persistence;
 
 /// <summary>
-/// Persistence for "how far have we read this folder?", isolated from the
-/// IMAP protocol work so the receiver reads as a sequence of decisions rather
-/// than a mix of protocol and storage.
+/// Persistence for "how far have we read this folder?". It lives with the
+/// rest of the storage rather than in the Email layer, so the IMAP receiver
+/// reads as a sequence of decisions rather than a mix of protocol and storage.
 ///
 /// Updates use ExecuteUpdateAsync (a direct bulk UPDATE) keyed on Folder
 /// (unique, string) rather than tracking the entity or keying on Id (Guid):

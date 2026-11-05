@@ -62,31 +62,14 @@ public sealed class OAuthFlowService(
 			return ExternalSignInOutcome.Failed(ExternalSignInResult.ProviderUnavailable);
 		}
 
-		if (!CredentialToken.TryHash(state, out var stateHash))
-		{
-			return ExternalSignInOutcome.Failed(ExternalSignInResult.InvalidState);
-		}
-
-		var pending = await states.FindByStateHashAsync(stateHash, cancellationToken);
-		var now = timeProvider.GetUtcNow();
-
-		// The provider check matters: without it a state issued for one
-		// provider could be replayed against another's callback. The purpose
-		// likewise: a mailbox grant's state must not sign anyone in.
-		if (
-			pending is null
-			|| pending.Provider != provider
-			|| pending.Purpose != OAuthPurpose.SignIn
-			|| !pending.TryConsume(now)
-		)
-		{
-			return ExternalSignInOutcome.Failed(ExternalSignInResult.InvalidState);
-		}
-
-		// Spend it before the exchange, so a slow or failing provider cannot
-		// leave the state open to a second attempt — and of two callbacks at
-		// once, only the first gets to exchange.
-		if (!await states.ConsumeAsync(pending, cancellationToken))
+		var pending = await states.RedeemAsync(
+			state,
+			provider,
+			OAuthPurpose.SignIn,
+			timeProvider.GetUtcNow(),
+			cancellationToken
+		);
+		if (pending is null)
 		{
 			return ExternalSignInOutcome.Failed(ExternalSignInResult.InvalidState);
 		}

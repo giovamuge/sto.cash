@@ -32,6 +32,11 @@ builder.Services.AddStoCashApplication(builder.Configuration);
 builder.Services.AddStoCashEmail(builder.Configuration);
 builder.Services.AddStoCashIdentity(builder.Configuration);
 
+if (builder.Environment.IsDevelopment())
+{
+	builder.Services.AddStoCashDevelopmentEmail();
+}
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 

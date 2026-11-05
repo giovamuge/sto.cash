@@ -45,8 +45,15 @@ punctuation in technical identifiers.
 A modular monolith in a single process, one assembly per layer. Layer
 boundaries are enforced by project references. Dependencies flow only down:
 
-    StoCash → StoCash.Api → StoCash.Email → StoCash.Application
-            → StoCash.Infrastructure → StoCash.Domain
+    StoCash → StoCash.Api → StoCash.Email ─┬─ StoCash.Application
+            → StoCash.Identity ────────────┘      → StoCash.Infrastructure
+                                                  → StoCash.Domain
+    StoCash.Worker → StoCash.Email → (the chain above)
+
+StoCash.Identity (Google and GitHub OAuth, the Gmail authorization) and
+StoCash.Email are siblings: both reference only StoCash.Application, and
+neither references the other. StoCash.Worker is a second host, like the
+entry point: the one-shot ingestion job, referencing StoCash.Email.
 
 - StoCash.Domain has no project or package references at all.
 - Never introduce a reference that points back up this chain.
@@ -54,7 +61,10 @@ boundaries are enforced by project references. Dependencies flow only down:
   Properties/, appsettings*.json. No endpoints, no business logic.
 - Namespaces match folders.
 - Ports live in StoCash.Application/Abstractions/ and are implemented in
-  StoCash.Email. Interfaces and their implementations never share a folder.
+  StoCash.Email (receiving, parsing, SMTP, filters) and StoCash.Identity
+  (IExternalAuthProvider, IGmailAuthorization). Persistence that is not a
+  port, such as MailboxCheckpointStore, lives in
+  StoCash.Infrastructure/Persistence, never in the Email layer. Interfaces and their implementations never share a folder.
   IMailFilterGenerator resolves through MailFilterGeneratorRegistry, not a
   switch at the call site.
 - Application uses StoCashDbContext directly. This is deliberate: it keeps the

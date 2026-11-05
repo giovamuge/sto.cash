@@ -124,10 +124,9 @@ public static class AuthEndpoints
 		UserSignInService signInService
 	)
 	{
-		string? header = context.Request.Headers.Authorization;
-		if (header is not null && header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+		if (BearerCredential.TryRead(context.Request.Headers.Authorization, out var credential))
 		{
-			await signInService.SignOutAsync(header["Bearer ".Length..].Trim());
+			await signInService.SignOutAsync(credential);
 		}
 
 		return TypedResults.NoContent();

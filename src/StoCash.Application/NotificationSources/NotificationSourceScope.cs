@@ -19,7 +19,7 @@ namespace StoCash.Application.NotificationSources;
 /// A scope belongs to one cycle and one reader: it remembers, unlocked, what it
 /// has compiled and recorded.
 /// </summary>
-public sealed class NotificationSourceScope
+public sealed partial class NotificationSourceScope
 {
 	private static readonly IReadOnlyList<NotificationSource> NoSources = [];
 
@@ -68,40 +68,6 @@ public sealed class NotificationSourceScope
 	/// is, which stays with <see cref="Attribute"/>.
 	/// </summary>
 	public IReadOnlyList<NotificationSource> AllSources => _sources;
-
-	public MessageAttribution Attribute(string? deliveredTo)
-	{
-		if (_ingestDomain is not { Length: > 0 } domain)
-		{
-			return new MessageAttribution(
-				MessageAttributionStatus.NotRequired,
-				null,
-				null,
-				_sources
-			);
-		}
-
-		if (deliveredTo is null)
-		{
-			return MessageAttribution.Unattributable;
-		}
-
-		var resolution = IngestAddress.Resolve(deliveredTo, domain);
-		if (
-			resolution.Status != IngestAddressStatus.Resolved
-			|| !_byLocalPart.TryGetValue(resolution.LocalPart, out var mailbox)
-		)
-		{
-			return MessageAttribution.Unattributable;
-		}
-
-		return new MessageAttribution(
-			MessageAttributionStatus.Attributed,
-			mailbox.OwnerUserId,
-			mailbox.Id,
-			_sourcesByMailbox.TryGetValue(mailbox.Id, out var scoped) ? scoped : NoSources
-		);
-	}
 
 	/// <summary>
 	/// The source and the labels to read its messages with, compiled the first

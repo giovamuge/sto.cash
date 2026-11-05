@@ -1,7 +1,7 @@
-using System.Buffers;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Options;
+using StoCash.Api.Hosting;
 using StoCash.Application.Configuration;
 using StoCash.Email.Inbound;
 
@@ -139,31 +139,17 @@ public static class InboundEmailEndpoints
 	)
 	{
 		using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-		var content = new MemoryStream(InitialBufferBytes);
-		var buffer = ArrayPool<byte>.Shared.Rent(81920);
+		var content = await BoundedBody.ReadAsync(
+			request,
+			MaxMessageBytes,
+			InitialBufferBytes,
+			hash,
+			cancellationToken
+		);
 
-		try
-		{
-			int read;
-			while ((read = await request.Body.ReadAsync(buffer, cancellationToken)) > 0)
-			{
-				if (content.Length + read > MaxMessageBytes)
-				{
-					await content.DisposeAsync();
-					return new BufferedBody(null, string.Empty);
-				}
-
-				hash.AppendData(buffer, 0, read);
-				content.Write(buffer, 0, read);
-			}
-		}
-		finally
-		{
-			ArrayPool<byte>.Shared.Return(buffer);
-		}
-
-		content.Position = 0;
-		return new BufferedBody(content, RelaySignature.BodyDigest(hash.GetHashAndReset()));
+		return content is null
+			? new BufferedBody(null, string.Empty)
+			: new BufferedBody(content, RelaySignature.BodyDigest(hash.GetHashAndReset()));
 	}
 
 	private readonly record struct BufferedBody(MemoryStream? Content, string Digest) : IDisposable

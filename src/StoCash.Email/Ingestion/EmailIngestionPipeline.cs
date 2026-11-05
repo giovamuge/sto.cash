@@ -24,7 +24,7 @@ namespace StoCash.Email.Ingestion;
 public sealed class EmailIngestionPipeline(
 	IEmailParser parser,
 	ReconciliationService reconciliationService,
-	NotificationSourceVerificationService verificationService,
+	MailboxVerificationService verificationService,
 	ForwardingConfirmationService forwardingConfirmations,
 	MailboxInbox inbox,
 	ILogger<EmailIngestionPipeline> logger

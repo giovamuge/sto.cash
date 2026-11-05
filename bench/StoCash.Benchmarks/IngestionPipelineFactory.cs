@@ -39,10 +39,10 @@ internal static class IngestionPipelineFactory
 				TestOptions.Reconciliation(),
 				TestOptions.Deployment()
 			),
-			new NotificationSourceVerificationService(
+			new MailboxVerificationService(
 				context,
 				time,
-				NullLogger<NotificationSourceVerificationService>.Instance
+				NullLogger<MailboxVerificationService>.Instance
 			),
 			new ForwardingConfirmationService(
 				context,

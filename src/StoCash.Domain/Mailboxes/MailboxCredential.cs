@@ -1,3 +1,4 @@
+using StoCash.Domain.Identity;
 using StoCash.Domain.Internal;
 
 namespace StoCash.Domain.Mailboxes;
@@ -62,7 +63,7 @@ public sealed class MailboxCredential
 		return new MailboxCredential
 		{
 			MailboxId = mailboxId,
-			AccountEmail = accountEmail.Trim().ToLowerInvariant(),
+			AccountEmail = EmailAddress.Canonical(accountEmail),
 			ProtectedRefreshToken = protectedRefreshToken,
 			WatchFrom = grantedAt.ToUnixTimeMilliseconds(),
 		};

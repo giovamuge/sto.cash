@@ -31,7 +31,11 @@ public class WalletPassServiceTests : IDisposable
 	private WalletPassService Service(WalletOptions options)
 	{
 		var wrapped = Options.Create(options);
-		return new WalletPassService(_database.Context, new PassSigner(wrapped), wrapped);
+		return new WalletPassService(
+			_database.Context,
+			new PassSigner(wrapped, TimeProvider.System),
+			wrapped
+		);
 	}
 
 	private Task<PayoutAccount> BankAsync(Guid owner) =>

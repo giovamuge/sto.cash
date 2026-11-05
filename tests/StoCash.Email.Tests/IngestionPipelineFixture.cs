@@ -130,10 +130,10 @@ internal sealed partial class IngestionPipelineFixture : IDisposable
 				TestOptions.Reconciliation(),
 				TestOptions.Deployment(mode)
 			),
-			new NotificationSourceVerificationService(
+			new MailboxVerificationService(
 				context,
 				_timeProvider,
-				NullLogger<NotificationSourceVerificationService>.Instance
+				NullLogger<MailboxVerificationService>.Instance
 			),
 			new ForwardingConfirmationService(
 				context,

@@ -110,8 +110,8 @@ public sealed class MailboxConnectionTests : IDisposable
 			Options.Create(new DeploymentOptions { Mode = DeploymentMode.Cloud })
 		);
 
-	private NotificationSourceVerificationService Verification() =>
-		new(_database.Context, _time, NullLogger<NotificationSourceVerificationService>.Instance);
+	private MailboxVerificationService Verification() =>
+		new(_database.Context, _time, NullLogger<MailboxVerificationService>.Instance);
 
 	private EmailMessage Probe(string code) =>
 		new("stocash@example.com", $"[StoCash-Verify] {code}", "body", _time.GetUtcNow());

@@ -57,26 +57,19 @@ public sealed class MailboxRemovalService(StoCashDbContext dbContext)
 			return false;
 		}
 
-		await dbContext
-			.ExtractionTemplates.Where(template =>
-				template.NotificationSourceId == sourceId
-				&& dbContext.NotificationSources.Any(source =>
-					source.Id == sourceId && source.OwnerUserId == ownerUserId
-				)
-			)
-			.ExecuteDeleteAsync(cancellationToken);
-		var removed = await dbContext
-			.NotificationSources.Where(source =>
-				source.Id == sourceId && source.OwnerUserId == ownerUserId
-			)
-			.ExecuteDeleteAsync(cancellationToken);
-		if (removed > 0)
+		var source = dbContext.NotificationSources.Where(candidate =>
+			candidate.Id == sourceId && candidate.OwnerUserId == ownerUserId
+		);
+		var wasOwned = await source.AnyAsync(cancellationToken);
+		if (wasOwned)
 		{
 			await UnwatchAsync(
 				account => account.NotificationSourceId == sourceId,
 				cancellationToken
 			);
 		}
+
+		var removed = await dbContext.DeleteWithTemplatesAsync(source, cancellationToken);
 
 		await transaction.CommitAsync(cancellationToken);
 		return removed > 0;
@@ -113,16 +106,11 @@ public sealed class MailboxRemovalService(StoCashDbContext dbContext)
 			cancellationToken
 		);
 
-		await dbContext
-			.ExtractionTemplates.Where(template =>
-				sources.Any(source => source.Id == template.NotificationSourceId)
-			)
-			.ExecuteDeleteAsync(cancellationToken);
 		await UnwatchAsync(
 			account => sources.Any(source => source.Id == account.NotificationSourceId),
 			cancellationToken
 		);
-		await sources.ExecuteDeleteAsync(cancellationToken);
+		await dbContext.DeleteWithTemplatesAsync(sources, cancellationToken);
 		await dbContext
 			.InboxEntries.Where(entry => entry.ConnectedMailboxId == mailboxId)
 			.ExecuteDeleteAsync(cancellationToken);

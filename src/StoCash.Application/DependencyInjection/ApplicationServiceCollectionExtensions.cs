@@ -134,7 +134,7 @@ public static class ApplicationServiceCollectionExtensions
 		services.AddScoped<VerificationProbeSender>();
 		services.AddScoped<NotificationSourceService>();
 		services.AddScoped<AccountDetectionService>();
-		services.AddScoped<NotificationSourceVerificationService>();
+		services.AddScoped<MailboxVerificationService>();
 		services.AddScoped<NotificationSourceResolver>();
 		services.AddScoped<ExtractionTemplateService>();
 

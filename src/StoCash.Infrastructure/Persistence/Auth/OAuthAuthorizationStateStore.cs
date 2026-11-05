@@ -7,7 +7,7 @@ namespace StoCash.Infrastructure.Persistence.Auth;
 /// Reads and writes in-flight external sign-ins, found by the digest of the
 /// state value the provider echoes back.
 /// </summary>
-public sealed class OAuthAuthorizationStateStore(SqliteConnectionFactory connections)
+public sealed partial class OAuthAuthorizationStateStore(SqliteConnectionFactory connections)
 {
 	private const string Columns =
 		"Id, Provider, StateHash, CodeVerifier, ReturnUrl, CreatedAt, ExpiresAt, ConsumedAt, "
@@ -48,50 +48,6 @@ public sealed class OAuthAuthorizationStateStore(SqliteConnectionFactory connect
 
 		AddParameters(command, state);
 		await command.ExecuteNonQueryAsync(cancellationToken);
-	}
-
-	/// <summary>
-	/// Spends a single-use row the caller has consumed in memory. Only the
-	/// first of two concurrent redemptions changes the row; false tells the
-	/// other one it lost and must be refused.
-	/// </summary>
-	public async Task<bool> ConsumeAsync(
-		OAuthAuthorizationState state,
-		CancellationToken cancellationToken = default
-	)
-	{
-		await using var connection = await connections.OpenAsync(cancellationToken);
-		await using var command = connection.CreateCommand();
-
-		command.CommandText = """
-			UPDATE OAuthAuthorizationStates SET ConsumedAt = $consumedAt
-			WHERE Id = $id AND ConsumedAt IS NULL;
-			""";
-
-		AddParameters(command, state);
-		return await command.ExecuteNonQueryAsync(cancellationToken) == 1;
-	}
-
-	/// <summary>
-	/// Clears attempts that expired without ever coming back. Nothing depends
-	/// on them, and an abandoned sign-in is the common case — most of these
-	/// rows are never read again.
-	/// </summary>
-	public async Task<int> DeleteExpiredAsync(
-		DateTimeOffset now,
-		CancellationToken cancellationToken = default
-	)
-	{
-		await using var connection = await connections.OpenAsync(cancellationToken);
-		await using var command = connection.CreateCommand();
-
-		// `<=`, not `<`: OAuthAuthorizationState.IsRedeemable treats an attempt
-		// as dead at ExpiresAt, so the sweep uses the same boundary rather
-		// than leaving a row that is already unusable.
-		command.CommandText = "DELETE FROM OAuthAuthorizationStates WHERE ExpiresAt <= $now;";
-		command.Parameters.AddWithValue("$now", SqliteValues.FromTimestamp(now));
-
-		return await command.ExecuteNonQueryAsync(cancellationToken);
 	}
 
 	private static void AddParameters(SqliteCommand command, OAuthAuthorizationState state)

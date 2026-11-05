@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using StoCash.Api.Authentication;
+using StoCash.Api.Hosting;
 using StoCash.Application.Profiles;
 using StoCash.Domain.Profiles;
 
@@ -54,22 +55,13 @@ public static partial class ProfileEndpoints
 	/// <summary>The body, or null as soon as it passes <paramref name="limit"/> bytes.</summary>
 	internal static async Task<byte[]?> ReadLimitedAsync(HttpRequest request, int limit)
 	{
-		if (request.ContentLength > limit)
-		{
-			return null;
-		}
-
-		using var buffer = new MemoryStream();
-		var chunk = new byte[16 * 1024];
-		int read;
-		while ((read = await request.Body.ReadAsync(chunk)) > 0)
-		{
-			if (buffer.Length + read > limit)
-			{
-				return null;
-			}
-			buffer.Write(chunk, 0, read);
-		}
-		return buffer.ToArray();
+		await using var body = await BoundedBody.ReadAsync(
+			request,
+			limit,
+			initialCapacity: 0,
+			hash: null,
+			request.HttpContext.RequestAborted
+		);
+		return body?.ToArray();
 	}
 }

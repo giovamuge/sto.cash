@@ -24,11 +24,9 @@ public sealed class StoCashAuthenticationHandler(
 {
 	public const string SchemeName = "StoCash";
 
-	private const string BearerPrefix = "Bearer ";
-
 	protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
 	{
-		if (!TryReadBearer(out var credential))
+		if (!BearerCredential.TryRead(Request.Headers.Authorization, out var credential))
 		{
 			// No credential at all is not a failure: anonymous endpoints are
 			// reached this way, and reporting failure would log noise for
@@ -50,20 +48,6 @@ public sealed class StoCashAuthenticationHandler(
 	{
 		Response.Headers.WWWAuthenticate = $"Bearer realm=\"{Scheme.Name}\"";
 		return base.HandleChallengeAsync(properties);
-	}
-
-	private bool TryReadBearer(out string credential)
-	{
-		string? header = Request.Headers.Authorization;
-
-		if (header is null || !header.StartsWith(BearerPrefix, StringComparison.OrdinalIgnoreCase))
-		{
-			credential = string.Empty;
-			return false;
-		}
-
-		credential = header[BearerPrefix.Length..].Trim();
-		return credential.Length > 0;
 	}
 
 	private ClaimsPrincipal BuildPrincipal(AuthenticatedPrincipal principal)

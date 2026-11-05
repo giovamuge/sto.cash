@@ -7,6 +7,7 @@ using StoCash.Application.Abstractions;
 using StoCash.Application.Messaging;
 using StoCash.Application.NotificationSources;
 using StoCash.Email.Configuration;
+using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Email.Imap;
 

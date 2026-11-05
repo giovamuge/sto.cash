@@ -34,6 +34,9 @@ public static class InfrastructureServiceCollectionExtensions
 		services.AddScoped<EmailVerificationTokenStore>();
 		services.AddScoped<OAuthAuthorizationStateStore>();
 
+		// How far each watched folder has been read; scoped because it touches the DbContext.
+		services.AddScoped<MailboxCheckpointStore>();
+
 		// Only the worker's `backup` job resolves it; the API never copies the
 		// database it is serving.
 		services.AddScoped<DatabaseBackup>();

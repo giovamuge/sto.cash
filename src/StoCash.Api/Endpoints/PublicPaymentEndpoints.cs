@@ -104,7 +104,7 @@ public static class PublicPaymentEndpoints
 
 	private static async Task<Payment?> FindAsync(string token, StoCashDbContext db)
 	{
-		var normalized = Normalize(token);
+		var normalized = PaymentToken.Normalize(token);
 
 		if (normalized.Length == 0)
 		{
@@ -117,12 +117,4 @@ public static class PublicPaymentEndpoints
 			.Payments.AsNoTracking()
 			.SingleOrDefaultAsync(candidate => candidate.Token == normalized);
 	}
-
-	/// <summary>
-	/// Tokens are stored dash-free and upper case, but they are displayed as
-	/// PAY-X7K29Q4M and retyped by humans. Accepting either form here is the
-	/// same normalization the email parser already applies before matching.
-	/// </summary>
-	private static string Normalize(string token) =>
-		token.Replace("-", "", StringComparison.Ordinal).Trim().ToUpperInvariant();
 }

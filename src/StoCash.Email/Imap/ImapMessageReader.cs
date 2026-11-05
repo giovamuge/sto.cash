@@ -83,13 +83,6 @@ public sealed partial class ImapMessageReader(ILogger<ImapMessageReader> logger)
 
 		var attachmentTexts = await ExtractPdfTextsAsync(mime, uid, cancellationToken);
 
-		return new EmailMessage(
-			mime.From.Mailboxes.FirstOrDefault()?.Address ?? "unknown",
-			mime.Subject,
-			mime.TextBody ?? mime.HtmlBody ?? string.Empty,
-			mime.Date,
-			attachmentTexts,
-			ResolveRecipient(mime)
-		);
+		return MimeEmail.Map(mime, attachmentTexts, ResolveRecipient(mime));
 	}
 }

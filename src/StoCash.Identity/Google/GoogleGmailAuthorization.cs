@@ -1,9 +1,7 @@
-using System.Net.Http.Json;
 using Microsoft.Extensions.Options;
 using StoCash.Application.Abstractions;
 using StoCash.Application.Configuration;
 using StoCash.Domain.Identity;
-using StoCash.Identity.Json;
 
 namespace StoCash.Identity.Google;
 
@@ -15,8 +13,10 @@ namespace StoCash.Identity.Google;
 /// mail without the owner present; <c>prompt=consent</c> makes Google issue one
 /// again on a reconnect, which it otherwise only does the first time.
 /// </summary>
-public sealed class GoogleGmailAuthorization(HttpClient httpClient, IOptions<OAuthOptions> options)
-	: IGmailAuthorization
+public sealed partial class GoogleGmailAuthorization(
+	HttpClient httpClient,
+	IOptions<OAuthOptions> options
+) : IGmailAuthorization
 {
 	public const string ReadOnlyScope = "https://www.googleapis.com/auth/gmail.readonly";
 
@@ -82,88 +82,4 @@ public sealed class GoogleGmailAuthorization(HttpClient httpClient, IOptions<OAu
 		var granted = (token.Scope ?? string.Empty).Split(' ').Contains(ReadOnlyScope);
 		return new GmailGrant(email, refreshToken, granted);
 	}
-
-	public async Task<GmailAccessToken> RefreshAccessTokenAsync(
-		string refreshToken,
-		CancellationToken cancellationToken = default
-	)
-	{
-		try
-		{
-			using var content = Form(
-				new Dictionary<string, string>
-				{
-					["client_id"] = Credentials.ClientId,
-					["client_secret"] = Credentials.ClientSecret,
-					["refresh_token"] = refreshToken,
-					["grant_type"] = "refresh_token",
-				}
-			);
-			using var response = await httpClient.PostAsync(
-				TokenEndpoint,
-				content,
-				cancellationToken
-			);
-			var token = await response.Content.ReadFromJsonAsync(
-				OAuthJsonContext.Default.GoogleTokenResponse,
-				cancellationToken
-			);
-
-			if (response.IsSuccessStatusCode && token?.AccessToken is { Length: > 0 } access)
-			{
-				return GmailAccessToken.Issued(access);
-			}
-
-			// invalid_grant is Google's one definitive answer: the owner
-			// revoked access, changed their password, or the grant expired.
-			return token?.Error == "invalid_grant"
-				? GmailAccessToken.Revoked
-				: GmailAccessToken.Unavailable;
-		}
-		// A timeout is Google being unavailable; the caller stopping the run is
-		// not, and must stop it.
-		catch (Exception ex)
-			when (ex is HttpRequestException
-				|| (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested)
-			)
-		{
-			return GmailAccessToken.Unavailable;
-		}
-	}
-
-	public async Task RevokeAsync(
-		string refreshToken,
-		CancellationToken cancellationToken = default
-	)
-	{
-		try
-		{
-			using var content = Form(new Dictionary<string, string> { ["token"] = refreshToken });
-			using var _ = await httpClient.PostAsync(RevokeEndpoint, content, cancellationToken);
-		}
-		catch (Exception ex)
-			when (ex is HttpRequestException
-				|| (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested)
-			)
-		{
-			// Best effort: the grant is deleted here regardless.
-		}
-	}
-
-	private async Task<GoogleTokenResponse?> PostAsync(
-		Dictionary<string, string> fields,
-		CancellationToken cancellationToken
-	)
-	{
-		using var content = Form(fields);
-		using var response = await httpClient.PostAsync(TokenEndpoint, content, cancellationToken);
-		return response.IsSuccessStatusCode
-			? await response.Content.ReadFromJsonAsync(
-				OAuthJsonContext.Default.GoogleTokenResponse,
-				cancellationToken
-			)
-			: null;
-	}
-
-	private static FormUrlEncodedContent Form(Dictionary<string, string> fields) => new(fields);
 }

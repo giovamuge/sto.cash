@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 using StoCash.Application.Abstractions;
 using StoCash.Application.Messaging;
 
-namespace StoCash.Application.NotificationSources;
+namespace StoCash.Application.Mailboxes;
 
 /// <summary>
 /// Sends the one-time probe that proves a customer's forwarding filter really

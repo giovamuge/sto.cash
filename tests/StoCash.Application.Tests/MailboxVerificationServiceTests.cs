@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace StoCash.Application.Tests;
 
-public class NotificationSourceVerificationServiceTests : IDisposable
+public class MailboxVerificationServiceTests : IDisposable
 {
 	private static readonly Guid Owner = Guid.NewGuid();
 
@@ -10,14 +10,14 @@ public class NotificationSourceVerificationServiceTests : IDisposable
 	private readonly FakeTimeProvider _timeProvider = new(
 		new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
 	);
-	private readonly NotificationSourceVerificationService _sut;
+	private readonly MailboxVerificationService _sut;
 
-	public NotificationSourceVerificationServiceTests()
+	public MailboxVerificationServiceTests()
 	{
-		_sut = new NotificationSourceVerificationService(
+		_sut = new MailboxVerificationService(
 			_database.Context,
 			_timeProvider,
-			NullLogger<NotificationSourceVerificationService>.Instance
+			NullLogger<MailboxVerificationService>.Instance
 		);
 	}
 
