@@ -3,7 +3,7 @@ import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 
 import { linkIndex } from "@/lib/mailboxes/links"
-import { SectionRow } from "@/components/ui/section-parts"
+import { RowIcon, SectionRow } from "@/components/ui/section-parts"
 import { ConnectionStateBadge } from "@/components/ui/badge"
 import { ButtonLink } from "@/components/ui/button"
 import type { PayoutAccount } from "@/lib/api/payouts"
@@ -44,14 +44,15 @@ export async function MailboxList({
 						key={mailbox.id}
 						className="flex flex-wrap items-center gap-3"
 					>
+						<RowIcon tone="honey">@</RowIcon>
 						<div className="min-w-0 flex-1">
 							<Link
 								href={`/inbox/${mailbox.id}`}
-								className="block truncate text-sm font-bold no-underline"
+								className="block truncate text-title font-bold no-underline"
 							>
 								{mailbox.address}
 							</Link>
-							<div className="truncate text-xs text-ink-600">
+							<div className="truncate text-meta text-ink-600">
 								{t("accounts", {
 									count: linked,
 								})}
@@ -66,7 +67,9 @@ export async function MailboxList({
 						/>
 						{unfinished ? (
 							<ButtonLink
-								href={connectUrl({ mailbox: mailbox.id })}
+								href={connectUrl({
+									mailbox: mailbox.id,
+								})}
 								variant="honey"
 								size="xs"
 								aria-label={t("resumeFor", {

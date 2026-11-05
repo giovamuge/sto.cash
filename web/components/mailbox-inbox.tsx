@@ -81,7 +81,7 @@ async function InboxSection({
 			}
 		>
 			{entries.length === 0 ? (
-				<p className="p-4 text-xs text-ink-700">
+				<p className="p-4 text-meta text-ink-700">
 					{mailbox.ingestAddress
 						? t("empty", {
 								address: mailbox.ingestAddress,

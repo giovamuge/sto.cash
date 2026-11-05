@@ -7,6 +7,7 @@ import { BankStatusBadge } from "@/components/ui/badge"
 import { ButtonLink } from "@/components/ui/button"
 import { Section } from "@/components/ui/section"
 import {
+	RowIcon,
 	SectionNote,
 	SectionRow,
 } from "@/components/ui/section-parts"
@@ -52,7 +53,7 @@ export async function AccountsSection({
 			}
 		>
 			{linked.length === 0 ? (
-				<p className="p-4 text-xs text-ink-700">
+				<p className="p-4 text-meta text-ink-700">
 					{t("noAccounts")}
 				</p>
 			) : (
@@ -65,9 +66,14 @@ export async function AccountsSection({
 								key={account.id}
 								className="flex flex-wrap items-center gap-3"
 							>
+								<RowIcon tone="violet">
+									{account.displayName
+										.slice(0, 1)
+										.toUpperCase()}
+								</RowIcon>
 								<Link
 									href={`/payout-methods/${account.id}`}
-									className="min-w-0 flex-1 truncate text-sm font-bold no-underline"
+									className="min-w-0 flex-1 truncate text-title font-bold no-underline"
 								>
 									{account.displayName}
 								</Link>
@@ -88,7 +94,7 @@ export async function AccountsSection({
 					inset
 					className="flex flex-col gap-2"
 				>
-					<p className="text-xs text-ink-700">
+					<p className="text-meta text-ink-700">
 						{t("unlinkedHint")}
 					</p>
 					<ul className="flex flex-col gap-2">
@@ -97,7 +103,7 @@ export async function AccountsSection({
 								key={source.id}
 								className="flex flex-wrap items-center gap-3"
 							>
-								<code className="min-w-0 flex-1 break-all font-mono text-xs">
+								<code className="min-w-0 flex-1 break-all font-mono text-meta">
 									{source.senderPattern}
 								</code>
 								<ConfirmSubmit

@@ -101,7 +101,10 @@ export default async function ConnectEmailPage({
 					{step === "forward" && mailbox ? (
 						<StepForward
 							mailbox={mailbox}
-							next={connectUrl({ ...here, confirmed: true })}
+							next={connectUrl({
+								...here,
+								confirmed: true,
+							})}
 							retry={connectUrl(here)}
 						/>
 					) : null}
@@ -116,7 +119,10 @@ export default async function ConnectEmailPage({
 							mailbox={mailbox}
 							account={params.account}
 							sentAt={sentAt}
-							back={connectUrl({ ...here, confirmed: true })}
+							back={connectUrl({
+								...here,
+								confirmed: true,
+							})}
 						/>
 					) : null}
 					{step === "done" && mailbox ? (

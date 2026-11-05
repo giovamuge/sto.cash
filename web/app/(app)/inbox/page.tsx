@@ -152,7 +152,7 @@ export default async function InboxPage({
 					>
 						{unreadable ? <LoadFailed /> : null}
 						{rows.length === 0 && !unreadable ? (
-							<p className="p-4 text-xs text-ink-700">
+							<p className="p-4 text-meta text-ink-700">
 								{t("empty")}
 							</p>
 						) : (

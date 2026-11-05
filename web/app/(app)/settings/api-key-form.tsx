@@ -29,7 +29,7 @@ export function ApiKeyForm() {
 						<p className="text-meta font-bold">
 							{t("secretOnce")}
 						</p>
-						<code className="mt-1 block break-all font-mono text-xs font-bold">
+						<code className="mt-1 block break-all font-mono text-meta font-bold">
 							{state.secret}
 						</code>
 					</div>

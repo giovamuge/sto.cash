@@ -76,6 +76,7 @@ export default async function MailboxPage({
 			<PageHeader
 				title={mailbox.address}
 				subtitle={t("detailSubtitle")}
+				back={{ href: "/inbox", label: t("back") }}
 				aside={<PollStatus />}
 			/>
 
@@ -83,19 +84,9 @@ export default async function MailboxPage({
 				<FormError
 					messageKey={failed ? "common.genericError" : null}
 				/>
-				<div>
-					<ButtonLink
-						href="/inbox"
-						variant="outline"
-						size="sm"
-					>
-						← {t("back")}
-					</ButtonLink>
-				</div>
-
 				{unfinished ? (
 					<div className="flex flex-wrap items-center gap-3 rounded-tile border-2 border-ink bg-honey p-4">
-						<p className="min-w-0 flex-1 text-sm font-bold">
+						<p className="min-w-0 flex-1 text-body font-bold">
 							{t("unfinished")}
 						</p>
 						<ButtonLink
@@ -127,7 +118,7 @@ export default async function MailboxPage({
 							className="p-4"
 						/>
 					) : (
-						<p className="p-4 text-xs text-ink-700">
+						<p className="p-4 text-meta text-ink-700">
 							{t("direct")}
 						</p>
 					)}
@@ -157,7 +148,7 @@ export default async function MailboxPage({
 
 				<Section title={t("removeTitle")}>
 					<div className="flex flex-wrap items-center gap-3 p-4">
-						<p className="min-w-0 flex-1 text-xs text-ink-700">
+						<p className="min-w-0 flex-1 text-meta text-ink-700">
 							{direct
 								? t("disconnectHint")
 								: t("removeHint")}

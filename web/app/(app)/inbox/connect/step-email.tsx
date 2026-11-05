@@ -90,10 +90,10 @@ export function StepEmail({
 									setChosen(true)
 								}}
 							>
-								<span className="text-sm font-bold">
+								<span className="text-body font-bold">
 									{t(`kinds.${option}.name`)}
 								</span>
-								<span className="text-xs text-ink-700">
+								<span className="text-meta text-ink-700">
 									{t(`kinds.${option}.hint`)}
 								</span>
 							</ChoiceCard>

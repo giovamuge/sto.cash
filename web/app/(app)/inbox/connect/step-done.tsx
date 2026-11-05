@@ -22,10 +22,10 @@ export async function StepDone({
 			<span className="anim-pop flex h-16 w-16 items-center justify-center rounded-full border-2 border-ink bg-moss text-display-sm text-ink">
 				✓
 			</span>
-			<p className="max-w-[46ch] text-sm font-bold">
+			<p className="max-w-[46ch] text-body font-bold">
 				{t("message", { address: mailbox.address })}
 			</p>
-			<p className="max-w-[46ch] text-xs text-ink-700">
+			<p className="max-w-[46ch] text-meta text-ink-700">
 				{t("firstNotification")}
 			</p>
 			<div className="flex flex-wrap justify-center gap-2">

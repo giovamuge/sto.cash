@@ -62,10 +62,10 @@ export function ProbeForm({
 						onChange={() => setMode(option)}
 					>
 						<span className="flex flex-col gap-0.5">
-							<span className="text-sm font-bold">
+							<span className="text-body font-bold">
 								{t(`mode.${option}.name`)}
 							</span>
-							<span className="text-xs text-ink-700">
+							<span className="text-meta text-ink-700">
 								{t(`mode.${option}.hint`)}
 							</span>
 						</span>
@@ -89,7 +89,7 @@ export function ProbeForm({
 				</Field>
 			) : (
 				<NoteBox className="flex flex-col gap-2">
-					<p className="text-xs">{t("markerHint")}</p>
+					<p className="text-meta">{t("markerHint")}</p>
 					<CopyableValue
 						value={MARKER}
 						copy={common("copy")}

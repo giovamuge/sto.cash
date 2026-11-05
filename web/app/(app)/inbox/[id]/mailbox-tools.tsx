@@ -36,7 +36,7 @@ export async function MailboxTools({
 		<Section title={t("toolsTitle")}>
 			<div className="flex flex-col gap-5 p-4">
 				<div className="flex flex-wrap items-center gap-3">
-					<p className="min-w-0 flex-1 text-xs text-ink-700">
+					<p className="min-w-0 flex-1 text-meta text-ink-700">
 						{t("resendHint")}
 					</p>
 					<form action={resendProbeAction}>
@@ -56,12 +56,12 @@ export async function MailboxTools({
 					</h3>
 					{sources.length === 0 ||
 					!mailbox.ingestAddress ? (
-						<p className="text-xs text-ink-700">
+						<p className="text-meta text-ink-700">
 							{t("generateEmpty")}
 						</p>
 					) : (
 						<>
-							<p className="text-xs text-ink-700">
+							<p className="text-meta text-ink-700">
 								{t("generateHint")}
 							</p>
 							<FilterInstructions
