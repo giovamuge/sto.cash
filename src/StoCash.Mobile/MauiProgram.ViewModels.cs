@@ -29,8 +29,7 @@ public static partial class MauiProgram
 		services.AddScoped(s => new HomeViewModel(
 			Api(s),
 			Flow(s),
-			s.GetRequiredService<PublicLinks>(),
-			TimeProvider.System
+			s.GetRequiredService<PublicLinks>()
 		));
 		services.AddScoped(s => new PayoutAccountsViewModel(Api(s), Flow(s)));
 		services.AddScoped(s => new LinkViewModel(

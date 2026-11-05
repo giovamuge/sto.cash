@@ -21,38 +21,37 @@ public sealed partial class StoCashApiClient
 	/// separate call, because the two differ by a query string and nothing
 	/// else.
 	/// </summary>
-	public async Task<IReadOnlyList<PaymentResponse>> ListPaymentsAsync(
+	public Task<IReadOnlyList<PaymentResponse>> ListPaymentsAsync(
 		PaymentStatus? status = null,
 		CancellationToken cancellationToken = default
-	) => await ListPaymentsAsync(status, null, cancellationToken).ConfigureAwait(false);
+	) =>
+		GetAsync(
+			status is { } filter ? $"/payments?status={filter}" : "/payments",
+			StoCashJsonContext.Default.IReadOnlyListPaymentResponse,
+			cancellationToken
+		);
 
-	/// <summary>One page of the ledger, newest first; null reads all of it.</summary>
-	public async Task<IReadOnlyList<PaymentResponse>> ListPaymentsAsync(
+	/// <summary>One page of the ledger, newest first, by the API's cursor.</summary>
+	public Task<Page<PaymentResponse>> ListPaymentsPageAsync(
 		PaymentStatus? status,
-		ListPage? page,
+		ListPage page,
 		CancellationToken cancellationToken = default
 	)
 	{
-		var query = new List<string>(3);
+		var path = $"/payments?limit={page.Limit}";
 		if (status is { } filter)
 		{
-			query.Add($"status={filter}");
+			path += $"&status={filter}";
 		}
-		if (page is { } wanted)
+		if (page.Cursor is not null)
 		{
-			query.Add($"offset={wanted.Offset}");
-			query.Add($"limit={wanted.Limit}");
+			path += $"&cursor={Uri.EscapeDataString(page.Cursor)}";
 		}
-		var path = query.Count == 0 ? "/payments" : $"/payments?{string.Join('&', query)}";
-		var response = await SendAsync(HttpMethod.Get, path, null, true, cancellationToken)
-			.ConfigureAwait(false);
-
-		return await ReadAsync(
-				response,
-				StoCashJsonContext.Default.IReadOnlyListPaymentResponse,
-				cancellationToken
-			)
-			.ConfigureAwait(false);
+		return GetPageAsync(
+			path,
+			StoCashJsonContext.Default.IReadOnlyListPaymentResponse,
+			cancellationToken
+		);
 	}
 
 	/// <summary>The counts beside the console's navigation, counted by the API.</summary>

@@ -1959,6 +1959,19 @@
 									"    pm.expect(summary.connectedMailboxes).to.be.a('number');",
 									"});",
 									"",
+									"pm.test('Amounts are summed per currency, never across currencies', function () {",
+									"    [summary.toCollect, summary.collected].forEach(totals => {",
+									"        pm.expect(totals).to.be.an('array');",
+									"        totals.forEach(t => {",
+									"            pm.expect(t.currency).to.be.a('string');",
+									"            pm.expect(t.amount).to.be.a('number');",
+									"            pm.expect(t.count).to.be.at.least(1);",
+									"        });",
+									"        pm.expect(new Set(totals.map(t => t.currency)).size).to.eql(totals.length);",
+									"    });",
+									"    pm.expect(summary.collectedSince).to.be.a('string');",
+									"});",
+									"",
 									"// What the console and the app count beside their navigation, in one",
 									"// answer instead of three full lists."
 								]
@@ -1993,6 +2006,11 @@
 								"exec": [
 									"pm.test('Status code is 401', function () {",
 									"    pm.response.to.have.status(401);",
+									"});",
+									"",
+									"pm.test('A refusal is a problem document with a stable code', function () {",
+									"    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+									"    pm.expect(pm.response.json().code).to.eql('unauthorized');",
 									"});"
 								]
 							}

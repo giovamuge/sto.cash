@@ -14,7 +14,10 @@ internal sealed partial class HomeViewModel
 		IReadOnlyList<PayoutAccountResponse> Accounts,
 		IReadOnlyList<NotificationSourceResponse> Sources,
 		IReadOnlyList<(Guid Id, Domain.Notifications.EmailConnectionState State)> Mailboxes,
-		IReadOnlyList<PaymentResponse> Payments,
+		IReadOnlyList<PaymentResponse> Recent,
+		Sum ToCollect,
+		Sum Collected,
+		int ReviewCount,
 		IReadOnlyList<ScheduleResponse> Recurring,
 		string? ProfileLink,
 		string? OwnerName
@@ -25,7 +28,10 @@ internal sealed partial class HomeViewModel
 			Accounts,
 			_sources,
 			[.. _mailboxes.Select(mailbox => (mailbox.Id, mailbox.State))],
-			_payments,
+			Recent,
+			ToCollect,
+			Collected,
+			ReviewCount,
 			Recurring,
 			ProfileLink,
 			OwnerName
@@ -37,6 +43,9 @@ internal sealed partial class HomeViewModel
 		&& a.Accounts.SequenceEqual(b.Accounts)
 		&& a.Sources.SequenceEqual(b.Sources)
 		&& a.Mailboxes.SequenceEqual(b.Mailboxes)
-		&& a.Payments.SequenceEqual(b.Payments)
+		&& a.Recent.SequenceEqual(b.Recent)
+		&& a.ToCollect == b.ToCollect
+		&& a.Collected == b.Collected
+		&& a.ReviewCount == b.ReviewCount
 		&& a.Recurring.SequenceEqual(b.Recurring);
 }

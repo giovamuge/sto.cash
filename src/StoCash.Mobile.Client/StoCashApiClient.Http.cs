@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
+using StoCash.Mobile.Client.Contracts;
 
 namespace StoCash.Mobile.Client;
 
@@ -20,6 +21,25 @@ public sealed partial class StoCashApiClient
 		var message = await SendAsync(HttpMethod.Get, path, null, true, cancellationToken)
 			.ConfigureAwait(false);
 		return await ReadAsync(message, response, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <summary>
+	/// A list the API pages by keyset: the body is the array, and the cursor
+	/// for the following page travels in <c>X-Next-Cursor</c>.
+	/// </summary>
+	private async Task<Page<T>> GetPageAsync<T>(
+		string path,
+		JsonTypeInfo<IReadOnlyList<T>> response,
+		CancellationToken cancellationToken
+	)
+	{
+		using var message = await SendAsync(HttpMethod.Get, path, null, true, cancellationToken)
+			.ConfigureAwait(false);
+		var next = message.Headers.TryGetValues("X-Next-Cursor", out var values)
+			? values.FirstOrDefault()
+			: null;
+		var items = await ReadAsync(message, response, cancellationToken).ConfigureAwait(false);
+		return new Page<T>(items, next);
 	}
 
 	private async Task<TResponse> WriteAsync<TRequest, TResponse>(
