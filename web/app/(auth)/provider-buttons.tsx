@@ -25,11 +25,11 @@ export async function ProviderButtons({
 	return (
 		<div className="space-y-3">
 			<div className="flex items-center gap-3">
-				<span className="h-0.5 flex-1 bg-ink" />
-				<span className="text-xs font-bold uppercase text-ink-600">
+				<span className="h-0.5 flex-1 bg-paper-400" />
+				<span className="text-meta font-semibold text-ink-600">
 					{t("divider")}
 				</span>
-				<span className="h-0.5 flex-1 bg-ink" />
+				<span className="h-0.5 flex-1 bg-paper-400" />
 			</div>
 
 			<div className="space-y-2">
@@ -37,7 +37,7 @@ export async function ProviderButtons({
 					<a
 						key={provider}
 						href={`/api/auth/${provider}`}
-						className="press flex h-10 w-full items-center justify-center rounded-full border-2 border-ink bg-paper-50 text-sm font-bold no-underline hover:bg-honey"
+						className="press flex min-h-11 w-full items-center justify-center rounded-button border-2 border-ink bg-paper-50 text-body font-bold text-ink no-underline shadow-hard-sm [--press:3px] hover:bg-honey hover:text-ink active:shadow-none"
 					>
 						{t("continueWith", {
 							provider: LABELS[provider] ?? provider,

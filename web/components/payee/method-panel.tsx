@@ -17,9 +17,9 @@ export function MethodPanel({
 	children: React.ReactNode
 }) {
 	return (
-		<div className="flex flex-col items-center gap-4 px-5 pb-6 pt-5">
+		<section className="section-shell flex flex-col items-center gap-4 p-5">
 			<Qr svg={qr} caption={caption} />
 			{children}
-		</div>
+		</section>
 	)
 }

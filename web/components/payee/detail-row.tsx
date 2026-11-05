@@ -24,8 +24,8 @@ export function DetailRow({
 }) {
 	if (stacked) {
 		return (
-			<div className="flex flex-col gap-1 py-2">
-				<dt className="micro-label">{label}</dt>
+			<div className="flex flex-col gap-1 py-3">
+				<dt className="text-meta text-ink-600">{label}</dt>
 				<dd className="flex items-center gap-3">
 					<span
 						className={
@@ -45,8 +45,8 @@ export function DetailRow({
 	// The action sits inside the <dd>, which a <dl> group requires; the <dd>
 	// fills its column, so the copy buttons still line up on the right edge.
 	return (
-		<div className="grid grid-cols-[92px_minmax(0,1fr)] items-center gap-3 py-2 text-sm">
-			<dt className="micro-label">{label}</dt>
+		<div className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-3 py-3 text-body">
+			<dt className="text-meta text-ink-600">{label}</dt>
 			<dd className="flex min-w-0 items-center gap-3">
 				<span
 					className={
@@ -70,7 +70,7 @@ export function DetailList({
 	children: React.ReactNode
 }) {
 	return (
-		<dl className="flex w-full flex-col divide-y divide-paper-300">
+		<dl className="flex w-full flex-col divide-y-1.5 divide-paper-300">
 			{children}
 		</dl>
 	)

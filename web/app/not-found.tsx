@@ -12,7 +12,7 @@ export default async function NotFound() {
 	return (
 		<main className="flex min-h-dvh items-center px-4">
 			<Card className="mx-auto w-full max-w-lg space-y-2">
-				<h1 className="text-display-xs font-extrabold">
+				<h1 className="text-display-xs font-bold tracking-display">
 					{t("notFoundTitle")}
 				</h1>
 				<p className="text-sm text-ink-700">

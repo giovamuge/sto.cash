@@ -32,7 +32,7 @@ export default async function VerifyEmailPage({
 
 	return (
 		<Card className="space-y-5 text-center">
-			<h2 className="text-display-xs font-extrabold">
+			<h2 className="text-display-xs font-bold tracking-display">
 				{t("title")}
 			</h2>
 			<p className="text-sm">{t(outcome)}</p>

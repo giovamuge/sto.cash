@@ -59,7 +59,7 @@ export async function bankTab({
 						/>
 					</DetailList>
 
-					<p className="text-center text-xs text-ink-600">
+					<p className="text-center text-meta text-ink-600">
 						{t("causaleWarning")}
 					</p>
 				</MethodTracker>

@@ -55,14 +55,14 @@ export default async function ProfilePage({
 	return (
 		<PublicCard
 			aside={
-				<span className="font-mono text-xs text-ink-600">
+				<span className="font-mono text-meta font-semibold text-ink-600">
 					/{slug}
 				</span>
 			}
 			footer={t("footer")}
 		>
 			{result.kind === "locked" ? (
-				<div className="flex flex-col items-center gap-2 px-5 py-10">
+				<div className="section-shell flex flex-col items-center gap-2 p-6">
 					<span aria-hidden="true" className="text-display">
 						🔒
 					</span>
@@ -75,7 +75,7 @@ export default async function ProfilePage({
 				</div>
 			) : (
 				<>
-					<div className="flex flex-col items-center gap-2 px-5 pb-1 pt-7 text-center">
+					<div className="flex flex-col items-center gap-2 text-center">
 						<Avatar
 							name={result.profile.displayName}
 							size="xl"
@@ -85,7 +85,7 @@ export default async function ProfilePage({
 									: undefined
 							}
 						/>
-						<h1 className="text-display-sm font-bold">
+						<h1 className="text-display-sm font-bold tracking-display">
 							{result.profile.displayName}
 						</h1>
 						{result.profile.message ? (

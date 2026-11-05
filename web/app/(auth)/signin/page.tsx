@@ -22,7 +22,7 @@ export default async function SignInPage({
 
 	return (
 		<Card className="space-y-5">
-			<h2 className="text-display-xs font-extrabold">
+			<h2 className="text-display-xs font-bold tracking-display">
 				{t("title")}
 			</h2>
 			{deleted ? (
@@ -66,7 +66,7 @@ export default async function SignInPage({
 
 			<p className="text-center text-sm">
 				{t("noAccount")}{" "}
-				<Link href="/signup" className="font-bold underline">
+				<Link href="/signup" className="font-bold underline decoration-2 underline-offset-[3px]">
 					{t("signUpLink")}
 				</Link>
 			</p>

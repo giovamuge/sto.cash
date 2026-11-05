@@ -71,7 +71,7 @@ export async function handleTab({
 					label={`${t("open")} ${label} →`}
 				/>
 
-				<p className="text-center text-xs text-ink-600">
+				<p className="text-center text-meta text-ink-600">
 					{t("pasteToken")}
 				</p>
 			</MethodPanel>

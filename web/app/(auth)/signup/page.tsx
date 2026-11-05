@@ -15,7 +15,7 @@ export default async function SignUpPage() {
 
 	return (
 		<Card className="space-y-5">
-			<h2 className="text-display-xs font-extrabold">
+			<h2 className="text-display-xs font-bold tracking-display">
 				{t("title")}
 			</h2>
 
@@ -62,7 +62,7 @@ export default async function SignUpPage() {
 
 			<p className="text-center text-sm">
 				{t("hasAccount")}{" "}
-				<Link href="/signin" className="font-bold underline">
+				<Link href="/signin" className="font-bold underline decoration-2 underline-offset-[3px]">
 					{t("signInLink")}
 				</Link>
 			</p>
