@@ -2,7 +2,6 @@ using System.Security.Claims;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.Identity;
-using StoCash.Application.Validation;
 
 namespace StoCash.Api.Endpoints;
 
@@ -45,14 +44,12 @@ public static class ApiKeyEndpoints
 			);
 		}
 
-		var issued = await Validated.RunAsync(() =>
-			apiKeys.IssueAsync(
-				principal.RequireUserId(),
-				request.Name,
-				request.Scopes,
-				request.ExpiresAt,
-				cancellationToken
-			)
+		var issued = await apiKeys.TryIssueAsync(
+			principal.RequireUserId(),
+			request.Name,
+			request.Scopes,
+			request.ExpiresAt,
+			cancellationToken
 		);
 
 		// The only response that ever carries the secret.

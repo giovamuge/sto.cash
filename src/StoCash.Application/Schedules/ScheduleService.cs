@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using StoCash.Application.Collections;
 using StoCash.Application.Configuration;
+using StoCash.Application.Validation;
 using StoCash.Domain.Payments;
 using StoCash.Domain.Schedules;
 using StoCash.Infrastructure.Persistence;
@@ -19,6 +20,28 @@ public sealed partial class ScheduleService(
 	IOptions<CollectionOptions> options
 )
 {
+	/// <summary>The same, with input a domain guard refuses returned as a result instead of thrown.</summary>
+	public Task<Validated<PaymentSchedule>> TryCreateAsync(
+		Guid ownerUserId,
+		ScheduleTerms terms,
+		Frequency frequency,
+		int interval,
+		DateOnly firstDueDate,
+		int? occurrences,
+		CancellationToken cancellationToken = default
+	) =>
+		Validated.RunAsync(() =>
+			CreateAsync(
+				ownerUserId,
+				terms,
+				frequency,
+				interval,
+				firstDueDate,
+				occurrences,
+				cancellationToken
+			)
+		);
+
 	/// <summary>
 	/// Creates the schedule and, when the first instalment is already within
 	/// the issuing window, issues it on the spot — so a monthly rent starting

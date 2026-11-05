@@ -4,7 +4,6 @@ using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.Configuration;
 using StoCash.Application.Mailboxes;
-using StoCash.Application.Validation;
 using StoCash.Domain.Mailboxes;
 
 namespace StoCash.Api.Endpoints;
@@ -75,13 +74,11 @@ public static partial class ConnectedMailboxEndpoints
 			);
 		}
 
-		var created = await Validated.RunAsync(() =>
-			service.CreateAsync(
-				principal.RequireUserId(),
-				request.Address,
-				request.Provider,
-				cancellationToken
-			)
+		var created = await service.TryCreateAsync(
+			principal.RequireUserId(),
+			request.Address,
+			request.Provider,
+			cancellationToken
 		);
 
 		return created.IsValid

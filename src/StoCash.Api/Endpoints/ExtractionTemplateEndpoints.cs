@@ -2,7 +2,6 @@ using System.Security.Claims;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.NotificationSources;
-using StoCash.Application.Validation;
 
 namespace StoCash.Api.Endpoints;
 
@@ -32,14 +31,12 @@ public static class ExtractionTemplateEndpoints
 		CancellationToken cancellationToken
 	)
 	{
-		var created = await Validated.RunAsync(() =>
-			service.CreateAsync(
-				principal.RequireUserId(),
-				id,
-				request.Name,
-				request.BodyText,
-				cancellationToken
-			)
+		var created = await service.TryCreateAsync(
+			principal.RequireUserId(),
+			id,
+			request.Name,
+			request.BodyText,
+			cancellationToken
 		);
 
 		if (!created.IsValid)

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using StoCash.Application.Mailboxes;
+using StoCash.Application.Validation;
 using StoCash.Domain.Payouts;
 using StoCash.Infrastructure.Persistence;
 
@@ -29,6 +30,27 @@ public sealed partial class PayoutAccountService(
 			.ThenBy(account => account.Id)
 			.ToListAsync(cancellationToken);
 	}
+
+	/// <summary>The same, with input a domain guard refuses returned as a result instead of thrown.</summary>
+	public Task<Validated<PayoutAccount>> TryCreateAsync(
+		Guid ownerUserId,
+		string displayName,
+		PayoutDetails details,
+		CancellationToken cancellationToken = default
+	) =>
+		Validated.RunAsync(() => CreateAsync(ownerUserId, displayName, details, cancellationToken));
+
+	/// <summary>The same as <see cref="UpdateAsync"/>, with refused input returned as a result.</summary>
+	public Task<Validated<PayoutAccount?>> TryUpdateAsync(
+		Guid ownerUserId,
+		Guid accountId,
+		string displayName,
+		PayoutDetails details,
+		CancellationToken cancellationToken = default
+	) =>
+		Validated.RunAsync(() =>
+			UpdateAsync(ownerUserId, accountId, displayName, details, cancellationToken)
+		);
 
 	public async Task<PayoutAccount> CreateAsync(
 		Guid ownerUserId,

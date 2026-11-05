@@ -2,7 +2,6 @@ using System.Security.Claims;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.Payouts;
-using StoCash.Application.Validation;
 
 namespace StoCash.Api.Endpoints;
 
@@ -37,13 +36,11 @@ public static partial class PayoutAccountEndpoints
 		CancellationToken cancellationToken
 	)
 	{
-		var created = await Validated.RunAsync(() =>
-			service.CreateAsync(
-				principal.RequireUserId(),
-				request.DisplayName,
-				request.ToDetails(),
-				cancellationToken
-			)
+		var created = await service.TryCreateAsync(
+			principal.RequireUserId(),
+			request.DisplayName,
+			request.ToDetails(),
+			cancellationToken
 		);
 
 		return created.IsValid
@@ -62,14 +59,12 @@ public static partial class PayoutAccountEndpoints
 		CancellationToken cancellationToken
 	)
 	{
-		var updated = await Validated.RunAsync(() =>
-			service.UpdateAsync(
-				principal.RequireUserId(),
-				id,
-				request.DisplayName,
-				request.ToDetails(),
-				cancellationToken
-			)
+		var updated = await service.TryUpdateAsync(
+			principal.RequireUserId(),
+			id,
+			request.DisplayName,
+			request.ToDetails(),
+			cancellationToken
 		);
 
 		if (!updated.IsValid)

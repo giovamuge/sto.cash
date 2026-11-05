@@ -1,8 +1,7 @@
 using System.Security.Claims;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
-using StoCash.Application.Validation;
-using StoCash.Infrastructure.Persistence.Auth;
+using StoCash.Application.Identity;
 
 namespace StoCash.Api.Endpoints;
 
@@ -11,11 +10,11 @@ public static partial class AuthEndpoints
 {
 	private static async Task<IResult> MeAsync(
 		ClaimsPrincipal principal,
-		UserStore users,
+		UserProfileService profiles,
 		CancellationToken cancellationToken
 	)
 	{
-		var user = await users.FindByIdAsync(principal.RequireUserId(), cancellationToken);
+		var user = await profiles.FindAsync(principal.RequireUserId(), cancellationToken);
 
 		return user is null
 			? TypedResults.NotFound()
@@ -30,39 +29,31 @@ public static partial class AuthEndpoints
 	private static async Task<IResult> UpdateProfileAsync(
 		UpdateProfileRequest request,
 		ClaimsPrincipal principal,
-		UserStore users,
+		UserProfileService profiles,
 		CancellationToken cancellationToken
 	)
 	{
-		var user = await users.FindByIdAsync(principal.RequireUserId(), cancellationToken);
+		var result = await profiles.UpdateAsync(
+			principal.RequireUserId(),
+			request.DisplayName,
+			request.DefaultCallbackUrl,
+			cancellationToken
+		);
 
-		if (user is null)
+		return result.Status switch
 		{
-			return TypedResults.NotFound();
-		}
-
-		user.Rename(request.DisplayName);
-
-		// A malformed URL is the user's typo, not a fault: report it as a bad
-		// request rather than letting it surface as a 500.
-		if (
-			Validated.Check(() => user.SetDefaultCallbackUrl(request.DefaultCallbackUrl)) is
-			{ } problem
-		)
-		{
-			return TypedResults.ValidationProblem(
+			UpdateProfileStatus.Updated => TypedResults.Ok(UserResponse.FromDomain(result.User!)),
+			UpdateProfileStatus.InvalidCallbackUrl => TypedResults.ValidationProblem(
 				new Dictionary<string, string[]>
 				{
-					[nameof(request.DefaultCallbackUrl)] = [problem],
+					[nameof(request.DefaultCallbackUrl)] = [result.Problem!],
 				},
 				extensions: new Dictionary<string, object?>
 				{
 					[ApiProblem.CodeMember] = ApiProblem.InvalidRequest,
 				}
-			);
-		}
-
-		await users.UpdateAsync(user, cancellationToken);
-		return TypedResults.Ok(UserResponse.FromDomain(user));
+			),
+			_ => TypedResults.NotFound(),
+		};
 	}
 }

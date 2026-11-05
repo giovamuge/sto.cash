@@ -2,7 +2,6 @@ using System.Security.Claims;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.Profiles;
-using StoCash.Application.Validation;
 
 namespace StoCash.Api.Endpoints;
 
@@ -93,8 +92,10 @@ public static partial class ProfileEndpoints
 		CancellationToken cancellationToken
 	)
 	{
-		var set = await Validated.RunAsync(() =>
-			service.SetPasscodeAsync(principal.RequireUserId(), request.Passcode, cancellationToken)
+		var set = await service.TrySetPasscodeAsync(
+			principal.RequireUserId(),
+			request.Passcode,
+			cancellationToken
 		);
 
 		if (!set.IsValid)

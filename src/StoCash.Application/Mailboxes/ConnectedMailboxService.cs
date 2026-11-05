@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using StoCash.Application.Configuration;
+using StoCash.Application.Validation;
 using StoCash.Domain.Identity;
 using StoCash.Domain.Mailboxes;
 using StoCash.Domain.Notifications;
@@ -26,6 +27,14 @@ public sealed partial class ConnectedMailboxService(
 	IOptions<DeploymentOptions> deploymentOptions
 )
 {
+	/// <summary>The same, with input a domain guard refuses returned as a result instead of thrown.</summary>
+	public Task<Validated<ConnectedMailbox>> TryCreateAsync(
+		Guid ownerUserId,
+		string address,
+		FilterFormat provider,
+		CancellationToken cancellationToken = default
+	) => Validated.RunAsync(() => CreateAsync(ownerUserId, address, provider, cancellationToken));
+
 	public async Task<ConnectedMailbox> CreateAsync(
 		Guid ownerUserId,
 		string address,

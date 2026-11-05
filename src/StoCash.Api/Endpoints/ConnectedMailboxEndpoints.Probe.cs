@@ -4,7 +4,6 @@ using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.Configuration;
 using StoCash.Application.Mailboxes;
-using StoCash.Application.Validation;
 
 namespace StoCash.Api.Endpoints;
 
@@ -39,13 +38,11 @@ public static partial class ConnectedMailboxEndpoints
 		CancellationToken cancellationToken
 	)
 	{
-		var saved = await Validated.RunAsync(() =>
-			service.SetProbeKeywordsAsync(
-				principal.RequireUserId(),
-				id,
-				request.Keywords,
-				cancellationToken
-			)
+		var saved = await service.TrySetProbeKeywordsAsync(
+			principal.RequireUserId(),
+			id,
+			request.Keywords,
+			cancellationToken
 		);
 
 		if (!saved.IsValid)

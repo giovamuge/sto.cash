@@ -2,7 +2,6 @@ using System.Security.Claims;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.Identity;
-using StoCash.Application.Validation;
 using StoCash.Infrastructure.Persistence.Auth;
 
 namespace StoCash.Api.Endpoints;
@@ -46,13 +45,11 @@ public static partial class AuthEndpoints
 		CancellationToken cancellationToken
 	)
 	{
-		var registered = await Validated.RunAsync(() =>
-			registrationService.RegisterAsync(
-				request.Email,
-				request.Password,
-				request.DisplayName,
-				cancellationToken
-			)
+		var registered = await registrationService.TryRegisterAsync(
+			request.Email,
+			request.Password,
+			request.DisplayName,
+			cancellationToken
 		);
 
 		if (!registered.IsValid)

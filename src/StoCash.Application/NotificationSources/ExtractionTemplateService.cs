@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using StoCash.Application.Validation;
 using StoCash.Domain.Notifications;
 using StoCash.Infrastructure.Persistence;
 
@@ -12,6 +13,18 @@ namespace StoCash.Application.NotificationSources;
 /// </summary>
 public sealed class ExtractionTemplateService(StoCashDbContext dbContext, TimeProvider timeProvider)
 {
+	/// <summary>The same, with input a domain guard refuses returned as a result instead of thrown.</summary>
+	public Task<Validated<ExtractionTemplate?>> TryCreateAsync(
+		Guid ownerUserId,
+		Guid notificationSourceId,
+		string name,
+		string bodyText,
+		CancellationToken cancellationToken = default
+	) =>
+		Validated.RunAsync(() =>
+			CreateAsync(ownerUserId, notificationSourceId, name, bodyText, cancellationToken)
+		);
+
 	/// <summary>
 	/// The owner is part of every lookup: a template hangs off a notification
 	/// source, so reaching one means proving the source is yours. Otherwise a

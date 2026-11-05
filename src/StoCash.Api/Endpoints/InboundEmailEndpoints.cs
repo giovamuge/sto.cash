@@ -49,6 +49,7 @@ public static class InboundEmailEndpoints
 		app.MapPost("/inbound/email", ReceiveAsync)
 			.WithTags("Inbound")
 			.AllowAnonymous()
+			.WithEmptyErrorBody()
 			.RequireRateLimiting(ConcurrencyPolicy);
 
 		return app;
