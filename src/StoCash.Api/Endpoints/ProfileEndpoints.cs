@@ -2,6 +2,7 @@ using System.Security.Claims;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.Profiles;
+using StoCash.Application.Validation;
 
 namespace StoCash.Api.Endpoints;
 
@@ -31,21 +32,26 @@ public static partial class ProfileEndpoints
 
 	private static async Task<IResult> GetAsync(
 		ClaimsPrincipal principal,
-		PayeeProfileService service
+		PayeeProfileService service,
+		CancellationToken cancellationToken
 	)
 	{
-		var profile = await service.GetAsync(principal.RequireUserId());
+		var profile = await service.GetAsync(principal.RequireUserId(), cancellationToken);
 		return profile is null
 			? TypedResults.NotFound()
 			: TypedResults.Ok(
-				ProfileResponse.FromDomain(profile, await service.HasAvatarAsync(profile.Id))
+				ProfileResponse.FromDomain(
+					profile,
+					await service.HasAvatarAsync(profile.Id, cancellationToken)
+				)
 			);
 	}
 
 	private static async Task<IResult> SaveAsync(
 		SaveProfileRequest request,
 		ClaimsPrincipal principal,
-		PayeeProfileService service
+		PayeeProfileService service,
+		CancellationToken cancellationToken
 	)
 	{
 		var result = await service.SaveAsync(
@@ -56,7 +62,8 @@ public static partial class ProfileEndpoints
 				request.Message,
 				request.PayoutAccountIds ?? [],
 				request.IsPublished
-			)
+			),
+			cancellationToken
 		);
 
 		return result.Status switch
@@ -64,41 +71,52 @@ public static partial class ProfileEndpoints
 			SaveProfileStatus.Saved => TypedResults.Ok(
 				ProfileResponse.FromDomain(
 					result.Profile!,
-					await service.HasAvatarAsync(result.Profile!.Id)
+					await service.HasAvatarAsync(result.Profile!.Id, cancellationToken)
 				)
 			),
-			SaveProfileStatus.SlugTaken => TypedResults.Conflict(new { error = "slug_taken" }),
-			SaveProfileStatus.InvalidAccounts => TypedResults.BadRequest(
-				new { error = "invalid_accounts" }
+			SaveProfileStatus.SlugTaken => ApiProblem.Conflict(
+				"slug_taken",
+				"That link name is already taken."
 			),
-			_ => TypedResults.BadRequest(new { error = "invalid" }),
+			SaveProfileStatus.InvalidAccounts => ApiProblem.BadRequest(
+				"invalid_accounts",
+				"The profile can only show payout accounts the owner has."
+			),
+			_ => ApiProblem.BadRequest("invalid_profile", "The profile could not be saved."),
 		};
 	}
 
 	private static async Task<IResult> SetPasscodeAsync(
 		SetPasscodeRequest request,
 		ClaimsPrincipal principal,
-		PayeeProfileService service
+		PayeeProfileService service,
+		CancellationToken cancellationToken
 	)
 	{
-		try
+		var set = await Validated.RunAsync(() =>
+			service.SetPasscodeAsync(principal.RequireUserId(), request.Passcode, cancellationToken)
+		);
+
+		if (!set.IsValid)
 		{
-			var set = await service.SetPasscodeAsync(principal.RequireUserId(), request.Passcode);
-			return set ? TypedResults.NoContent() : TypedResults.NotFound();
+			return ApiProblem.BadRequest("invalid_passcode", set.Problem);
 		}
-		catch (ArgumentException)
-		{
-			return TypedResults.BadRequest(new { error = "invalid_passcode" });
-		}
+
+		return set.Value ? TypedResults.NoContent() : TypedResults.NotFound();
 	}
 
 	private static async Task<IResult> CheckSlugAsync(
 		string slug,
 		ClaimsPrincipal principal,
-		PayeeProfileService service
+		PayeeProfileService service,
+		CancellationToken cancellationToken
 	)
 	{
-		var availability = await service.CheckSlugAsync(principal.RequireUserId(), slug);
+		var availability = await service.CheckSlugAsync(
+			principal.RequireUserId(),
+			slug,
+			cancellationToken
+		);
 		return TypedResults.Ok(
 			new SlugAvailabilityResponse(
 				slug.Trim().ToLowerInvariant(),

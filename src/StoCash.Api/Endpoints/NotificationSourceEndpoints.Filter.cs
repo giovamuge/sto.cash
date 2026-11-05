@@ -1,12 +1,10 @@
 using System.Security.Claims;
-using Microsoft.EntityFrameworkCore;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.Abstractions;
 using StoCash.Application.Mailboxes;
 using StoCash.Application.NotificationSources;
 using StoCash.Email.Filters;
-using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Api.Endpoints;
 
@@ -33,24 +31,27 @@ public static partial class NotificationSourceEndpoints
 	private static async Task<IResult> GetFilterAsync(
 		Guid id,
 		ClaimsPrincipal principal,
-		StoCashDbContext db,
+		NotificationSourceQueries queries,
 		ConnectedMailboxService mailboxes,
 		MailFilterGeneratorRegistry generators,
-		IngestAddressFactory addresses
+		IngestAddressFactory addresses,
+		CancellationToken cancellationToken
 	)
 	{
 		var ownerUserId = principal.RequireUserId();
 
-		var source = await db.NotificationSources.SingleOrDefaultAsync(candidate =>
-			candidate.Id == id && candidate.OwnerUserId == ownerUserId
-		);
+		var source = await queries.GetAsync(ownerUserId, id, cancellationToken);
 
 		if (source is null)
 		{
 			return TypedResults.NotFound();
 		}
 
-		var mailbox = await mailboxes.GetAsync(ownerUserId, source.ConnectedMailboxId);
+		var mailbox = await mailboxes.GetAsync(
+			ownerUserId,
+			source.ConnectedMailboxId,
+			cancellationToken
+		);
 		if (mailbox is null)
 		{
 			return TypedResults.NotFound();

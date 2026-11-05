@@ -26,6 +26,7 @@ public sealed class VerifiedEmailTests(StoCashHostFactory factory)
 		Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
 		var problem = await response.Content.ReadFromJsonAsync<ProblemPayload>();
 		Assert.Equal(VerifiedEmail.ProblemType, problem!.Type);
+		Assert.Equal(VerifiedEmail.Code, problem.Code);
 	}
 
 	[Fact]
@@ -39,5 +40,5 @@ public sealed class VerifiedEmailTests(StoCashHostFactory factory)
 		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 	}
 
-	private sealed record ProblemPayload(string Type);
+	private sealed record ProblemPayload(string Type, string Code);
 }

@@ -1,14 +1,13 @@
 using System.Security.Claims;
-using Microsoft.EntityFrameworkCore;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.Abstractions;
+using StoCash.Application.Mailboxes;
 using StoCash.Application.Messaging;
 using StoCash.Application.NotificationSources;
 using StoCash.Application.Reconciliation;
 using StoCash.Application.Webhooks;
 using StoCash.Email.Ingestion;
-using StoCash.Infrastructure.Persistence;
 using StoCash.Infrastructure.Persistence.Auth;
 
 namespace StoCash.Api.Endpoints;
@@ -34,7 +33,8 @@ public static partial class DevelopmentEndpoints
 				IEmailReceiver receiver,
 				NotificationSourceResolver sourceResolver,
 				EmailIngestionPipeline pipeline,
-				PaymentCallbackDelivery callbacks
+				PaymentCallbackDelivery callbacks,
+				CancellationToken cancellationToken
 			) =>
 				await SimulateAsync(
 					request,
@@ -42,7 +42,8 @@ public static partial class DevelopmentEndpoints
 					sourceResolver,
 					pipeline,
 					callbacks,
-					timeProvider
+					timeProvider,
+					cancellationToken
 				)
 		);
 
@@ -84,14 +85,16 @@ public static partial class DevelopmentEndpoints
 		return TypedResults.NoContent();
 	}
 
-	private static async Task<IResult> GetVerificationCodeAsync(Guid id, StoCashDbContext db)
+	private static async Task<IResult> GetVerificationCodeAsync(
+		Guid id,
+		MailboxQueries queries,
+		CancellationToken cancellationToken
+	)
 	{
-		var mailbox = await db.ConnectedMailboxes.SingleOrDefaultAsync(candidate =>
-			candidate.Id == id
-		);
+		var code = await queries.FindVerificationCodeAsync(id, cancellationToken);
 
-		return mailbox?.VerificationCode is null
+		return code is null
 			? TypedResults.NotFound()
-			: TypedResults.Ok(new { verificationCode = mailbox.VerificationCode });
+			: TypedResults.Ok(new { verificationCode = code });
 	}
 }

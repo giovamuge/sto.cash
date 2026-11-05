@@ -4,6 +4,7 @@ using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.Configuration;
 using StoCash.Application.Mailboxes;
+using StoCash.Application.Validation;
 
 namespace StoCash.Api.Endpoints;
 
@@ -34,25 +35,27 @@ public static partial class ConnectedMailboxEndpoints
 		ConnectedMailboxService service,
 		IngestAddressFactory addresses,
 		IOptions<IngestOptions> options,
-		TimeProvider timeProvider
+		TimeProvider timeProvider,
+		CancellationToken cancellationToken
 	)
 	{
-		try
-		{
-			var mailbox = await service.SetProbeKeywordsAsync(
+		var saved = await Validated.RunAsync(() =>
+			service.SetProbeKeywordsAsync(
 				principal.RequireUserId(),
 				id,
-				request.Keywords
-			);
+				request.Keywords,
+				cancellationToken
+			)
+		);
 
-			return mailbox is null
-				? TypedResults.NotFound()
-				: TypedResults.Ok(Render(mailbox, addresses, options, timeProvider));
-		}
-		catch (ArgumentException ex)
+		if (!saved.IsValid)
 		{
-			return TypedResults.BadRequest(new { error = ex.Message });
+			return ApiProblem.Invalid(saved.Problem);
 		}
+
+		return saved.Value is null
+			? TypedResults.NotFound()
+			: TypedResults.Ok(Render(saved.Value, addresses, options, timeProvider));
 	}
 
 	/// <summary>
@@ -65,10 +68,15 @@ public static partial class ConnectedMailboxEndpoints
 		ConnectedMailboxService service,
 		IngestAddressFactory addresses,
 		IOptions<IngestOptions> options,
-		TimeProvider timeProvider
+		TimeProvider timeProvider,
+		CancellationToken cancellationToken
 	)
 	{
-		var mailbox = await service.SendProbeAsync(principal.RequireUserId(), id);
+		var mailbox = await service.SendProbeAsync(
+			principal.RequireUserId(),
+			id,
+			cancellationToken
+		);
 
 		return mailbox is null
 			? TypedResults.NotFound()

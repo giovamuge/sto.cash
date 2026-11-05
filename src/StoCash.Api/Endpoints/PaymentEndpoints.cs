@@ -1,10 +1,9 @@
 using System.Security.Claims;
-using Microsoft.EntityFrameworkCore;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.Payments;
+using StoCash.Application.Validation;
 using StoCash.Domain.Payments;
-using StoCash.Infrastructure.Persistence;
 using StoCash.Infrastructure.Persistence.Auth;
 
 namespace StoCash.Api.Endpoints;
@@ -39,7 +38,8 @@ public static partial class PaymentEndpoints
 		CreatePaymentRequest request,
 		ClaimsPrincipal principal,
 		PaymentService paymentService,
-		UserStore users
+		UserStore users,
+		CancellationToken cancellationToken
 	)
 	{
 		var userId = principal.RequireUserId();
@@ -52,12 +52,13 @@ public static partial class PaymentEndpoints
 
 		if (string.IsNullOrWhiteSpace(callbackUrl))
 		{
-			callbackUrl = (await users.FindByIdAsync(userId))?.DefaultCallbackUrl;
+			callbackUrl = (
+				await users.FindByIdAsync(userId, cancellationToken)
+			)?.DefaultCallbackUrl;
 		}
 
-		try
-		{
-			var payment = await paymentService.CreateAsync(
+		var created = await Validated.RunAsync(() =>
+			paymentService.CreateAsync(
 				userId,
 				request.Amount,
 				request.Currency,
@@ -66,30 +67,30 @@ public static partial class PaymentEndpoints
 				request.PayoutAccountId,
 				request.PayerName,
 				request.Description,
-				request.ToCollection()
-			);
+				request.ToCollection(),
+				cancellationToken
+			)
+		);
 
-			return TypedResults.Created(
-				$"/payments/{payment.Id}",
-				PaymentResponse.FromDomain(payment)
-			);
-		}
-		catch (ArgumentException ex)
-		{
-			return TypedResults.BadRequest(new { error = ex.Message });
-		}
+		return created.IsValid
+			? TypedResults.Created(
+				$"/payments/{created.Value!.Id}",
+				PaymentResponse.FromDomain(created.Value)
+			)
+			: ApiProblem.Invalid(created.Problem);
 	}
 
 	private static async Task<IResult> GetAsync(
 		Guid id,
 		ClaimsPrincipal principal,
-		StoCashDbContext db
+		PaymentService paymentService,
+		CancellationToken cancellationToken
 	)
 	{
-		var ownerUserId = principal.RequireUserId();
-
-		var payment = await db.Payments.SingleOrDefaultAsync(candidate =>
-			candidate.Id == id && candidate.OwnerUserId == ownerUserId
+		var payment = await paymentService.GetAsync(
+			principal.RequireUserId(),
+			id,
+			cancellationToken
 		);
 
 		return payment is null
@@ -100,14 +101,26 @@ public static partial class PaymentEndpoints
 	private static async Task<IResult> ConfirmPaidAsync(
 		Guid id,
 		ClaimsPrincipal principal,
-		PaymentService paymentService
-	) => ToResult(await paymentService.ConfirmPaidAsync(principal.RequireUserId(), id));
+		PaymentService paymentService,
+		CancellationToken cancellationToken
+	) =>
+		ToResult(
+			await paymentService.ConfirmPaidAsync(principal.RequireUserId(), id, cancellationToken)
+		);
 
 	private static async Task<IResult> DismissReviewAsync(
 		Guid id,
 		ClaimsPrincipal principal,
-		PaymentService paymentService
-	) => ToResult(await paymentService.DismissReviewAsync(principal.RequireUserId(), id));
+		PaymentService paymentService,
+		CancellationToken cancellationToken
+	) =>
+		ToResult(
+			await paymentService.DismissReviewAsync(
+				principal.RequireUserId(),
+				id,
+				cancellationToken
+			)
+		);
 
 	/// <summary>
 	/// Maps the review outcome to a status code. The service reports "not
@@ -121,8 +134,9 @@ public static partial class PaymentEndpoints
 				PaymentResponse.FromDomain(outcome.Payment!)
 			),
 			PaymentReviewResult.NotFound => TypedResults.NotFound(),
-			_ => TypedResults.Conflict(
-				new { error = $"Payment {outcome.Payment!.Id} is not awaiting review." }
+			_ => ApiProblem.Conflict(
+				"not_awaiting_review",
+				$"Payment {outcome.Payment!.Id} is not awaiting review."
 			),
 		};
 }

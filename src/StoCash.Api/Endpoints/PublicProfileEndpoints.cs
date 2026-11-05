@@ -34,10 +34,15 @@ public static class PublicProfileEndpoints
 	private static async Task<IResult> GetAsync(
 		string slug,
 		HttpRequest request,
-		PayeeProfileService service
+		PayeeProfileService service,
+		CancellationToken cancellationToken
 	)
 	{
-		var lookup = await service.FindPublicAsync(slug, request.Headers[AccessHeader]);
+		var lookup = await service.FindPublicAsync(
+			slug,
+			request.Headers[AccessHeader],
+			cancellationToken
+		);
 
 		return lookup.Status switch
 		{
@@ -45,7 +50,7 @@ public static class PublicProfileEndpoints
 				PublicProfileResponse.FromDomain(
 					lookup.Profile!,
 					lookup.Accounts!,
-					await service.HasAvatarAsync(lookup.Profile!.Id)
+					await service.HasAvatarAsync(lookup.Profile!.Id, cancellationToken)
 				)
 			),
 			PublicProfileStatus.NeedsPasscode => TypedResults.Json(
@@ -63,10 +68,15 @@ public static class PublicProfileEndpoints
 	private static async Task<IResult> GetAvatarAsync(
 		string slug,
 		HttpRequest request,
-		PayeeProfileService service
+		PayeeProfileService service,
+		CancellationToken cancellationToken
 	)
 	{
-		var avatar = await service.GetPublicAvatarAsync(slug, request.Headers[AccessHeader]);
+		var avatar = await service.GetPublicAvatarAsync(
+			slug,
+			request.Headers[AccessHeader],
+			cancellationToken
+		);
 		return avatar is null
 			? TypedResults.NotFound()
 			: TypedResults.File(avatar.Content, avatar.ContentType, lastModified: avatar.UpdatedAt);
@@ -75,10 +85,15 @@ public static class PublicProfileEndpoints
 	private static async Task<IResult> UnlockAsync(
 		string slug,
 		UnlockProfileRequest request,
-		PayeeProfileService service
+		PayeeProfileService service,
+		CancellationToken cancellationToken
 	)
 	{
-		var result = await service.UnlockAsync(slug, request.Passcode ?? string.Empty);
+		var result = await service.UnlockAsync(
+			slug,
+			request.Passcode ?? string.Empty,
+			cancellationToken
+		);
 
 		if (result.NotFound)
 		{
@@ -90,14 +105,12 @@ public static class PublicProfileEndpoints
 			PasscodeCheck.Accepted => TypedResults.Ok(
 				new UnlockProfileResponse(result.AccessToken!, result.ExpiresAt!.Value)
 			),
-			PasscodeCheck.LockedOut => TypedResults.Json(
-				new { error = "locked" },
-				statusCode: StatusCodes.Status423Locked
+			PasscodeCheck.LockedOut => ApiProblem.Create(
+				StatusCodes.Status423Locked,
+				"locked",
+				"Too many wrong codes; try again later."
 			),
-			_ => TypedResults.Json(
-				new { error = "wrong_passcode" },
-				statusCode: StatusCodes.Status403Forbidden
-			),
+			_ => ApiProblem.Forbidden("wrong_passcode", "That code is not right."),
 		};
 	}
 }

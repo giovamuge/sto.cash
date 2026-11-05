@@ -106,6 +106,7 @@ public static class ApplicationServiceCollectionExtensions
 			);
 
 		services.AddScoped<PaymentService>();
+		services.AddScoped<PublicPaymentService>();
 		services.AddScoped<OwnerSummaryService>();
 		services.AddScoped<PayoutAccountService>();
 		services.AddSingleton<PassSigner>();
@@ -130,9 +131,12 @@ public static class ApplicationServiceCollectionExtensions
 		services.AddScoped<IngestAddressBackfill>();
 		services.AddScoped<ForwardingConfirmationService>();
 		services.AddScoped<MailboxInbox>();
+		services.AddScoped<MailboxQueries>();
+		services.AddScoped<IngestionStatusService>();
 
 		services.AddScoped<VerificationProbeSender>();
 		services.AddScoped<NotificationSourceService>();
+		services.AddScoped<NotificationSourceQueries>();
 		services.AddScoped<AccountDetectionService>();
 		services.AddScoped<MailboxVerificationService>();
 		services.AddScoped<NotificationSourceResolver>();

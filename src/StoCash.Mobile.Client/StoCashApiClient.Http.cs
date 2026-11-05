@@ -68,7 +68,8 @@ public sealed partial class StoCashApiClient
 	}
 
 	/// <summary>
-	/// Reads <c>{"error": "..."}</c> from a refusal. Anything else — a proxy's
+	/// Reads the problem document (<c>application/problem+json</c>) of a
+	/// refusal: its <c>code</c> and <c>detail</c>. Anything else — a proxy's
 	/// HTML page, an empty body — is simply no reason, never a crash.
 	/// </summary>
 	private static async Task EnsureSuccessAsync(
@@ -81,7 +82,8 @@ public sealed partial class StoCashApiClient
 			return;
 		}
 
-		string? error = null;
+		string? code = null;
+		string? detail = null;
 		try
 		{
 			var text = await response
@@ -90,17 +92,10 @@ public sealed partial class StoCashApiClient
 			if (text.Length is > 0 and < 4096)
 			{
 				using var document = JsonDocument.Parse(text);
-				// The reason is either our own {"error": …} or a problem's type.
-				if (
-					document.RootElement.ValueKind == JsonValueKind.Object
-					&& (
-						document.RootElement.TryGetProperty("error", out var value)
-						|| document.RootElement.TryGetProperty("type", out value)
-					)
-					&& value.ValueKind == JsonValueKind.String
-				)
+				if (document.RootElement.ValueKind == JsonValueKind.Object)
 				{
-					error = value.GetString();
+					code = StringMember(document.RootElement, "code");
+					detail = StringMember(document.RootElement, "detail");
 				}
 			}
 		}
@@ -109,6 +104,11 @@ public sealed partial class StoCashApiClient
 			// Not JSON: no reason to report.
 		}
 
-		throw new ApiException(response.StatusCode, error);
+		throw new ApiException(response.StatusCode, code, detail);
 	}
+
+	private static string? StringMember(JsonElement element, string name) =>
+		element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+			? value.GetString()
+			: null;
 }

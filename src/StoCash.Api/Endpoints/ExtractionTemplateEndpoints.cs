@@ -2,6 +2,7 @@ using System.Security.Claims;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.NotificationSources;
+using StoCash.Application.Validation;
 
 namespace StoCash.Api.Endpoints;
 
@@ -27,48 +28,56 @@ public static class ExtractionTemplateEndpoints
 		Guid id,
 		CreateExtractionTemplateRequest request,
 		ClaimsPrincipal principal,
-		ExtractionTemplateService service
+		ExtractionTemplateService service,
+		CancellationToken cancellationToken
 	)
 	{
-		try
-		{
-			var template = await service.CreateAsync(
+		var created = await Validated.RunAsync(() =>
+			service.CreateAsync(
 				principal.RequireUserId(),
 				id,
 				request.Name,
-				request.BodyText
-			);
+				request.BodyText,
+				cancellationToken
+			)
+		);
 
-			return template is null
-				? TypedResults.NotFound()
-				: TypedResults.Created(
-					$"/notification-sources/{id}/templates/{template.Id}",
-					ExtractionTemplateResponse.FromDomain(template)
-				);
-		}
-		catch (ArgumentException ex)
+		if (!created.IsValid)
 		{
-			return TypedResults.BadRequest(new { error = ex.Message });
+			return ApiProblem.Invalid(created.Problem);
 		}
+
+		return created.Value is { } template
+			? TypedResults.Created(
+				$"/notification-sources/{id}/templates/{template.Id}",
+				ExtractionTemplateResponse.FromDomain(template)
+			)
+			: TypedResults.NotFound();
 	}
 
 	private static async Task<IResult> ListAsync(
 		Guid id,
 		ClaimsPrincipal principal,
-		ExtractionTemplateService service
+		ExtractionTemplateService service,
+		CancellationToken cancellationToken
 	)
 	{
-		var templates = await service.ListAsync(principal.RequireUserId(), id);
+		var templates = await service.ListAsync(principal.RequireUserId(), id, cancellationToken);
 		return TypedResults.Ok(templates.Select(ExtractionTemplateResponse.FromDomain));
 	}
 
 	private static async Task<IResult> DeleteAsync(
 		Guid templateId,
 		ClaimsPrincipal principal,
-		ExtractionTemplateService service
+		ExtractionTemplateService service,
+		CancellationToken cancellationToken
 	)
 	{
-		var deleted = await service.DeleteAsync(principal.RequireUserId(), templateId);
+		var deleted = await service.DeleteAsync(
+			principal.RequireUserId(),
+			templateId,
+			cancellationToken
+		);
 		return deleted ? TypedResults.NoContent() : TypedResults.NotFound();
 	}
 }

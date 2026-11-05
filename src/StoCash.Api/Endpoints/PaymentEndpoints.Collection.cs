@@ -12,10 +12,15 @@ public static partial class PaymentEndpoints
 	private static async Task<IResult> MarkPaidAsync(
 		Guid id,
 		ClaimsPrincipal principal,
-		PaymentService paymentService
+		PaymentService paymentService,
+		CancellationToken cancellationToken
 	)
 	{
-		var outcome = await paymentService.MarkPaidAsync(principal.RequireUserId(), id);
+		var outcome = await paymentService.MarkPaidAsync(
+			principal.RequireUserId(),
+			id,
+			cancellationToken
+		);
 
 		return outcome.Result switch
 		{
@@ -23,17 +28,22 @@ public static partial class PaymentEndpoints
 				PaymentResponse.FromDomain(outcome.Payment!)
 			),
 			PaymentReviewResult.NotFound => TypedResults.NotFound(),
-			_ => TypedResults.Conflict(new { error = "not_payable" }),
+			_ => ApiProblem.Conflict("not_payable", "This payment cannot be marked as paid."),
 		};
 	}
 
 	private static async Task<IResult> NoticesAsync(
 		Guid id,
 		ClaimsPrincipal principal,
-		PaymentService paymentService
+		PaymentService paymentService,
+		CancellationToken cancellationToken
 	)
 	{
-		var notices = await paymentService.ListNoticesAsync(principal.RequireUserId(), id);
+		var notices = await paymentService.ListNoticesAsync(
+			principal.RequireUserId(),
+			id,
+			cancellationToken
+		);
 		return TypedResults.Ok(notices.Select(PaymentNoticeResponse.FromDomain));
 	}
 }

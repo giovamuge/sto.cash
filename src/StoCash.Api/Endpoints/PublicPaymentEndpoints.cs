@@ -1,8 +1,6 @@
-using Microsoft.EntityFrameworkCore;
 using StoCash.Api.Contracts;
+using StoCash.Application.Payments;
 using StoCash.Application.Payouts;
-using StoCash.Domain.Payments;
-using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Api.Endpoints;
 
@@ -39,11 +37,12 @@ public static class PublicPaymentEndpoints
 
 	private static async Task<IResult> GetAsync(
 		string token,
-		StoCashDbContext db,
-		PayoutAccountService payouts
+		PublicPaymentService publicPayments,
+		PayoutAccountService payouts,
+		CancellationToken cancellationToken
 	)
 	{
-		var payment = await FindAsync(token, db);
+		var payment = await publicPayments.FindByTokenAsync(token, cancellationToken);
 		if (payment is null)
 		{
 			return TypedResults.NotFound();
@@ -53,7 +52,8 @@ public static class PublicPaymentEndpoints
 		// still shows the amount and the reference, just no way to pay from it.
 		var payee = await payouts.ResolveForPaymentAsync(
 			payment.OwnerUserId,
-			payment.PayoutAccountId
+			payment.PayoutAccountId,
+			cancellationToken
 		);
 
 		return TypedResults.Ok(PublicPaymentResponse.FromDomain(payment, payee));
@@ -62,59 +62,24 @@ public static class PublicPaymentEndpoints
 	private static async Task<IResult> RecordEventAsync(
 		string token,
 		RecordPaymentEventRequest request,
-		StoCashDbContext db,
-		TimeProvider timeProvider
+		PublicPaymentService publicPayments,
+		CancellationToken cancellationToken
 	)
 	{
-		var payment = await FindAsync(token, db);
-		if (payment is null)
-		{
-			return TypedResults.NotFound();
-		}
-
-		PaymentLinkEvent recorded;
-		try
-		{
-			recorded = PaymentLinkEvent.Record(
-				payment.Id,
-				request.Kind,
-				timeProvider.GetUtcNow(),
-				request.Method
-			);
-		}
-		catch (ArgumentException ex)
-		{
-			return TypedResults.BadRequest(new { error = ex.Message });
-		}
-
-		// Past the ceiling the event is dropped, and the answer is the same: the
-		// payer cannot tell, and has no use for telling. Two requests racing at
-		// the limit may both get in; the ceiling is for abuse, not for counting.
-		var kept = await db.PaymentLinkEvents.CountAsync(link => link.PaymentId == payment.Id);
-		if (kept < PaymentLinkEvent.MaxPerPayment)
-		{
-			db.PaymentLinkEvents.Add(recorded);
-			await db.SaveChangesAsync();
-		}
+		var outcome = await publicPayments.RecordEventAsync(
+			token,
+			request.Kind,
+			request.Method,
+			cancellationToken
+		);
 
 		// Nothing is echoed back: the payer has no use for it, and a body
 		// would be one more thing to keep from leaking.
-		return TypedResults.NoContent();
-	}
-
-	private static async Task<Payment?> FindAsync(string token, StoCashDbContext db)
-	{
-		var normalized = PaymentToken.Normalize(token);
-
-		if (normalized.Length == 0)
+		return outcome.Result switch
 		{
-			return null;
-		}
-
-		// An unknown token and a token belonging to someone else are the same
-		// answer, because from out here they are the same thing.
-		return await db
-			.Payments.AsNoTracking()
-			.SingleOrDefaultAsync(candidate => candidate.Token == normalized);
+			LinkEventResult.Recorded => TypedResults.NoContent(),
+			LinkEventResult.NotFound => TypedResults.NotFound(),
+			_ => ApiProblem.Invalid(outcome.Problem),
+		};
 	}
 }

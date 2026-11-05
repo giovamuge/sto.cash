@@ -1,10 +1,9 @@
 using System.Security.Claims;
-using Microsoft.EntityFrameworkCore;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.Mailboxes;
 using StoCash.Application.NotificationSources;
-using StoCash.Infrastructure.Persistence;
+using StoCash.Application.Validation;
 
 namespace StoCash.Api.Endpoints;
 
@@ -31,12 +30,12 @@ public static partial class NotificationSourceEndpoints
 	private static async Task<IResult> CreateAsync(
 		CreateNotificationSourceRequest request,
 		ClaimsPrincipal principal,
-		NotificationSourceService service
+		NotificationSourceService service,
+		CancellationToken cancellationToken
 	)
 	{
-		try
-		{
-			var source = await service.CreateAsync(
+		var created = await Validated.RunAsync(() =>
+			service.CreateAsync(
 				principal.RequireUserId(),
 				request.ConnectedMailboxId,
 				request.DisplayName,
@@ -45,31 +44,27 @@ public static partial class NotificationSourceEndpoints
 				request.ContentKeywords,
 				request.AmountLabel,
 				request.IbanLabel,
-				request.DebtorLabel
-			);
+				request.DebtorLabel,
+				cancellationToken
+			)
+		);
 
-			return TypedResults.Created(
-				$"/notification-sources/{source.Id}",
-				NotificationSourceResponse.FromDomain(source)
-			);
-		}
-		catch (ArgumentException ex)
-		{
-			return TypedResults.BadRequest(new { error = ex.Message });
-		}
+		return created.IsValid
+			? TypedResults.Created(
+				$"/notification-sources/{created.Value!.Id}",
+				NotificationSourceResponse.FromDomain(created.Value)
+			)
+			: ApiProblem.Invalid(created.Problem);
 	}
 
 	/// <summary>Every source the caller owns, oldest first.</summary>
-	private static async Task<IResult> ListAsync(ClaimsPrincipal principal, StoCashDbContext db)
+	private static async Task<IResult> ListAsync(
+		ClaimsPrincipal principal,
+		NotificationSourceQueries queries,
+		CancellationToken cancellationToken
+	)
 	{
-		var ownerUserId = principal.RequireUserId();
-
-		var sources = await db
-			.NotificationSources.AsNoTracking()
-			.Where(source => source.OwnerUserId == ownerUserId)
-			.OrderBy(source => source.CreatedAt)
-			.ThenBy(source => source.Id)
-			.ToListAsync();
+		var sources = await queries.ListAsync(principal.RequireUserId(), cancellationToken);
 
 		return TypedResults.Ok(sources.Select(NotificationSourceResponse.FromDomain));
 	}
@@ -77,14 +72,11 @@ public static partial class NotificationSourceEndpoints
 	private static async Task<IResult> GetAsync(
 		Guid id,
 		ClaimsPrincipal principal,
-		StoCashDbContext db
+		NotificationSourceQueries queries,
+		CancellationToken cancellationToken
 	)
 	{
-		var ownerUserId = principal.RequireUserId();
-
-		var source = await db.NotificationSources.SingleOrDefaultAsync(candidate =>
-			candidate.Id == id && candidate.OwnerUserId == ownerUserId
-		);
+		var source = await queries.GetAsync(principal.RequireUserId(), id, cancellationToken);
 
 		return source is null
 			? TypedResults.NotFound()
