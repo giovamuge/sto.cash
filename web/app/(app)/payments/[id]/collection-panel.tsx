@@ -34,7 +34,7 @@ export async function CollectionPanel({
 	}
 
 	return (
-		<Section title={t("title").toUpperCase()}>
+		<Section title={t("title")}>
 			<div className="flex flex-col gap-3 p-4 text-xs">
 				{payment.dueDate ? (
 					<p>

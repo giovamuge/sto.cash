@@ -1,7 +1,11 @@
 import Link from "next/link"
 import { getFormatter, getTranslations } from "next-intl/server"
 
-import { EmptyState, SectionRow } from "@/components/ui/section-parts"
+import {
+	EmptyState,
+	RowIcon,
+	SectionRow,
+} from "@/components/ui/section-parts"
 import { formatMoney } from "@/lib/format"
 import { ReviewActions } from "@/app/(app)/payments/review-actions"
 import { PaymentStatusBadge } from "@/components/ui/badge"
@@ -10,6 +14,14 @@ import { Section } from "@/components/ui/section"
 import { formatAge } from "@/lib/age"
 import type { PayoutAccount } from "@/lib/api/payouts"
 import type { Payment } from "@/lib/api/types"
+
+const ICON_TONE = {
+	Pending: "honey",
+	Paid: "moss",
+	NeedsReview: "tangerine",
+	Expired: "paper",
+	Failed: "paper",
+} as const
 
 /**
  * Every request, one line each, readable on a phone without scrolling
@@ -39,7 +51,7 @@ export async function Ledger({
 
 	return (
 		<Section
-			title={(title ?? t("ledgerTitle")).toUpperCase()}
+			title={title ?? t("ledgerTitle")}
 			aside={
 				aside ?? (
 					<span className="font-medium text-ink-600">
@@ -86,19 +98,28 @@ export async function Ledger({
 								className="relative p-0 transition-colors hover:bg-paper-100"
 							>
 								<div className="flex items-center gap-3 px-4 py-3">
+									<RowIcon
+										tone={
+											ICON_TONE[payment.status]
+										}
+									>
+										{title
+											.charAt(0)
+											.toUpperCase()}
+									</RowIcon>
 									<div className="min-w-0 flex-1">
 										<Link
 											href={`/payments/${payment.id}`}
-											className="block truncate text-sm font-bold no-underline after:absolute after:inset-0"
+											className="block truncate text-lead font-bold no-underline after:absolute after:inset-0"
 										>
 											{title}
 										</Link>
-										<div className="truncate text-xs text-ink-600">
+										<div className="truncate text-meta text-ink-600">
 											{detail}
 										</div>
 									</div>
 									<div className="flex flex-col items-end gap-1">
-										<span className="font-mono text-sm font-bold tabular-nums">
+										<span className="text-lead font-bold tabular-nums">
 											{formatMoney(
 												format,
 												payment.amount,
@@ -112,6 +133,12 @@ export async function Ledger({
 											)}
 										/>
 									</div>
+									<span
+										aria-hidden="true"
+										className="font-bold text-ink-600"
+									>
+										›
+									</span>
 								</div>
 								{payment.status === "NeedsReview" ? (
 									<ReviewActions

@@ -1,12 +1,12 @@
 import { getTranslations } from "next-intl/server"
 
-import { Badge } from "@/components/ui/badge"
+import { StatusLabel, type StatusTone } from "@/components/ui/badge"
 import type { Schedule } from "@/lib/api/schedules"
 
-const TONE: Record<Schedule["status"], string> = {
-	Active: "bg-moss text-ink",
-	Paused: "bg-honey text-ink",
-	Ended: "bg-ink text-paper-100",
+const TONE: Record<Schedule["status"], StatusTone> = {
+	Active: "paid",
+	Paused: "pending",
+	Ended: "closed",
 }
 
 export async function ScheduleStatusBadge({
@@ -16,8 +16,8 @@ export async function ScheduleStatusBadge({
 }) {
 	const t = await getTranslations("recurring")
 	return (
-		<Badge className={TONE[status]}>
-			{t(`status.${status}`).toUpperCase()}
-		</Badge>
+		<StatusLabel tone={TONE[status]}>
+			{t(`status.${status}`)}
+		</StatusLabel>
 	)
 }

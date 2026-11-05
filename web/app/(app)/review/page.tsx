@@ -1,6 +1,10 @@
 import { getFormatter, getTranslations } from "next-intl/server"
 
-import { EmptyState, SectionRow } from "@/components/ui/section-parts"
+import {
+	EmptyState,
+	RowIcon,
+	SectionRow,
+} from "@/components/ui/section-parts"
 import { ReviewActions } from "@/app/(app)/payments/review-actions"
 import { PageLinks } from "@/components/page-links"
 import { PollStatus } from "@/components/poll-status"
@@ -52,29 +56,34 @@ export default async function ReviewPage({
 								key={payment.id}
 								className="grid items-center gap-5 p-4 sm:grid-cols-[1fr_220px]"
 							>
-								<div>
-									<div className="text-lead font-bold">
-										<span className="font-mono">
-											{payment.token}
-										</span>{" "}
-										·{" "}
-										{formatMoney(
-											format,
-											payment.amount,
-											payment.currency,
-										)}
+								<div className="flex items-start gap-3">
+									<RowIcon tone="tangerine">
+										!
+									</RowIcon>
+									<div>
+										<div className="text-lead font-bold">
+											<span className="font-mono">
+												{payment.token}
+											</span>{" "}
+											·{" "}
+											{formatMoney(
+												format,
+												payment.amount,
+												payment.currency,
+											)}
+										</div>
+										<p className="mt-1 text-meta text-ink-700">
+											{t("review.explain")}
+										</p>
+										<p className="mt-1 text-meta text-ink-600">
+											{t("createdAgo", {
+												age: formatAge(
+													age,
+													payment.createdAt,
+												),
+											})}
+										</p>
 									</div>
-									<p className="mt-1 text-xs text-ink-700">
-										{t("review.explain")}
-									</p>
-									<p className="mt-1 text-xs text-ink-600">
-										{t("createdAgo", {
-											age: formatAge(
-												age,
-												payment.createdAt,
-											),
-										})}
-									</p>
 								</div>
 								<ReviewActions
 									id={payment.id}
@@ -121,15 +130,23 @@ async function MatchPrecedence() {
 	] as const
 
 	return (
-		<section className="rounded-section border-2 border-ink bg-paper-200 p-4">
-			<h2 className="mb-2.5 font-mono text-2xs font-bold tracking-label">
-				{t("title")}
-			</h2>
-			<div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+		<details className="group rounded-section border-2 border-ink bg-paper-50 p-4">
+			<summary className="flex cursor-pointer items-center justify-between gap-3">
+				<h2 className="text-title font-bold tracking-title">
+					{t("title")}
+				</h2>
+				<span
+					aria-hidden="true"
+					className="font-bold group-open:rotate-90"
+				>
+					›
+				</span>
+			</summary>
+			<div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
 				{tiers.map((tier) => (
 					<div
 						key={tier.key}
-						className={`rounded-tile border-2 border-ink p-3 text-xs ${tier.tone}`}
+						className={`rounded-tile border-2 border-ink p-3 text-meta ${tier.tone}`}
 					>
 						<strong>{t(`${tier.key}.title`)}</strong>
 						<br />
@@ -137,6 +154,6 @@ async function MatchPrecedence() {
 					</div>
 				))}
 			</div>
-		</section>
+		</details>
 	)
 }

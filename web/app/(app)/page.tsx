@@ -2,6 +2,7 @@ import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 
 import { AccountPreview } from "@/app/(app)/account-preview"
+import { PaymentStats } from "@/app/(app)/payments/stats"
 import { Ledger } from "@/app/(app)/payments/ledger"
 import { PollStatus } from "@/components/poll-status"
 import { ButtonLink } from "@/components/ui/button"
@@ -63,6 +64,8 @@ export default async function HomePage() {
 			/>
 
 			<PageBody>
+				{summary ? <PaymentStats summary={summary} /> : null}
+
 				<AccountPreview
 					accounts={accounts.map((account) => ({
 						account,

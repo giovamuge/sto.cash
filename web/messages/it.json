@@ -99,7 +99,7 @@
 		"subtitle": "Chiedi soldi con un link. Quando il pagamento arriva, la richiesta si chiude da sola.",
 		"reviewTitle": "Da rivedere",
 		"reviewSubtitle": "Pagamenti arrivati che potrebbero corrispondere a più richieste, o letti con poca sicurezza. Conferma tu quello giusto: sto.cash non tira mai a indovinare.",
-		"reviewStrip": "DA VERIFICARE — CONFERMA MANUALE",
+		"reviewStrip": "Conferma manuale",
 		"empty": "Nessuna richiesta ancora. Creane una: ci vogliono dieci secondi.",
 		"rows": "{count} righe",
 		"amount": "Importo",
@@ -118,16 +118,16 @@
 		"paidAt": "Incassato",
 		"expectedIban": "IBAN di chi paga",
 		"expectedIbanHint": "Se lo indichi, una notifica senza token può comunque essere abbinata.",
-		"create": "CREA",
+		"create": "Crea",
 		"advancedShow": "Avanzate: valuta, IBAN ▾",
 		"advancedHide": "Nascondi avanzate ▴",
 		"tokenIssued": "token emesso (opaco, CSPRNG)",
 		"tokenCanonical": "Canonico (salvato + abbinato)",
 		"tokenInstructions": "Da mettere nella causale del bonifico.",
 		"amountPositive": "L'importo deve essere maggiore di zero.",
-		"confirmShort": "CONFERMA",
-		"dismissShort": "RIFIUTA",
-		"shareShort": "CONDIVIDI",
+		"confirmShort": "Conferma",
+		"dismissShort": "Rifiuta",
+		"shareShort": "Condividi",
 		"openPayerPage": "Apri la pagina di pagamento",
 		"noMethods": "Aggiungi prima un conto",
 		"filter": {
@@ -146,13 +146,13 @@
 		},
 		"review": {
 			"explain": "Più richieste corrispondono a questo pagamento: scegli tu.",
-			"confirm": "CONFERMA INCASSATO",
-			"dismiss": "RIFIUTA",
+			"confirm": "Conferma incassato",
+			"dismiss": "Rifiuta",
 			"empty": "Coda vuota. Gli abbinamenti ambigui del fallback finiscono qui invece di essere indovinati.",
 			"precedence": {
-				"title": "PRECEDENZA DI ABBINAMENTO",
+				"title": "Come abbiniamo i pagamenti",
 				"token": {
-					"title": "0 · TOKEN",
+					"title": "0 · Token",
 					"body": "Esatto, incondizionato. Non genera mai una revisione."
 				},
 				"iban": {
@@ -160,11 +160,11 @@
 					"body": "IBAN atteso del pagante, opzionale. Un solo candidato."
 				},
 				"window": {
-					"title": "2 · IMPORTO+FINESTRA",
+					"title": "2 · Importo e finestra",
 					"body": "Stesso importo, stessa valuta, entro la finestra di abbinamento."
 				},
 				"review": {
-					"title": "3 · REVISIONE",
+					"title": "3 · Revisione",
 					"body": "Più di un candidato. Segnala, non indovinare."
 				}
 			}

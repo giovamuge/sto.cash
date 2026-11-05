@@ -99,7 +99,7 @@
 		"subtitle": "Ask for money with a link. When the payment arrives, the request closes itself.",
 		"reviewTitle": "Review queue",
 		"reviewSubtitle": "Payments that could match more than one request, or were read with little certainty. You confirm the right one: sto.cash never guesses.",
-		"reviewStrip": "NEEDS REVIEW — MANUAL CONFIRMATION",
+		"reviewStrip": "Manual confirmation",
 		"empty": "No requests yet. Create one: it takes ten seconds.",
 		"rows": "{count} rows",
 		"amount": "Amount",
@@ -125,9 +125,9 @@
 		"tokenCanonical": "Canonical (stored + matched)",
 		"tokenInstructions": "Put it in the transfer reference.",
 		"amountPositive": "Amount must be greater than zero.",
-		"confirmShort": "CONFIRM",
-		"dismissShort": "DISMISS",
-		"shareShort": "SHARE",
+		"confirmShort": "Confirm",
+		"dismissShort": "Dismiss",
+		"shareShort": "Share",
 		"openPayerPage": "Open payer page",
 		"noMethods": "Add an account first",
 		"filter": {
@@ -146,13 +146,13 @@
 		},
 		"review": {
 			"explain": "More than one request matches this payment: you choose.",
-			"confirm": "CONFIRM PAID",
-			"dismiss": "DISMISS",
+			"confirm": "Confirm paid",
+			"dismiss": "Dismiss",
 			"empty": "Queue empty. Ambiguous fallback matches land here instead of being guessed.",
 			"precedence": {
-				"title": "MATCH PRECEDENCE",
+				"title": "How we match payments",
 				"token": {
-					"title": "0 · TOKEN",
+					"title": "0 · Token",
 					"body": "Exact, unconditional. Never produces review."
 				},
 				"iban": {
@@ -160,11 +160,11 @@
 					"body": "Opt-in expected payer IBAN. One candidate only."
 				},
 				"window": {
-					"title": "2 · AMOUNT+WINDOW",
+					"title": "2 · Amount and window",
 					"body": "Same amount, currency, inside the fallback match window."
 				},
 				"review": {
-					"title": "3 · REVIEW",
+					"title": "3 · Review",
 					"body": "More than one candidate. Flag, do not guess."
 				}
 			}

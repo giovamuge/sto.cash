@@ -47,10 +47,7 @@ export default async function NewRequestPage({
 
 			<PageBody>
 				{accounts.length === 0 ? (
-					<Section
-						title={t("firstAccount").toUpperCase()}
-						tone="action"
-					>
+					<Section title={t("firstAccount")} tone="action">
 						<QuickAdd
 							defaultHolder={
 								user.displayName ?? undefined

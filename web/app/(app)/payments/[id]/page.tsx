@@ -73,18 +73,12 @@ export default async function PaymentPage({
 						.filter(Boolean)
 						.join(" · ") || undefined
 				}
+				back={{ href: "/payments", label: t("title") }}
 				aside={<PollStatus />}
 			/>
 
 			<PageBody>
 				<div className="flex flex-wrap gap-2">
-					<ButtonLink
-						href="/payments"
-						variant="outline"
-						size="sm"
-					>
-						← {t("title")}
-					</ButtonLink>
 					{payment.status === "Pending" ? (
 						<ButtonLink
 							href={`/pay/${payment.token}`}
@@ -130,7 +124,7 @@ export default async function PaymentPage({
 				) : null}
 
 				<Section
-					title={t("token").toUpperCase()}
+					title={t("token")}
 					aside={
 						<PaymentStatusBadge
 							status={payment.status}
@@ -143,7 +137,7 @@ export default async function PaymentPage({
 							<div className="micro-label">
 								{t("amount")}
 							</div>
-							<div className="font-mono text-display font-extrabold tabular-nums">
+							<div className="text-display-xl font-bold tracking-amount tabular-nums">
 								{amount}
 							</div>
 						</div>
@@ -152,7 +146,7 @@ export default async function PaymentPage({
 								{t("token")}
 							</div>
 							<div className="mt-1 flex flex-wrap items-center gap-3">
-								<code className="rounded-tile border-2 border-ink bg-paper-50 px-3 py-1.5 font-mono text-callout font-bold text-ember">
+								<code className="rounded-tile border-2 border-ink bg-paper-150 px-3 py-1.5 font-mono text-callout font-bold">
 									{payment.token}
 								</code>
 								<CopyButton

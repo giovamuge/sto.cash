@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 
-import { BankStatusBadge, Badge } from "@/components/ui/badge"
+import { BankStatusBadge, StatusLabel } from "@/components/ui/badge"
 import { MethodIcon } from "@/components/ui/method-icon"
 import type { PayoutAccount } from "@/lib/api/payouts"
 import type { BankStatus } from "@/lib/mailboxes/bank-status"
@@ -31,11 +31,11 @@ export async function AccountPreview({
 				<li key={account.id}>
 					<Link
 						href={`/payout-methods/${account.id}`}
-						className="press flex h-full items-center gap-3 rounded-tile border-2 border-ink bg-paper-50 p-4 no-underline hover:bg-honey"
+						className="press flex h-full items-center gap-3 rounded-card border-2 border-ink bg-paper-50 p-4 no-underline hover:bg-paper-100"
 					>
 						<MethodIcon kind={displayKindOf(account)} />
 						<span className="min-w-0 flex-1">
-							<span className="block truncate text-sm font-bold">
+							<span className="block truncate text-lead font-bold">
 								{account.displayName}
 								{account.isDefault ? " ★" : null}
 							</span>
@@ -46,9 +46,9 @@ export async function AccountPreview({
 								label={detection(status)}
 							/>
 						) : (
-							<Badge className="bg-paper-200 text-ink">
-								{detection("off").toUpperCase()}
-							</Badge>
+							<StatusLabel tone="closed">
+								{detection("off")}
+							</StatusLabel>
 						)}
 					</Link>
 				</li>
@@ -56,12 +56,12 @@ export async function AccountPreview({
 			<li>
 				<Link
 					href="/payout-methods"
-					className="press flex h-full flex-col justify-center rounded-tile border-2 border-dashed border-ink-600 p-4 no-underline hover:bg-honey"
+					className="press flex h-full flex-col justify-center rounded-card border-2 border-dashed border-ink-600 p-4 no-underline hover:bg-paper-50"
 				>
-					<span className="text-sm font-bold">
+					<span className="text-lead font-bold">
 						+ {t("addCard")}
 					</span>
-					<span className="text-xs text-ink-700">
+					<span className="text-meta text-ink-600">
 						{t("addCardHint")}
 					</span>
 				</Link>

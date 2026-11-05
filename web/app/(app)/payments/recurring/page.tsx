@@ -20,6 +20,7 @@ export default async function RecurringPage() {
 			<PageHeader
 				title={t("title")}
 				subtitle={t("subtitle")}
+				back={{ href: "/payments", label: t("back") }}
 				aside={
 					<ButtonLink href="/payments/new" size="lg">
 						+ {t("new")}
@@ -27,16 +28,7 @@ export default async function RecurringPage() {
 				}
 			/>
 			<PageBody>
-				<div>
-					<ButtonLink
-						href="/payments"
-						variant="outline"
-						size="sm"
-					>
-						← {t("back")}
-					</ButtonLink>
-				</div>
-				<Section title={t("title").toUpperCase()}>
+				<Section title={t("title")}>
 					{schedules.length === 0 ? (
 						<EmptyState
 							action={
@@ -88,7 +80,7 @@ export default async function RecurringPage() {
 										</div>
 									</div>
 									<div className="flex flex-col items-end gap-1">
-										<span className="font-mono text-sm font-bold tabular-nums">
+										<span className="text-lead font-bold tabular-nums">
 											{formatMoney(
 												format,
 												schedule.amount,

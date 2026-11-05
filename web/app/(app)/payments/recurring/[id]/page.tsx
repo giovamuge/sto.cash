@@ -8,7 +8,6 @@ import { changeScheduleAction } from "@/app/(app)/payments/actions"
 import { Ledger } from "@/app/(app)/payments/ledger"
 import { ScheduleStatusBadge } from "@/app/(app)/payments/recurring/schedule-status"
 import { ConfirmSubmit } from "@/components/confirm-submit"
-import { ButtonLink } from "@/components/ui/button"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { Section } from "@/components/ui/section"
 import { FormError, FormSuccess } from "@/components/ui/field"
@@ -71,21 +70,15 @@ export default async function SchedulePage({
 				]
 					.filter(Boolean)
 					.join(" · ")}
+				back={{
+					href: "/payments/recurring",
+					label: t("title"),
+				}}
 				aside={
 					<ScheduleStatusBadge status={schedule.status} />
 				}
 			/>
 			<PageBody>
-				<div>
-					<ButtonLink
-						href="/payments/recurring"
-						variant="outline"
-						size="sm"
-					>
-						← {t("title")}
-					</ButtonLink>
-				</div>
-
 				<FormError
 					messageKey={failed ? "common.genericError" : null}
 				/>
@@ -103,7 +96,7 @@ export default async function SchedulePage({
 					</FormSuccess>
 				) : null}
 
-				<Section title={t("plan").toUpperCase()}>
+				<Section title={t("plan")}>
 					<dl className="grid gap-x-6 gap-y-3 p-4 sm:grid-cols-3">
 						<Detail label={t("nextDue")}>
 							{schedule.nextDueDate
