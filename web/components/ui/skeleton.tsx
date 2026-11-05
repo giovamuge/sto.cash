@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn"
  * A grey bar where text will be. Sized by the caller, so a skeleton keeps the
  * shape of the page it stands in for and nothing jumps when the real one lands.
  */
-function Bone({ className }: { className?: string }) {
+export function Bone({ className }: { className?: string }) {
 	return (
 		<div
 			aria-hidden

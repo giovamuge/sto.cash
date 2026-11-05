@@ -349,6 +349,7 @@
 	"account": {
 		"subtitle": "Where the money arrives, and whether sto.cash notices on its own.",
 		"back": "Back to accounts",
+		"manage": "Account",
 		"detection": {
 			"title": "Automatic detection",
 			"on": "The bank's notifications for this account arrive at <email></email>.",
