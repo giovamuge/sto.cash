@@ -397,6 +397,20 @@ message reaches the MIME load.
 The PDF is hand-built with a text layer and no fonts or images, so these are a
 floor; a bank's own contabile will cost more.
 
+**Inbox key.** The key that recognises a stored message again is a SHA-256
+over sender, subject, time and body, fed to `IncrementalHash` in 4 KB chunks
+instead of one interpolated string and its UTF-8 copy (same digest, checked by
+the benchmark's setup). Short job:
+
+| Body | string + array | incremental |
+|---:|---:|---:|
+| 5 000 chars | 8.8 µs · 15.6 KB | 2.3 µs · 520 B |
+| 1 000 000 chars | 892 µs · 3.0 MB | 895 µs · 520 B |
+
+The time is a wash at a megabyte, where hashing dominates; the allocation is
+what goes, and a hostile body no longer puts three megabytes on the large
+object heap per message.
+
 **HTML, realistic and hostile.** Flattening alone and the whole
 `SemanticEmailParser.Parse`, on a notification of the size a marketing-heavy
 bank sends and on markup chosen to make the old patterns quadratic.
