@@ -152,7 +152,7 @@ const inbox = [
 	},
 	{
 		id: "i1",
-		connectedMailboxId: "m1",
+		connectedMailboxId: "m2",
 		from: "forwarding-noreply@google.com",
 		subject:
 			"(Conferma inoltro Gmail - Posta ricevuta da giulia@gmail.com)",
