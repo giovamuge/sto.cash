@@ -799,8 +799,19 @@ npx newman run postman/StoCash.postman_collection.json \
   --env-var baseUrl=http://localhost:5145
 ```
 
-179 requests, 285 assertions. The dev-only folders need
-`ASPNETCORE_ENVIRONMENT=Development`.
+181 requests, 291 assertions. Run the API for it with:
+
+```bash
+ASPNETCORE_ENVIRONMENT=Development Deployment__Mode=Cloud \
+  Ingest__RelaySecret=development-only-relay-secret-not-a-secret \
+  RateLimits__AuthPerMinute=1000 \
+  dotnet run --project src/StoCash --launch-profile http
+```
+
+The dev-only folders need Development; the relay and connected-mailbox
+folders describe Cloud mode and sign with the development relay secret (a
+`.env` value overrides `appsettings.Development.json`, so set it here); the
+suite signs in more often than the default ten a minute allow.
 
 ---
 
