@@ -29,6 +29,25 @@ internal static partial class BenchmarkSanityCheck
 			);
 		}
 
+		foreach (var candidates in new[] { 1, 10, 100 })
+		{
+			var scorer = new ScorerBenchmarks { Candidates = candidates };
+			scorer.Seed();
+			try
+			{
+				var outcome = (await scorer.Ranked()).Outcome;
+				failures += Report(
+					outcome == ReconciliationOutcome.Matched,
+					$"scorer ranked, {candidates} candidates",
+					outcome.ToString()
+				);
+			}
+			finally
+			{
+				scorer.Drop();
+			}
+		}
+
 		return failures;
 	}
 
