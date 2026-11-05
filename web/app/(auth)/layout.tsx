@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server"
 
 import { Messages } from "@/components/messages"
+import { Wordmark } from "@/components/ui/wordmark"
 
 export default async function AuthLayout({
 	children,
@@ -10,18 +11,28 @@ export default async function AuthLayout({
 	const t = await getTranslations("app")
 
 	return (
-		<main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4 py-10">
-			<header className="text-center">
-				<h1 className="text-display font-extrabold">
-					{t("name")}
-				</h1>
-				<p className="mt-2 text-sm text-ink-700">
-					{t("tagline")}
-				</p>
+		<div className="flex min-h-dvh flex-col">
+			<header className="border-b-2 border-ink bg-paper-50 px-5 py-3">
+				<span className="text-title font-bold tracking-display">
+					<Wordmark />
+				</span>
 			</header>
-			<Messages namespaces={["common", "auth"]}>
-				{children}
-			</Messages>
-		</main>
+			<main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-4 py-10">
+				<div>
+					<h1 className="text-display font-bold tracking-display">
+						{t("name")}
+					</h1>
+					<p className="mt-2 text-body text-ink-600">
+						{t("tagline")}
+					</p>
+				</div>
+				<Messages namespaces={["common", "auth"]}>
+					{children}
+				</Messages>
+			</main>
+			<footer className="border-t-2 border-ink bg-paper-250 px-5 py-3.5 text-xs text-ink-700">
+				{t("name")}
+			</footer>
+		</div>
 	)
 }

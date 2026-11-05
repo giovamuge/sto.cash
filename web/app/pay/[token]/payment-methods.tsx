@@ -29,7 +29,7 @@ export async function PaymentMethods({
 
 	if (!payee) {
 		return (
-			<p className="mx-6 mb-6 mt-4 rounded-tile border-2 border-ink bg-honey px-3 py-2.5 text-center text-xs">
+			<p className="rounded-tile border-2 border-ink bg-honey px-3 py-2.5 text-center text-meta">
 				{t("noMethods")}
 			</p>
 		)
