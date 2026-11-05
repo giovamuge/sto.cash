@@ -20,8 +20,8 @@ export function PublicCard({
 }) {
 	return (
 		<main className="flex min-h-dvh justify-center sm:items-center sm:px-4 sm:py-10">
-			<div className="anim-enter flex w-full flex-col bg-paper-50 sm:max-w-[540px] sm:overflow-hidden sm:rounded-card sm:border-3 sm:border-ink">
-				<header className="flex items-center justify-between gap-3 border-b-3 border-ink bg-paper-200 px-5 py-4">
+			<div className="anim-enter flex w-full flex-col bg-paper-50 sm:max-w-[540px] sm:overflow-hidden sm:rounded-card sm:border-2 sm:border-ink">
+				<header className="flex items-center justify-between gap-3 border-b-2 border-ink bg-paper-200 px-5 py-4">
 					<span className="text-callout font-bold">
 						<Wordmark />
 					</span>

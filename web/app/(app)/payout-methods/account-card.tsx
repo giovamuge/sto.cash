@@ -176,7 +176,7 @@ async function Detection({
 		return (
 			<Link
 				href={href}
-				className="rounded-tile border-2 border-moss bg-moss/10 px-3 py-2 text-xs font-bold text-moss no-underline"
+				className="rounded-tile border-2 border-moss bg-moss/10 px-3 py-2 text-xs font-bold text-moss-700 no-underline"
 			>
 				● {t(`detection.${detection}`)} →
 			</Link>

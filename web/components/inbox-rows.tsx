@@ -97,7 +97,7 @@ export async function InboxRows({
 								<Tag
 									className={
 										verdict === "settled"
-											? "bg-moss text-paper-50"
+											? "bg-moss text-ink"
 											: undefined
 									}
 								>

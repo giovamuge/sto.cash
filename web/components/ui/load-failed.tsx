@@ -11,7 +11,7 @@ export async function LoadFailed() {
 	return (
 		<p
 			role="status"
-			className="px-4 py-6 text-center text-xs text-ink-700"
+			className="px-4 py-6 text-center text-meta text-ink-700"
 		>
 			{t("sectionUnavailable")}
 		</p>

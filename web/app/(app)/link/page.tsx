@@ -95,7 +95,7 @@ export default async function LinkPage({
 								<Badge
 									className={
 										profile.isPublished
-											? "bg-moss text-paper-50"
+											? "bg-moss text-ink"
 											: "bg-ink text-paper-100"
 									}
 								>

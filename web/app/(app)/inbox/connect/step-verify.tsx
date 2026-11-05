@@ -42,7 +42,7 @@ export async function StepVerify({
 	return (
 		<div className="flex flex-col gap-5 p-4 sm:p-6">
 			<div className="flex flex-col items-center gap-4 text-center">
-				<span className="anim-blink text-display text-moss">
+				<span className="anim-blink text-display text-moss-700">
 					●
 				</span>
 				<p className="max-w-[46ch] text-sm font-bold">

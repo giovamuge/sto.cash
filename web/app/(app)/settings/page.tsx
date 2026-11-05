@@ -53,7 +53,7 @@ export default async function SettingsPage() {
 						<Badge
 							className={
 								user.emailVerified
-									? "bg-moss text-paper-50"
+									? "bg-moss text-ink"
 									: "bg-paper-50 text-ink"
 							}
 						>

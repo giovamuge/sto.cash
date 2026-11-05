@@ -121,7 +121,7 @@ async function MatchPrecedence() {
 	] as const
 
 	return (
-		<section className="rounded-section border-3 border-ink bg-paper-200 p-4">
+		<section className="rounded-section border-2 border-ink bg-paper-200 p-4">
 			<h2 className="mb-2.5 font-mono text-2xs font-bold tracking-label">
 				{t("title")}
 			</h2>

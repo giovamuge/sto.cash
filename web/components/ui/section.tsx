@@ -3,23 +3,22 @@ import * as React from "react"
 import { cn } from "@/lib/cn"
 
 /**
- * The console is built from exactly one container, and it always names itself.
+ * The console is built from exactly one container: a white panel with a 2px
+ * ink rule. When it has a title, the title is a 16px bold `<h2>` in a row at
+ * the top with an optional `aside` (a count, a hint, a close button) at the
+ * other end. The `<h2>` names the region, so a screen reader can jump between
+ * panels by heading.
  *
- * The header strip is not decoration: it says which operation the panel
- * performs — `POST /payments`, `PAYMENTS LEDGER`, `NEEDS REVIEW` — in the
- * monospace face, so the surface reads as the API it drives. The tone picks how
- * loudly it says it: `action` for a panel that writes, `plain` for one that
- * reads, `alert` for one that is waiting on a person.
- *
- * The label is the section's `<h2>` and names the region, so a screen reader
- * can jump between panels by heading the way a sighted user scans the strips.
+ * The tone picks how loudly the row speaks: `plain` and `action` read the same
+ * (the call to action is a button, not a colour), `alert` is a panel waiting on
+ * a person and gets a red title and a red accent on its left edge.
  */
-type StripTone = "plain" | "action" | "alert"
+type TitleTone = "plain" | "action" | "alert"
 
-const STRIP_TONE: Record<StripTone, string> = {
-	plain: "bg-paper-50",
-	action: "bg-honey",
-	alert: "bg-ember-600 text-paper-50 border-b-paper-50",
+const TITLE_TONE: Record<TitleTone, string> = {
+	plain: "",
+	action: "",
+	alert: "border-l-4 border-l-ember text-ember",
 }
 
 export function Section({
@@ -32,11 +31,11 @@ export function Section({
 	children,
 	...props
 }: {
-	/** The strip's label. Rendered upper case by the caller, not by CSS. */
+	/** The panel's title, a sentence-case label. */
 	title?: React.ReactNode
-	/** Right-hand side of the strip: a count, a hint, a close button. */
+	/** Right-hand side of the title row: a count, a hint, a close button. */
 	aside?: React.ReactNode
-	tone?: StripTone
+	tone?: TitleTone
 	/** Coloured offset shadow, for panels the console produced. */
 	drop?: "honey" | "ember"
 	bodyClassName?: string
@@ -56,11 +55,16 @@ export function Section({
 			{title ? (
 				<div
 					className={cn(
-						"section-strip flex items-center justify-between gap-3",
-						STRIP_TONE[tone],
+						"flex items-center justify-between gap-3 border-b-1.5 border-paper-300 px-4 py-3.5",
+						TITLE_TONE[tone],
 					)}
 				>
-					<h2 id={titleId}>{title}</h2>
+					<h2
+						id={titleId}
+						className="text-title font-bold tracking-title"
+					>
+						{title}
+					</h2>
 					{aside}
 				</div>
 			) : null}
@@ -91,13 +95,15 @@ export function OutputSection({
 		<section
 			aria-labelledby={titleId}
 			className={cn(
-				"anim-pop overflow-hidden rounded-section border-3 border-ink bg-ink text-paper-100",
+				"anim-pop overflow-hidden rounded-section border-2 border-ink bg-ink text-paper-100",
 				drop === "honey" ? "drop-honey" : "drop-ember",
 				className,
 			)}
 		>
-			<div className="flex items-center justify-between gap-3 border-b-2 border-paper-100 px-4 py-2.5 font-mono text-2xs font-bold tracking-label">
-				<h2 id={titleId}>{title}</h2>
+			<div className="flex items-center justify-between gap-3 border-b-1.5 border-paper-100/30 px-4 py-3.5">
+				<h2 className="text-title font-bold tracking-title" id={titleId}>
+					{title}
+				</h2>
 				{aside}
 			</div>
 			{children}

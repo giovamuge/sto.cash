@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge"
 import type { Schedule } from "@/lib/api/schedules"
 
 const TONE: Record<Schedule["status"], string> = {
-	Active: "bg-moss text-paper-50",
+	Active: "bg-moss text-ink",
 	Paused: "bg-honey text-ink",
 	Ended: "bg-ink text-paper-100",
 }

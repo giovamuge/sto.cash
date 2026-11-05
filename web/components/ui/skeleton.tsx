@@ -60,11 +60,11 @@ export function PageSkeleton({
 	return (
 		<div role="status" aria-busy="true">
 			<span className="sr-only">{label}</span>
-			<div className="space-y-3 border-b-3 border-ink px-6 pb-5 pt-6 md:px-8">
+			<div className="space-y-3 border-b-2 border-ink bg-paper-50 px-6 py-4">
 				<Bone className="h-8 w-56" />
 				<Bone className="h-3 w-80 max-w-full" />
 			</div>
-			<div className="flex flex-col gap-6 px-6 pb-16 pt-6 md:px-8">
+			<div className="flex w-full max-w-[1000px] flex-col gap-4.5 p-6 pb-16">
 				{Array.from({ length: sections }, (_, index) => (
 					<div key={index} className="section-shell">
 						<div className="section-strip">
@@ -93,7 +93,7 @@ export function PublicSkeleton({ label }: { label: string }) {
 			className="flex min-h-dvh justify-center sm:items-center sm:px-4 sm:py-10"
 		>
 			<span className="sr-only">{label}</span>
-			<div className="flex w-full flex-col items-center gap-4 bg-paper-50 px-5 py-10 sm:max-w-[540px] sm:rounded-card sm:border-3 sm:border-ink">
+			<div className="flex w-full flex-col items-center gap-4 bg-paper-50 px-5 py-10 sm:max-w-[540px] sm:rounded-card sm:border-2 sm:border-ink">
 				<Bone className="h-9 w-48" />
 				<Bone className="h-12 w-40" />
 				<Bone className="h-4 w-56" />
@@ -111,7 +111,7 @@ export function CardSkeleton({ label }: { label: string }) {
 		<div
 			role="status"
 			aria-busy="true"
-			className="space-y-4 rounded-section border-3 border-ink bg-paper-50 p-5"
+			className="space-y-4 rounded-section border-2 border-ink bg-paper-50 p-5"
 		>
 			<span className="sr-only">{label}</span>
 			<Bone className="h-6 w-32" />

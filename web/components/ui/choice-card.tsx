@@ -29,7 +29,7 @@ export function ChoiceCard({
 	return (
 		<label
 			className={cn(
-				"press flex cursor-pointer items-center gap-3 rounded-tile border-2 border-ink bg-paper-50 p-3 has-[:checked]:bg-honey has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-paper-100",
+				"flex cursor-pointer items-center gap-3 rounded-tile border-2 border-ink bg-paper-50 p-3 has-[:checked]:bg-honey has-[:checked]:shadow-ring hover:bg-paper-100 has-[:checked]:hover:bg-honey has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-paper-100",
 				className,
 			)}
 		>

@@ -59,7 +59,7 @@ export async function SharePanel({
 				</div>
 				{qr ? (
 					<div
-						className="mx-auto w-[150px] overflow-hidden rounded-tile border-3 border-paper-100 bg-paper-50 [&_svg]:h-auto [&_svg]:w-full"
+						className="mx-auto w-[150px] overflow-hidden rounded-tile border-2 border-paper-100 bg-paper-50 [&_svg]:h-auto [&_svg]:w-full"
 						aria-label={t("qr")}
 						role="img"
 						dangerouslySetInnerHTML={{ __html: qr }}

@@ -50,7 +50,7 @@ export function PasscodeGate({ slug }: { slug: string }) {
 						form.current?.requestSubmit()
 					}
 				}}
-				className="h-16 w-full max-w-[260px] rounded-tile border-3 border-ink bg-paper-100 text-center font-mono text-display-md font-extrabold tracking-code outline-none focus:ring-2 focus:ring-ink"
+				className="h-16 w-full max-w-[260px] rounded-tile border-2 border-ink bg-paper-100 text-center font-mono text-display-md font-extrabold tracking-code outline-none focus:ring-2 focus:ring-ink"
 			/>
 			<p
 				id="passcode-error"

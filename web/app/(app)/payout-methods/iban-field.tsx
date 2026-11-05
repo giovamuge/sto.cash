@@ -73,7 +73,7 @@ export function IbanField({
 					className="min-h-4 text-xs font-bold"
 				>
 					{valid ? (
-						<span className="text-moss">
+						<span className="text-moss-700">
 							✓ {bank ? bank.name : t("ibanValid")}
 						</span>
 					) : complete ? (

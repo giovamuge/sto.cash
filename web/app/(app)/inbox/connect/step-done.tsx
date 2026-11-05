@@ -19,7 +19,7 @@ export async function StepDone({
 
 	return (
 		<div className="flex flex-col items-center gap-4 p-6 text-center">
-			<span className="anim-pop flex h-16 w-16 items-center justify-center rounded-full border-3 border-ink bg-moss text-display-sm text-paper-50">
+			<span className="anim-pop flex h-16 w-16 items-center justify-center rounded-full border-2 border-ink bg-moss text-display-sm text-ink">
 				✓
 			</span>
 			<p className="max-w-[46ch] text-sm font-bold">

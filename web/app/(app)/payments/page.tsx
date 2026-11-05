@@ -62,7 +62,7 @@ export default async function PaymentsPage({
 				{toReview > 0 ? (
 					<Link
 						href="/review"
-						className="press flex items-center justify-between gap-3 rounded-tile border-3 border-ink bg-ember-600 px-4 py-3 text-sm font-bold text-paper-50 no-underline"
+						className="press flex items-center justify-between gap-3 rounded-tile border-2 border-ink bg-ember-600 px-4 py-3 text-sm font-bold text-paper-50 no-underline"
 					>
 						<span>
 							{t("reviewBanner", { count: toReview })}

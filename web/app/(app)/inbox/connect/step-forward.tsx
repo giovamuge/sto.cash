@@ -68,7 +68,7 @@ export async function StepForward({
 			</ol>
 
 			{code || link ? (
-				<div className="anim-pop flex flex-col items-center gap-3 rounded-tile border-3 border-ink bg-honey p-4 text-center">
+				<div className="anim-pop flex flex-col items-center gap-3 rounded-tile border-2 border-ink bg-honey p-4 text-center">
 					<span className="micro-label">
 						{t("codeArrived")}
 					</span>
@@ -145,7 +145,7 @@ export async function StepForward({
 						</div>
 					) : (
 						<NoteBox className="flex items-center gap-3 p-4">
-							<span className="anim-blink text-moss">
+							<span className="anim-blink text-moss-700">
 								●
 							</span>
 							<p className="text-xs text-ink-700">

@@ -83,7 +83,7 @@ export function SlugField({
 				aria-live="polite"
 				className={
 					status === "available" || status === "current"
-						? "text-xs font-bold text-moss"
+						? "text-xs font-bold text-moss-700"
 						: status === "taken" || status === "invalid"
 							? "text-xs font-bold text-ember-600"
 							: "text-xs text-ink-600"

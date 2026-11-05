@@ -94,7 +94,7 @@ export default async function MailboxPage({
 				</div>
 
 				{unfinished ? (
-					<div className="flex flex-wrap items-center gap-3 rounded-tile border-3 border-ink bg-honey p-4">
+					<div className="flex flex-wrap items-center gap-3 rounded-tile border-2 border-ink bg-honey p-4">
 						<p className="min-w-0 flex-1 text-sm font-bold">
 							{t("unfinished")}
 						</p>

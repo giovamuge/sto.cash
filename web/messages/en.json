@@ -16,7 +16,10 @@
 		"home": "Home",
 		"profile": "Profile",
 		"skipToContent": "Skip to content",
-		"inbox": "Inbox"
+		"inbox": "Inbox",
+		"collapse": "Collapse sidebar",
+		"expand": "Expand sidebar",
+		"menu": "Main menu"
 	},
 	"common": {
 		"save": "Save",

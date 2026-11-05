@@ -31,7 +31,7 @@ export async function AccountPreview({
 				<li key={account.id}>
 					<Link
 						href={`/payout-methods/${account.id}`}
-						className="press flex h-full items-center gap-3 rounded-tile border-3 border-ink bg-paper-50 p-4 no-underline hover:bg-honey"
+						className="press flex h-full items-center gap-3 rounded-tile border-2 border-ink bg-paper-50 p-4 no-underline hover:bg-honey"
 					>
 						<MethodIcon kind={displayKindOf(account)} />
 						<span className="min-w-0 flex-1">
@@ -56,7 +56,7 @@ export async function AccountPreview({
 			<li>
 				<Link
 					href="/payout-methods"
-					className="press flex h-full flex-col justify-center rounded-tile border-3 border-dashed border-ink-600 p-4 no-underline hover:bg-honey"
+					className="press flex h-full flex-col justify-center rounded-tile border-2 border-dashed border-ink-600 p-4 no-underline hover:bg-honey"
 				>
 					<span className="text-sm font-bold">
 						+ {t("addCard")}

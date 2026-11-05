@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl"
 import { cn } from "@/lib/cn"
 
 const CONTROL =
-	"w-full rounded-tile border-2 border-ink bg-paper-100 px-2.5 py-2 text-base outline-none sm:text-body transition-shadow duration-100 focus:ring-2 focus:ring-ink disabled:opacity-50"
+	"w-full rounded-tile border-2 border-paper-400 bg-paper-150 px-3 py-2.5 text-base outline-none transition-colors duration-100 sm:text-lead focus:border-ink focus:bg-paper-50 aria-[invalid=true]:border-ember disabled:opacity-50"
 
 export function Input({
 	className,
@@ -21,7 +21,7 @@ export function Textarea({
 		<textarea
 			className={cn(
 				CONTROL,
-				"resize-y p-2.5 font-mono text-xs leading-relaxed",
+				"resize-y p-3 font-mono text-meta leading-relaxed",
 				className,
 			)}
 			{...props}
@@ -48,8 +48,7 @@ export function Select({
  * screen readers announce them. A control nested deeper (beside a currency
  * picker, say) passes those attributes itself, using `fieldErrorId`.
  *
- * The label is the design's uppercase micro-caption: it sits above every field
- * at 10px, which is what keeps a three-column form readable at this density.
+ * The label is a 13px semibold caption above the control.
  */
 export function Field({
 	label,
@@ -77,7 +76,7 @@ export function Field({
 			<label htmlFor={htmlFor} className="micro-label">
 				{label}
 				{optional ? (
-					<span className="ml-1 normal-case text-paper-600">
+					<span className="ml-1 font-normal text-paper-600">
 						({optional})
 					</span>
 				) : null}
@@ -86,13 +85,13 @@ export function Field({
 			{error ? (
 				<p
 					id={errorId}
-					className="text-xs font-bold text-ember-600"
+					className="text-meta font-bold text-ember"
 				>
 					{error}
 				</p>
 			) : null}
 			{hint ? (
-				<p id={hintId} className="text-xs text-ink-600">
+				<p id={hintId} className="text-meta text-ink-600">
 					{hint}
 				</p>
 			) : null}
@@ -154,7 +153,7 @@ export function FormError({
 	return (
 		<p
 			role="alert"
-			className="anim-pop rounded-tile border-2 border-ember-600 bg-ember-600/10 px-3 py-2 text-xs font-bold text-ember-600"
+			className="anim-pop rounded-tile border-2 border-ember bg-paper-50 px-3 py-2 text-meta font-bold text-ember"
 		>
 			{t(messageKey)}
 		</p>
@@ -178,7 +177,7 @@ export function FormSuccess({
 	return (
 		<p
 			role="status"
-			className="anim-pop rounded-tile border-2 border-moss bg-moss/15 px-3 py-2 text-xs font-bold text-moss"
+			className="anim-pop rounded-tile border-2 border-moss bg-paper-50 px-3 py-2 text-meta font-bold text-moss-700"
 		>
 			{children}
 		</p>

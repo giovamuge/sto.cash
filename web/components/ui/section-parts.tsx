@@ -16,13 +16,19 @@ import { cn } from "@/lib/cn"
  */
 export function SectionRow({
 	as: Component = "div",
+	interactive = false,
 	className,
 	...props
-}: React.HTMLAttributes<HTMLElement> & { as?: React.ElementType }) {
+}: React.HTMLAttributes<HTMLElement> & {
+	as?: React.ElementType
+	/** A row that is a link: it greys on hover. */
+	interactive?: boolean
+}) {
 	return (
 		<Component
 			className={cn(
-				"border-b border-paper-300 px-4 py-3 last:border-b-0",
+				"border-b-1.5 border-paper-300 px-4 py-3.5 last:border-b-0",
+				interactive && "no-underline hover:bg-paper-100",
 				className,
 			)}
 			{...props}
@@ -47,10 +53,10 @@ export function SectionNote({
 	return (
 		<Component
 			className={cn(
-				"border-t-2 border-dashed border-paper-400",
+				"border-t-1.5 border-paper-300",
 				inset
-					? "bg-paper-200 p-4"
-					: "px-4 py-2 text-xs text-ink-700",
+					? "bg-paper-100 p-4"
+					: "px-4 py-2.5 text-meta text-ink-700",
 				className,
 			)}
 			{...props}
@@ -67,7 +73,7 @@ export function NoteBox({
 	return (
 		<Component
 			className={cn(
-				"rounded-tile border-2 border-dashed border-paper-400 bg-paper-100 p-3",
+				"rounded-tile border-2 border-dashed border-paper-400 bg-paper-150 p-3",
 				className,
 			)}
 			{...props}
@@ -99,9 +105,45 @@ export function EmptyState({
 				className,
 			)}
 		>
-			<p className="text-xs text-ink-600">{children}</p>
+			<p className="text-meta text-ink-600">{children}</p>
 			{action}
 		</div>
+	)
+}
+
+/**
+ * The 34px tile at the start of a list row: a 2px ink rim, a 9px radius and a
+ * coloured fill. `tone` picks the fill; the glyph or initial goes inside and
+ * is decoration, so it is hidden from assistive technology.
+ */
+const ICON_TONE = {
+	honey: "bg-honey",
+	moss: "bg-moss",
+	violet: "bg-violet",
+	tangerine: "bg-tangerine",
+	paper: "bg-paper-200",
+} as const
+
+export function RowIcon({
+	tone = "honey",
+	className,
+	children,
+}: {
+	tone?: keyof typeof ICON_TONE
+	className?: string
+	children?: React.ReactNode
+}) {
+	return (
+		<span
+			aria-hidden="true"
+			className={cn(
+				"flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-row border-2 border-ink text-meta font-bold text-ink",
+				ICON_TONE[tone],
+				className,
+			)}
+		>
+			{children}
+		</span>
 	)
 }
 
@@ -124,8 +166,8 @@ export function Detail({
 			<dd
 				className={
 					mono
-						? "mt-0.5 break-all font-mono text-xs"
-						: "mt-0.5 break-words text-xs"
+						? "mt-0.5 break-all font-mono text-body"
+						: "mt-0.5 break-words text-body"
 				}
 			>
 				{children}

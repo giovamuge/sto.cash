@@ -28,35 +28,67 @@ export type NavLink = {
 function useIsActive() {
 	const pathname = usePathname()
 	return (href: string) =>
-		pathname === href || pathname.startsWith(`${href}/`)
+		href === "/"
+			? pathname === "/"
+			: pathname === href || pathname.startsWith(`${href}/`)
 }
 
-export function SidebarNav({ links }: { links: readonly NavLink[] }) {
+/** The red dot on an icon: something here needs a person. */
+function Dot({ className }: { className?: string }) {
+	return (
+		<span
+			aria-hidden="true"
+			className={cn(
+				"absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-paper-50 bg-ember-dot",
+				className,
+			)}
+		/>
+	)
+}
+
+export function SidebarNav({
+	links,
+	label,
+}: {
+	links: readonly NavLink[]
+	label: string
+}) {
 	const isActive = useIsActive()
 
 	return (
-		<nav className="flex flex-col">
+		<nav aria-label={label} className="flex flex-col gap-1">
 			{links.map((link) => {
 				const active = isActive(link.href)
+				const alerting = link.alert && (link.count ?? 0) > 0
 
 				return (
 					<Link
 						key={link.href}
 						href={link.href}
+						aria-label={
+							alerting
+								? `${link.label} (${link.count})`
+								: link.label
+						}
 						aria-current={active ? "page" : undefined}
 						className={cn(
-							"press flex items-center gap-3 border-b-2 border-ink px-5 py-3.5 text-xs font-semibold tracking-button no-underline last:border-b-3",
+							"nav-item relative flex items-center gap-2.5 rounded-tile border-2 p-1.5 text-body no-underline hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink",
 							active
-								? "bg-ink text-paper-100 hover:bg-ink hover:text-paper-100"
-								: "bg-transparent text-ink hover:bg-honey hover:text-ink",
+								? "border-ink bg-honey font-bold"
+								: "border-transparent font-semibold hover:border-paper-500",
 						)}
 					>
-						<NavIcon
-							name={link.icon}
-							className="h-4 w-4"
-						/>
-						<span className="flex-1">{link.label}</span>
-						<Count link={link} active={active} />
+						<span className="relative flex h-7 w-7 shrink-0">
+							<NavIcon name={link.icon} className="h-7 w-7" />
+							{alerting ? (
+								<Dot className="hidden [[data-sidebar=closed]_&]:block" />
+							) : null}
+						</span>
+						<span className="nav-label flex-1">{link.label}</span>
+						<Count link={link} />
+						<span aria-hidden="true" className="nav-tip">
+							{link.label}
+						</span>
 					</Link>
 				)
 			})}
@@ -65,15 +97,23 @@ export function SidebarNav({ links }: { links: readonly NavLink[] }) {
 }
 
 /**
- * The phone's navigation: a bar at the bottom, where the thumb already is.
- * The sidebar stacked above the page used to push every screen's content
- * below the fold before a single payment was visible.
+ * The phone's navigation: a bar floating above the page's bottom edge, where
+ * the thumb already is. It replaces the sidebar below the `nav` breakpoint.
  */
-export function BottomNav({ links }: { links: readonly NavLink[] }) {
+export function BottomNav({
+	links,
+	label,
+}: {
+	links: readonly NavLink[]
+	label: string
+}) {
 	const isActive = useIsActive()
 
 	return (
-		<nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t-3 border-ink bg-paper-200 pb-[env(safe-area-inset-bottom)] md:hidden">
+		<nav
+			aria-label={label}
+			className="fixed inset-x-3 bottom-3 z-40 mb-[env(safe-area-inset-bottom)] flex gap-1 rounded-tabbar border-2 border-ink bg-paper-50 p-1.5 nav:hidden"
+		>
 			{links
 				.filter((link) => !link.desktopOnly)
 				.map((link) => {
@@ -85,18 +125,24 @@ export function BottomNav({ links }: { links: readonly NavLink[] }) {
 							href={link.href}
 							aria-current={active ? "page" : undefined}
 							className={cn(
-								"relative flex flex-col items-center gap-1 px-1 py-2 text-xs font-bold no-underline",
+								"flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-tile px-0.5 py-1.5 text-xs no-underline hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink",
 								active
-									? "bg-ink text-paper-100"
-									: "text-ink",
+									? "bg-honey font-bold"
+									: "font-semibold",
 							)}
 						>
-							<NavIcon name={link.icon} />
+							<span className="relative flex">
+								<NavIcon
+									name={link.icon}
+									className="h-6.5 w-6.5"
+								/>
+								{link.badge ? <Dot /> : null}
+							</span>
 							<span className="max-w-full truncate">
 								{link.label}
 							</span>
 							{link.badge ? (
-								<span className="absolute right-[22%] top-1 min-w-4 rounded-full border-2 border-ink bg-ember-600 px-1 text-center text-xs leading-3 text-paper-50">
+								<span className="sr-only">
 									{link.badge}
 								</span>
 							) : null}
@@ -107,20 +153,20 @@ export function BottomNav({ links }: { links: readonly NavLink[] }) {
 	)
 }
 
-function Count({ link, active }: { link: NavLink; active: boolean }) {
+function Count({ link }: { link: NavLink }) {
 	if (link.count === undefined) {
 		return null
 	}
 
+	const alerting = link.alert && link.count > 0
+
 	return (
 		<span
 			className={cn(
-				"tabular-nums",
-				link.alert && link.count > 0
-					? active
-						? "font-bold text-honey"
-						: "font-bold text-ember-600"
-					: "font-medium opacity-70",
+				"nav-extra flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums",
+				alerting
+					? "bg-ember text-paper-50"
+					: "bg-paper-200 text-ink-700",
 			)}
 		>
 			{link.count}
