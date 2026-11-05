@@ -318,6 +318,25 @@ is the evidence. The tokenless path grows with the candidates it has to rank,
 which is the cost of working without a token; ambiguity is the expensive
 corner, because every candidate is then written back as `NeedsReview`.
 
+**Ranking, with every signal live.** The table above ranks payments that carry
+no IBAN against a notification with no causale, so most of the scorer is
+skipped. `ScorerBenchmarks` gives candidates an IBAN and a payer name and the
+notification an IBAN, causale, payer and date, ending in a single winner.
+The scorer is internal, so it is driven through `ReconciliationService`, database
+included. The notification's causale and counterparty used to be reduced again
+for every candidate; `PreparedNotification` does it once. Short job, same
+machine at load average 10 (times unreadable: the one-candidate case, which
+never reaches the scorer, moved by 25% between runs), allocations repeat:
+
+| Candidates | before | after |
+|---:|---:|---:|
+| 1 (no scoring) | 43.68 KB | 43.8 KB |
+| 10 | 92.99 KB | 87.2–87.7 KB (−6%) |
+| 100 | 572.09 KB | 507.16 KB (−11%) |
+
+Kept on the allocation figure alone: about 0.65 KB less per candidate, no
+measurable time difference above the noise.
+
 **The whole pipeline, by tenants.** `EmailIngestionPipeline.ProcessAsync` as the
 worker runs it — attribution, source match, template load, parse, reconcile,
 settle, inbox record — for a message already in memory, on **one DbContext for

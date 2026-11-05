@@ -30,13 +30,14 @@ public sealed partial class ReconciliationService
 		}
 
 		var settings = options.Value;
+		var prepared = new PreparedNotification(notification);
 		var best = 0;
 		var bestScore = double.NegativeInfinity;
 		var runnerUp = double.NegativeInfinity;
 
 		for (var index = 0; index < candidates.Count; index++)
 		{
-			var score = CandidateScorer.Score(candidates[index], notification, settings);
+			var score = CandidateScorer.Score(candidates[index], prepared, settings);
 			if (score > bestScore)
 			{
 				runnerUp = bestScore;
