@@ -231,7 +231,7 @@ const routes = {
 				count: paymentsByStatus.Paid,
 			},
 		],
-		collectedSince: at(-30),
+		collectedSince: at(-720),
 	},
 	"GET /connected-mailboxes/inbox": inbox,
 	"GET /connected-mailboxes/m1": mailbox,
