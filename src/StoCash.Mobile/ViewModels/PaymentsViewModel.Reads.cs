@@ -19,11 +19,12 @@ internal sealed partial class PaymentsViewModel
 	/// <summary>
 	/// Whether the rows shown still begin with the first page just read —
 	/// records compare by value, so an unchanged row is an equal one. A short
-	/// first page (the whole list) must match the rows shown exactly.
+	/// first page that is also the last (<paramref name="whole"/>) must match
+	/// the rows shown exactly.
 	/// </summary>
-	private static bool StartsWith(IList<object> shown, IReadOnlyList<object> first)
+	private static bool StartsWith(IList<object> shown, IReadOnlyList<object> first, bool whole)
 	{
-		if (shown.Count < first.Count || (first.Count < PageSize && shown.Count != first.Count))
+		if (shown.Count < first.Count || (whole && shown.Count != first.Count))
 		{
 			return false;
 		}

@@ -1,3 +1,4 @@
+using StoCash.Application.Validation;
 using StoCash.Domain.Identity;
 using StoCash.Infrastructure.Persistence.Auth;
 
@@ -13,6 +14,18 @@ namespace StoCash.Application.Identity;
 /// </summary>
 public sealed class ApiKeyService(ApiClientStore apiClients, TimeProvider timeProvider)
 {
+	/// <summary>The same, with input a domain guard refuses returned as a result instead of thrown.</summary>
+	public Task<Validated<IssuedApiKey>> TryIssueAsync(
+		Guid ownerUserId,
+		string name,
+		IReadOnlyList<string>? scopes,
+		DateTimeOffset? expiresAt = null,
+		CancellationToken cancellationToken = default
+	) =>
+		Validated.RunAsync(() =>
+			IssueAsync(ownerUserId, name, scopes, expiresAt, cancellationToken)
+		);
+
 	public async Task<IssuedApiKey> IssueAsync(
 		Guid ownerUserId,
 		string name,

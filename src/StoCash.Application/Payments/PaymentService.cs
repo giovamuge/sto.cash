@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using StoCash.Application.Configuration;
 using StoCash.Application.Security;
+using StoCash.Application.Validation;
 using StoCash.Domain.Payments;
 using StoCash.Infrastructure.Persistence;
 
@@ -33,6 +34,34 @@ public sealed partial class PaymentService(
 		payment,
 		now
 	) => payment.DismissReview(now);
+
+	/// <summary>The same, with input a domain guard refuses returned as a result instead of thrown.</summary>
+	public Task<Validated<Payment>> TryCreateAsync(
+		Guid ownerUserId,
+		decimal amount,
+		string currency,
+		string? expectedPayerIban = null,
+		string? callbackUrl = null,
+		Guid? payoutAccountId = null,
+		string? payerName = null,
+		string? description = null,
+		PaymentCollection? collection = null,
+		CancellationToken cancellationToken = default
+	) =>
+		Validated.RunAsync(() =>
+			CreateAsync(
+				ownerUserId,
+				amount,
+				currency,
+				expectedPayerIban,
+				callbackUrl,
+				payoutAccountId,
+				payerName,
+				description,
+				collection,
+				cancellationToken
+			)
+		);
 
 	public async Task<Payment> CreateAsync(
 		Guid ownerUserId,

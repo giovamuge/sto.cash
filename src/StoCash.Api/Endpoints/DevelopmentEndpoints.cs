@@ -2,13 +2,13 @@ using System.Security.Claims;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.Abstractions;
+using StoCash.Application.Identity;
 using StoCash.Application.Mailboxes;
 using StoCash.Application.Messaging;
 using StoCash.Application.NotificationSources;
 using StoCash.Application.Reconciliation;
 using StoCash.Application.Webhooks;
 using StoCash.Email.Ingestion;
-using StoCash.Infrastructure.Persistence.Auth;
 
 namespace StoCash.Api.Endpoints;
 
@@ -66,23 +66,13 @@ public static partial class DevelopmentEndpoints
 	/// </summary>
 	private static async Task<IResult> VerifyMyEmailAsync(
 		ClaimsPrincipal principal,
-		UserStore users,
-		TimeProvider clock,
+		UserProfileService profiles,
 		CancellationToken cancellationToken
 	)
 	{
-		var user = await users.FindByIdAsync(principal.RequireUserId(), cancellationToken);
-		if (user is null)
-		{
-			return TypedResults.NotFound();
-		}
-
-		if (user.TryVerifyEmail(user.Email, clock.GetUtcNow()))
-		{
-			await users.UpdateAsync(user, cancellationToken);
-		}
-
-		return TypedResults.NoContent();
+		return await profiles.MarkEmailVerifiedAsync(principal.RequireUserId(), cancellationToken)
+			? TypedResults.NoContent()
+			: TypedResults.NotFound();
 	}
 
 	private static async Task<IResult> GetVerificationCodeAsync(

@@ -13,15 +13,15 @@ internal readonly record struct Sum(decimal Amount, string Currency, int Count);
 
 /// <summary>
 /// Where things stand, for the home screen: the accounts, what is still to
-/// collect and what came in over the last thirty days, the latest requests,
-/// the recurring ones, and the owner's public link. All of it read in one go,
-/// the reads in flight together.
+/// collect and what came in over the last thirty days (summed by the API, not
+/// by downloading the ledger), the latest requests, the recurring ones, and
+/// the owner's public link. All of it read in one go, the reads in flight
+/// together.
 /// </summary>
 internal sealed partial class HomeViewModel(
 	StoCashApiClient api,
 	ISessionFlow flow,
-	PublicLinks links,
-	TimeProvider clock
+	PublicLinks links
 )
 {
 	private const int RecentCount = 5;
@@ -39,7 +39,6 @@ internal sealed partial class HomeViewModel(
 	public string? OwnerName { get; private set; }
 	public bool Failed { get; private set; }
 
-	private IReadOnlyList<PaymentResponse> _payments = [];
 	private IReadOnlyList<NotificationSourceResponse> _sources = [];
 	private IReadOnlyList<ConnectedMailboxResponse> _mailboxes = [];
 
@@ -61,11 +60,21 @@ internal sealed partial class HomeViewModel(
 			var accounts = api.ListPayoutAccountsAsync();
 			var sources = api.ListSourcesAsync();
 			var mailboxes = api.ListMailboxesAsync();
-			var payments = api.ListPaymentsAsync(null);
+			var recent = api.ListPaymentsPageAsync(null, new ListPage(null, RecentCount));
+			var summary = api.GetSummaryAsync();
 			var schedules = api.ListSchedulesAsync();
 			var profile = api.GetProfileAsync();
 			var me = api.MeAsync();
-			await Task.WhenAll(accounts, sources, mailboxes, payments, schedules, profile, me);
+			await Task.WhenAll(
+				accounts,
+				sources,
+				mailboxes,
+				recent,
+				summary,
+				schedules,
+				profile,
+				me
+			);
 			OwnerName = (await me)
 				.DisplayName?.Split(' ', StringSplitOptions.RemoveEmptyEntries)
 				.FirstOrDefault();
@@ -73,25 +82,17 @@ internal sealed partial class HomeViewModel(
 			Accounts = await accounts;
 			_sources = await sources;
 			_mailboxes = await mailboxes;
-			_payments = await payments;
-			Recent =
-			[
-				.. _payments.OrderByDescending(payment => payment.CreatedAt).Take(RecentCount),
-			];
+			Recent = (await recent).Items;
 			Recurring =
 			[
 				.. (await schedules)
 					.Where(schedule => schedule.Status != ScheduleStatus.Ended)
 					.Take(RecurringCount),
 			];
-			ReviewCount = _payments.Count(payment => payment.Status == PaymentStatus.NeedsReview);
-			ToCollect = Total(_payments.Where(payment => payment.Status == PaymentStatus.Pending));
-			var since = clock.GetUtcNow().AddDays(-30);
-			Collected = Total(
-				_payments.Where(payment =>
-					payment.Status == PaymentStatus.Paid && payment.PaidAt >= since
-				)
-			);
+			var totals = await summary;
+			ReviewCount = totals.NeedingReview;
+			ToCollect = Leading(totals.ToCollect);
+			Collected = Leading(totals.Collected);
 			ProfileLink = await profile is { IsPublished: true } published
 				? links.Profile(published.Slug)
 				: null;
@@ -123,17 +124,12 @@ internal sealed partial class HomeViewModel(
 			: null;
 
 	/// <summary>
-	/// The total in the currency most of the requests use; requests are almost
-	/// always in one, and adding euros to francs would be a number nobody owes.
+	/// The total in the currency most of the requests use (the API lists it
+	/// first); requests are almost always in one, and adding euros to francs
+	/// would be a number nobody owes.
 	/// </summary>
-	private static Sum Total(IEnumerable<PaymentResponse> payments)
-	{
-		var main = payments
-			.GroupBy(payment => payment.Currency)
-			.OrderByDescending(group => group.Count())
-			.FirstOrDefault();
-		return main is null
+	private static Sum Leading(IReadOnlyList<CurrencyTotalResponse> totals) =>
+		totals.Count == 0
 			? new Sum(0, "EUR", 0)
-			: new Sum(main.Sum(payment => payment.Amount), main.Key, main.Count());
-	}
+			: new Sum(totals[0].Amount, totals[0].Currency, totals[0].Count);
 }

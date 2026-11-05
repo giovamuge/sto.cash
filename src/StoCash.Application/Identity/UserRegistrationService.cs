@@ -1,3 +1,4 @@
+using StoCash.Application.Validation;
 using StoCash.Domain.Identity;
 using StoCash.Infrastructure.Persistence;
 using StoCash.Infrastructure.Persistence.Auth;
@@ -25,6 +26,14 @@ public sealed class UserRegistrationService(
 	/// more predictable passwords.
 	/// </summary>
 	private const int MinimumPasswordLength = 8;
+
+	/// <summary>The same, with input a domain guard refuses returned as a result instead of thrown.</summary>
+	public Task<Validated<RegistrationOutcome>> TryRegisterAsync(
+		string email,
+		string password,
+		string? displayName,
+		CancellationToken cancellationToken = default
+	) => Validated.RunAsync(() => RegisterAsync(email, password, displayName, cancellationToken));
 
 	public async Task<RegistrationOutcome> RegisterAsync(
 		string email,

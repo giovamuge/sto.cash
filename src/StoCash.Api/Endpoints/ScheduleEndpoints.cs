@@ -2,7 +2,6 @@ using System.Security.Claims;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.Schedules;
-using StoCash.Application.Validation;
 
 namespace StoCash.Api.Endpoints;
 
@@ -37,16 +36,14 @@ public static class ScheduleEndpoints
 		CancellationToken cancellationToken
 	)
 	{
-		var created = await Validated.RunAsync(() =>
-			service.CreateAsync(
-				principal.RequireUserId(),
-				request.ToTerms(),
-				request.Frequency,
-				request.Interval,
-				request.FirstDueDate,
-				request.Occurrences,
-				cancellationToken
-			)
+		var created = await service.TryCreateAsync(
+			principal.RequireUserId(),
+			request.ToTerms(),
+			request.Frequency,
+			request.Interval,
+			request.FirstDueDate,
+			request.Occurrences,
+			cancellationToken
 		);
 
 		return created.IsValid

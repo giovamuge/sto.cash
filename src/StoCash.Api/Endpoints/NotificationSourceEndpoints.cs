@@ -3,7 +3,6 @@ using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.Mailboxes;
 using StoCash.Application.NotificationSources;
-using StoCash.Application.Validation;
 
 namespace StoCash.Api.Endpoints;
 
@@ -34,19 +33,17 @@ public static partial class NotificationSourceEndpoints
 		CancellationToken cancellationToken
 	)
 	{
-		var created = await Validated.RunAsync(() =>
-			service.CreateAsync(
-				principal.RequireUserId(),
-				request.ConnectedMailboxId,
-				request.DisplayName,
-				request.SenderPattern,
-				request.FilterFormat,
-				request.ContentKeywords,
-				request.AmountLabel,
-				request.IbanLabel,
-				request.DebtorLabel,
-				cancellationToken
-			)
+		var created = await service.TryCreateAsync(
+			principal.RequireUserId(),
+			request.ConnectedMailboxId,
+			request.DisplayName,
+			request.SenderPattern,
+			request.FilterFormat,
+			request.ContentKeywords,
+			request.AmountLabel,
+			request.IbanLabel,
+			request.DebtorLabel,
+			cancellationToken
 		);
 
 		return created.IsValid

@@ -15,8 +15,12 @@ public sealed class MeSummaryTests(StoCashHostFactory factory) : IClassFixture<S
 		Dictionary<string, int> PaymentsByStatus,
 		int NeedingReview,
 		int PayoutAccounts,
-		int ConnectedMailboxes
+		int ConnectedMailboxes,
+		Total[] ToCollect,
+		Total[] Collected
 	);
+
+	private sealed record Total(string Currency, decimal Amount, int Count);
 
 	[Fact]
 	public async Task A_new_account_counts_nothing_and_still_names_every_status()
@@ -87,6 +91,49 @@ public sealed class MeSummaryTests(StoCashHostFactory factory) : IClassFixture<S
 		Assert.Equal(1, summary.PaymentsByStatus["Paid"]);
 		Assert.Equal(1, summary.PayoutAccounts);
 		Assert.Equal(1, summary.ConnectedMailboxes);
+	}
+
+	[Fact]
+	public async Task It_adds_up_what_is_to_collect_and_collected_per_currency_without_mixing_them()
+	{
+		var client = factory.CreateClient();
+		var session = await SignedInSessionAsync(client, factory);
+		var stranger = await SignedInSessionAsync(client, factory);
+
+		var ids = new List<Guid>();
+		foreach (
+			var (amount, currency) in new[]
+			{
+				(10m, "EUR"),
+				(5.5m, "EUR"),
+				(7m, "USD"),
+				(3m, "EUR"),
+			}
+		)
+		{
+			var created = await SendAsync(
+				client,
+				HttpMethod.Post,
+				"/payments",
+				session,
+				new { amount, currency }
+			);
+			ids.Add((await created.Content.ReadFromJsonAsync<Created>())!.Id);
+		}
+
+		await SendAsync(client, HttpMethod.Post, $"/payments/{ids[3]}/mark-paid", session);
+		await SendAsync(
+			client,
+			HttpMethod.Post,
+			"/payments",
+			stranger,
+			new { amount = 99, currency = "EUR" }
+		);
+
+		var summary = await ReadAsync(client, session);
+
+		Assert.Equal([new Total("EUR", 15.5m, 2), new Total("USD", 7m, 1)], summary.ToCollect);
+		Assert.Equal([new Total("EUR", 3m, 1)], summary.Collected);
 	}
 
 	[Fact]

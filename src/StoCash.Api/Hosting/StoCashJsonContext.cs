@@ -36,6 +36,7 @@ namespace StoCash.Api.Hosting;
 [JsonSerializable(typeof(IssuedWebhookSecretResponse))]
 [JsonSerializable(typeof(NotificationSourceResponse))]
 [JsonSerializable(typeof(OwnerSummaryResponse))]
+[JsonSerializable(typeof(CurrencyTotalResponse))]
 [JsonSerializable(typeof(PasscodeRequiredResponse))]
 [JsonSerializable(typeof(PaymentLinkEventResponse))]
 [JsonSerializable(typeof(PaymentNoticeResponse))]

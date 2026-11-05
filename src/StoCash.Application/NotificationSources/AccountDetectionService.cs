@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using StoCash.Application.Configuration;
 using StoCash.Application.Mailboxes;
+using StoCash.Application.Validation;
 using StoCash.Domain.Notifications;
 using StoCash.Domain.Payouts;
 using StoCash.Infrastructure.Persistence;
@@ -36,6 +37,18 @@ public sealed class AccountDetectionService(
 	IOptions<DeploymentOptions> deploymentOptions
 )
 {
+	/// <summary>The same, with input a domain guard refuses returned as a result instead of thrown.</summary>
+	public Task<Validated<PayoutAccount?>> TryEnableAsync(
+		Guid ownerUserId,
+		Guid accountId,
+		Guid connectedMailboxId,
+		DetectionSender sender,
+		CancellationToken cancellationToken = default
+	) =>
+		Validated.RunAsync(() =>
+			EnableAsync(ownerUserId, accountId, connectedMailboxId, sender, cancellationToken)
+		);
+
 	/// <summary>
 	/// Null when the caller owns no account with that id. Throws
 	/// ArgumentException when the mailbox is not the caller's.

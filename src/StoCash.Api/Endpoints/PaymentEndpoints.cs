@@ -1,10 +1,9 @@
 using System.Security.Claims;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
+using StoCash.Application.Identity;
 using StoCash.Application.Payments;
-using StoCash.Application.Validation;
 using StoCash.Domain.Payments;
-using StoCash.Infrastructure.Persistence.Auth;
 
 namespace StoCash.Api.Endpoints;
 
@@ -38,7 +37,7 @@ public static partial class PaymentEndpoints
 		CreatePaymentRequest request,
 		ClaimsPrincipal principal,
 		PaymentService paymentService,
-		UserStore users,
+		UserProfileService profiles,
 		CancellationToken cancellationToken
 	)
 	{
@@ -52,24 +51,20 @@ public static partial class PaymentEndpoints
 
 		if (string.IsNullOrWhiteSpace(callbackUrl))
 		{
-			callbackUrl = (
-				await users.FindByIdAsync(userId, cancellationToken)
-			)?.DefaultCallbackUrl;
+			callbackUrl = await profiles.DefaultCallbackUrlAsync(userId, cancellationToken);
 		}
 
-		var created = await Validated.RunAsync(() =>
-			paymentService.CreateAsync(
-				userId,
-				request.Amount,
-				request.Currency,
-				request.ExpectedPayerIban,
-				callbackUrl,
-				request.PayoutAccountId,
-				request.PayerName,
-				request.Description,
-				request.ToCollection(),
-				cancellationToken
-			)
+		var created = await paymentService.TryCreateAsync(
+			userId,
+			request.Amount,
+			request.Currency,
+			request.ExpectedPayerIban,
+			callbackUrl,
+			request.PayoutAccountId,
+			request.PayerName,
+			request.Description,
+			request.ToCollection(),
+			cancellationToken
 		);
 
 		return created.IsValid

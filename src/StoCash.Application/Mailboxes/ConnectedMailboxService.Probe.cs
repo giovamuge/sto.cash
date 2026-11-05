@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using StoCash.Application.Configuration;
 using StoCash.Application.Security;
+using StoCash.Application.Validation;
 using StoCash.Domain.Mailboxes;
 using StoCash.Domain.Notifications;
 
@@ -49,6 +50,17 @@ public sealed partial class ConnectedMailboxService
 
 		return mailbox;
 	}
+
+	/// <summary>The same, with input a domain guard refuses returned as a result instead of thrown.</summary>
+	public Task<Validated<ConnectedMailbox?>> TrySetProbeKeywordsAsync(
+		Guid ownerUserId,
+		Guid id,
+		IReadOnlyList<string>? keywords,
+		CancellationToken cancellationToken = default
+	) =>
+		Validated.RunAsync(() =>
+			SetProbeKeywordsAsync(ownerUserId, id, keywords, cancellationToken)
+		);
 
 	/// <summary>
 	/// Replaces the words the probe carries. Null when the caller owns no
