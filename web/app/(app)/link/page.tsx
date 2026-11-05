@@ -73,7 +73,7 @@ export default async function LinkPage({
 
 				{accounts.length === 0 ? (
 					<Section
-						title={t("firstAccount").toUpperCase()}
+						title={t("firstAccount")}
 						tone="action"
 					>
 						<QuickAdd
@@ -99,16 +99,14 @@ export default async function LinkPage({
 											: "bg-ink text-paper-100"
 									}
 								>
-									{(profile.isPublished
+									{profile.isPublished
 										? t("status.published")
-										: t("status.hidden")
-									).toUpperCase()}
+										: t("status.hidden")}
 								</Badge>
 								<Badge className="bg-paper-50 text-ink">
-									{(profile.requiresPasscode
+									{profile.requiresPasscode
 										? t("status.protected")
-										: t("status.open")
-									).toUpperCase()}
+										: t("status.open")}
 								</Badge>
 							</div>
 						) : null}

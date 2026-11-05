@@ -25,7 +25,7 @@ export async function TemplateSection({
 
 	return (
 		<Section
-			title={t("title").toUpperCase()}
+			title={t("title")}
 			aside={
 				<span className="font-medium text-ink-600">
 					{templates.length}

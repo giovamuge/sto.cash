@@ -102,7 +102,7 @@ export async function AccountCard({
 						</span>
 						{account.isDefault ? (
 							<Tag className="py-px">
-								★ {t("default").toUpperCase()}
+								★ {t("default")}
 							</Tag>
 						) : null}
 					</div>

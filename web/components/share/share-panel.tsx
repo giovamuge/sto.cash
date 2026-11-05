@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server"
 
 import { ShareActions } from "@/components/share/share-actions"
-import { OutputSection } from "@/components/ui/section"
+import { Section } from "@/components/ui/section"
 import { renderLinkQrSvg } from "@/lib/pay/qr"
 
 /**
@@ -26,23 +26,23 @@ export async function SharePanel({
 	const qr = await renderLinkQrSvg(url)
 
 	return (
-		<OutputSection title={title.toUpperCase()}>
+		<Section title={title}>
 			<div className="grid gap-5 p-4 sm:grid-cols-[1fr_auto]">
 				<div className="flex min-w-0 flex-col gap-3">
 					<a
 						href={url}
 						target="_blank"
 						rel="noopener noreferrer"
-						className="break-all font-mono text-lead font-bold text-honey"
+						className="break-all font-mono text-lead font-bold text-ink underline decoration-2 underline-offset-4"
 					>
 						{url}
 					</a>
 					{hint ? (
-						<p className="text-xs text-paper-300">
+						<p className="text-xs text-ink-600">
 							{hint}
 						</p>
 					) : null}
-					<div className="rounded-tile bg-paper-50 p-3">
+					<div>
 						<ShareActions
 							url={url}
 							message={message}
@@ -59,13 +59,13 @@ export async function SharePanel({
 				</div>
 				{qr ? (
 					<div
-						className="mx-auto w-[150px] overflow-hidden rounded-tile border-2 border-paper-100 bg-paper-50 [&_svg]:h-auto [&_svg]:w-full"
+						className="mx-auto w-[150px] overflow-hidden rounded-tile border-2 border-ink bg-paper-50 [&_svg]:h-auto [&_svg]:w-full"
 						aria-label={t("qr")}
 						role="img"
 						dangerouslySetInnerHTML={{ __html: qr }}
 					/>
 				) : null}
 			</div>
-		</OutputSection>
+		</Section>
 	)
 }

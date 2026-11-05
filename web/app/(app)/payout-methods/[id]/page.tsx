@@ -81,7 +81,7 @@ export default async function AccountPage({
 				</div>
 
 				<Section
-					title={t("detection.title").toUpperCase()}
+					title={t("detection.title")}
 					aside={
 						status ? (
 							<BankStatusBadge

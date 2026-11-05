@@ -34,7 +34,7 @@ export default async function AccountsPage() {
 
 			<PageBody>
 				<Section
-					title={t("add.title").toUpperCase()}
+					title={t("add.title")}
 					tone="action"
 				>
 					<QuickAdd
@@ -43,7 +43,7 @@ export default async function AccountsPage() {
 				</Section>
 
 				<Section
-					title={t("yourAccounts").toUpperCase()}
+					title={t("yourAccounts")}
 					aside={
 						<span className="font-mono text-xs">
 							{accounts.length}
