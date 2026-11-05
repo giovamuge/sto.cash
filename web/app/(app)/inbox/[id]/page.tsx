@@ -1,4 +1,5 @@
 import { connectUrl } from "@/lib/mailboxes/connect-url"
+import Link from "next/link"
 import { Suspense } from "react"
 import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
@@ -10,7 +11,7 @@ import {
 	removeMailboxAction,
 } from "@/app/(app)/inbox/actions"
 import { ConfirmSubmit } from "@/components/confirm-submit"
-import { CopyableValue } from "@/components/copyable-value"
+import { AddressCard } from "@/components/ui/address-card"
 import { MailboxInbox } from "@/components/mailbox-inbox"
 import { PollStatus } from "@/components/poll-status"
 import { ConnectionStateBadge } from "@/components/ui/badge"
@@ -42,6 +43,7 @@ export default async function MailboxPage({
 }) {
 	const t = await getTranslations("email")
 	const common = await getTranslations("common")
+	const tInbox = await getTranslations("inbox")
 	const [{ id }, { failed }] = await Promise.all([
 		params,
 		searchParams,
@@ -107,16 +109,43 @@ export default async function MailboxPage({
 					}
 				>
 					{mailbox.ingestAddress ? (
-						<CopyableValue
-							variant="plain"
-							value={mailbox.ingestAddress}
-							copy={common("copy")}
-							copied={common("copied")}
-							accessibleLabel={common("copyNamed", {
-								name: mailbox.ingestAddress,
-							})}
-							className="p-4"
-						/>
+						<div className="flex flex-col gap-4 p-4">
+							<AddressCard
+								value={mailbox.ingestAddress}
+								copy={common("copy")}
+								copied={common("copied")}
+								accessibleLabel={common("copyNamed", {
+									name: mailbox.ingestAddress,
+								})}
+							/>
+							<p className="max-w-prose text-meta text-ink-700">
+								{tInbox("forwardNote")}
+							</p>
+							<div className="grid gap-4 border-t-1.5 border-paper-300 pt-4 text-meta sm:grid-cols-2">
+								<div>
+									<p className="font-bold">
+										{tInbox("forwardStep1Title")}
+									</p>
+									<p className="text-ink-600">
+										{tInbox("forwardStep1")}
+									</p>
+								</div>
+								<div>
+									<p className="font-bold">
+										{tInbox("forwardStep2Title")}
+									</p>
+									<p className="text-ink-600">
+										{tInbox("forwardStep2")}{" "}
+										<Link
+											href="/payout-methods"
+											className="font-bold text-ink"
+										>
+											{tInbox("toAccounts")}
+										</Link>
+									</p>
+								</div>
+							</div>
+						</div>
 					) : (
 						<p className="p-4 text-meta text-ink-700">
 							{t("direct")}

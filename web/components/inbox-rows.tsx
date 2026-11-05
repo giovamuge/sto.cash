@@ -4,7 +4,6 @@ import { getFormatter, getTranslations } from "next-intl/server"
 import { ButtonLink } from "@/components/ui/button"
 import { StatusLabel, type StatusTone } from "@/components/ui/badge"
 import {
-	NoteBox,
 	RowIcon,
 	SectionRow,
 } from "@/components/ui/section-parts"
@@ -122,7 +121,7 @@ export async function InboxRows({
 								})}
 								className="w-fit pl-11 text-meta font-bold"
 							>
-								{t("openPayment")} →
+								{t("openPayment")} ›
 							</Link>
 						) : null}
 
@@ -166,17 +165,17 @@ function ProviderMessage({
 				</ButtonLink>
 			) : null}
 			{entry.body ? (
-				<NoteBox as="details">
+				<details>
 					<summary className="cursor-pointer text-meta font-bold">
 						{t("readMessage")}
 					</summary>
 					<p className="mt-2 text-meta text-ink-700">
 						{t("untrusted")}
 					</p>
-					<pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words font-mono text-meta">
+					<pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-tile bg-paper-150 p-3.5 font-mono text-meta">
 						{entry.body}
 					</pre>
-				</NoteBox>
+				</details>
 			) : null}
 		</div>
 	)

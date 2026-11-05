@@ -5,7 +5,7 @@ import { CopyButton } from "@/components/copy-button"
 import { MailboxInbox } from "@/components/mailbox-inbox"
 import { ButtonLink } from "@/components/ui/button"
 import type { ConnectedMailbox } from "@/lib/api/types"
-import { CopyableValue } from "@/components/copyable-value"
+import { AddressCard } from "@/components/ui/address-card"
 import { NoteBox } from "@/components/ui/section-parts"
 
 const GMAIL_FORWARDING =
@@ -53,8 +53,7 @@ export async function StepForward({
 				</li>
 				<li>
 					{t("addAddress")}
-					<CopyableValue
-						variant="row"
+					<AddressCard
 						value={mailbox.ingestAddress ?? ""}
 						copy={common("copy")}
 						copied={common("copied")}
@@ -90,7 +89,7 @@ export async function StepForward({
 					{code ? (
 						<>
 							<div className="flex items-center gap-3">
-								<code className="font-mono text-display font-extrabold tracking-label">
+								<code className="font-mono text-display font-bold tracking-label">
 									{code}
 								</code>
 								<CopyButton

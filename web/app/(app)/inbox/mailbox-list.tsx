@@ -42,13 +42,14 @@ export async function MailboxList({
 					<SectionRow
 						as="li"
 						key={mailbox.id}
-						className="flex flex-wrap items-center gap-3"
+						interactive
+						className="relative flex flex-wrap items-center gap-3"
 					>
 						<RowIcon tone="honey">@</RowIcon>
 						<div className="min-w-0 flex-1">
 							<Link
 								href={`/inbox/${mailbox.id}`}
-								className="block truncate text-title font-bold no-underline"
+								className="block truncate text-title font-bold no-underline after:absolute after:inset-0"
 							>
 								{mailbox.address}
 							</Link>
@@ -72,6 +73,7 @@ export async function MailboxList({
 								})}
 								variant="honey"
 								size="xs"
+								className="relative z-10"
 								aria-label={t("resumeFor", {
 									address: mailbox.address,
 								})}
@@ -79,6 +81,12 @@ export async function MailboxList({
 								{t("resume")} →
 							</ButtonLink>
 						) : null}
+						<span
+							aria-hidden="true"
+							className="font-bold text-ink-600"
+						>
+							›
+						</span>
 					</SectionRow>
 				)
 			})}

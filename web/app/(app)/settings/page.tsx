@@ -21,6 +21,7 @@ import { ApiKeyForm } from "@/app/(app)/settings/api-key-form"
 import { PayoutPreview } from "@/app/(app)/settings/payout-preview"
 import { ProfileForm } from "@/app/(app)/settings/profile-form"
 import { PollStatus } from "@/components/poll-status"
+import { Avatar } from "@/components/ui/avatar"
 import { StatusLabel } from "@/components/ui/badge"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { Section } from "@/components/ui/section"
@@ -64,7 +65,18 @@ export default async function SettingsPage() {
 						</StatusLabel>
 					}
 				>
-					<ProfileForm user={user} />
+					<div className="flex items-center gap-3 border-b-1.5 border-paper-300 px-4 py-3.5">
+							<Avatar name={user.displayName} size="lg" />
+							<div className="min-w-0">
+								<p className="truncate text-title font-bold">
+									{user.displayName ?? user.email}
+								</p>
+								<p className="truncate text-meta text-ink-600">
+									{user.email}
+								</p>
+							</div>
+						</div>
+						<ProfileForm user={user} />
 
 					<SectionNote
 						as="div"
@@ -190,7 +202,7 @@ export default async function SettingsPage() {
 					<ApiKeyForm />
 				</Section>
 
-				<Section title={t("deleteAccount.title")}>
+				<Section title={t("deleteAccount.title")} tone="alert">
 					<div className="flex flex-col gap-3 p-4">
 						<p className="text-body text-ink-700">
 							{t("deleteAccount.hint")}
