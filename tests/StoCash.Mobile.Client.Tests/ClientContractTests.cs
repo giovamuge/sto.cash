@@ -9,13 +9,17 @@ public class ClientContractTests
 	[Fact]
 	public async Task A_refusal_carries_the_APIs_own_reason()
 	{
-		var handler = new StubHttp(HttpStatusCode.BadRequest, """{"error":"invalid"}""");
+		var handler = new StubHttp(
+			HttpStatusCode.BadRequest,
+			"""{"title":"Bad Request","status":400,"detail":"Amount must be positive.","code":"invalid_request"}"""
+		);
 
 		var failure = await Assert.ThrowsAsync<ApiException>(() =>
 			StubHttp.Client(handler).CreatePaymentAsync(new CreatePaymentRequest(1m, "EUR"))
 		);
 
-		Assert.Equal("invalid", failure.Error);
+		Assert.Equal("invalid_request", failure.Code);
+		Assert.Equal("Amount must be positive.", failure.Detail);
 	}
 
 	/// <summary>
@@ -48,7 +52,7 @@ public class ClientContractTests
 			StubHttp.Client(handler).ListSchedulesAsync()
 		);
 
-		Assert.Null(failure.Error);
+		Assert.Null(failure.Code);
 	}
 
 	[Fact]

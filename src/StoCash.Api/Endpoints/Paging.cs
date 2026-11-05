@@ -34,7 +34,7 @@ internal static class Paging
 	}
 
 	internal static IResult InvalidCursor() =>
-		TypedResults.BadRequest(new { error = "The cursor is not valid." });
+		ApiProblem.BadRequest("invalid_cursor", "The cursor is not valid.");
 
 	/// <summary>The page's rows as the body, and where the next one starts as a header.</summary>
 	internal static IResult Respond<T, TResponse>(

@@ -3,17 +3,21 @@ using System.Net;
 namespace StoCash.Mobile.Client;
 
 /// <summary>The API answered and refused.</summary>
-public sealed class ApiException(HttpStatusCode status, string? error = null)
+public sealed class ApiException(HttpStatusCode status, string? code = null, string? detail = null)
 	: Exception($"StoCash API returned {(int)status}.")
 {
 	public HttpStatusCode Status { get; } = status;
 
 	/// <summary>
-	/// The API's own reason, when it gives one — <c>{"error": "slug_taken"}</c>
-	/// reads here as "slug_taken". Screens pick their message from it rather
-	/// than from the status code, which several reasons share.
+	/// The problem's stable machine-readable <c>code</c> (snake_case, never
+	/// reworded) — <c>{"code": "slug_taken", ...}</c> reads here as
+	/// "slug_taken". Screens pick their message from it rather than from the
+	/// status code, which several reasons share.
 	/// </summary>
-	public string? Error { get; } = error;
+	public string? Code { get; } = code;
+
+	/// <summary>The problem's human text. Shown at most, never matched on.</summary>
+	public string? Detail { get; } = detail;
 
 	public bool IsUnauthorized => Status == HttpStatusCode.Unauthorized;
 
@@ -27,8 +31,7 @@ public sealed class ApiException(HttpStatusCode status, string? error = null)
 	/// says so instead of a generic error.
 	/// </summary>
 	public bool IsEmailNotVerified =>
-		Status == HttpStatusCode.Forbidden
-		&& Error == "https://sto.cash/problems/email-not-verified";
+		Status == HttpStatusCode.Forbidden && Code == "email_not_verified";
 }
 
 /// <summary>

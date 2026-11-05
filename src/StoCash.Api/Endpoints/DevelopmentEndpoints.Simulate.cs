@@ -23,7 +23,8 @@ public static partial class DevelopmentEndpoints
 		NotificationSourceResolver sourceResolver,
 		EmailIngestionPipeline pipeline,
 		PaymentCallbackDelivery callbacks,
-		TimeProvider timeProvider
+		TimeProvider timeProvider,
+		CancellationToken cancellationToken
 	)
 	{
 		var receivedAt = request.ReceivedAt ?? timeProvider.GetUtcNow();
@@ -35,13 +36,17 @@ public static partial class DevelopmentEndpoints
 			request.DeliveredTo
 		);
 
-		var scope = await sourceResolver.LoadScopeAsync();
-		var result = await pipeline.ProcessAsync(receiver.Receive(rawInput), scope);
+		var scope = await sourceResolver.LoadScopeAsync(cancellationToken);
+		var result = await pipeline.ProcessAsync(
+			receiver.Receive(rawInput),
+			scope,
+			cancellationToken
+		);
 
 		// As the relay does, so the callback a simulation settles is observable.
 		if (result.Reconciliation is { Outcome: ReconciliationOutcome.Matched, PaymentId: { } id })
 		{
-			await callbacks.DeliverAsync(id);
+			await callbacks.DeliverAsync(id, cancellationToken);
 		}
 
 		return result.Outcome switch
@@ -52,15 +57,13 @@ public static partial class DevelopmentEndpoints
 			MessageIngestionOutcome.ForwardingConfirmation => TypedResults.Ok(
 				new { handled = "forwarding-confirmation" }
 			),
-			MessageIngestionOutcome.Unattributable => TypedResults.BadRequest(
-				new
-				{
-					error = "deliveredTo is not a live ingest address, so the message "
-						+ "belongs to no account.",
-				}
+			MessageIngestionOutcome.Unattributable => ApiProblem.BadRequest(
+				"unattributable",
+				"deliveredTo is not a live ingest address, so the message belongs to no account."
 			),
-			MessageIngestionOutcome.NotParseable => TypedResults.BadRequest(
-				new { error = "Could not extract a payment notification from the message." }
+			MessageIngestionOutcome.NotParseable => ApiProblem.BadRequest(
+				"not_parseable",
+				"Could not extract a payment notification from the message."
 			),
 			_ => TypedResults.Ok(ReconciliationResponse.FromResult(result.Reconciliation!.Value)),
 		};
@@ -68,10 +71,14 @@ public static partial class DevelopmentEndpoints
 
 	private static async Task<IResult> SendTestAsync(
 		SendTestEmailRequest request,
-		IEmailSender sender
+		IEmailSender sender,
+		CancellationToken cancellationToken
 	)
 	{
-		await sender.SendAsync(new OutgoingEmailMessage(request.To, request.Subject, request.Body));
+		await sender.SendAsync(
+			new OutgoingEmailMessage(request.To, request.Subject, request.Body),
+			cancellationToken
+		);
 
 		return TypedResults.Ok();
 	}

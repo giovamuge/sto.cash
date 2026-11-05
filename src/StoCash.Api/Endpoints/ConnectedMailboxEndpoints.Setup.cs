@@ -1,10 +1,9 @@
 using System.Security.Claims;
-using Microsoft.EntityFrameworkCore;
 using StoCash.Api.Authentication;
 using StoCash.Application.Abstractions;
 using StoCash.Application.Mailboxes;
+using StoCash.Application.NotificationSources;
 using StoCash.Email.Filters;
-using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Api.Endpoints;
 
@@ -32,7 +31,7 @@ public static partial class ConnectedMailboxEndpoints
 	private static async Task<IResult> GetFilterAsync(
 		Guid id,
 		ClaimsPrincipal principal,
-		StoCashDbContext db,
+		NotificationSourceQueries sourceQueries,
 		ConnectedMailboxService mailboxes,
 		MailFilterGeneratorRegistry generators,
 		IngestAddressFactory addresses,
@@ -46,16 +45,14 @@ public static partial class ConnectedMailboxEndpoints
 			return TypedResults.NotFound();
 		}
 
-		var sources = await db
-			.NotificationSources.AsNoTracking()
-			.Where(source => source.ConnectedMailboxId == id && source.OwnerUserId == ownerUserId)
-			// Oldest first, so the rule reads in the order the banks were added.
-			.OrderBy(source => source.CreatedAt)
-			.ThenBy(source => source.Id)
-			.ToListAsync(cancellationToken);
+		// Oldest first, so the rule reads in the order the banks were added.
+		var sources = await sourceQueries.ListForMailboxAsync(ownerUserId, id, cancellationToken);
 		if (sources.Count == 0)
 		{
-			return TypedResults.Conflict();
+			return ApiProblem.Conflict(
+				"no_sources",
+				"This mailbox has no bank yet, so there is nothing to filter for."
+			);
 		}
 
 		var generator = generators.For(mailbox.Provider);
@@ -89,7 +86,10 @@ public static partial class ConnectedMailboxEndpoints
 		await removals.RemoveMailboxAsync(principal.RequireUserId(), id, cancellationToken) switch
 		{
 			MailboxRemoval.Removed => TypedResults.NoContent(),
-			MailboxRemoval.DirectConnection => TypedResults.Conflict(),
+			MailboxRemoval.DirectConnection => ApiProblem.Conflict(
+				"direct_connection",
+				"A direct connection is disconnected through its own route, which revokes the grant."
+			),
 			_ => TypedResults.NotFound(),
 		};
 }

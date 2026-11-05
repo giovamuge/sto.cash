@@ -46,16 +46,18 @@ export class ApiUnavailableError extends Error {
 	}
 }
 
-/** The problem the API answers with when an action needs a verified address. */
-export const EMAIL_NOT_VERIFIED =
-	"https://sto.cash/problems/email-not-verified"
+/** The code of the problem the API answers with when an action needs a verified address. */
+export const EMAIL_NOT_VERIFIED = "email_not_verified"
 
 export class ApiError extends Error {
 	constructor(
 		readonly status: number,
 		readonly detail: string | null,
-		/** A problem's type, when the API answered with one. */
-		readonly type: string | null = null,
+		/**
+		 * The problem's stable machine-readable `code` (snake_case, never
+		 * reworded): branch on this, never on `detail`.
+		 */
+		readonly code: string | null = null,
 	) {
 		super(detail ?? `StoCash API returned ${status}`)
 		this.name = "ApiError"
@@ -63,7 +65,7 @@ export class ApiError extends Error {
 
 	/** Creating requests and accounts takes a verified address. */
 	get isEmailNotVerified() {
-		return this.status === 403 && this.type === EMAIL_NOT_VERIFIED
+		return this.status === 403 && this.code === EMAIL_NOT_VERIFIED
 	}
 
 	get isUnauthorized() {
@@ -137,8 +139,8 @@ export async function apiFetch<T>(
 	}
 
 	if (!response.ok) {
-		const { error, type } = await readError(response)
-		throw new ApiError(response.status, error, type)
+		const { detail, code } = await readError(response)
+		throw new ApiError(response.status, detail, code)
 	}
 
 	// 204 and empty bodies are normal for sign-out and revoke.
@@ -188,26 +190,28 @@ export async function apiFetchBytes(
 }
 
 /**
- * The API reports expected failures as `{ "error": "..." }`. Anything else —
- * an HTML error page from a proxy, an empty body — must not crash the parse,
- * so it degrades to null and the caller shows a generic message.
+ * The API reports every refusal as a problem document (RFC 9457,
+ * `application/problem+json`): `detail` is human text, `code` the stable
+ * machine-readable reason. Anything else — an HTML error page from a proxy,
+ * an empty body — must not crash the parse, so it degrades to nulls and the
+ * caller shows a generic message.
  */
 async function readError(
 	response: Response,
-): Promise<{ error: string | null; type: string | null }> {
+): Promise<{ detail: string | null; code: string | null }> {
 	try {
 		const payload = await response.json()
 		return {
-			error:
-				typeof payload?.error === "string"
-					? payload.error
-					: null,
-			type:
-				typeof payload?.type === "string"
-					? payload.type
-					: null,
+			detail:
+				typeof payload?.detail === "string"
+					? payload.detail
+					: typeof payload?.title === "string"
+						? payload.title
+						: null,
+			code:
+				typeof payload?.code === "string" ? payload.code : null,
 		}
 	} catch {
-		return { error: null, type: null }
+		return { detail: null, code: null }
 	}
 }

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.NotificationSources;
+using StoCash.Application.Validation;
 
 namespace StoCash.Api.Endpoints;
 
@@ -27,9 +28,8 @@ public static partial class PayoutAccountEndpoints
 		CancellationToken cancellationToken
 	)
 	{
-		try
-		{
-			var account = await detection.EnableAsync(
+		var enabled = await Validated.RunAsync(() =>
+			detection.EnableAsync(
 				principal.RequireUserId(),
 				id,
 				request.ConnectedMailboxId,
@@ -42,16 +42,17 @@ public static partial class PayoutAccountEndpoints
 					request.DebtorLabel
 				),
 				cancellationToken
-			);
+			)
+		);
 
-			return account is null
-				? TypedResults.NotFound()
-				: TypedResults.Ok(PayoutAccountResponse.FromDomain(account));
-		}
-		catch (ArgumentException ex)
+		if (!enabled.IsValid)
 		{
-			return TypedResults.BadRequest(new { error = ex.Message });
+			return ApiProblem.Invalid(enabled.Problem);
 		}
+
+		return enabled.Value is { } account
+			? TypedResults.Ok(PayoutAccountResponse.FromDomain(account))
+			: TypedResults.NotFound();
 	}
 
 	private static async Task<IResult> DisableDetectionAsync(

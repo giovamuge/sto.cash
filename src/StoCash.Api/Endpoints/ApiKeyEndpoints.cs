@@ -2,6 +2,7 @@ using System.Security.Claims;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.Identity;
+using StoCash.Application.Validation;
 
 namespace StoCash.Api.Endpoints;
 
@@ -31,54 +32,59 @@ public static class ApiKeyEndpoints
 	private static async Task<IResult> CreateAsync(
 		CreateApiKeyRequest request,
 		ClaimsPrincipal principal,
-		ApiKeyService apiKeys
+		ApiKeyService apiKeys,
+		CancellationToken cancellationToken
 	)
 	{
 		if (ApiScopes.Unknown(request.Scopes) is [_, ..] unknown)
 		{
-			return TypedResults.BadRequest(
-				new
-				{
-					error = $"Unknown scope: {string.Join(", ", unknown)}. "
-						+ $"Known scopes: {string.Join(", ", ApiScopes.All)}.",
-				}
+			return ApiProblem.BadRequest(
+				"unknown_scope",
+				$"Unknown scope: {string.Join(", ", unknown)}. "
+					+ $"Known scopes: {string.Join(", ", ApiScopes.All)}."
 			);
 		}
 
-		try
-		{
-			var issued = await apiKeys.IssueAsync(
+		var issued = await Validated.RunAsync(() =>
+			apiKeys.IssueAsync(
 				principal.RequireUserId(),
 				request.Name,
 				request.Scopes,
-				request.ExpiresAt
-			);
+				request.ExpiresAt,
+				cancellationToken
+			)
+		);
 
-			// The only response that ever carries the secret.
-			return TypedResults.Created(
-				$"/api-keys/{issued.Client.Id}",
-				new IssuedApiKeyResponse(ApiKeyResponse.FromDomain(issued.Client), issued.Secret)
-			);
-		}
-		catch (ArgumentException ex)
-		{
-			return TypedResults.BadRequest(new { error = ex.Message });
-		}
+		// The only response that ever carries the secret.
+		return issued.IsValid
+			? TypedResults.Created(
+				$"/api-keys/{issued.Value!.Client.Id}",
+				new IssuedApiKeyResponse(
+					ApiKeyResponse.FromDomain(issued.Value.Client),
+					issued.Value.Secret
+				)
+			)
+			: ApiProblem.Invalid(issued.Problem);
 	}
 
-	private static async Task<IResult> ListAsync(ClaimsPrincipal principal, ApiKeyService apiKeys)
+	private static async Task<IResult> ListAsync(
+		ClaimsPrincipal principal,
+		ApiKeyService apiKeys,
+		CancellationToken cancellationToken
+	)
 	{
-		var keys = await apiKeys.ListAsync(principal.RequireUserId());
+		var keys = await apiKeys.ListAsync(principal.RequireUserId(), cancellationToken);
 		return TypedResults.Ok(keys.Select(ApiKeyResponse.FromDomain));
 	}
 
 	private static async Task<IResult> RevokeAsync(
 		Guid id,
 		ClaimsPrincipal principal,
-		ApiKeyService apiKeys
+		ApiKeyService apiKeys,
+		CancellationToken cancellationToken
 	)
 	{
-		var revoked = await apiKeys.RevokeAsync(principal.RequireUserId(), id);
+		var revoked = await apiKeys.RevokeAsync(principal.RequireUserId(), id, cancellationToken);
 		return revoked ? TypedResults.NoContent() : TypedResults.NotFound();
 	}
 }

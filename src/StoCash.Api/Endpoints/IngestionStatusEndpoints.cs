@@ -1,9 +1,9 @@
-using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 using Microsoft.Extensions.Options;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.Configuration;
-using StoCash.Infrastructure.Persistence;
+using StoCash.Application.Mailboxes;
 
 namespace StoCash.Api.Endpoints;
 
@@ -13,9 +13,9 @@ namespace StoCash.Api.Endpoints;
 /// The console shows this beside every page title, and it is the one number
 /// that tells an owner their reconciliation is alive: payments simply stay
 /// Pending when ingestion has stopped, which looks identical to nobody having
-/// paid yet. The checkpoint is the honest source — it advances only when a
-/// message was actually processed — so a stale value means stalled ingestion
-/// rather than a stale display.
+/// paid yet. The value is the caller's own (see IngestionStatusService): in
+/// Cloud the ingestion mailbox is shared, and what it did for other tenants is
+/// not theirs to see.
 /// </summary>
 public static class IngestionStatusEndpoints
 {
@@ -29,21 +29,17 @@ public static class IngestionStatusEndpoints
 		return app;
 	}
 
-	/// <summary>
-	/// Maxed client-side: SQLite/EF Core cannot translate an aggregate over a
-	/// DateTimeOffset column, the same limitation worked around wherever this
-	/// codebase orders by one. There is one row per folder, so the read is
-	/// bounded by the mailbox count rather than by traffic.
-	/// </summary>
 	private static async Task<IResult> GetAsync(
-		StoCashDbContext db,
-		IOptions<DeploymentOptions> deployment
+		ClaimsPrincipal principal,
+		IngestionStatusService status,
+		IOptions<DeploymentOptions> deployment,
+		CancellationToken cancellationToken
 	)
 	{
-		var checkpoints = await db.MailboxCheckpoints.ToListAsync();
-
-		DateTimeOffset? lastIngestedAt =
-			checkpoints.Count == 0 ? null : checkpoints.Max(checkpoint => checkpoint.UpdatedAt);
+		var lastIngestedAt = await status.LastIngestedAtAsync(
+			principal.RequireUserId(),
+			cancellationToken
+		);
 
 		return TypedResults.Ok(new IngestionStatusResponse(lastIngestedAt, deployment.Value.Mode));
 	}

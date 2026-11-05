@@ -23,7 +23,8 @@ public static partial class PaymentEndpoints
 		string? cursor,
 		ClaimsPrincipal principal,
 		PaymentService payments,
-		HttpResponse response
+		HttpResponse response,
+		CancellationToken cancellationToken
 	)
 	{
 		if (!Paging.TryRead(limit, null, cursor, out var page))
@@ -31,7 +32,12 @@ public static partial class PaymentEndpoints
 			return Paging.InvalidCursor();
 		}
 
-		var events = await payments.ListActivityAsync(principal.RequireUserId(), id, page);
+		var events = await payments.ListActivityAsync(
+			principal.RequireUserId(),
+			id,
+			page,
+			cancellationToken
+		);
 		return events is null
 			? TypedResults.NotFound()
 			: Paging.Respond(events, response, PaymentLinkEventResponse.FromDomain);

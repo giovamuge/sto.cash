@@ -15,10 +15,11 @@ public static partial class ProfileEndpoints
 {
 	private static async Task<IResult> GetAvatarAsync(
 		ClaimsPrincipal principal,
-		PayeeProfileService service
+		PayeeProfileService service,
+		CancellationToken cancellationToken
 	)
 	{
-		var avatar = await service.GetOwnAvatarAsync(principal.RequireUserId());
+		var avatar = await service.GetOwnAvatarAsync(principal.RequireUserId(), cancellationToken);
 		return avatar is null
 			? TypedResults.NotFound()
 			: TypedResults.File(avatar.Content, avatar.ContentType, lastModified: avatar.UpdatedAt);
@@ -27,32 +28,48 @@ public static partial class ProfileEndpoints
 	private static async Task<IResult> SetAvatarAsync(
 		HttpRequest request,
 		ClaimsPrincipal principal,
-		PayeeProfileService service
+		PayeeProfileService service,
+		CancellationToken cancellationToken
 	)
 	{
-		if (await ReadLimitedAsync(request, ProfileAvatar.MaxBytes) is not { } content)
+		if (
+			await ReadLimitedAsync(request, ProfileAvatar.MaxBytes, cancellationToken)
+			is not { } content
+		)
 		{
 			return TypedResults.StatusCode(StatusCodes.Status413PayloadTooLarge);
 		}
 
-		return await service.SetAvatarAsync(principal.RequireUserId(), content) switch
+		return await service.SetAvatarAsync(
+			principal.RequireUserId(),
+			content,
+			cancellationToken
+		) switch
 		{
 			AvatarStatus.Saved => TypedResults.NoContent(),
 			AvatarStatus.NoProfile => TypedResults.NotFound(),
-			_ => TypedResults.BadRequest(new { error = "invalid_image" }),
+			_ => ApiProblem.BadRequest(
+				"invalid_image",
+				"The picture could not be read as an image."
+			),
 		};
 	}
 
 	private static async Task<IResult> RemoveAvatarAsync(
 		ClaimsPrincipal principal,
-		PayeeProfileService service
+		PayeeProfileService service,
+		CancellationToken cancellationToken
 	) =>
-		await service.RemoveAvatarAsync(principal.RequireUserId())
+		await service.RemoveAvatarAsync(principal.RequireUserId(), cancellationToken)
 			? TypedResults.NoContent()
 			: TypedResults.NotFound();
 
 	/// <summary>The body, or null as soon as it passes <paramref name="limit"/> bytes.</summary>
-	internal static async Task<byte[]?> ReadLimitedAsync(HttpRequest request, int limit)
+	internal static async Task<byte[]?> ReadLimitedAsync(
+		HttpRequest request,
+		int limit,
+		CancellationToken cancellationToken
+	)
 	{
 		if (request.ContentLength > limit)
 		{
@@ -62,7 +79,7 @@ public static partial class ProfileEndpoints
 		using var buffer = new MemoryStream();
 		var chunk = new byte[16 * 1024];
 		int read;
-		while ((read = await request.Body.ReadAsync(chunk)) > 0)
+		while ((read = await request.Body.ReadAsync(chunk, cancellationToken)) > 0)
 		{
 			if (buffer.Length + read > limit)
 			{

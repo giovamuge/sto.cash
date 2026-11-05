@@ -12,6 +12,8 @@ namespace StoCash.Api.Authentication;
 /// </summary>
 public static class VerifiedEmail
 {
+	public const string Code = "email_not_verified";
+
 	public const string ProblemType = "https://sto.cash/problems/email-not-verified";
 
 	public static RouteHandlerBuilder RequireVerifiedEmail(this RouteHandlerBuilder builder) =>
@@ -23,7 +25,8 @@ public static class VerifiedEmail
 						title: "Verify your email address first.",
 						detail: "Creating requests and accounts takes a verified address.",
 						statusCode: StatusCodes.Status403Forbidden,
-						type: ProblemType
+						type: ProblemType,
+						extensions: new Dictionary<string, object?> { ["code"] = Code }
 					)
 		);
 }

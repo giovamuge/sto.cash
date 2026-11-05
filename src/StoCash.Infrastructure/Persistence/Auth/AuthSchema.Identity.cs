@@ -1,0 +1,82 @@
+namespace StoCash.Infrastructure.Persistence.Auth;
+
+/// <summary>Users, sign-ins, sessions, API keys and email verification.</summary>
+public static partial class AuthSchema
+{
+	private const string CreateIdentity = """
+		CREATE TABLE Users (
+			Id              TEXT NOT NULL PRIMARY KEY,
+			Email           TEXT NOT NULL,
+			DisplayName     TEXT NULL,
+			PasswordHash    TEXT NULL,
+			CreatedAt       TEXT NOT NULL,
+			RegisteredAt    TEXT NULL,
+			EmailVerifiedAt TEXT NULL
+		);
+
+		-- One address is one account: guests and registered users share this
+		-- table precisely so an invited address can become an account without
+		-- ever existing twice.
+		CREATE UNIQUE INDEX UX_Users_Email ON Users (Email);
+
+		CREATE TABLE ExternalLogins (
+			Id          TEXT NOT NULL PRIMARY KEY,
+			UserId      TEXT NOT NULL REFERENCES Users (Id) ON DELETE CASCADE,
+			Provider    INTEGER NOT NULL,
+			Subject     TEXT NOT NULL,
+			Email       TEXT NULL,
+			CreatedAt   TEXT NOT NULL,
+			LastLoginAt TEXT NOT NULL
+		);
+
+		-- The provider's own identifier is the key, never the address.
+		CREATE UNIQUE INDEX UX_ExternalLogins_Provider_Subject
+			ON ExternalLogins (Provider, Subject);
+		CREATE INDEX IX_ExternalLogins_UserId ON ExternalLogins (UserId);
+
+		CREATE TABLE UserSessions (
+			Id                TEXT NOT NULL PRIMARY KEY,
+			UserId            TEXT NOT NULL REFERENCES Users (Id) ON DELETE CASCADE,
+			TokenHash         TEXT NOT NULL,
+			CreatedAt         TEXT NOT NULL,
+			ExpiresAt         TEXT NOT NULL,
+			AbsoluteExpiresAt TEXT NOT NULL,
+			LastSeenAt        TEXT NOT NULL,
+			RevokedAt         TEXT NULL
+		);
+
+		-- The lookup on every authenticated request.
+		CREATE UNIQUE INDEX UX_UserSessions_TokenHash ON UserSessions (TokenHash);
+		CREATE INDEX IX_UserSessions_UserId ON UserSessions (UserId);
+
+		CREATE TABLE ApiClients (
+			Id          TEXT NOT NULL PRIMARY KEY,
+			OwnerUserId TEXT NOT NULL REFERENCES Users (Id) ON DELETE CASCADE,
+			Name        TEXT NOT NULL,
+			KeyPreview  TEXT NOT NULL,
+			SecretHash  TEXT NOT NULL,
+			Scopes      TEXT NOT NULL,
+			CreatedAt   TEXT NOT NULL,
+			ExpiresAt   TEXT NULL,
+			LastUsedAt  TEXT NULL,
+			RevokedAt   TEXT NULL
+		);
+
+		CREATE UNIQUE INDEX UX_ApiClients_SecretHash ON ApiClients (SecretHash);
+		CREATE INDEX IX_ApiClients_OwnerUserId ON ApiClients (OwnerUserId);
+
+		CREATE TABLE EmailVerificationTokens (
+			Id         TEXT NOT NULL PRIMARY KEY,
+			UserId     TEXT NOT NULL REFERENCES Users (Id) ON DELETE CASCADE,
+			TokenHash  TEXT NOT NULL,
+			Email      TEXT NOT NULL,
+			CreatedAt  TEXT NOT NULL,
+			ExpiresAt  TEXT NOT NULL,
+			ConsumedAt TEXT NULL
+		);
+
+		CREATE UNIQUE INDEX UX_EmailVerificationTokens_TokenHash
+			ON EmailVerificationTokens (TokenHash);
+		CREATE INDEX IX_EmailVerificationTokens_UserId ON EmailVerificationTokens (UserId);
+		""";
+}

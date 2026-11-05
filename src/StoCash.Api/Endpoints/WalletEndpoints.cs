@@ -34,10 +34,11 @@ public static class WalletEndpoints
 	private static async Task<IResult> GetPassAsync(
 		Guid id,
 		ClaimsPrincipal principal,
-		WalletPassService service
+		WalletPassService service,
+		CancellationToken cancellationToken
 	)
 	{
-		var outcome = await service.CreateAsync(principal.RequireUserId(), id);
+		var outcome = await service.CreateAsync(principal.RequireUserId(), id, cancellationToken);
 		return outcome.Status switch
 		{
 			WalletPassStatus.Created => TypedResults.File(
@@ -46,8 +47,9 @@ public static class WalletEndpoints
 				$"stocash-{id:N}.pkpass"
 			),
 			WalletPassStatus.NotFound => TypedResults.NotFound(),
-			WalletPassStatus.NoCode => TypedResults.Conflict(
-				new { error = "This account has nothing a payer could scan." }
+			WalletPassStatus.NoCode => ApiProblem.Conflict(
+				"no_code",
+				"This account has nothing a payer could scan."
 			),
 			_ => TypedResults.StatusCode(StatusCodes.Status501NotImplemented),
 		};

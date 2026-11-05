@@ -25,6 +25,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddStoCashAuthentication();
 
 builder.Services.AddStoCashEdge(builder.Configuration);
+builder.Services.AddStoCashProblems();
 
 // One call per layer: each assembly owns its own registrations.
 builder.Services.AddStoCashInfrastructure(builder.Configuration.GetConnectionString("Default"));
@@ -68,6 +69,7 @@ using (var scope = app.Services.CreateScope())
 	}
 }
 
+app.UseStoCashProblems();
 app.UseStoCashEdge();
 
 app.UseAuthentication();

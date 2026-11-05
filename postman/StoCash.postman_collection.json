@@ -1218,8 +1218,9 @@
 									"    pm.response.to.have.status(400);",
 									"});",
 									"",
-									"pm.test('Response has an error message', function () {",
-									"    pm.expect(pm.response.json()).to.have.property('error');",
+									"pm.test('Response is a problem with a code', function () {",
+									"    pm.expect(pm.response.json()).to.have.property('code');",
+									"    pm.expect(pm.response.json()).to.have.property('detail');",
 									"});"
 								]
 							}
@@ -3704,8 +3705,9 @@
 									"    pm.response.to.have.status(400);",
 									"});",
 									"",
-									"pm.test('Response has an error message', function () {",
-									"    pm.expect(pm.response.json()).to.have.property('error');",
+									"pm.test('Response is a problem with a code', function () {",
+									"    pm.expect(pm.response.json()).to.have.property('code');",
+									"    pm.expect(pm.response.json()).to.have.property('detail');",
 									"});"
 								]
 							}
@@ -3753,8 +3755,9 @@
 									"    pm.response.to.have.status(400);",
 									"});",
 									"",
-									"pm.test('Response has an error message', function () {",
-									"    pm.expect(pm.response.json()).to.have.property('error');",
+									"pm.test('Response is a problem with a code', function () {",
+									"    pm.expect(pm.response.json()).to.have.property('code');",
+									"    pm.expect(pm.response.json()).to.have.property('detail');",
 									"});"
 								]
 							}
@@ -4847,7 +4850,7 @@
 									"    pm.response.to.have.status(400);",
 									"});",
 									"pm.test('Says why', function () {",
-									"    pm.expect(pm.response.json().error).to.eql('invalid_image');",
+									"    pm.expect(pm.response.json().code).to.eql('invalid_image');",
 									"});"
 								]
 							}
@@ -5494,7 +5497,8 @@
 									"});",
 									"",
 									"pm.test('Names the known scopes', function () {",
-									"    pm.expect(pm.response.json().error).to.include('payments:read');",
+									"    pm.expect(pm.response.json().code).to.eql('unknown_scope');",
+									"    pm.expect(pm.response.json().detail).to.include('payments:read');",
 									"});"
 								]
 							}
@@ -6155,8 +6159,9 @@
 									"    pm.response.to.have.status(400);",
 									"});",
 									"",
-									"pm.test('Response has an error message', function () {",
-									"    pm.expect(pm.response.json()).to.have.property('error');",
+									"pm.test('Response is a problem with a code', function () {",
+									"    pm.expect(pm.response.json()).to.have.property('code');",
+									"    pm.expect(pm.response.json()).to.have.property('detail');",
 									"});"
 								]
 							}
