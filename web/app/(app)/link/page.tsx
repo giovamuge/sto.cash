@@ -5,7 +5,7 @@ import { AvatarField } from "@/app/(app)/link/avatar-field"
 import { ProfileForm } from "@/app/(app)/link/profile-form"
 import { QuickAdd } from "@/app/(app)/payout-methods/quick-add"
 import { SharePanel } from "@/components/share/share-panel"
-import { Badge } from "@/components/ui/badge"
+import { StatusLabel } from "@/components/ui/badge"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { Section } from "@/components/ui/section"
 import { SectionSkeleton } from "@/components/ui/skeleton"
@@ -65,17 +65,14 @@ export default async function LinkPage({
 							/>
 						</Suspense>
 					) : (
-						<p className="rounded-tile border-2 border-ink bg-paper-200 px-3 py-2 text-xs font-bold">
+						<p className="rounded-tile border-2 border-dashed border-paper-400 bg-paper-150 px-3 py-2 text-meta font-bold">
 							{t("hiddenNotice")}
 						</p>
 					)
 				) : null}
 
 				{accounts.length === 0 ? (
-					<Section
-						title={t("firstAccount").toUpperCase()}
-						tone="action"
-					>
+					<Section title={t("firstAccount")} tone="action">
 						<QuickAdd
 							defaultHolder={
 								user.displayName ?? undefined
@@ -91,25 +88,29 @@ export default async function LinkPage({
 							/>
 						) : null}
 						{profile ? (
-							<div className="flex flex-wrap gap-2">
-								<Badge
-									className={
+							<div className="flex flex-wrap gap-4">
+								<StatusLabel
+									tone={
 										profile.isPublished
-											? "bg-moss text-ink"
-											: "bg-ink text-paper-100"
+											? "paid"
+											: "closed"
 									}
 								>
-									{(profile.isPublished
+									{profile.isPublished
 										? t("status.published")
-										: t("status.hidden")
-									).toUpperCase()}
-								</Badge>
-								<Badge className="bg-paper-50 text-ink">
-									{(profile.requiresPasscode
+										: t("status.hidden")}
+								</StatusLabel>
+								<StatusLabel
+									tone={
+										profile.requiresPasscode
+											? "pending"
+											: "closed"
+									}
+								>
+									{profile.requiresPasscode
 										? t("status.protected")
-										: t("status.open")
-									).toUpperCase()}
-								</Badge>
+										: t("status.open")}
+								</StatusLabel>
 							</div>
 						) : null}
 						<ProfileForm

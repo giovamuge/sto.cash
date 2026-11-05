@@ -39,7 +39,7 @@ export function EditableAccount({
 
 	if (editing) {
 		return (
-			<div className="anim-reveal border-b border-paper-300 bg-paper-100 p-4 last:border-b-0">
+			<div className="anim-reveal border-b-1.5 border-paper-300 bg-paper-100 p-4 last:border-b-0">
 				<AccountForm
 					kind={kind}
 					account={account}
@@ -50,7 +50,7 @@ export function EditableAccount({
 	}
 
 	return (
-		<div className="flex flex-col gap-3 border-b border-paper-300 p-4 last:border-b-0">
+		<div className="flex flex-col gap-3 border-b-1.5 border-paper-300 p-4 last:border-b-0">
 			{children}
 
 			<div className="flex flex-wrap items-center gap-2">

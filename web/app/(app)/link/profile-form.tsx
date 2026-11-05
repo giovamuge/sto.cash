@@ -133,7 +133,7 @@ export function ProfileForm({
 					/>
 				</Field>
 				{wizard ? null : (
-					<label className="flex items-center gap-2 text-xs font-bold">
+					<label className="flex items-center gap-2 text-meta font-bold">
 						<input
 							type="hidden"
 							name="isPublished"

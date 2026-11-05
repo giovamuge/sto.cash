@@ -25,21 +25,21 @@ export async function TemplateSection({
 
 	return (
 		<Section
-			title={t("title").toUpperCase()}
+			title={t("title")}
 			aside={
 				<span className="font-medium text-ink-600">
 					{templates.length}
 				</span>
 			}
 		>
-			<SectionRow as="p" className="text-xs text-ink-700">
+			<SectionRow as="p" className="text-meta text-ink-700">
 				{t("hint")}
 			</SectionRow>
 
 			{templates.length === 0 ? (
 				<EmptyState
 					compact
-					className="border-b border-paper-300"
+					className="border-b-1.5 border-paper-300"
 				>
 					{t("empty")}
 				</EmptyState>
@@ -49,9 +49,9 @@ export async function TemplateSection({
 						<SectionRow
 							as="li"
 							key={template.id}
-							className="flex items-center justify-between gap-3 py-2.5 last:border-b"
+							className="flex items-center justify-between gap-3 py-2.5 last:border-b-0"
 						>
-							<span className="text-xs font-bold">
+							<span className="text-meta font-bold">
 								{template.name}
 							</span>
 							<ActionForm action={deleteTemplateAction}>

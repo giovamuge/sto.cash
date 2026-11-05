@@ -78,7 +78,7 @@ export function AvatarField({
 			/>
 			<div className="flex flex-col items-start gap-1">
 				<span className="micro-label">{t("title")}</span>
-				<div className="flex gap-3 text-sm font-bold">
+				<div className="flex gap-3 text-body font-bold">
 					<button
 						type="button"
 						disabled={pending}
@@ -101,7 +101,7 @@ export function AvatarField({
 				{error ? (
 					<p
 						role="alert"
-						className="text-xs font-bold text-ember-600"
+						className="text-meta font-bold text-ember-600"
 					>
 						{error}
 					</p>

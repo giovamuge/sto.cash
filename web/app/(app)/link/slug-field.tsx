@@ -61,7 +61,7 @@ export function SlugField({
 	return (
 		<Field label={t("slug")} htmlFor="slug">
 			<div className="flex items-stretch overflow-hidden rounded-tile border-2 border-ink bg-paper-100 focus-within:ring-2 focus-within:ring-ink">
-				<span className="flex items-center bg-paper-200 px-2.5 font-mono text-xs text-ink-600">
+				<span className="flex items-center bg-paper-200 px-2.5 font-mono text-meta text-ink-600">
 					{origin.replace(/^https?:\/\//, "")}/
 				</span>
 				<Input
@@ -83,10 +83,10 @@ export function SlugField({
 				aria-live="polite"
 				className={
 					status === "available" || status === "current"
-						? "text-xs font-bold text-moss-700"
+						? "text-meta font-bold text-moss-700"
 						: status === "taken" || status === "invalid"
-							? "text-xs font-bold text-ember-600"
-							: "text-xs text-ink-600"
+							? "text-meta font-bold text-ember-600"
+							: "text-meta text-ink-600"
 				}
 			>
 				{t(`slugStatus.${status}`)}

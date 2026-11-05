@@ -22,6 +22,7 @@ import {
 	handleOf,
 	primaryMethodOf,
 } from "@/lib/payouts/method"
+import { StatusLabel } from "@/components/ui/badge"
 import { NoteBox } from "@/components/ui/section-parts"
 
 /**
@@ -59,7 +60,9 @@ export async function AccountCard({
 			actions={
 				<>
 					{account.isDefault ? null : (
-						<ActionForm action={setDefaultPayoutAccountAction}>
+						<ActionForm
+							action={setDefaultPayoutAccountAction}
+						>
 							<input
 								type="hidden"
 								name="id"
@@ -94,16 +97,17 @@ export async function AccountCard({
 			}
 		>
 			<div className="flex items-start gap-3">
-				<MethodIcon kind={kind} />
+				<MethodIcon
+					kind={kind}
+					className="h-8.5 w-8.5 rounded-row text-meta"
+				/>
 				<div className="min-w-0 flex-1">
 					<div className="flex flex-wrap items-center gap-2">
-						<span className="text-lead font-bold">
+						<span className="text-lead font-bold tracking-title">
 							{account.displayName}
 						</span>
 						{account.isDefault ? (
-							<Tag className="py-px">
-								★ {t("default").toUpperCase()}
-							</Tag>
+							<Tag>★ {t("default")}</Tag>
 						) : null}
 					</div>
 					<Summary account={account} />
@@ -122,12 +126,12 @@ async function Summary({ account }: { account: PayoutAccount }) {
 		const bank = bankFromIban(account.iban)
 		return (
 			<>
-				<div className="mt-0.5 text-xs text-ink-700">
+				<div className="mt-0.5 text-meta text-ink-600">
 					{[bank?.name, account.holderName]
 						.filter(Boolean)
 						.join(" · ")}
 				</div>
-				<div className="mt-1 break-all font-mono text-xs">
+				<div className="mt-1 break-all font-mono text-meta font-bold">
 					{formatIban(account.iban)}
 				</div>
 			</>
@@ -145,7 +149,7 @@ async function Summary({ account }: { account: PayoutAccount }) {
 			href={handleLink(kind, handle)}
 			target="_blank"
 			rel="noreferrer noopener"
-			className="mt-1 block w-fit font-mono text-xs"
+			className="mt-1 block w-fit font-mono text-meta font-bold underline decoration-2 underline-offset-4"
 			title={t("openLink")}
 		>
 			{handleLink(kind, handle).replace(
@@ -176,16 +180,21 @@ async function Detection({
 		return (
 			<Link
 				href={href}
-				className="rounded-tile border-2 border-moss bg-moss/10 px-3 py-2 text-xs font-bold text-moss-700 no-underline"
+				className="flex items-center justify-between gap-3 rounded-tile border-2 border-ink bg-paper-100 px-3 py-2 text-meta font-bold no-underline hover:bg-paper-200"
 			>
-				● {t(`detection.${detection}`)} →
+				<StatusLabel
+					tone={detection === "receiving" ? "paid" : "pending"}
+				>
+					{t(`detection.${detection}`)}
+				</StatusLabel>
+				<span aria-hidden="true">›</span>
 			</Link>
 		)
 	}
 
 	return (
-		<NoteBox className="flex flex-wrap items-center gap-2 bg-paper-200 px-3 py-2">
-			<p className="flex-1 text-xs text-ink-700">
+		<NoteBox className="flex flex-wrap items-center gap-2 bg-paper-100 px-3 py-2">
+			<p className="flex-1 text-meta text-ink-700">
 				{detection
 					? t(`detection.${detection}`)
 					: t("detection.off")}
