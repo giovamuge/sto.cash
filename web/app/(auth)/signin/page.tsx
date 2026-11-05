@@ -22,7 +22,9 @@ export default async function SignInPage({
 
 	return (
 		<Card className="space-y-5">
-			<h2 className="text-xl font-extrabold">{t("title")}</h2>
+			<h2 className="text-display-xs font-extrabold">
+				{t("title")}
+			</h2>
 			{deleted ? (
 				<p
 					role="status"

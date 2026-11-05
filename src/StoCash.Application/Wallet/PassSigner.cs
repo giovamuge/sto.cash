@@ -12,7 +12,7 @@ namespace StoCash.Application.Wallet;
 /// configuration once, on first use; with none configured there is no signer
 /// and passes are not offered.
 /// </summary>
-public sealed class PassSigner(IOptions<WalletOptions> options)
+public sealed class PassSigner(IOptions<WalletOptions> options, TimeProvider timeProvider)
 {
 	private readonly Lazy<(X509Certificate2 Pass, X509Certificate2 Intermediate)?> _certificates =
 		new(() => Load(options.Value));
@@ -31,7 +31,7 @@ public sealed class PassSigner(IOptions<WalletOptions> options)
 			IncludeOption = X509IncludeOption.EndCertOnly,
 		};
 		signer.Certificates.Add(intermediate);
-		signer.SignedAttributes.Add(new Pkcs9SigningTime(DateTime.UtcNow));
+		signer.SignedAttributes.Add(new Pkcs9SigningTime(timeProvider.GetUtcNow().UtcDateTime));
 		content.ComputeSignature(signer);
 		return content.Encode();
 	}

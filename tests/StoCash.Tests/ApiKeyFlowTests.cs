@@ -14,7 +14,7 @@ public sealed class ApiKeyFlowTests(StoCashHostFactory factory) : IClassFixture<
 	public async Task Create_ReturnsTheSecretOnceAndOnlyAPreviewAfterwards()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 
 		var issued = await CreateKeyAsync(client, session);
 
@@ -38,7 +38,7 @@ public sealed class ApiKeyFlowTests(StoCashHostFactory factory) : IClassFixture<
 	public async Task An_issued_key_authenticates_like_a_session()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 		var issued = await CreateKeyAsync(client, session);
 
 		var response = await SendAsync(client, HttpMethod.Get, "/auth/me", issued.Secret);
@@ -50,7 +50,7 @@ public sealed class ApiKeyFlowTests(StoCashHostFactory factory) : IClassFixture<
 	public async Task Revoking_a_key_stops_it_on_the_next_request()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 		var issued = await CreateKeyAsync(client, session);
 
 		Assert.Equal(
@@ -88,10 +88,10 @@ public sealed class ApiKeyFlowTests(StoCashHostFactory factory) : IClassFixture<
 	public async Task One_user_cannot_revoke_another_users_key()
 	{
 		var client = factory.CreateClient();
-		var victimSession = await SignedInSessionAsync(client);
+		var victimSession = await SignedInSessionAsync(client, factory);
 		var victimKey = await CreateKeyAsync(client, victimSession);
 
-		var attackerSession = await SignedInSessionAsync(client);
+		var attackerSession = await SignedInSessionAsync(client, factory);
 		var attempt = await SendAsync(
 			client,
 			HttpMethod.Post,
@@ -109,10 +109,10 @@ public sealed class ApiKeyFlowTests(StoCashHostFactory factory) : IClassFixture<
 	public async Task Listing_shows_only_the_callers_own_keys()
 	{
 		var client = factory.CreateClient();
-		var mine = await SignedInSessionAsync(client);
+		var mine = await SignedInSessionAsync(client, factory);
 		await CreateKeyAsync(client, mine);
 
-		var theirs = await SignedInSessionAsync(client);
+		var theirs = await SignedInSessionAsync(client, factory);
 		await CreateKeyAsync(client, theirs);
 
 		var listed = await SendAsync(client, HttpMethod.Get, "/api-keys", mine);

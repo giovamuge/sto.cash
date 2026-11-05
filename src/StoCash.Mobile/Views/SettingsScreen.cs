@@ -15,7 +15,7 @@ internal sealed class SettingsScreen(
 	ProfileViewModel model,
 	Func<ProfileScreen> profile,
 	Func<DevelopersScreen> developers,
-	Func<DetectionScreen> mailboxes
+	Func<MailScreen> mail
 ) : Screen
 {
 	private readonly VerticalStackLayout _page = new()
@@ -73,10 +73,10 @@ internal sealed class SettingsScreen(
 					tapped: () => _ = AppLanguage.ChooseAsync(this)
 				),
 				Rows.Row(
-					Strings.Web("settings.mailboxes"),
-					Strings.Web("settings.mailboxesHint"),
-					leading: Rows.Icon("@", Theme.Role.Success),
-					tapped: () => Push(mailboxes())
+					Strings.Web("inboxPage.title"),
+					Strings.Web("inboxPage.subtitle"),
+					leading: Rows.Icon("✉", Theme.Role.Accent),
+					tapped: () => Push(mail())
 				),
 				Rows.Row(
 					Strings.Web("settings.developers"),

@@ -27,7 +27,8 @@ Important domain behavior must have automated tests. At minimum:
   reference or date;
 - hostile input: a digit run longer than the thread stack, and a number too
   large for a decimal, both parse to "no amount" and leave the rest of the
-  message readable.
+  message readable; markup that never closes and a body of megabytes are
+  parsed within a fixed time (every pass over a message is linear).
 
 The phrasing tests must also pin what DeterministicEmailParser alone extracts
 from those same messages (nothing), so the delta the semantic pass is

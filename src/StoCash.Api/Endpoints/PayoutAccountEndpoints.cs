@@ -10,19 +10,21 @@ namespace StoCash.Api.Endpoints;
 /// and an account belonging to someone else answers exactly like one that does
 /// not exist.
 /// </summary>
-public static class PayoutAccountEndpoints
+public static partial class PayoutAccountEndpoints
 {
 	public static IEndpointRouteBuilder MapPayoutAccountEndpoints(this IEndpointRouteBuilder app)
 	{
 		var group = app.MapGroup("/payout-accounts")
 			.WithTags("Payout accounts")
-			.RequireAuthorization();
+			.RequireAuthorization()
+			.RequireScope(ApiScopes.Accounts);
 
-		group.MapPost("/", CreateAsync);
+		group.MapPost("/", CreateAsync).RequireVerifiedEmail();
 		group.MapGet("/", ListAsync);
 		group.MapPut("/{id:guid}", UpdateAsync);
 		group.MapPost("/{id:guid}/default", SetDefaultAsync);
 		group.MapDelete("/{id:guid}", DeleteAsync);
+		MapDetection(group);
 
 		return app;
 	}
@@ -30,80 +32,80 @@ public static class PayoutAccountEndpoints
 	private static async Task<IResult> CreateAsync(
 		CreatePayoutAccountRequest request,
 		ClaimsPrincipal principal,
-		PayoutAccountService service
+		PayoutAccountService service,
+		CancellationToken cancellationToken
 	)
 	{
-		try
-		{
-			var account = await service.CreateAsync(
-				principal.RequireUserId(),
-				request.DisplayName,
-				request.ToDetails()
-			);
+		var created = await service.TryCreateAsync(
+			principal.RequireUserId(),
+			request.DisplayName,
+			request.ToDetails(),
+			cancellationToken
+		);
 
-			return TypedResults.Created(
-				$"/payout-accounts/{account.Id}",
-				PayoutAccountResponse.FromDomain(account)
-			);
-		}
-		catch (ArgumentException ex)
-		{
-			return TypedResults.BadRequest(new { error = ex.Message });
-		}
+		return created.IsValid
+			? TypedResults.Created(
+				$"/payout-accounts/{created.Value!.Id}",
+				PayoutAccountResponse.FromDomain(created.Value)
+			)
+			: ApiProblem.Invalid(created.Problem);
 	}
 
 	private static async Task<IResult> UpdateAsync(
 		Guid id,
 		CreatePayoutAccountRequest request,
 		ClaimsPrincipal principal,
-		PayoutAccountService service
+		PayoutAccountService service,
+		CancellationToken cancellationToken
 	)
 	{
-		try
-		{
-			var account = await service.UpdateAsync(
-				principal.RequireUserId(),
-				id,
-				request.DisplayName,
-				request.ToDetails()
-			);
+		var updated = await service.TryUpdateAsync(
+			principal.RequireUserId(),
+			id,
+			request.DisplayName,
+			request.ToDetails(),
+			cancellationToken
+		);
 
-			return account is null
-				? TypedResults.NotFound()
-				: TypedResults.Ok(PayoutAccountResponse.FromDomain(account));
-		}
-		catch (ArgumentException ex)
+		if (!updated.IsValid)
 		{
-			return TypedResults.BadRequest(new { error = ex.Message });
+			return ApiProblem.Invalid(updated.Problem);
 		}
+
+		return updated.Value is { } account
+			? TypedResults.Ok(PayoutAccountResponse.FromDomain(account))
+			: TypedResults.NotFound();
 	}
 
 	private static async Task<IResult> ListAsync(
 		ClaimsPrincipal principal,
-		PayoutAccountService service
+		PayoutAccountService service,
+		CancellationToken cancellationToken
 	)
 	{
-		var accounts = await service.ListAsync(principal.RequireUserId());
-		return TypedResults.Ok(accounts.Select(PayoutAccountResponse.FromDomain));
+		var accounts = await service.ListAsync(principal.RequireUserId(), cancellationToken);
+		return TypedResults.Ok(accounts.Select(PayoutAccountResponse.FromDomain).ToArray());
 	}
 
 	private static async Task<IResult> SetDefaultAsync(
 		Guid id,
 		ClaimsPrincipal principal,
-		PayoutAccountService service
+		PayoutAccountService service,
+		CancellationToken cancellationToken
 	)
 	{
-		var moved = await service.SetDefaultAsync(principal.RequireUserId(), id);
+		var moved = await service.SetDefaultAsync(principal.RequireUserId(), id, cancellationToken);
 		return moved ? TypedResults.NoContent() : TypedResults.NotFound();
 	}
 
 	private static async Task<IResult> DeleteAsync(
 		Guid id,
 		ClaimsPrincipal principal,
-		PayoutAccountService service
+		PayoutAccountService service,
+		CancellationToken cancellationToken
 	)
 	{
-		var deleted = await service.DeleteAsync(principal.RequireUserId(), id);
+		var deleted = await service.DeleteAsync(principal.RequireUserId(), id, cancellationToken);
 		return deleted ? TypedResults.NoContent() : TypedResults.NotFound();
 	}
 }

@@ -27,7 +27,7 @@ public sealed class HostSmokeTests(StoCashHostFactory factory) : IClassFixture<S
 	public async Task CreatePayment_ThenFetchIt_RoundTrips()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 
 		var created = await SendAsync(
 			client,
@@ -51,7 +51,7 @@ public sealed class HostSmokeTests(StoCashHostFactory factory) : IClassFixture<S
 	public async Task CreatePayment_WithNonPositiveAmount_ReturnsBadRequest()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 
 		var response = await SendAsync(
 			client,
@@ -78,7 +78,7 @@ public sealed class HostSmokeTests(StoCashHostFactory factory) : IClassFixture<S
 	public async Task GetUnknownPayment_ReturnsNotFound()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 
 		var response = await SendAsync(
 			client,
@@ -94,7 +94,7 @@ public sealed class HostSmokeTests(StoCashHostFactory factory) : IClassFixture<S
 	public async Task DevSimulationEndpoint_ReconcilesAForwardedNotification()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 
 		var mailbox = await SendAsync(
 			client,

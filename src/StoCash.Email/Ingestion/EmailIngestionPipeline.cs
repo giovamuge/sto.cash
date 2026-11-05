@@ -4,6 +4,7 @@ using StoCash.Application.Mailboxes;
 using StoCash.Application.Messaging;
 using StoCash.Application.NotificationSources;
 using StoCash.Application.Reconciliation;
+using StoCash.Domain.Mailboxes;
 
 namespace StoCash.Email.Ingestion;
 
@@ -23,9 +24,9 @@ namespace StoCash.Email.Ingestion;
 public sealed class EmailIngestionPipeline(
 	IEmailParser parser,
 	ReconciliationService reconciliationService,
-	NotificationSourceVerificationService verificationService,
+	MailboxVerificationService verificationService,
 	ForwardingConfirmationService forwardingConfirmations,
-	NotificationSourceResolver sourceResolver,
+	MailboxInbox inbox,
 	ILogger<EmailIngestionPipeline> logger
 )
 {
@@ -57,6 +58,13 @@ public sealed class EmailIngestionPipeline(
 			)
 		)
 		{
+			await inbox.RecordAsync(
+				message,
+				attribution,
+				InboxEntryKind.ProviderMessage,
+				null,
+				cancellationToken: cancellationToken
+			);
 			return MessageIngestionResult.ForwardingConfirmation;
 		}
 
@@ -68,18 +76,39 @@ public sealed class EmailIngestionPipeline(
 			)
 		)
 		{
+			await inbox.RecordAsync(
+				message,
+				attribution,
+				InboxEntryKind.VerificationProbe,
+				null,
+				cancellationToken: cancellationToken
+			);
 			return MessageIngestionResult.VerificationProbe;
 		}
 
 		var matched = NotificationSourceResolver.Match(attribution.Sources, message.From);
-		var match = await sourceResolver.WithTemplatesAsync(matched, cancellationToken);
+		var match = scope.MatchFor(matched);
 
-		var notification = parser.Parse(message, match.Source, match.Templates);
+		// Readable or not, the bank's own mail proves the filter's sender half.
+		if (match.Source is { } source && scope.ArrivalNeedsRecording(source))
+		{
+			await verificationService.RecordArrivalAsync(source.Id, cancellationToken);
+		}
+
+		var notification = parser.Parse(message, match);
 		if (notification is null)
 		{
 			logger.LogWarning(
 				"Could not extract a payment notification from a message received at {ReceivedAt}",
 				message.ReceivedAt
+			);
+			await inbox.RecordAsync(
+				message,
+				attribution,
+				InboxEntryKind.Unreadable,
+				null,
+				match.Source?.Id,
+				cancellationToken
 			);
 			return MessageIngestionResult.NotParseable;
 		}
@@ -107,6 +136,14 @@ public sealed class EmailIngestionPipeline(
 			result.Outcome
 		);
 
+		await inbox.RecordAsync(
+			message,
+			attribution,
+			InboxEntryKind.Notification,
+			result,
+			match.Source?.Id,
+			cancellationToken
+		);
 		return MessageIngestionResult.Reconciled(result);
 	}
 }

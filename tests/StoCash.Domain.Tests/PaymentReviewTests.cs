@@ -86,4 +86,16 @@ public class PaymentReviewTests
 		Assert.False(dismissed);
 		Assert.Equal(PaymentStatus.Pending, payment.Status);
 	}
+
+	[Fact]
+	public void FlagForReview_SentBeforeExpiry_FlagsAnExpiredRequestInsteadOfIgnoringIt()
+	{
+		var payment = CreatePayment(expiration: TimeSpan.FromMinutes(30));
+		payment.FlagForReview(Now.AddHours(1));
+
+		var flagged = payment.FlagForReview(Now.AddMinutes(20));
+
+		Assert.True(flagged);
+		Assert.Equal(PaymentStatus.NeedsReview, payment.Status);
+	}
 }

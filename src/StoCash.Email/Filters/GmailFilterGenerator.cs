@@ -35,9 +35,9 @@ public sealed class GmailFilterGenerator : IMailFilterGenerator
 
 	public string Generate(MailFilterRequest request)
 	{
-		var query = BuildQuery(request.SenderPattern, request.ContentKeywords);
+		var query = BuildQuery(request.Senders);
 		var updated = request.UpdatedAt.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ");
-		var tagSuffix = request.SourceId.ToString("N");
+		var tagSuffix = request.FilterId.ToString("N");
 
 		return $"""
 			<?xml version='1.0' encoding='UTF-8'?>
@@ -65,12 +65,16 @@ public sealed class GmailFilterGenerator : IMailFilterGenerator
 	}
 
 	/// <summary>
-	/// The bank's own term (<see cref="GmailSearchTerm"/>), or the verification
-	/// marker — same filter, two ways in.
+	/// Each bank's own term (<see cref="GmailSearchTerm"/>), or the
+	/// verification marker — same filter, several ways in.
 	/// </summary>
-	private static string BuildQuery(string senderPattern, IReadOnlyList<string> contentKeywords) =>
-		$"{GmailSearchTerm.For(senderPattern, contentKeywords)} OR "
-		+ $"subject:\"{FilterMarker.VerifyMarker}\"";
+	private static string BuildQuery(IReadOnlyList<MailFilterSender> senders) =>
+		string.Join(
+			" OR ",
+			senders.Select(sender =>
+				GmailSearchTerm.For(sender.SenderPattern, sender.ContentKeywords)
+			)
+		) + $" OR subject:\"{FilterMarker.VerifyMarker}\"";
 
 	/// <summary>
 	/// Every attribute here is single-quote delimited, so only '&amp;', '&lt;',

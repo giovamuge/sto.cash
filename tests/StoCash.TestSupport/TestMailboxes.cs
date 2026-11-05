@@ -1,6 +1,8 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using StoCash.Application.Configuration;
 using StoCash.Application.Mailboxes;
+using StoCash.Application.NotificationSources;
 using StoCash.Domain.Mailboxes;
 using StoCash.Domain.Notifications;
 
@@ -21,12 +23,17 @@ public static class TestMailboxes
 	public static ConnectedMailboxService Service(
 		StoCashDbContext dbContext,
 		TimeProvider timeProvider,
-		DeploymentMode mode = DeploymentMode.Cloud
+		DeploymentMode mode = DeploymentMode.Cloud,
+		FakeEmailSender? emailSender = null
 	) =>
 		new(
 			dbContext,
 			Addresses,
 			timeProvider,
+			new VerificationProbeSender(
+				emailSender ?? new FakeEmailSender(),
+				NullLogger<VerificationProbeSender>.Instance
+			),
 			Options.Create(new DeploymentOptions { Mode = mode })
 		);
 

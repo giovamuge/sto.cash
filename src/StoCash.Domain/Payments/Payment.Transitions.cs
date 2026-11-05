@@ -4,14 +4,21 @@ namespace StoCash.Domain.Payments;
 /// Every state change a payment can undergo. Split from the entity's identity
 /// and creation rules so the transition table can be read on its own — this is
 /// the part reconciliation and manual review depend on.
+///
+/// Whether a notification came in time is judged by when the bank sent it,
+/// never by when StoCash got round to processing it (owner's decision,
+/// 2026-11-03): money that arrived before the deadline arrived in time, and a
+/// worker outage or a retry must not turn it into an expired request. A
+/// request already marked Expired is therefore still settled — or flagged —
+/// by a notification the bank sent before it expired.
 /// </summary>
 public sealed partial class Payment
 {
+	/// <param name="receivedAt">When the bank's notification was sent.</param>
 	public PaymentMatchResult TryMarkPaid(
 		decimal? amount,
 		string? currency,
-		DateTimeOffset receivedAt,
-		DateTimeOffset now
+		DateTimeOffset receivedAt
 	)
 	{
 		if (Status == PaymentStatus.Paid)
@@ -19,13 +26,12 @@ public sealed partial class Payment
 			return PaymentMatchResult.AlreadyPaid;
 		}
 
-		if (Status == PaymentStatus.Expired || (Status == PaymentStatus.Pending && now > ExpiresAt))
+		if (!IsOpenAt(receivedAt))
 		{
-			Status = PaymentStatus.Expired;
-			return PaymentMatchResult.Expired;
+			return ExpireIfOpen() ? PaymentMatchResult.Expired : PaymentMatchResult.NotPending;
 		}
 
-		if (Status != PaymentStatus.Pending)
+		if (Status is not (PaymentStatus.Pending or PaymentStatus.Expired))
 		{
 			return PaymentMatchResult.NotPending;
 		}
@@ -45,6 +51,7 @@ public sealed partial class Payment
 
 		Status = PaymentStatus.Paid;
 		PaidAt = receivedAt;
+		QueueCallback();
 		return PaymentMatchResult.Matched;
 	}
 
@@ -53,20 +60,36 @@ public sealed partial class Payment
 	/// pending payment, so it can't be trusted to auto-confirm any single
 	/// one — flag it for manual confirmation instead.
 	/// </summary>
-	public bool FlagForReview(DateTimeOffset now)
+	/// <param name="receivedAt">When the bank's notification was sent.</param>
+	public bool FlagForReview(DateTimeOffset receivedAt)
 	{
-		if (Status == PaymentStatus.Pending && now > ExpiresAt)
+		if (!IsOpenAt(receivedAt))
 		{
-			Status = PaymentStatus.Expired;
+			ExpireIfOpen();
 			return false;
 		}
 
-		if (Status != PaymentStatus.Pending)
+		if (Status is not (PaymentStatus.Pending or PaymentStatus.Expired))
 		{
 			return false;
 		}
 
 		Status = PaymentStatus.NeedsReview;
+		return true;
+	}
+
+	/// <summary>Whether money sent at that moment was in time for this request.</summary>
+	public bool IsOpenAt(DateTimeOffset moment) => moment <= ExpiresAt;
+
+	/// <returns>Whether the request was still waiting for its money (and now has expired).</returns>
+	private bool ExpireIfOpen()
+	{
+		if (Status is not (PaymentStatus.Pending or PaymentStatus.Expired))
+		{
+			return false;
+		}
+
+		Status = PaymentStatus.Expired;
 		return true;
 	}
 
@@ -92,12 +115,4 @@ public sealed partial class Payment
 		Status = now > ExpiresAt ? PaymentStatus.Expired : PaymentStatus.Pending;
 		return true;
 	}
-
-	/// <summary>
-	/// Records that the callback reached its destination. Kept separate from
-	/// the payment's own state on purpose: whether an integrator's server
-	/// answered says nothing about whether the money arrived, and conflating
-	/// the two would make a failed HTTP call look like an unpaid payment.
-	/// </summary>
-	public void MarkCallbackNotified(DateTimeOffset now) => CallbackNotifiedAt = now;
 }

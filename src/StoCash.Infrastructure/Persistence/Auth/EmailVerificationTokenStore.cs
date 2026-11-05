@@ -46,7 +46,31 @@ public sealed class EmailVerificationTokenStore(SqliteConnectionFactory connecti
 		await command.ExecuteNonQueryAsync(cancellationToken);
 	}
 
-	public async Task UpdateAsync(
+	/// <summary>
+	/// Removes the links that ran out. One that never came back is the common
+	/// case, and an unknown link and an expired one are answered the same
+	/// (<c>InvalidOrExpired</c>), so nothing is lost by forgetting it.
+	/// </summary>
+	public async Task<int> DeleteExpiredAsync(
+		DateTimeOffset now,
+		CancellationToken cancellationToken = default
+	)
+	{
+		await using var connection = await connections.OpenAsync(cancellationToken);
+		await using var command = connection.CreateCommand();
+
+		command.CommandText = "DELETE FROM EmailVerificationTokens WHERE ExpiresAt <= $now;";
+		command.Parameters.AddWithValue("$now", SqliteValues.FromTimestamp(now));
+
+		return await command.ExecuteNonQueryAsync(cancellationToken);
+	}
+
+	/// <summary>
+	/// Spends a single-use row the caller has consumed in memory. Only the
+	/// first of two concurrent redemptions changes the row; false tells the
+	/// other one it lost and must be refused.
+	/// </summary>
+	public async Task<bool> ConsumeAsync(
 		EmailVerificationToken verification,
 		CancellationToken cancellationToken = default
 	)
@@ -55,11 +79,12 @@ public sealed class EmailVerificationTokenStore(SqliteConnectionFactory connecti
 		await using var command = connection.CreateCommand();
 
 		command.CommandText = """
-			UPDATE EmailVerificationTokens SET ConsumedAt = $consumedAt WHERE Id = $id;
+			UPDATE EmailVerificationTokens SET ConsumedAt = $consumedAt
+			WHERE Id = $id AND ConsumedAt IS NULL;
 			""";
 
 		AddParameters(command, verification);
-		await command.ExecuteNonQueryAsync(cancellationToken);
+		return await command.ExecuteNonQueryAsync(cancellationToken) == 1;
 	}
 
 	/// <summary>

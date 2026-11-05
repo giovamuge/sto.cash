@@ -8,8 +8,8 @@ namespace StoCash.Application.Mailboxes;
 
 /// <summary>
 /// Intercepts the confirmation Google mails to a forwarding destination before
-/// it will forward anything there, and stores its code on the mailbox that
-/// received it.
+/// it will forward anything there, and stores its link (and code, when there
+/// is one) on the mailbox that received it.
 ///
 /// Gmail's forwarding-address verification cannot be bypassed: the filter's
 /// forwardTo action does nothing until the destination has been confirmed
@@ -45,9 +45,13 @@ public sealed partial class ForwardingConfirmationService(
 			return false;
 		}
 
-		if (!TryReadCode(message, out var code))
+		var code = ReadCode(message);
+		var url = ReadUrl(message);
+		if (code is null && url is null)
 		{
-			logger.LogWarning("A Google forwarding message carried no recognizable code");
+			logger.LogWarning(
+				"A Google forwarding message carried neither a confirmation link nor a code"
+			);
 			return true;
 		}
 
@@ -64,11 +68,7 @@ public sealed partial class ForwardingConfirmationService(
 
 		if (
 			mailbox is not null
-			&& mailbox.TryRecordForwardingConfirmation(
-				code,
-				ReadUrl(message),
-				timeProvider.GetUtcNow()
-			)
+			&& mailbox.TryRecordForwardingConfirmation(code, url, timeProvider.GetUtcNow())
 		)
 		{
 			await dbContext.SaveChangesAsync(cancellationToken);
@@ -82,25 +82,26 @@ public sealed partial class ForwardingConfirmationService(
 	}
 
 	/// <summary>
-	/// The subject carries it as "(#123456789)" and the body as a labelled
-	/// line; the subject is tried first because it survives every localisation
-	/// of the body text.
+	/// Google's older format: "(#123456789)" in the subject and a labelled
+	/// line in the body. The current one has no code at all, only the link,
+	/// so a missing code is normal rather than a sign of a foreign message.
 	/// </summary>
-	private static bool TryReadCode(EmailMessage message, out string code)
+	private static string? ReadCode(EmailMessage message)
 	{
 		var subject = SubjectCodeRegex().Match(message.Subject ?? string.Empty);
 		if (subject.Success)
 		{
-			code = subject.Groups[1].Value;
-			return true;
+			return subject.Groups[1].Value;
 		}
 
 		var body = BodyCodeRegex().Match(message.Body);
-		code = body.Success ? body.Groups[1].Value : string.Empty;
-
-		return body.Success;
+		return body.Success ? body.Groups[1].Value : null;
 	}
 
+	/// <summary>
+	/// The first Google link is the confirmation; the cancel link, on the same
+	/// host, comes after it in every version of the message seen so far.
+	/// </summary>
 	private static string? ReadUrl(EmailMessage message)
 	{
 		var match = ConfirmationUrlRegex().Match(message.Body);

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using StoCash.Domain.Payments;
+using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Application.Payments;
 
@@ -46,11 +47,19 @@ public sealed partial class PaymentService
 		}
 
 		var now = timeProvider.GetUtcNow();
-		if (!payment.MarkPaidManually(now))
+		if (
+			!await dbContext.SaveResolvingConflictsAsync(
+				payment,
+				() => payment.MarkPaidManually(now),
+				cancellationToken
+			)
+		)
 		{
 			return PaymentReviewOutcome.NotAwaitingReview(payment);
 		}
 
+		// Recorded once the transition is saved: retried with it, the notice
+		// would be added once per attempt.
 		dbContext.PaymentNotices.Add(PaymentNotice.Record(payment.Id, NoticeKind.OwnerPaid, now));
 		await dbContext.SaveChangesAsync(cancellationToken);
 		return PaymentReviewOutcome.Applied(payment);
@@ -73,12 +82,11 @@ public sealed partial class PaymentService
 			return [];
 		}
 
-		var notices = await dbContext
+		return await dbContext
 			.PaymentNotices.AsNoTracking()
 			.Where(notice => notice.PaymentId == id)
+			.OrderBy(notice => notice.SentAt)
+			.ThenBy(notice => notice.Id)
 			.ToListAsync(cancellationToken);
-
-		notices.Sort(static (left, right) => left.SentAt.CompareTo(right.SentAt));
-		return notices;
 	}
 }

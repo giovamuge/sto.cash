@@ -22,7 +22,7 @@ public class PaymentCallbackSigningTests
 		var secret = await fixture.Secrets.RotateAsync(owner);
 
 		var payment = await fixture.CreatePaymentAsync(owner, "https://example.com/paid");
-		await fixture.Service.ReconcileAsync(fixture.NotificationFor(payment), owner);
+		await fixture.ReconcileAndDeliverAsync(payment, owner);
 
 		var request = Assert.Single(fixture.Callbacks.Requests);
 
@@ -45,7 +45,7 @@ public class PaymentCallbackSigningTests
 		await fixture.Secrets.RotateAsync(owner);
 
 		var payment = await fixture.CreatePaymentAsync(owner, "https://example.com/paid");
-		await fixture.Service.ReconcileAsync(fixture.NotificationFor(payment), owner);
+		await fixture.ReconcileAndDeliverAsync(payment, owner);
 
 		var request = Assert.Single(fixture.Callbacks.Requests);
 
@@ -75,7 +75,7 @@ public class PaymentCallbackSigningTests
 		Assert.NotEqual(first, second);
 
 		var payment = await fixture.CreatePaymentAsync(owner, "https://example.com/paid");
-		await fixture.Service.ReconcileAsync(fixture.NotificationFor(payment), owner);
+		await fixture.ReconcileAndDeliverAsync(payment, owner);
 
 		var url = Assert.Single(fixture.Callbacks.Requests).RequestUri!.ToString();
 		var header = fixture.Callbacks.LastSignature!;
@@ -96,7 +96,7 @@ public class PaymentCallbackSigningTests
 		var owner = await fixture.AddOwnerAsync();
 
 		var payment = await fixture.CreatePaymentAsync(owner, "https://example.com/paid");
-		await fixture.Service.ReconcileAsync(fixture.NotificationFor(payment), owner);
+		await fixture.ReconcileAndDeliverAsync(payment, owner);
 
 		Assert.Single(fixture.Callbacks.Requests);
 		Assert.Null(fixture.Callbacks.LastSignature);

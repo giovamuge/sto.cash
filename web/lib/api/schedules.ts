@@ -3,6 +3,7 @@ import "server-only"
 import { cache } from "react"
 
 import { apiFetch } from "@/lib/api/client"
+import { path } from "@/lib/api/url"
 import type { Payment } from "@/lib/api/types"
 
 export type Frequency = "Weekly" | "Monthly" | "Yearly"
@@ -44,11 +45,11 @@ export const listSchedules = cache(() =>
 )
 
 export function getSchedule(id: string) {
-	return apiFetch<Schedule>(`/schedules/${id}`)
+	return apiFetch<Schedule>(path`/schedules/${id}`)
 }
 
 export function listScheduleOccurrences(id: string) {
-	return apiFetch<Payment[]>(`/schedules/${id}/payments`)
+	return apiFetch<Payment[]>(path`/schedules/${id}/payments`)
 }
 
 export function createSchedule(input: CreateScheduleInput) {
@@ -62,7 +63,7 @@ export function changeSchedule(
 	id: string,
 	change: "pause" | "resume" | "end",
 ) {
-	return apiFetch<void>(`/schedules/${id}/${change}`, {
+	return apiFetch<void>(path`/schedules/${id}/${change}`, {
 		method: "POST",
 	})
 }

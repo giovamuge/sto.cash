@@ -12,8 +12,8 @@ namespace StoCash.Mobile.Client.Rules;
 /// </summary>
 public static class PaymentLinks
 {
-	public static string PayPal(string handle, decimal? amount = null) =>
-		PayoutLinks.PayPal(handle, amount);
+	public static string PayPal(string handle, decimal? amount = null, string currency = "EUR") =>
+		PayoutLinks.PayPal(handle, amount, currency);
 
 	public static string Satispay(string handle) => PayoutLinks.Satispay(handle);
 

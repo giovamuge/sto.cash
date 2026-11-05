@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using StoCash.Application.Configuration;
+using StoCash.Application.Validation;
+using StoCash.Domain.Identity;
 using StoCash.Domain.Mailboxes;
 using StoCash.Domain.Notifications;
 using StoCash.Infrastructure.Persistence;
@@ -14,14 +16,25 @@ namespace StoCash.Application.Mailboxes;
 /// from the mailbox id, so registering the same mailbox twice would hand the
 /// same person two addresses for one inbox and a filter pointing at whichever
 /// they happened to fetch. Returning the existing row makes that impossible.
+///
+/// The forwarding test lives in <c>ConnectedMailboxService.Probe.cs</c>.
 /// </summary>
-public sealed class ConnectedMailboxService(
+public sealed partial class ConnectedMailboxService(
 	StoCashDbContext dbContext,
 	IngestAddressFactory addresses,
 	TimeProvider timeProvider,
+	VerificationProbeSender probeSender,
 	IOptions<DeploymentOptions> deploymentOptions
 )
 {
+	/// <summary>The same, with input a domain guard refuses returned as a result instead of thrown.</summary>
+	public Task<Validated<ConnectedMailbox>> TryCreateAsync(
+		Guid ownerUserId,
+		string address,
+		FilterFormat provider,
+		CancellationToken cancellationToken = default
+	) => Validated.RunAsync(() => CreateAsync(ownerUserId, address, provider, cancellationToken));
+
 	public async Task<ConnectedMailbox> CreateAsync(
 		Guid ownerUserId,
 		string address,
@@ -34,13 +47,15 @@ public sealed class ConnectedMailboxService(
 			throw new ArgumentException("A mailbox address is required.", nameof(address));
 		}
 
-		var normalized = address.Trim().ToLowerInvariant();
+		var normalized = EmailAddress.Canonical(address);
 
-		var existing = await dbContext.ConnectedMailboxes.SingleOrDefaultAsync(
-			mailbox => mailbox.OwnerUserId == ownerUserId && mailbox.Address == normalized,
-			cancellationToken
-		);
+		Task<ConnectedMailbox?> FindAsync(CancellationToken token) =>
+			dbContext.ConnectedMailboxes.SingleOrDefaultAsync(
+				mailbox => mailbox.OwnerUserId == ownerUserId && mailbox.Address == normalized,
+				token
+			);
 
+		var existing = await FindAsync(cancellationToken);
 		if (existing is not null)
 		{
 			return existing;
@@ -64,28 +79,21 @@ public sealed class ConnectedMailboxService(
 			created.MarkConnected(now);
 		}
 
-		dbContext.ConnectedMailboxes.Add(created);
-		await dbContext.SaveChangesAsync(cancellationToken);
-
-		return created;
+		// A double submit passes the check above twice; the index keeps one.
+		return await dbContext.AddOrGetExistingAsync(created, FindAsync, cancellationToken);
 	}
 
-	/// <summary>
-	/// Every mailbox the caller owns, oldest first. Ordered client-side:
-	/// SQLite/EF Core cannot translate ORDER BY on a DateTimeOffset column.
-	/// </summary>
+	/// <summary>Every mailbox the caller owns, oldest first.</summary>
 	public async Task<IReadOnlyList<ConnectedMailbox>> ListAsync(
 		Guid ownerUserId,
 		CancellationToken cancellationToken = default
 	)
 	{
-		var mailboxes = await dbContext
+		return await dbContext
 			.ConnectedMailboxes.Where(mailbox => mailbox.OwnerUserId == ownerUserId)
+			.OrderBy(mailbox => mailbox.CreatedAt)
+			.ThenBy(mailbox => mailbox.Id)
 			.ToListAsync(cancellationToken);
-
-		mailboxes.Sort(static (left, right) => left.CreatedAt.CompareTo(right.CreatedAt));
-
-		return mailboxes;
 	}
 
 	public Task<ConnectedMailbox?> GetAsync(

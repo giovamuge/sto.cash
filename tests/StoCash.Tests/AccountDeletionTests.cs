@@ -48,8 +48,8 @@ public sealed class AccountDeletionTests(StoCashHostFactory factory)
 	public async Task Someone_elses_data_is_untouched()
 	{
 		var client = factory.CreateClient();
-		var anna = await SignedInSessionAsync(client);
-		var marco = await SignedInSessionAsync(client);
+		var anna = await SignedInSessionAsync(client, factory);
+		var marco = await SignedInSessionAsync(client, factory);
 		var marcos = await CreatePaymentAsync(client, marco);
 
 		await SendAsync(client, HttpMethod.Delete, "/auth/me", anna);
@@ -65,7 +65,7 @@ public sealed class AccountDeletionTests(StoCashHostFactory factory)
 	public async Task An_api_key_cannot_delete_the_account()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 		var created = await SendAsync(
 			client,
 			HttpMethod.Post,

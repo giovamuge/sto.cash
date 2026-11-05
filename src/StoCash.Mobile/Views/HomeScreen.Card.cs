@@ -99,13 +99,13 @@ internal sealed partial class HomeScreen
 	}
 
 	/// <summary>"on", "pending" or "off": connected, part-way, or not set up.</summary>
-	private string Connection(Guid accountId)
-	{
-		var detection = model.DetectionFor(accountId);
-		return detection.Connected.Count > 0 ? "on"
-			: detection.Pending > 0 ? "pending"
-			: "off";
-	}
+	private string Connection(Guid accountId) =>
+		model.DetectionFor(accountId) switch
+		{
+			BankStatus.Waiting or BankStatus.Receiving => "on",
+			BankStatus.Setup => "pending",
+			_ => "off",
+		};
 
 	/// <summary>A small capsule on the card: a dot in the state's colour, and its word.</summary>
 	private static View State(string connection)

@@ -252,14 +252,90 @@
     {
       "label": "web: free port",
       "detail": "Stop whatever still listens on 3000. Runs after a web debug session.",
-      "type": "shell",
-      "command": "PIDS=$(lsof -ti tcp:3000); if [ -n \"$PIDS\" ]; then kill $PIDS; fi",
+      "type": "process",
+      "command": "${workspaceFolder}/scripts/free-port.sh",
+      "args": ["3000"],
       "problemMatcher": [],
       "presentation": {
         "reveal": "silent",
         "panel": "dedicated",
         "close": true
       }
+    },
+    {
+      "label": "api: free port",
+      "detail": "Stop whatever still listens on 5145: before an API debug session, and after it.",
+      "type": "process",
+      "command": "${workspaceFolder}/scripts/free-port.sh",
+      "args": ["5145"],
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "silent",
+        "panel": "dedicated",
+        "close": true
+      }
+    },
+    {
+      "label": "api: prepare",
+      "detail": "Free 5145, then build. The API launch configurations' preLaunchTask.",
+      "dependsOrder": "sequence",
+      "dependsOn": ["api: free port", "build"],
+      "problemMatcher": []
+    },
+    {
+      "label": "tunnel: start",
+      "detail": "Cloudflare tunnel for inbound mail (Email Worker → localhost:5145). Returns once connected.",
+      "type": "process",
+      "command": "${workspaceFolder}/scripts/tunnel.sh",
+      "args": ["start"],
+      "problemMatcher": [],
+      "presentation": { "reveal": "silent", "panel": "dedicated" }
+    },
+    {
+      "label": "tunnel: stop",
+      "type": "process",
+      "command": "${workspaceFolder}/scripts/tunnel.sh",
+      "args": ["stop"],
+      "problemMatcher": [],
+      "presentation": { "reveal": "silent", "panel": "dedicated", "close": true }
+    },
+    {
+      "label": "tunnel: status",
+      "detail": "Connected? And does the API answer through it, end to end?",
+      "type": "process",
+      "command": "${workspaceFolder}/scripts/tunnel.sh",
+      "args": ["status"],
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "tunnel: logs",
+      "type": "process",
+      "command": "${workspaceFolder}/scripts/tunnel.sh",
+      "args": ["logs"],
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "api: prepare with tunnel",
+      "detail": "Free 5145 and build, and start the inbound-mail tunnel alongside.",
+      "dependsOn": ["api: prepare", "tunnel: start"],
+      "problemMatcher": []
+    },
+    {
+      "label": "api: stop with tunnel",
+      "dependsOn": ["api: free port", "tunnel: stop"],
+      "problemMatcher": []
+    },
+    {
+      "label": "cloudflare: deploy email worker",
+      "detail": "Once, and after changing deploy/cloudflare/email-worker.js. Needs deploy/cloudflare/wrangler.toml.",
+      "type": "shell",
+      "command": "npx",
+      "args": ["--yes", "wrangler", "deploy"],
+      "options": { "cwd": "${workspaceFolder}/deploy/cloudflare" },
+      "problemMatcher": []
     }
   ]
 }

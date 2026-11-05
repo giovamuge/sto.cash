@@ -11,6 +11,9 @@ public sealed class PayeeProfileConfiguration : IEntityTypeConfiguration<PayeePr
 	{
 		builder.HasKey(profile => profile.Id);
 
+		// Wrong passcodes tried in parallel must each count toward the lockout.
+		builder.Property<long>(RowVersionInterceptor.PropertyName).IsConcurrencyToken();
+
 		// One public page per account, for now; the slug is the public lookup.
 		builder.HasIndex(profile => profile.OwnerUserId).IsUnique();
 		builder.HasIndex(profile => profile.Slug).IsUnique();

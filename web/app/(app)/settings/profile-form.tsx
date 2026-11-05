@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl"
 
 import {
 	updateProfileAction,
-	type ProfileState,
+	type UserProfileState,
 } from "@/app/(app)/settings/profile-actions"
 import { SubmitButton } from "@/components/submit-button"
 import {
@@ -15,6 +15,7 @@ import {
 	Input,
 } from "@/components/ui/field"
 import type { User } from "@/lib/api/types"
+import { NoteBox } from "@/components/ui/section-parts"
 
 /**
  * The account's own details, editable in place.
@@ -26,10 +27,10 @@ import type { User } from "@/lib/api/types"
 export function ProfileForm({ user }: { user: User }) {
 	const t = useTranslations("settings")
 	const common = useTranslations("common")
-	const [state, action] = useActionState<ProfileState, FormData>(
-		updateProfileAction,
-		{},
-	)
+	const [state, action] = useActionState<
+		UserProfileState,
+		FormData
+	>(updateProfileAction, {})
 
 	return (
 		<form
@@ -73,19 +74,21 @@ export function ProfileForm({ user }: { user: User }) {
 					name="defaultCallbackUrl"
 					type="url"
 					defaultValue={user.defaultCallbackUrl ?? ""}
-					placeholder="https://example.com/hook?token={token}"
+					placeholder={t("callbackPlaceholder", {
+						token: "{token}",
+					})}
 					autoComplete="off"
 					spellCheck={false}
 					className="font-token"
 				/>
 			</Field>
 
-			<p className="rounded-tile border-2 border-dashed border-paper-400 bg-paper-100 px-3 py-2 text-xs">
+			<NoteBox as="p" className="px-3 py-2 text-xs">
 				{t("callbackPlaceholders")}{" "}
 				<code className="font-mono">
 					{"{token} {amount} {status}"}
 				</code>
-			</p>
+			</NoteBox>
 
 			<FormError messageKey={state.error} />
 			<FormSuccess>

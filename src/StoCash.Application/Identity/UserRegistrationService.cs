@@ -1,4 +1,6 @@
+using StoCash.Application.Validation;
 using StoCash.Domain.Identity;
+using StoCash.Infrastructure.Persistence;
 using StoCash.Infrastructure.Persistence.Auth;
 
 namespace StoCash.Application.Identity;
@@ -25,6 +27,14 @@ public sealed class UserRegistrationService(
 	/// </summary>
 	private const int MinimumPasswordLength = 8;
 
+	/// <summary>The same, with input a domain guard refuses returned as a result instead of thrown.</summary>
+	public Task<Validated<RegistrationOutcome>> TryRegisterAsync(
+		string email,
+		string password,
+		string? displayName,
+		CancellationToken cancellationToken = default
+	) => Validated.RunAsync(() => RegisterAsync(email, password, displayName, cancellationToken));
+
 	public async Task<RegistrationOutcome> RegisterAsync(
 		string email,
 		string password,
@@ -47,7 +57,16 @@ public sealed class UserRegistrationService(
 		if (existing is null)
 		{
 			user = User.Register(normalizedEmail, displayName, passwordHash, now);
-			await users.AddAsync(user, cancellationToken);
+			try
+			{
+				await users.AddAsync(user, cancellationToken);
+			}
+			catch (Exception ex) when (ex.IsUniqueViolation())
+			{
+				// The same address registered a moment earlier, by another
+				// request: the answer the check above would have given.
+				return RegistrationOutcome.AlreadyRegistered();
+			}
 		}
 		else if (existing.TryPromoteToRegistered(displayName, passwordHash, now))
 		{

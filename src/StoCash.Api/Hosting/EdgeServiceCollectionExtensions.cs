@@ -18,7 +18,7 @@ namespace StoCash.Api.Hosting;
 /// Proxy:TrustedNetworks are allowed to name the real caller through
 /// X-Forwarded-For; nobody else is believed.
 /// </summary>
-public static class EdgeServiceCollectionExtensions
+public static partial class EdgeServiceCollectionExtensions
 {
 	public const string TrustedNetworksKey = "Proxy:TrustedNetworks";
 
@@ -63,10 +63,36 @@ public static class EdgeServiceCollectionExtensions
 				PerCaller(limits.GetValue("ProfileUnlockPerMinute", 10))
 			);
 
+			// The forwarding probe mails an address nobody has verified.
+			options.AddPolicy(
+				ConnectedMailboxEndpoints.ProbeRateLimitPolicy,
+				PerCaller(limits.GetValue("MailboxProbePerMinute", 5))
+			);
+
 			// Password guessing and sign-up or verification-mail floods.
 			options.AddPolicy(
 				AuthEndpoints.RateLimitPolicy,
 				PerCaller(limits.GetValue("AuthPerMinute", 10))
+			);
+
+			// Each OAuth start writes a row, anonymously.
+			options.AddPolicy(
+				ExternalAuthEndpoints.RateLimitPolicy,
+				PerCaller(limits.GetValue("OAuthPerMinute", 20))
+			);
+
+			// The relay's body is held whole until its signature is checked,
+			// so how many are held at once is what bounds the memory a caller
+			// without the secret can claim. Queued rather than refused: a
+			// refusal sends the message to the Worker's fallback address.
+			options.AddConcurrencyLimiter(
+				InboundEmailEndpoints.ConcurrencyPolicy,
+				limiter =>
+				{
+					limiter.PermitLimit = limits.GetValue("InboundConcurrency", 8);
+					limiter.QueueLimit = 64;
+					limiter.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+				}
 			);
 		});
 
@@ -88,22 +114,4 @@ public static class EdgeServiceCollectionExtensions
 		app.UseRateLimiter();
 		return app;
 	}
-
-	private static Func<HttpContext, RateLimitPartition<string>> PerCaller(int permitsPerMinute) =>
-		context =>
-			RateLimitPartition.GetFixedWindowLimiter(
-				context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-				_ => new FixedWindowRateLimiterOptions
-				{
-					PermitLimit = permitsPerMinute,
-					Window = TimeSpan.FromMinutes(1),
-				}
-			);
-
-	private static List<System.Net.IPNetwork> TrustedNetworks(IConfiguration configuration) =>
-		[
-			.. (configuration.GetSection(TrustedNetworksKey).Get<string[]>() ?? []).Select(
-				System.Net.IPNetwork.Parse
-			),
-		];
 }

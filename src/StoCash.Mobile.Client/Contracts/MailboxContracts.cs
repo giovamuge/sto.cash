@@ -13,9 +13,32 @@ public sealed record ConnectedMailboxResponse(
 	string? ForwardingConfirmationCode,
 	string? ForwardingConfirmationUrl,
 	bool ForwardingBlocked,
+	IReadOnlyList<string> ProbeKeywords,
 	DateTimeOffset CreatedAt,
 	DateTimeOffset? VerifiedAt
 );
+
+/// <param name="Keywords">The words the owner's filter looks for; empty means the marker.</param>
+public sealed record ProbeKeywordsRequest(IReadOnlyList<string> Keywords);
+
+/// <param name="Body">
+/// Only on a provider message, and untrusted: shown as text, never as links.
+/// </param>
+public sealed record InboxEntryResponse(
+	Guid Id,
+	Guid ConnectedMailboxId,
+	string From,
+	string? Subject,
+	DateTimeOffset ReceivedAt,
+	InboxEntryKind Kind,
+	string? Outcome,
+	Guid? PaymentId,
+	Guid? NotificationSourceId,
+	string? Body
+);
+
+/// <summary>One page of the unified inbox, and where the next one starts (null on the last).</summary>
+public sealed record InboxPage(IReadOnlyList<InboxEntryResponse> Entries, string? Next);
 
 public sealed record CreateConnectedMailboxRequest(string Address, FilterFormat Provider);
 

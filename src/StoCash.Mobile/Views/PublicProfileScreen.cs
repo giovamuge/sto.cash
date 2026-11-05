@@ -27,7 +27,7 @@ internal sealed partial class PublicProfileScreen(
 
 	private BarButton? _gear;
 
-	protected override string? Heading => Strings.Web("profile.title");
+	protected override string? Heading => Strings.Web("link.title");
 
 	internal override async ValueTask OnShownAsync()
 	{
@@ -75,7 +75,7 @@ internal sealed partial class PublicProfileScreen(
 		if (model.Profile is not { } profile)
 		{
 			var create = Buttons.Cta(
-				Strings.Web("profile.create"),
+				Strings.Web("link.create"),
 				new Command(async () => await edit().ShowAsync(this))
 			);
 			_page.Children.Add(create);
@@ -100,7 +100,7 @@ internal sealed partial class PublicProfileScreen(
 			Rows.Group(
 				null,
 				null,
-				Rows.Row(Strings.Web("profile.edit"), tapped: () => _ = edit().ShowAsync(this))
+				Rows.Row(Strings.Web("link.edit"), tapped: () => _ = edit().ShowAsync(this))
 			)
 		);
 	}

@@ -88,11 +88,10 @@ window bounded by the sentence _and_ by its neighbouring candidates, so
 "Commissione di 2 EUR sul bonifico di 50 EUR" gives each amount only the words
 that qualify it. Trailing context is weighted well below leading context.
 
-Measured (see Performance below): ~230 KB resident, 225 us to train the
-classifiers and 205 us to interpret a realistic notification in steady state,
-against 1.5 us for the deterministic parser alone. No model file, no download,
-no native dependency. Do not quote figures here — they belong in the benchmark
-results, which are the ones that get re-run.
+The cost of training the classifiers and of interpreting a message is in the
+benchmark results (README.md, Performance -> Benchmarks), which are the ones
+that get re-run. Do not quote figures here: a second copy of a number drifts.
+No model file, no download, no native dependency.
 
 The encoder sits behind its own seam (NGramFeatures -> NGramVectorizer ->
 SparseVector -> PrototypeClassifier). Introducing an ONNX sentence encoder

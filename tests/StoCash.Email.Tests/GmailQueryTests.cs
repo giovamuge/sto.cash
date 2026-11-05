@@ -17,7 +17,6 @@ public class GmailQueryTests
 			"Bank",
 			pattern,
 			FilterFormat.Gmail,
-			"123456",
 			Now,
 			contentKeywords: keywords
 		);

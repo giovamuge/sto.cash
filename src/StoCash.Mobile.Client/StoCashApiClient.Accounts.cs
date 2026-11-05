@@ -122,29 +122,4 @@ public sealed partial class StoCashApiClient
 			)
 			.ConfigureAwait(false);
 	}
-
-	public async Task<NotificationSourceResponse> CreateSourceAsync(
-		CreateNotificationSourceRequest request,
-		CancellationToken cancellationToken = default
-	)
-	{
-		var response = await SendAsync(
-				HttpMethod.Post,
-				"/notification-sources",
-				JsonContent.Create(
-					request,
-					StoCashJsonContext.Default.CreateNotificationSourceRequest
-				),
-				authenticated: true,
-				cancellationToken
-			)
-			.ConfigureAwait(false);
-
-		return await ReadAsync(
-				response,
-				StoCashJsonContext.Default.NotificationSourceResponse,
-				cancellationToken
-			)
-			.ConfigureAwait(false);
-	}
 }

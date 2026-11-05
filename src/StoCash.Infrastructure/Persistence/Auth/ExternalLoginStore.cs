@@ -31,28 +31,6 @@ public sealed class ExternalLoginStore(SqliteConnectionFactory connections)
 		return await reader.ReadAsync(cancellationToken) ? Map(reader) : null;
 	}
 
-	public async Task<IReadOnlyList<ExternalLogin>> ListByUserAsync(
-		Guid userId,
-		CancellationToken cancellationToken = default
-	)
-	{
-		await using var connection = await connections.OpenAsync(cancellationToken);
-		await using var command = connection.CreateCommand();
-
-		command.CommandText =
-			$"SELECT {Columns} FROM ExternalLogins WHERE UserId = $userId ORDER BY CreatedAt;";
-		command.Parameters.AddWithValue("$userId", SqliteValues.FromGuid(userId));
-
-		var logins = new List<ExternalLogin>();
-		await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-		while (await reader.ReadAsync(cancellationToken))
-		{
-			logins.Add(Map(reader));
-		}
-
-		return logins;
-	}
-
 	public async Task AddAsync(ExternalLogin login, CancellationToken cancellationToken = default)
 	{
 		await using var connection = await connections.OpenAsync(cancellationToken);

@@ -17,7 +17,9 @@ public static class WebhookEndpoints
 {
 	public static IEndpointRouteBuilder MapWebhookEndpoints(this IEndpointRouteBuilder app)
 	{
-		var group = app.MapGroup("/webhooks/secret").WithTags("Webhooks").RequireAuthorization();
+		var group = app.MapGroup("/webhooks/secret")
+			.WithTags("Webhooks")
+			.RequireAuthorization(ApiScopes.SessionPolicy);
 
 		group.MapGet("/", GetAsync);
 		group.MapPost("/rotate", RotateAsync);
@@ -27,10 +29,11 @@ public static class WebhookEndpoints
 
 	private static async Task<IResult> GetAsync(
 		ClaimsPrincipal principal,
-		WebhookSecretService secrets
+		WebhookSecretService secrets,
+		CancellationToken cancellationToken
 	)
 	{
-		var user = await secrets.FindAsync(principal.RequireUserId());
+		var user = await secrets.FindAsync(principal.RequireUserId(), cancellationToken);
 
 		return user is null
 			? TypedResults.NotFound()
@@ -45,10 +48,11 @@ public static class WebhookEndpoints
 	private static async Task<IResult> RotateAsync(
 		ClaimsPrincipal principal,
 		WebhookSecretService secrets,
-		TimeProvider timeProvider
+		TimeProvider timeProvider,
+		CancellationToken cancellationToken
 	)
 	{
-		var secret = await secrets.RotateAsync(principal.RequireUserId());
+		var secret = await secrets.RotateAsync(principal.RequireUserId(), cancellationToken);
 
 		// The only response that ever carries the key.
 		return secret is null

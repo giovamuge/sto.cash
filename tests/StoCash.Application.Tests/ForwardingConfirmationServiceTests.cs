@@ -3,14 +3,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace StoCash.Application.Tests;
 
 /// <summary>
-/// Intercepting the code Google mails to a forwarding destination.
+/// Intercepting the confirmation Google mails to a forwarding destination.
 ///
-/// Gmail refuses to forward anything to an address until that code has been
-/// pasted back into its settings, and it sends the code to the address itself.
+/// Gmail refuses to forward anything to an address until that request has been
+/// confirmed, and it sends the request to the address itself.
 /// With a single shared ingest address there was no way to tell whose setup a
 /// given code belonged to, which is why this step could never complete.
 /// </summary>
-public class ForwardingConfirmationServiceTests : IDisposable
+public partial class ForwardingConfirmationServiceTests : IDisposable
 {
 	private const string Google = "forwarding-noreply@google.com";
 
@@ -36,51 +36,6 @@ public class ForwardingConfirmationServiceTests : IDisposable
 
 	private async Task<ConnectedMailbox> ReloadAsync(Guid id) =>
 		(await _database.Context.ConnectedMailboxes.FindAsync(id))!;
-
-	[Fact]
-	public async Task ReadsTheCodeFromTheSubjectAndTheLinkFromTheBody()
-	{
-		var mailbox = await AddMailboxAsync();
-
-		var handled = await _sut.TryHandleAsync(
-			Confirmation(
-				"(#123456789) Gmail Forwarding Confirmation - Receive Mail from anna@gmail.com",
-				"anna@gmail.com has requested to forward mail to you.\n"
-					+ "https://mail-settings.google.com/mail/vf-ANGjdJ8-abc\n"
-			),
-			mailbox.Id
-		);
-
-		Assert.True(handled);
-
-		var stored = await ReloadAsync(mailbox.Id);
-		Assert.Equal("123456789", stored.ForwardingConfirmationCode);
-		Assert.Equal(
-			"https://mail-settings.google.com/mail/vf-ANGjdJ8-abc",
-			stored.ForwardingConfirmationUrl
-		);
-		Assert.Equal(Now, stored.ForwardingConfirmationAt);
-	}
-
-	/// <summary>
-	/// The subject form is the reliable one, but a body label is the fallback
-	/// when a locale or a client rewrites it away.
-	/// </summary>
-	[Fact]
-	public async Task FallsBackToTheLabelledCodeInTheBody()
-	{
-		var mailbox = await AddMailboxAsync();
-
-		await _sut.TryHandleAsync(
-			Confirmation(
-				"Gmail Forwarding Confirmation",
-				"Confirmation code: 987654321\nPlease paste it into Gmail."
-			),
-			mailbox.Id
-		);
-
-		Assert.Equal("987654321", (await ReloadAsync(mailbox.Id)).ForwardingConfirmationCode);
-	}
 
 	/// <summary>
 	/// A bank notification must never be swallowed by this, however it is
@@ -109,7 +64,7 @@ public class ForwardingConfirmationServiceTests : IDisposable
 	/// talking about money, so it must not fall through to parsing.
 	/// </summary>
 	[Fact]
-	public async Task AbsorbsAGoogleMessageWithNoRecognizableCode()
+	public async Task AbsorbsAGoogleMessageWithNeitherLinkNorCode()
 	{
 		var mailbox = await AddMailboxAsync();
 
@@ -119,7 +74,7 @@ public class ForwardingConfirmationServiceTests : IDisposable
 		);
 
 		Assert.True(handled);
-		Assert.Null((await ReloadAsync(mailbox.Id)).ForwardingConfirmationCode);
+		Assert.Null((await ReloadAsync(mailbox.Id)).ForwardingConfirmationAt);
 	}
 
 	[Fact]

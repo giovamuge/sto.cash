@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using StoCash.Domain.Payouts;
 using StoCash.Domain.Profiles;
+using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Application.Profiles;
 
@@ -19,7 +20,7 @@ public sealed partial class PayeeProfileService
 		CancellationToken cancellationToken = default
 	)
 	{
-		var profile = await FindPublishedAsync(slug, cancellationToken);
+		var profile = await FindPublishedAsync(slug, tracked: false, cancellationToken);
 		if (profile is null)
 		{
 			return new PublicProfileLookup(PublicProfileStatus.NotFound);
@@ -58,18 +59,22 @@ public sealed partial class PayeeProfileService
 		CancellationToken cancellationToken = default
 	)
 	{
-		var profile = await FindPublishedAsync(slug, cancellationToken);
+		var profile = await FindPublishedAsync(slug, tracked: true, cancellationToken);
 		if (profile is null)
 		{
 			return new UnlockResult(null);
 		}
 
-		var now = timeProvider.GetUtcNow();
-		var check = profile.CheckPasscode(passcode, now);
-
 		// Failed attempts and the lockout are state; they must be saved even
-		// when the answer is no, or the lockout would never engage.
-		await dbContext.SaveChangesAsync(cancellationToken);
+		// when the answer is no, or the lockout would never engage — and
+		// counted against the current row, or guesses sent in parallel would
+		// all read the same count and only one of them would be counted.
+		var now = timeProvider.GetUtcNow();
+		var check = await dbContext.SaveResolvingConflictsAsync(
+			profile,
+			() => profile.CheckPasscode(passcode, now),
+			cancellationToken
+		);
 
 		if (check != PasscodeCheck.Accepted)
 		{
@@ -80,14 +85,26 @@ public sealed partial class PayeeProfileService
 		return new UnlockResult(check, profile.IssueAccessToken(expiresAt), expiresAt);
 	}
 
-	private Task<PayeeProfile?> FindPublishedAsync(string slug, CancellationToken cancellationToken)
+	/// <summary>
+	/// Tracked only for the one caller that changes what it finds (the passcode
+	/// attempt it counts); a visitor who is just looking costs the tracker nothing.
+	/// </summary>
+	private Task<PayeeProfile?> FindPublishedAsync(
+		string slug,
+		bool tracked,
+		CancellationToken cancellationToken
+	)
 	{
 		var normalized = ProfileSlug.Normalize(slug);
-		return normalized is null
-			? Task.FromResult<PayeeProfile?>(null)
-			: dbContext.PayeeProfiles.SingleOrDefaultAsync(
-				profile => profile.Slug == normalized && profile.IsPublished,
-				cancellationToken
-			);
+		if (normalized is null)
+		{
+			return Task.FromResult<PayeeProfile?>(null);
+		}
+
+		var profiles = tracked ? dbContext.PayeeProfiles : dbContext.PayeeProfiles.AsNoTracking();
+		return profiles.SingleOrDefaultAsync(
+			profile => profile.Slug == normalized && profile.IsPublished,
+			cancellationToken
+		);
 	}
 }

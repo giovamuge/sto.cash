@@ -1,11 +1,13 @@
-import { getTranslations } from "next-intl/server"
+import { getFormatter, getTranslations } from "next-intl/server"
 
+import { SectionRow } from "@/components/ui/section-parts"
 import { pillClasses } from "@/components/ui/pill"
 import { Section } from "@/components/ui/section"
 import type { PayoutAccount } from "@/lib/api/payouts"
-import { formatIban } from "@/lib/banks/from-iban"
+import { formatIban } from "@/lib/banks/iban"
 import { payPalLink, satispayLink } from "@/lib/pay/links"
 import { renderEpcQrSvg } from "@/lib/pay/qr"
+import { formatPlainAmount } from "@/lib/format"
 
 /** A representative amount, so the QR encodes something scannable. */
 const SAMPLE_AMOUNT = 42.5
@@ -26,6 +28,7 @@ export async function PayoutPreview({
 	accounts: readonly PayoutAccount[]
 }) {
 	const t = await getTranslations("settings")
+	const format = await getFormatter()
 
 	if (accounts.length === 0) {
 		return null
@@ -33,11 +36,11 @@ export async function PayoutPreview({
 
 	return (
 		<Section title={t("preview.title").toUpperCase()}>
-			<p className="border-b border-paper-300 px-4 py-3 text-xs text-ink-700">
+			<SectionRow as="p" className="text-xs text-ink-700">
 				{t("preview.hint", {
-					amount: SAMPLE_AMOUNT.toFixed(2),
+					amount: formatPlainAmount(format, SAMPLE_AMOUNT),
 				})}
-			</p>
+			</SectionRow>
 			<div className="flex flex-col gap-3 p-4">
 				{accounts.map((account) => (
 					<AccountPreview
@@ -81,7 +84,7 @@ async function AccountPreview({
 						// from values this user entered — no third-party
 						// string reaches this.
 						<div
-							className="shrink-0 rounded-xl border-2 border-ink bg-paper-50 p-1 [&>svg]:block [&>svg]:h-28 [&>svg]:w-28"
+							className="shrink-0 rounded-tile border-2 border-ink bg-paper-50 p-1 [&>svg]:block [&>svg]:h-28 [&>svg]:w-28"
 							dangerouslySetInnerHTML={{ __html: qr }}
 						/>
 					) : null}

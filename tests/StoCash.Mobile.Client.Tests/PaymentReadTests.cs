@@ -43,6 +43,36 @@ public class PaymentReadTests
 	}
 
 	[Fact]
+	public async Task ListPaymentsPage_AsksByCursorAndReturnsTheNextOne()
+	{
+		var handler = new StubHttp(HttpStatusCode.OK, Body, ("X-Next-Cursor", "abc/+="));
+
+		var page = await StubHttp
+			.Client(handler, token: "st_live")
+			.ListPaymentsPageAsync(PaymentStatus.Pending, new ListPage("c1 2", 30));
+
+		Assert.Single(page.Items);
+		Assert.Equal("abc/+=", page.Next);
+		Assert.Equal(
+			"/payments?limit=30&status=Pending&cursor=c1%202",
+			handler.LastRequest!.RequestUri!.PathAndQuery
+		);
+	}
+
+	[Fact]
+	public async Task ListPaymentsPage_ThePageWithoutACursorHeaderIsTheLast()
+	{
+		var handler = new StubHttp(HttpStatusCode.OK, "[]");
+
+		var page = await StubHttp
+			.Client(handler, token: "st_live")
+			.ListPaymentsPageAsync(null, new ListPage(null, 5));
+
+		Assert.Null(page.Next);
+		Assert.Equal("/payments?limit=5", handler.LastRequest!.RequestUri!.PathAndQuery);
+	}
+
+	[Fact]
 	public async Task ListPayments_SendsTheStoredSessionAsABearerToken()
 	{
 		var handler = new StubHttp(HttpStatusCode.OK, "[]");

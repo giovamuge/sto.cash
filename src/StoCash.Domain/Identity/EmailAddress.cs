@@ -22,7 +22,7 @@ public static class EmailAddress
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(email, parameterName);
 
-		var normalized = email.Trim().ToLowerInvariant();
+		var normalized = Canonical(email);
 		if (!IsPlausible(normalized))
 		{
 			throw new ArgumentException($"'{email}' is not a usable email address.", parameterName);
@@ -30,6 +30,12 @@ public static class EmailAddress
 
 		return normalized;
 	}
+
+	/// <summary>
+	/// The same canonical form without the plausibility check, for looking an
+	/// address up or storing one that was validated elsewhere.
+	/// </summary>
+	public static string Canonical(string email) => email.Trim().ToLowerInvariant();
 
 	/// <summary>Blank means "not given"; anything else must be usable.</summary>
 	public static string? NormalizeOptional(string? email, string parameterName) =>

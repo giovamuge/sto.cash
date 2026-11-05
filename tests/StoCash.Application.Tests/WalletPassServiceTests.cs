@@ -4,6 +4,7 @@ using System.Security.Cryptography.Pkcs;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
+using StoCash.Application.Mailboxes;
 using StoCash.Application.Payouts;
 using StoCash.Application.Wallet;
 
@@ -30,11 +31,19 @@ public class WalletPassServiceTests : IDisposable
 	private WalletPassService Service(WalletOptions options)
 	{
 		var wrapped = Options.Create(options);
-		return new WalletPassService(_database.Context, new PassSigner(wrapped), wrapped);
+		return new WalletPassService(
+			_database.Context,
+			new PassSigner(wrapped, TimeProvider.System),
+			wrapped
+		);
 	}
 
 	private Task<PayoutAccount> BankAsync(Guid owner) =>
-		new PayoutAccountService(_database.Context, _time).CreateAsync(
+		new PayoutAccountService(
+			_database.Context,
+			_time,
+			new MailboxRemovalService(_database.Context)
+		).CreateAsync(
 			owner,
 			"Intesa",
 			new PayoutDetails(Iban: "IT60X0542811101000000123456", HolderName: "Anna Rossi")

@@ -13,7 +13,8 @@ public static class ExtractionTemplateEndpoints
 	{
 		var group = app.MapGroup("/notification-sources/{id:guid}/templates")
 			.WithTags("Notification Sources")
-			.RequireAuthorization();
+			.RequireAuthorization()
+			.RequireScope(ApiScopes.Mailboxes);
 
 		group.MapPost("/", CreateAsync);
 		group.MapGet("/", ListAsync);
@@ -26,48 +27,54 @@ public static class ExtractionTemplateEndpoints
 		Guid id,
 		CreateExtractionTemplateRequest request,
 		ClaimsPrincipal principal,
-		ExtractionTemplateService service
+		ExtractionTemplateService service,
+		CancellationToken cancellationToken
 	)
 	{
-		try
-		{
-			var template = await service.CreateAsync(
-				principal.RequireUserId(),
-				id,
-				request.Name,
-				request.BodyText
-			);
+		var created = await service.TryCreateAsync(
+			principal.RequireUserId(),
+			id,
+			request.Name,
+			request.BodyText,
+			cancellationToken
+		);
 
-			return template is null
-				? TypedResults.NotFound()
-				: TypedResults.Created(
-					$"/notification-sources/{id}/templates/{template.Id}",
-					ExtractionTemplateResponse.FromDomain(template)
-				);
-		}
-		catch (ArgumentException ex)
+		if (!created.IsValid)
 		{
-			return TypedResults.BadRequest(new { error = ex.Message });
+			return ApiProblem.Invalid(created.Problem);
 		}
+
+		return created.Value is { } template
+			? TypedResults.Created(
+				$"/notification-sources/{id}/templates/{template.Id}",
+				ExtractionTemplateResponse.FromDomain(template)
+			)
+			: TypedResults.NotFound();
 	}
 
 	private static async Task<IResult> ListAsync(
 		Guid id,
 		ClaimsPrincipal principal,
-		ExtractionTemplateService service
+		ExtractionTemplateService service,
+		CancellationToken cancellationToken
 	)
 	{
-		var templates = await service.ListAsync(principal.RequireUserId(), id);
-		return TypedResults.Ok(templates.Select(ExtractionTemplateResponse.FromDomain));
+		var templates = await service.ListAsync(principal.RequireUserId(), id, cancellationToken);
+		return TypedResults.Ok(templates.Select(ExtractionTemplateResponse.FromDomain).ToArray());
 	}
 
 	private static async Task<IResult> DeleteAsync(
 		Guid templateId,
 		ClaimsPrincipal principal,
-		ExtractionTemplateService service
+		ExtractionTemplateService service,
+		CancellationToken cancellationToken
 	)
 	{
-		var deleted = await service.DeleteAsync(principal.RequireUserId(), templateId);
+		var deleted = await service.DeleteAsync(
+			principal.RequireUserId(),
+			templateId,
+			cancellationToken
+		);
 		return deleted ? TypedResults.NoContent() : TypedResults.NotFound();
 	}
 }

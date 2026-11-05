@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation"
 import { z } from "zod"
 
+import type { FormState } from "@/lib/form"
 import { ApiError } from "@/lib/api/client"
 import * as auth from "@/lib/api/auth"
 import { safeRedirectPath } from "@/lib/safe-redirect"
@@ -17,8 +18,6 @@ import { startSession } from "@/lib/session"
  * user's own language.
  */
 
-export type AuthState = { error?: string }
-
 const signInSchema = z.object({
 	email: z.string().trim().min(1).email(),
 	password: z.string().min(1),
@@ -31,9 +30,9 @@ const signUpSchema = z.object({
 })
 
 export async function signInAction(
-	_previous: AuthState,
+	_previous: FormState,
 	formData: FormData,
-): Promise<AuthState> {
+): Promise<FormState> {
 	const parsed = signInSchema.safeParse({
 		email: formData.get("email"),
 		password: formData.get("password"),
@@ -59,9 +58,9 @@ export async function signInAction(
 }
 
 export async function signUpAction(
-	_previous: AuthState,
+	_previous: FormState,
 	formData: FormData,
-): Promise<AuthState> {
+): Promise<FormState> {
 	const parsed = signUpSchema.safeParse({
 		email: formData.get("email"),
 		password: formData.get("password"),
@@ -98,9 +97,20 @@ export async function signUpAction(
 	redirect("/verify-email")
 }
 
-export async function resendVerificationAction(formData: FormData) {
-	const email = formData.get("email")
-	if (typeof email === "string" && email.length > 0) {
-		await auth.resendVerification(email)
+/**
+ * Sends the link again to the signed-in account's own address. The address
+ * used to come from a hidden field nothing ever filled, so the button sent
+ * nothing; it never travels in the URL either. Without a session there is no
+ * address to send to, so the owner signs in first and comes back here.
+ */
+export async function resendVerificationAction() {
+	let email: string
+	try {
+		email = (await auth.me()).email
+	} catch {
+		redirect("/signin?next=/verify-email")
 	}
+
+	await auth.resendVerification(email)
+	redirect("/verify-email?resent=1")
 }

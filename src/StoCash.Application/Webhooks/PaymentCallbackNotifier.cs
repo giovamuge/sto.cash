@@ -22,6 +22,7 @@ public sealed class PaymentCallbackNotifier(
 	HttpClient httpClient,
 	CallbackUrlPolicy policy,
 	WebhookSecretService webhookSecrets,
+	TimeProvider timeProvider,
 	ILogger<PaymentCallbackNotifier> logger
 )
 {
@@ -61,7 +62,7 @@ public sealed class PaymentCallbackNotifier(
 			{
 				request.Headers.TryAddWithoutValidation(
 					WebhookSignature.HeaderName,
-					WebhookSignature.Create(secret, url, DateTimeOffset.UtcNow)
+					WebhookSignature.Create(secret, url, timeProvider.GetUtcNow())
 				);
 			}
 			else

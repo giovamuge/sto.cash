@@ -94,7 +94,8 @@ public class IdentityLinkStoreTests
 		await store.AddAsync(issued.Verification);
 
 		issued.Verification.TryConsume(Now.AddMinutes(1));
-		await store.UpdateAsync(issued.Verification);
+		Assert.True(await store.ConsumeAsync(issued.Verification));
+		Assert.False(await store.ConsumeAsync(issued.Verification));
 
 		var loaded = await store.FindByTokenHashAsync(issued.Verification.TokenHash);
 

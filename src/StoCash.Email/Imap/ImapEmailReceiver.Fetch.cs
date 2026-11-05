@@ -1,7 +1,9 @@
 using MailKit;
 using MailKit.Search;
+using Microsoft.Extensions.DependencyInjection;
 using StoCash.Application.Messaging;
 using StoCash.Application.NotificationSources;
+using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Email.Imap;
 
@@ -14,9 +16,10 @@ namespace StoCash.Email.Imap;
 /// fetched to decide whether the message is worth reading in full. A message
 /// on no live ingest address belongs to nobody and is skipped unread.
 ///
-/// The checkpoint moves to the tip the folder had when it was opened, not to
-/// the last message returned: what the server filtered out is past too. It
-/// stops short of a message whose download failed, so that one is retried.
+/// Once acknowledged, the checkpoint moves to the tip the folder had when it
+/// was opened, not to the last message returned: what the server filtered out
+/// is past too. It stops short of a message whose download failed, so that one
+/// is retried, and short of the first message the runner did not get to.
 /// </summary>
 public sealed partial class ImapEmailReceiver
 {
@@ -28,10 +31,9 @@ public sealed partial class ImapEmailReceiver
 	/// </summary>
 	private static readonly string[] RecipientHeaders = ["Delivered-To", "X-Original-To"];
 
-	private async Task<IReadOnlyList<EmailMessage>> FetchNewMessagesAsync(
+	private async Task<ReceivedBatch> FetchNewMessagesAsync(
 		IMailFolder folder,
-		NotificationSourceResolver scopeLoader,
-		MailboxCheckpointStore checkpoints,
+		CycleScope cycleScope,
 		uint uidValidity,
 		uint lastProcessedUid,
 		uint tipUid,
@@ -42,10 +44,10 @@ public sealed partial class ImapEmailReceiver
 		// it means mail arriving mid-cycle is left whole for the next one.
 		if (tipUid <= lastProcessedUid)
 		{
-			return [];
+			return ReceivedBatch.Empty;
 		}
 
-		var scope = await scopeLoader.LoadScopeAsync(cancellationToken);
+		var scope = await cycleScope.GetAsync(cancellationToken);
 		var range = new UniqueIdRange(uidValidity, lastProcessedUid + 1, tipUid);
 
 		SearchQuery query = SearchQuery.Uids(range);
@@ -55,7 +57,7 @@ public sealed partial class ImapEmailReceiver
 		}
 
 		var candidateUids = await folder.SearchAsync(query, cancellationToken);
-		var messages = new List<EmailMessage>(candidateUids.Count);
+		var read = new List<(uint Uid, EmailMessage Message)>(candidateUids.Count);
 		var advanceTo = tipUid;
 
 		if (candidateUids.Count > 0)
@@ -90,15 +92,40 @@ public sealed partial class ImapEmailReceiver
 					continue;
 				}
 
-				messages.Add(message);
+				read.Add((summary.UniqueId.Id, message));
 			}
 		}
 
-		if (advanceTo > lastProcessedUid)
-		{
-			await checkpoints.AdvanceAsync(folder.FullName, advanceTo, cancellationToken);
-		}
-
-		return messages;
+		return Batch(folder.FullName, lastProcessedUid, advanceTo, read);
 	}
+
+	/// <summary>
+	/// Everything read, and the checkpoint it earns once processed: the whole
+	/// range when every message was handled, otherwise up to just before the
+	/// first one that was not. Saved in a scope of its own — the cycle's is
+	/// gone by the time the runner has processed the batch.
+	/// </summary>
+	private ReceivedBatch Batch(
+		string folder,
+		uint lastProcessedUid,
+		uint advanceTo,
+		List<(uint Uid, EmailMessage Message)> read
+	) =>
+		new(
+			[.. read.Select(entry => entry.Message)],
+			async (handled, cancellationToken) =>
+			{
+				var target =
+					handled == read.Count ? advanceTo : Math.Min(advanceTo, read[handled].Uid - 1);
+				if (target <= lastProcessedUid)
+				{
+					return;
+				}
+
+				using var services = scopeFactory.CreateScope();
+				await services
+					.ServiceProvider.GetRequiredService<MailboxCheckpointStore>()
+					.AdvanceAsync(folder, target, cancellationToken);
+			}
+		);
 }

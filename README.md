@@ -241,12 +241,15 @@ by a systemd timer: it runs, exits, and the container is removed. Between ticks
 there is no .NET process at all. The API stays up to answer HTTP but sits at
 **0% CPU** while idle — it is blocked in the kernel, not spinning.
 
-**Authentication is one indexed lookup.** Credentials are opaque random tokens
-verified by a single SHA-256 and a unique-index hit, not a slow KDF — the same
-reason Stripe and GitHub can afford to check a long-lived key on every request.
-Session and API-key prefixes route the lookup to one table instead of probing
-both. Last-used tracking is deliberately coarse so a busy client does not turn
-every request into a write.
+**Authentication is two indexed lookups and, now and then, a write.**
+Credentials are opaque random tokens verified by a SHA-256 and a unique-index
+hit, not a slow KDF — the same reason Stripe and GitHub can afford to check a
+long-lived key on every request. Session and API-key prefixes route the lookup
+to one table instead of probing both. The owner is then read with a second
+lookup, and the session's deadline or the key's last use is written only once it
+has moved by the five-minute `Auth:LastUsedResolution`, so a busy client does
+not turn every request into a write. [Benchmarks](#benchmarks) has what each
+costs.
 
 **SQLite in WAL mode**, so the API serving a request and the worker writing a
 reconciliation do not contend for the file.
@@ -259,35 +262,45 @@ is no attempt at zero-allocation code elsewhere — see
 
 ### Benchmarks
 
-`bench/StoCash.Benchmarks` (BenchmarkDotNet) measures the reconciliation path.
+`bench/StoCash.Benchmarks` (BenchmarkDotNet) measures what the service does per
+message and per request: reading a notification, matching it, the whole
+ingestion pipeline by number of tenants, the relay's intake, authentication, the
+payer page, JSON.
 
 ```bash
 # the branches each benchmark claims to measure are the branches it reaches
 dotnet run -c Release --project bench/StoCash.Benchmarks -- --check
 
 dotnet run -c Release --project bench/StoCash.Benchmarks -- --filter '*'
+dotnet run -c Release --project bench/StoCash.Benchmarks -- --filter '*Ingestion*' --exporters json
 dotnet run -c Release --project bench/StoCash.Benchmarks -- --cold
 ```
 
-Figures below: Apple M5, .NET 10.0.9, Release, single thread, SQLite in
-memory. They are machine-specific — what carries over is the shape, not the
-absolute times — and they are expected to be re-run and updated here whenever
-the reconciliation path changes.
+**Baseline.** Taken on the code at the end of Phase 0 of the architecture
+refactor (`36188b2`): the figures later phases are measured against. Apple M5
+(10 cores, 16 GB), macOS 26.7, .NET 10.0.14, BenchmarkDotNet 0.15.8, Release.
+Every figure is a **median** and the bytes allocated per operation. SQLite is in
+memory, except authentication, which runs on a file in WAL mode because its cost
+is round trips. The machine was shared with other work while these ran (load
+average 3–5 on 10 cores), so times carry noise of tens of percent: what carries
+over is the shape, not the absolute numbers. Allocations repeat within a few
+percent and are the sturdier signal. They are expected to be re-run and updated
+here whenever the path they measure changes.
 
 **Reading one notification.** The deterministic parser is the baseline, so the
 ratio is the price of understanding the message rather than pattern-matching
 it.
 
-| | Mean | Allocated | vs deterministic |
+| | Median | Allocated | vs deterministic |
 |---|---:|---:|---:|
 | deterministic only, realistic body | 1.5 µs | 3.4 KB | 1.0× |
-| hybrid, one-line body | 18.5 µs | 17.0 KB | 12.5× |
-| hybrid, HTML body | 41.0 µs | 27.9 KB | 27.7× |
-| hybrid, realistic body (~1 KB, mostly boilerplate) | 232 µs | 103.0 KB | 157× |
-| hybrid, body + PDF contabile text | 267 µs | 128.1 KB | 181× |
+| hybrid, one-line body | 18.2 µs | 17.0 KB | 12× |
+| hybrid, HTML body | 40.2 µs | 28.0 KB | 27× |
+| hybrid, realistic body (~1 KB, mostly boilerplate) | 215 µs | 103.0 KB | 147× |
+| hybrid, body + PDF contabile text | 241 µs | 128.2 KB | 165× |
 
 Two orders of magnitude, on an operation that runs a handful of times per poll
-cycle. The absolute number is what matters here, and 232 µs is not a budget
+cycle. The absolute number is what matters here, and 215 µs is not a budget
 anyone has to plan around.
 
 **Matching one notification**, against SQLite, by how many pending payments of
@@ -295,29 +308,205 @@ that account share the notification's amount:
 
 | Pending | token match | tokenless, ranked | tokenless, ambiguous |
 |---:|---:|---:|---:|
-| 1 | ~0.23 ms · 21.1 KB | ~0.31 ms · 33.8 KB | ~0.25 ms · 33.8 KB |
-| 10 | ~0.24 ms · 21.1 KB | ~0.38 ms · 64.1 KB | ~0.70 ms · 120.8 KB |
-| 100 | ~0.30 ms · 21.1 KB | ~1.5 ms · 363.8 KB | ~3.9 ms · 980.0 KB |
-
-Timings are rounded to what the measurement supports — they move ~20–30%
-between runs, for the reason under the table. The allocation figures are
-reproducible to the byte and are the ones to reason about.
+| 1 | ~0.4 ms · 25.6 KB | ~0.35 ms · 39.1 KB | ~0.35 ms · 39.0 KB |
+| 10 | ~0.28 ms · 25.3 KB | ~0.41 ms · 84.5 KB | ~0.60 ms · 157.6 KB |
+| 100 | ~0.24 ms · 25.1 KB | ~0.69 ms · 530.5 KB | ~1.6 ms · 1.3 MB |
 
 The token path is flat in both time and allocation — it is an indexed lookup of
-a globally unique value, and 21.1 KB at one pending payment and at a hundred is
-the evidence. The tokenless path grows with the candidates it has to rank,
+a globally unique value, and about 25 KB at one pending payment and at a hundred
+is the evidence. The tokenless path grows with the candidates it has to rank,
 which is the cost of working without a token; ambiguity is the expensive
 corner, because every candidate is then written back as `NeedsReview`.
 
-End to end, one message that reconciles is parse + match ≈ **0.5 ms**.
+**Ranking, with every signal live.** The table above ranks payments that carry
+no IBAN against a notification with no causale, so most of the scorer is
+skipped. `ScorerBenchmarks` gives candidates an IBAN and a payer name and the
+notification an IBAN, causale, payer and date, ending in a single winner.
+The scorer is internal, so it is driven through `ReconciliationService`, database
+included. The notification's causale and counterparty used to be reduced again
+for every candidate; `PreparedNotification` does it once. Short job, same
+machine at load average 10 (times unreadable: the one-candidate case, which
+never reaches the scorer, moved by 25% between runs), allocations repeat:
+
+| Candidates | before | after |
+|---:|---:|---:|
+| 1 (no scoring) | 43.68 KB | 43.8 KB |
+| 10 | 92.99 KB | 87.2–87.7 KB (−6%) |
+| 100 | 572.09 KB | 507.16 KB (−11%) |
+
+Kept on the allocation figure alone: about 0.65 KB less per candidate, no
+measurable time difference above the noise.
+
+**The whole pipeline, by tenants.** `EmailIngestionPipeline.ProcessAsync` as the
+worker runs it — attribution, source match, template load, parse, reconcile,
+settle, inbox record — for a message already in memory, on **one DbContext for
+the whole batch**. A tenant is a connected mailbox with one bank on it; every
+message settles one pending payment. Fetching the message (IMAP, the Gmail API,
+the relay), decoding its MIME and reading its PDFs are not in these figures.
+
+| Tenants | a single message | each of a batch of 50 | scope load (per tick) |
+|---:|---:|---:|---:|
+| 1 | 1.72 ms · 216.5 KB | 0.53 ms · 423 KB | 0.14 ms · 11 KB |
+| 100 | 1.70 ms · 958 KB | 0.79 ms · 1.1 MB | 0.43 ms · 340 KB |
+| 1000 | 3.57 ms · 7.5 MB | 3.30 ms · 7.7 MB | 3.03 ms · 3.2 MB |
+
+With one tenant a message costs about half a millisecond all in, of which
+parsing and matching — the two tables above — are most. With a thousand it
+costs six times the time and about nineteen times the allocation, which a
+per-message cost should not do. It follows the change tracker: the scope load
+tracks two entities per tenant, each processed message adds its payment and its
+inbox entry, and every `SaveChanges` walks all of them. The first message on a
+context also pays about a millisecond that later ones do not (1.7 ms alone,
+0.53 ms each when fifty share it). The scope load itself reads every mailbox and
+source of every tenant on every tick, whatever arrived, so it is proportional to
+tenants and not to mail.
+
+**Authentication.** Two indexed lookups — the session or key by its digest, then
+its user — each on its own pooled connection, and an `UPDATE` only when the
+stored deadline (session) or last use (key) has moved by the five-minute
+`Auth:LastUsedResolution`.
+
+| | Median | Allocated |
+|---|---:|---:|
+| session token (two lookups) | 9.0 µs | 5.5 KB |
+| session token, deadline slides (adds an `UPDATE`) | 40.9 µs | 8.9 KB |
+| API key (two lookups) | 8.9 µs | 5.4 KB |
+| API key, last use recorded (adds an `UPDATE`) | 41.6 µs | 9.2 KB |
+
+Two changes were tried and dropped because they did not measure as faster:
+reading the session and its user in one `JOIN` (10.2 µs · 6.5 KB against
+9.3 µs · 5.5 KB, the longer statement costing more than the saved round trip)
+and `Foreign Keys=True` in the connection string in place of the per-open
+`PRAGMA` (9.31 µs against 9.33 µs, slightly more allocation).
+
+The read-only case is a busy client's steady state; the writing case is what
+the first request after each five minutes pays. The hash is not where the time
+goes: the round trips are, which is why this one is measured on a file.
+
+**Relay intake and PDFs.** What `POST /inbound/email` does before it parses a
+word: buffer the body while hashing it, verify the signature over the digest,
+load the MIME.
+
+| Message | buffer + SHA-256 | `Verify` | `MimeMessage.LoadAsync` | all three |
+|---:|---:|---:|---:|---:|
+| 0.1 MB | 42.1 µs · 192.7 KB | 0.45 µs · 784 B | 31.3 µs · 123.0 KB | 73.2 µs · 316.4 KB |
+| 1 MB | 468 µs · 1.9 MB | 0.45 µs · 784 B | 248 µs · 1.0 MB | 664 µs · 3.0 MB |
+| 25 MB | 12.2 ms · 63.9 MB | 0.45 µs · 784 B | 7.78 ms · 24.8 MB | 19.4 ms · 88.8 MB |
+
+The relay and the Gmail receiver load the MIME with `persistent: true`, since
+the stream is an in-memory buffer that outlives the parse: the entities read in
+place instead of each copying its slice. Same machine, short job, `LoadAsync`
+alone:
+
+| Message | default | `persistent: true` |
+|---:|---:|---:|
+| 0.1 MB | 33.4 µs · 123.0 KB | 22.7 µs · 22.8 KB |
+| 1 MB | 258 µs · 1036 KB | 146 µs · 38.2 KB |
+| 25 MB | 7.93 ms · 24.8 MB | 3.35 ms · 450 KB |
+
+The "all three" column above predates this change; the MIME share of it falls
+by the same amount.
+
+At the relay's 25 MB ceiling a request allocates 3.6× its size. The endpoint
+checks that its headers are present and fresh before reading the body, but only
+the HMAC over the body can prove it genuine, so a caller without the secret
+still gets the first column: 12 ms and 64 MB per request, bounded by the
+endpoint's concurrency limit (eight at a time by default). Only a signed
+message reaches the MIME load.
+
+| | Median | Allocated |
+|---|---:|---:|
+| `PdfTextExtractor`, one-page contabile | 33.4 µs | 158.8 KB |
+| `PdfAttachmentText`: find the part, decode, extract | 33.5 µs | 160.4 KB |
+
+The PDF is hand-built with a text layer and no fonts or images, so these are a
+floor; a bank's own contabile will cost more.
+
+**Inbox key.** The key that recognises a stored message again is a SHA-256
+over sender, subject, time and body, fed to `IncrementalHash` in 4 KB chunks
+instead of one interpolated string and its UTF-8 copy (same digest, checked by
+the benchmark's setup). Short job:
+
+| Body | string + array | incremental |
+|---:|---:|---:|
+| 5 000 chars | 8.8 µs · 15.6 KB | 2.3 µs · 520 B |
+| 1 000 000 chars | 892 µs · 3.0 MB | 895 µs · 520 B |
+
+The time is a wash at a megabyte, where hashing dominates; the allocation is
+what goes, and a hostile body no longer puts three megabytes on the large
+object heap per message.
+
+**HTML, realistic and hostile.** Flattening alone and the whole
+`SemanticEmailParser.Parse`, on a notification of the size a marketing-heavy
+bank sends and on markup chosen to make the old patterns quadratic.
+
+| Input | `ToPlainText` | `Parse` |
+|---|---:|---:|
+| realistic notification, 100 KB | 234 µs · 937 KB | 2.93 ms · 3.7 MB |
+| 10 000 unclosed `<style>`, 70 KB | 334 µs · 157 KB | 364 µs · 171 KB |
+| 100 000 `<` and no `>`, 100 KB | 1.90 ms · 782 KB | 2.32 ms · 1.5 MB |
+
+The realistic notification's 3 ms is the semantic pass reading 100 KB of
+boilerplate, not the flattening. The hostile inputs cost what their length costs.
+Before Phase 0 the first of them did not finish in two seconds, and `--check`
+fails if it stops finishing in that time again.
+
+**Parsing with a source's labels and templates.** The message is worded so that
+no generic pattern reads it and only the second of two templates does.
+
+| | Median | Allocated |
+|---|---:|---:|
+| generic patterns only (no source) | 0.56 µs | 1.6 KB |
+| source labels + two templates | 3.2 µs | 4.0 KB |
+| hybrid, source labels + two templates | 52.8 µs | 47.5 KB |
+| compile both templates (done per message) | 0.21 µs | 440 B |
+| one label regex, cached | 0.54 µs | 448 B |
+| one label regex, first sight (built on the call) | 904 µs | 1.1 MB |
+
+Once its patterns exist, configuration costs a few microseconds. The first time
+a process meets a label it builds a non-backtracking regex, about a millisecond
+and a megabyte each. A long-running API pays that once per label; a worker that
+starts fresh on every tick pays it again every tick, for each label it tries.
+
+**The payer page.** `GET /pay/{token}` below the HTTP layer: normalize the token
+as typed, find the payment, resolve the account to pay into, build the minimal
+public response, on a fresh DbContext as a request gets.
+
+| | Median | Allocated |
+|---|---:|---:|
+| payment, then the owner's default account | 39.5 µs | 56.8 KB |
+| payment, then the account it names | 40.0 µs | 58.1 KB |
+| unknown token: the payment lookup alone | 24.9 µs | 44.1 KB |
+
+**JSON.** A page of 100 payment responses, reflection-based
+`System.Text.Json` as the API runs it (web defaults, `JsonStringEnumConverter`)
+against a source-generated `JsonSerializerContext` defined in the benchmark
+project only. Both write the same 48 KB, byte for byte. The API now registers
+its own context (`StoCashJsonContext`, every type in `StoCash.Api.Contracts`
+plus the arrays the list routes return) ahead of the reflection resolver, for
+the allocation and trim/AOT reasons below, not for speed.
+
+| | Median | Allocated |
+|---|---:|---:|
+| reflection + `JsonStringEnumConverter` (as the API) | 23.7 µs | 312 B |
+| source-generated `JsonSerializerContext` | 26.4 µs | 0 B |
+
+Source generation is not faster here: it is about a tenth slower, and what it
+removes is 312 B per call and the trim and AOT warnings. A throwaway probe with
+the generator's serialization fast path, and with enums as numbers, measured the
+same, so this is not a configuration artefact.
+
+The Request Delegate Generator is on for `StoCash.Api` (endpoint delegates are
+built at compile time rather than on the first request). It was not measured
+separately: the benchmarks cover no routing path, so no figure is claimed.
 
 **What a worker tick pays.** The worker is `docker run --rm` from a systemd
 timer, so it amortises nothing across runs:
 
 | | Steady state | Cold process |
 |---|---:|---:|
-| train the classifiers | 222 µs | 8.9 ms |
-| train + first notification | 540 µs | 30.3 ms |
+| train the classifiers | 229 µs | 8.9 ms |
+| train + first notification | 510 µs | 29.9 ms |
 
 The gap is JIT, not model building — which is why both are reported. Steady
 state comes from BenchmarkDotNet; the cold column is the median of 12 fresh
@@ -325,13 +514,15 @@ processes (`-- --cold`), because a harness that warms up cannot measure a
 process that never gets to.
 
 Caveats worth knowing before quoting any of this. Settling a payment is not
-repeatable — the second call takes the `AlreadyPaid` path — so the matching
-benchmarks run one invocation per iteration and rebuild their fixture between
-them. That is the correct measurement and a noisy one: standard deviation runs
-20–30% of the mean, which is why the table above is rounded rather than
-precise. Allocations have no such
-problem and are the sturdier signal. The database is SQLite in memory; a
-file-backed one on a real VPS adds its own I/O.
+repeatable — the second call takes the `AlreadyPaid` path — so the matching,
+ingestion and scope-load benchmarks run one invocation per iteration and
+rebuild their fixture between them. That is the correct measurement and a noisy
+one, and it interacts with the JIT: with one call per iteration a method is
+promoted to optimized code only slowly, so those jobs start call counting at
+once and warm up for dozens of iterations (`bench/CLAUDE.md` has the detail).
+The figures are the settled, optimized-code ones — what a long-running API
+pays — and the cold row above is the other end. A file-backed database on a
+real VPS adds its own I/O to everything measured here on SQLite in memory.
 
 ---
 
@@ -439,18 +630,29 @@ the operator owns the mailbox, and there is no untrusted hop to attribute.
 2. The user adds that address in Gmail (Settings → Forwarding and POP/IMAP).
 3. Google mails a confirmation code to it. StoCash intercepts the message,
    stores the code on that mailbox, and `GET /connected-mailboxes/{id}` shows
-   it. This is the step a shared destination made impossible: the code arrives
+   it; the whole message is also in the owner's sto.cash inbox,
+   `GET /connected-mailboxes/{id}/inbox`. This is the step a shared destination made impossible: the code arrives
    at the address, so with one address for everybody there was nothing saying
    whose setup it belonged to.
 4. The user pastes the code into Gmail. The address is now verified, and only
    now will a filter's `forwardTo` action actually run.
-5. `POST /notification-sources` and `GET /notification-sources/{id}/filter` —
-   the user imports the filter.
-6. `POST /notification-sources/{id}/send-probe` — **now** the probe goes out.
-   It returns through the filter and moves the source to `Connected`.
+5. The user writes the forwarding filter in Gmail by hand, and says how it
+   picks the mail: `PUT /connected-mailboxes/{id}/probe-keywords` with the
+   words it looks for (at most 5 lines of 60 characters), or none when it
+   lets the `[StoCash-Verify]` marker through as an OR. A ready-made filter,
+   `GET /connected-mailboxes/{id}/filter`, is optional.
+6. `POST /connected-mailboxes/{id}/send-probe` — **now** the probe goes out,
+   carrying the declared words. It returns through the filter and moves the
+   mailbox, and every bank on it, to `Connected`. No bank is needed for this.
 
-Steps 1–4 happen once per mailbox; adding a second bank re-enters at step 5,
-which is the whole reason the address is per mailbox rather than per source.
+Steps 1–4 happen once per mailbox, which is the whole reason the address is
+per mailbox rather than per source. Accounts are linked afterwards:
+`PUT /payout-accounts/{id}/detection` finds or registers the bank's source on
+the chosen mailbox — two accounts at one bank share it, since its mail rarely
+says which account — and a source on a connected mailbox is `Connected` at
+once. The probe only proves the forwarding; `firstNotificationAt` on a source
+is set by the first message from the bank's own sender, which is what proves
+the filter catches it.
 
 A Workspace tenant may forbid external forwarding, in which case the
 confirmation of step 3 is never delivered and nothing reports a failure. Once
@@ -518,6 +720,10 @@ Revocation takes effect on the next request.
 secret (`sk_…`) **once**, scoped and optionally expiring, used as a bearer
 token exactly like a session. This is the Stripe/GitHub model, with the same
 guardrails — scannable prefix, scopes, last-used tracking, instant revocation.
+A scope is `{area}:read` or `{area}:write` for `payments` (requests and
+recurring ones), `accounts`, `mailboxes` and `profile`; write does not imply
+read, an unknown scope is refused, and a key with none is unrestricted. No key
+can manage keys or rotate the webhook secret: that takes the owner's session.
 
 **Google and GitHub.** Authorization-code + PKCE, written directly rather than
 via the framework handlers. An external identity may open a new account freely,
@@ -540,24 +746,28 @@ through a provider that already verified the address skips it.
 |---|---|
 | `POST /auth/register` · `/sign-in` · `/sign-out` · `/sign-out-everywhere` | Accounts and sessions |
 | `GET /auth/me` · `/verify-email` · `POST /auth/resend-verification` | |
+| `GET /me/summary` | The caller's counts — payments in total and by status, those needing review, payout accounts, connected mailboxes — so a client does not download lists to count them (a session only, not an API key) |
 | `GET /auth/providers` · `/auth/{provider}/start` · `/callback` | External sign-in |
 | `POST /api-keys` · `GET /api-keys` · `POST /api-keys/{id}/revoke` | API keys |
 | `GET /webhooks/secret` · `POST /webhooks/secret/rotate` | Callback signing key |
-| `POST /payments` · `GET /payments` · `/payments/{id}` | Payments, newest first (accepts `description`, `callbackUrl`; `?offset=&limit=` reads a page, at most 100) |
+| `POST /payments` · `GET /payments` · `/payments/{id}` | Payments, newest first (accepts `description`, `callbackUrl`; [paged](#paging)) |
 | `POST /payments/{id}/confirm-paid` · `/dismiss-review` | Manual review |
-| `POST /connected-mailboxes` · `GET` · `/{id}` | Mailboxes, and their ingest addresses |
-| `POST /notification-sources` · `GET` · `/{id}` · `/{id}/filter` | Bank onboarding |
-| `POST /notification-sources/{id}/send-probe` | "I have installed the filter" |
+| `POST /connected-mailboxes` · `GET` · `/{id}` · `DELETE /{id}` | Mailboxes, and their ingest addresses; removing a forwarding one takes its banks and inbox (409 for a direct one: disconnect it) |
+| `GET /connected-mailboxes/{id}/filter` | Optional ready-made rule for every bank on the mailbox (409 with no bank yet) |
+| `PUT /connected-mailboxes/{id}/probe-keywords` · `POST /connected-mailboxes/{id}/send-probe` | The words the owner's filter looks for; "my filter is in place" (rate limited) |
+| `GET /connected-mailboxes/{id}/inbox` | What reached the address and what became of it, newest first ([paged](#paging); the newest 50 without paging); only a provider message keeps its body (7 days); entries last 30 days |
+| `POST /notification-sources` · `GET` · `/{id}` · `/{id}/filter` · `DELETE /{id}` | Bank senders behind detection (idempotent per mailbox and sender) |
 | `POST /notification-sources/{id}/templates` · `GET` · `DELETE` | Extraction templates |
 | `POST /payout-accounts` · `GET` · `PUT /{id}` · `/{id}/default` · `DELETE /{id}` | Where money arrives |
+| `PUT /payout-accounts/{id}/detection` · `DELETE` | Automatic detection for the account, from its bank's mail to one mailbox |
 | `GET /payout-accounts/{id}/wallet-pass` · `GET /wallet/status` | The account as an Apple Wallet pass (501 without a Pass Type ID certificate) |
-| `GET /payments/{id}/activity` | What happened on the payment's link |
+| `GET /payments/{id}/activity` | What happened on the payment's link, newest first ([paged](#paging)) |
 | `POST /payments/{id}/mark-paid` · `GET /payments/{id}/notices` | Settle by hand; the emails a payment caused |
-| `POST /schedules` · `GET` · `/{id}` · `/{id}/payments` · `POST /{id}/pause` · `/resume` · `/end` | Recurring requests (`GET` also pages with `?offset=&limit=`) |
+| `POST /schedules` · `GET` · `/{id}` · `/{id}/payments` · `POST /{id}/pause` · `/resume` · `/end` | Recurring requests, newest first; the list and a schedule's instalments are [paged](#paging) |
 | `GET /profile` · `PUT /profile` · `PUT /profile/passcode` · `GET /profile/slug-availability` | The owner's public link |
 | `GET /profile/avatar` · `PUT` · `DELETE` | The profile photo: a JPEG or PNG body, at most 512 KB (413 beyond) |
 | `GET /u/{slug}` · `/u/{slug}/avatar` · `POST /u/{slug}/unlock` | **Public** — the profile page, its photo, and its optional security code |
-| `GET /pay/{token}` · `POST /pay/{token}/events` | **Public** — the payer's view and their activity, rate limited |
+| `GET /pay/{token}` · `POST /pay/{token}/events` | **Public** — the payer's view and their activity, rate limited; a payment keeps at most 100 events |
 | `POST /inbound/email` | **Relay only** — raw MIME pushed by the Cloudflare Email Worker, HMAC-signed |
 | `POST /dev/email/simulate` · `/dev/email/send-test` | **Development only** |
 
@@ -574,6 +784,25 @@ the description the owner wrote for the payer — and never the owner's fields, 
 it by default. It is rate limited because a token is 40 bits: enough that
 enumeration is impractical, but only while the request rate is capped.
 
+### Paging
+
+The lists that grow — payments, a payment's activity, a mailbox's inbox,
+schedules and a schedule's instalments — are read a page at a time, in the
+database:
+
+| | |
+|---|---|
+| `?limit=` | Rows in the page, 1–200 (100 when only a cursor is given) |
+| `?cursor=` | Where to continue, exactly as the previous page returned it |
+| `X-Next-Cursor` | Response header: the cursor of the following page, absent on the last |
+
+The body is still a plain JSON array, and a request with neither parameter gets
+the whole list as before (the inbox: its newest 50). A cursor is opaque — a
+position, not an offset — so rows created while a client reads are never
+skipped or repeated; one the API never issued is a `400`. `?offset=` remains on
+`/payments` and `/schedules` for clients that page by position, and gives way
+to a cursor.
+
 ### Postman
 
 [`postman/StoCash.postman_collection.json`](postman/) is a runnable end-to-end
@@ -589,8 +818,19 @@ npx newman run postman/StoCash.postman_collection.json \
   --env-var baseUrl=http://localhost:5145
 ```
 
-145 requests, 233 assertions. The dev-only folders need
-`ASPNETCORE_ENVIRONMENT=Development`.
+181 requests, 291 assertions. Run the API for it with:
+
+```bash
+ASPNETCORE_ENVIRONMENT=Development Deployment__Mode=Cloud \
+  Ingest__RelaySecret=development-only-relay-secret-not-a-secret \
+  RateLimits__AuthPerMinute=1000 \
+  dotnet run --project src/StoCash --launch-profile http
+```
+
+The dev-only folders need Development; the relay and connected-mailbox
+folders describe Cloud mode and sign with the development relay secret (a
+`.env` value overrides `appsettings.Development.json`, so set it here); the
+suite signs in more often than the default ten a minute allow.
 
 ---
 
@@ -622,12 +862,20 @@ put there to authenticate the call — is passed through untouched.
 Substituted values are percent-encoded: a value carrying an `&` would otherwise
 inject a query parameter your endpoint never expected.
 
-**Guarantees, and the lack of them.** A callback fires once, on the transition
-to `Paid` — replaying the same notification reports `AlreadyPaid` and does not
-call again. A failed call is logged and leaves the payment `Paid`: your server
-being down cannot undo a reconciliation. There is **no retry** — the outcome is
+**Guarantees, and the lack of them.** A callback is queued once, by the
+notification that moves the payment to `Paid` — replaying the same notification
+reports `AlreadyPaid` and queues nothing, and a payment you settle by hand
+(`mark-paid`, `confirm-paid`) queues none. It is made **after** the mail that
+settled the payment has been processed — after the whole batch in a worker run,
+right after the message on the relay — with a 5-second timeout, so a slow
+destination never holds mail up. A failed call (an error status, a timeout, a
+refused destination) leaves the payment `Paid` and is **tried again by each
+following worker run, up to 24 times**, then given up. Two processes that find
+the same callback owed do not both make it, but a call you answered with an
+error may have been acted on, so make the endpoint idempotent. The outcome is
 visible as `callbackNotifiedAt` on the payment, so polling `GET /payments/{id}`
-remains the fallback.
+remains the fallback. Payments settled before callbacks were queued are not
+retried.
 
 **Verifying the call.** Issue a signing key for your account first — deliveries
 made before you do carry no signature at all:
@@ -722,6 +970,11 @@ nothing .NET is resident.
 | `stocash` (API) | resident | `docker compose up -d` |
 | `stocash-worker` | one run, then exits | systemd timer (5 min) → `docker run --rm` |
 | `stocash-worker collect` | one run, then exits | systemd timer (hourly) → `docker run --rm` |
+
+The hourly `collect` run also does the housekeeping: pending requests past their
+deadline become Expired (without waiting for a notification to reach them — and
+money the bank sent before the deadline still settles them), and expired
+sessions, sign-in attempts and verification links are removed.
 
 This is what makes moving from polling to an event-driven trigger (Gmail →
 Pub/Sub → HTTP) a change of caller rather than a rewrite. See
@@ -906,9 +1159,10 @@ kind and a timestamp — no IP address, no user agent, nothing identifying a
 device. That is a deliberate ceiling, not a gap to fill later.
 
 It is also the only write in the API an unauthenticated caller can make, which
-shapes it: it is rate limited like the read beside it, and it lands in its own
-table with its own vocabulary so an "opened" event is structurally incapable of
-looking like a reconciliation.
+shapes it: it is rate limited like the read beside it, a payment keeps at most
+100 events (later ones are dropped, with the same answer), and it lands in its
+own table with its own vocabulary so an "opened" event is structurally
+incapable of looking like a reconciliation.
 
 ---
 

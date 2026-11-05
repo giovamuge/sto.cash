@@ -3,6 +3,7 @@ import type {
 	EmailConnectionState,
 	PaymentStatus,
 } from "@/lib/api/types"
+import type { BankStatus } from "@/lib/mailboxes/bank-status"
 
 /**
  * Status is never colour alone: each badge also carries its own text, so it
@@ -24,6 +25,13 @@ const CONNECTION_TONE: Record<EmailConnectionState, string> = {
 	Pending: "bg-paper-50 text-ink",
 	Connected: "bg-moss text-paper-50",
 	Disconnected: "bg-ink text-paper-100",
+}
+
+const BANK_TONE: Record<BankStatus, string> = {
+	setup: "bg-honey text-ink",
+	waiting: "bg-paper-50 text-ink",
+	receiving: "bg-moss text-paper-50",
+	disconnected: "bg-ink text-paper-100",
 }
 
 export function Badge({
@@ -75,27 +83,16 @@ export function ConnectionStateBadge({
 	)
 }
 
-/** The small chip naming a source inside an account row. */
-export function SourceChip({
-	name,
-	state,
+export function BankStatusBadge({
+	status,
 	label,
 }: {
-	name: string
-	state: EmailConnectionState
+	status: BankStatus
 	label: string
 }) {
 	return (
-		<span className="inline-flex items-center gap-1.5 rounded-full border-2 border-ink bg-paper-50 px-2.5 py-1 text-xs font-bold">
-			{name}
-			<span
-				className={cn(
-					"rounded-full px-1.5 py-px text-2xs",
-					CONNECTION_TONE[state],
-				)}
-			>
-				{label.toUpperCase()}
-			</span>
-		</span>
+		<Badge className={BANK_TONE[status]}>
+			{label.toUpperCase()}
+		</Badge>
 	)
 }

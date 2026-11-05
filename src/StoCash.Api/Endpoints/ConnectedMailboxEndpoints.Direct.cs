@@ -1,9 +1,7 @@
 using System.Security.Claims;
-using Microsoft.EntityFrameworkCore;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.Mailboxes;
-using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Api.Endpoints;
 
@@ -22,7 +20,10 @@ public static partial class ConnectedMailboxEndpoints
 	private static void MapDirect(RouteGroupBuilder group)
 	{
 		group.MapPost("/gmail/authorize", AuthorizeGmailAsync);
-		group.MapGet("/gmail/callback", GmailCallbackAsync).AllowAnonymous();
+		group
+			.MapGet("/gmail/callback", GmailCallbackAsync)
+			.AllowAnonymous()
+			.RequireRateLimiting(ExternalAuthEndpoints.RateLimitPolicy);
 		group.MapGet("/{id:guid}/direct", DirectStatusAsync);
 		group.MapDelete("/{id:guid}/direct", DisconnectDirectAsync);
 	}
@@ -30,19 +31,22 @@ public static partial class ConnectedMailboxEndpoints
 	private static async Task<IResult> AuthorizeGmailAsync(
 		GmailAuthorizeRequest request,
 		ClaimsPrincipal principal,
-		GmailConnectionService gmail
+		GmailConnectionService gmail,
+		CancellationToken cancellationToken
 	)
 	{
 		var url = await gmail.StartAsync(
 			principal.RequireUserId(),
 			request.ReturnUrl,
-			request.LoginHint
+			request.LoginHint,
+			cancellationToken
 		);
 
 		return url is null
-			? TypedResults.Problem(
-				"Gmail connection needs OAuth__Google and Security__EncryptionKey.",
-				statusCode: StatusCodes.Status501NotImplemented
+			? ApiProblem.Create(
+				StatusCodes.Status501NotImplemented,
+				"gmail_not_configured",
+				"Gmail connection needs OAuth__Google and Security__EncryptionKey."
 			)
 			: TypedResults.Ok(new GmailAuthorizeResponse(url));
 	}
@@ -51,7 +55,8 @@ public static partial class ConnectedMailboxEndpoints
 		string? code,
 		string? state,
 		string? error,
-		GmailConnectionService gmail
+		GmailConnectionService gmail,
+		CancellationToken cancellationToken
 	)
 	{
 		// The owner declined on Google's screen: routine, not a fault.
@@ -60,7 +65,7 @@ public static partial class ConnectedMailboxEndpoints
 			return TypedResults.BadRequest(new GmailCallbackResponse("declined", null, null));
 		}
 
-		var outcome = await gmail.CompleteAsync(code, state);
+		var outcome = await gmail.CompleteAsync(code, state, cancellationToken);
 		var status = outcome.Status switch
 		{
 			GmailConnectStatus.Connected => "connected",
@@ -79,18 +84,15 @@ public static partial class ConnectedMailboxEndpoints
 	private static async Task<IResult> DirectStatusAsync(
 		Guid id,
 		ClaimsPrincipal principal,
-		ConnectedMailboxService mailboxes,
-		StoCashDbContext db
+		MailboxQueries queries,
+		CancellationToken cancellationToken
 	)
 	{
-		if (await mailboxes.GetAsync(principal.RequireUserId(), id) is null)
-		{
-			return TypedResults.NotFound();
-		}
-
-		var credential = await db
-			.MailboxCredentials.AsNoTracking()
-			.SingleOrDefaultAsync(entry => entry.MailboxId == id);
+		var credential = await queries.GetDirectCredentialAsync(
+			principal.RequireUserId(),
+			id,
+			cancellationToken
+		);
 		return credential is null
 			? TypedResults.NotFound()
 			: TypedResults.Ok(DirectMailboxStatusResponse.FromDomain(credential));
@@ -99,9 +101,10 @@ public static partial class ConnectedMailboxEndpoints
 	private static async Task<IResult> DisconnectDirectAsync(
 		Guid id,
 		ClaimsPrincipal principal,
-		GmailConnectionService gmail
+		GmailConnectionService gmail,
+		CancellationToken cancellationToken
 	) =>
-		await gmail.DisconnectAsync(principal.RequireUserId(), id)
+		await gmail.DisconnectAsync(principal.RequireUserId(), id, cancellationToken)
 			? TypedResults.NoContent()
 			: TypedResults.NotFound();
 }

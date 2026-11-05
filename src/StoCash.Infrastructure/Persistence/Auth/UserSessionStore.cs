@@ -90,6 +90,25 @@ public sealed class UserSessionStore(SqliteConnectionFactory connections)
 		return await command.ExecuteNonQueryAsync(cancellationToken);
 	}
 
+	/// <summary>
+	/// Removes the sessions that are over: dead from their idle deadline on
+	/// (<see cref="UserSession.IsActive"/> is <c>now &lt; ExpiresAt</c>, and the
+	/// absolute ceiling is never later). A revoked one expires like any other.
+	/// </summary>
+	public async Task<int> DeleteExpiredAsync(
+		DateTimeOffset now,
+		CancellationToken cancellationToken = default
+	)
+	{
+		await using var connection = await connections.OpenAsync(cancellationToken);
+		await using var command = connection.CreateCommand();
+
+		command.CommandText = "DELETE FROM UserSessions WHERE ExpiresAt <= $now;";
+		command.Parameters.AddWithValue("$now", SqliteValues.FromTimestamp(now));
+
+		return await command.ExecuteNonQueryAsync(cancellationToken);
+	}
+
 	private static void AddParameters(SqliteCommand command, UserSession session)
 	{
 		command.Parameters.AddWithValue("$id", SqliteValues.FromGuid(session.Id));

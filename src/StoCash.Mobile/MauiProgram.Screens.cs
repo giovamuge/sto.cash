@@ -50,12 +50,12 @@ public static partial class MauiProgram
 		));
 		services.AddTransient(s => new ProfileEditPage(s.GetRequiredService<LinkViewModel>()));
 
-		// Transient: no longer a tab's root but a page opened from Accounts,
-		// pushed and popped like any other detail.
-		services.AddTransient(s => new DetectionScreen(
-			s.GetRequiredService<DetectionViewModel>(),
+		// Transient: pushed from Settings, like any other detail.
+		services.AddTransient(s => new MailScreen(
+			s.GetRequiredService<MailViewModel>(),
 			s.GetRequiredService<Func<ConnectScreen>>(),
-			s.GetRequiredService<Func<SourceDetailScreen>>()
+			s.GetRequiredService<Func<SourceDetailScreen>>(),
+			s.GetRequiredService<Func<PaymentDetailScreen>>()
 		));
 
 		// Transient: pushed from the Profile tab's gear, not a tab of its own.
@@ -63,7 +63,7 @@ public static partial class MauiProgram
 			s.GetRequiredService<ProfileViewModel>(),
 			s.GetRequiredService<Func<ProfileScreen>>(),
 			s.GetRequiredService<Func<DevelopersScreen>>(),
-			s.GetRequiredService<Func<DetectionScreen>>()
+			s.GetRequiredService<Func<MailScreen>>()
 		));
 
 		services.AddTransient(s => new ProfileScreen(s.GetRequiredService<ProfileViewModel>()));
@@ -86,10 +86,14 @@ public static partial class MauiProgram
 			s.GetRequiredService<Func<PaymentDetailScreen>>()
 		));
 
-		services.AddTransient(s => new ConnectScreen(s.GetRequiredService<ConnectViewModel>()));
+		services.AddTransient(s => new ConnectScreen(
+			s.GetRequiredService<ConnectViewModel>(),
+			s.GetRequiredService<Func<PaymentDetailScreen>>()
+		));
 
 		services.AddTransient(s => new SourceDetailScreen(
-			s.GetRequiredService<SourceDetailViewModel>()
+			s.GetRequiredService<SourceDetailViewModel>(),
+			s.GetRequiredService<Func<PaymentDetailScreen>>()
 		));
 
 		services.AddTransient(s => new RequestPage(
