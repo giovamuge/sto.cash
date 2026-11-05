@@ -10,8 +10,9 @@ namespace StoCash.Application.Identity;
 /// This runs on every authenticated request, so it is the one path worth
 /// keeping tight.
 ///
-/// The credential's prefix decides which store to ask, so a request costs one
-/// indexed lookup rather than a probe of every credential table. Returning
+/// The credential's prefix decides which store to ask, so a request costs two
+/// indexed lookups (the credential, then its user) rather than a probe of
+/// every credential table. Returning
 /// null for anything unrecognized keeps a malformed header — routine traffic
 /// on any public endpoint — off the exception path.
 /// </summary>

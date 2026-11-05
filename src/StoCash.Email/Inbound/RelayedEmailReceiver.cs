@@ -51,7 +51,10 @@ public sealed class RelayedEmailReceiver(
 			return MessageIngestionResult.Unattributable;
 		}
 
-		var mime = await MimeMessage.LoadAsync(rawMime, cancellationToken);
+		// Persistent: the entities read from the buffer in place instead of
+		// each copying its slice. The buffer outlives this call (the endpoint
+		// disposes it), and the message is read out before then.
+		var mime = await MimeMessage.LoadAsync(rawMime, persistent: true, cancellationToken);
 		var (message, unreadable) = await MimeEmail.ReadAsync(
 			mime,
 			envelopeRecipient,

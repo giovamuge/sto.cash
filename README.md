@@ -354,6 +354,12 @@ stored deadline (session) or last use (key) has moved by the five-minute
 | API key (two lookups) | 8.9 µs | 5.4 KB |
 | API key, last use recorded (adds an `UPDATE`) | 41.6 µs | 9.2 KB |
 
+Two changes were tried and dropped because they did not measure as faster:
+reading the session and its user in one `JOIN` (10.2 µs · 6.5 KB against
+9.3 µs · 5.5 KB, the longer statement costing more than the saved round trip)
+and `Foreign Keys=True` in the connection string in place of the per-open
+`PRAGMA` (9.31 µs against 9.33 µs, slightly more allocation).
+
 The read-only case is a busy client's steady state; the writing case is what
 the first request after each five minutes pays. The hash is not where the time
 goes: the round trips are, which is why this one is measured on a file.
@@ -367,6 +373,20 @@ load the MIME.
 | 0.1 MB | 42.1 µs · 192.7 KB | 0.45 µs · 784 B | 31.3 µs · 123.0 KB | 73.2 µs · 316.4 KB |
 | 1 MB | 468 µs · 1.9 MB | 0.45 µs · 784 B | 248 µs · 1.0 MB | 664 µs · 3.0 MB |
 | 25 MB | 12.2 ms · 63.9 MB | 0.45 µs · 784 B | 7.78 ms · 24.8 MB | 19.4 ms · 88.8 MB |
+
+The relay and the Gmail receiver load the MIME with `persistent: true`, since
+the stream is an in-memory buffer that outlives the parse: the entities read in
+place instead of each copying its slice. Same machine, short job, `LoadAsync`
+alone:
+
+| Message | default | `persistent: true` |
+|---:|---:|---:|
+| 0.1 MB | 33.4 µs · 123.0 KB | 22.7 µs · 22.8 KB |
+| 1 MB | 258 µs · 1036 KB | 146 µs · 38.2 KB |
+| 25 MB | 7.93 ms · 24.8 MB | 3.35 ms · 450 KB |
+
+The "all three" column above predates this change; the MIME share of it falls
+by the same amount.
 
 At the relay's 25 MB ceiling a request allocates 3.6× its size. The endpoint
 checks that its headers are present and fresh before reading the body, but only
@@ -382,6 +402,20 @@ message reaches the MIME load.
 
 The PDF is hand-built with a text layer and no fonts or images, so these are a
 floor; a bank's own contabile will cost more.
+
+**Inbox key.** The key that recognises a stored message again is a SHA-256
+over sender, subject, time and body, fed to `IncrementalHash` in 4 KB chunks
+instead of one interpolated string and its UTF-8 copy (same digest, checked by
+the benchmark's setup). Short job:
+
+| Body | string + array | incremental |
+|---:|---:|---:|
+| 5 000 chars | 8.8 µs · 15.6 KB | 2.3 µs · 520 B |
+| 1 000 000 chars | 892 µs · 3.0 MB | 895 µs · 520 B |
+
+The time is a wash at a megabyte, where hashing dominates; the allocation is
+what goes, and a hostile body no longer puts three megabytes on the large
+object heap per message.
 
 **HTML, realistic and hostile.** Flattening alone and the whole
 `SemanticEmailParser.Parse`, on a notification of the size a marketing-heavy

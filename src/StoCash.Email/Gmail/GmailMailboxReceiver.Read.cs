@@ -55,7 +55,9 @@ public sealed partial class GmailMailboxReceiver
 		foreach (var (internalDate, raw) in fetched.OrderBy(entry => entry.InternalDate))
 		{
 			using var stream = new MemoryStream(raw, writable: false);
-			var mime = await MimeMessage.LoadAsync(stream, cancellationToken);
+			// Persistent: read in place from the buffer, which lives to the
+			// end of this iteration.
+			var mime = await MimeMessage.LoadAsync(stream, persistent: true, cancellationToken);
 			var (message, unreadable) = await MimeEmail.ReadAsync(mime, label, cancellationToken);
 			if (unreadable > 0)
 			{
