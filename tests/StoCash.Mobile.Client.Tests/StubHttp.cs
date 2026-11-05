@@ -6,7 +6,11 @@ namespace StoCash.Mobile.Client.Tests;
 /// <summary>
 /// Answers with a canned response, or throws the way a dead network does.
 /// </summary>
-internal sealed class StubHttp(HttpStatusCode status, string body = "") : HttpMessageHandler
+internal sealed class StubHttp(
+	HttpStatusCode status,
+	string body = "",
+	params (string Name, string Value)[] headers
+) : HttpMessageHandler
 {
 	private readonly Exception? _failure;
 
@@ -32,10 +36,16 @@ internal sealed class StubHttp(HttpStatusCode status, string body = "") : HttpMe
 			throw _failure;
 		}
 
-		return new HttpResponseMessage(status)
+		var response = new HttpResponseMessage(status)
 		{
 			Content = new StringContent(body, Encoding.UTF8, "application/json"),
 		};
+		foreach (var (name, value) in headers)
+		{
+			response.Headers.Add(name, value);
+		}
+
+		return response;
 	}
 
 	internal static StoCashApiClient Client(HttpMessageHandler handler, string? token = null) =>

@@ -26,6 +26,7 @@ public sealed record ProbeKeywordsRequest(IReadOnlyList<string> Keywords);
 /// </param>
 public sealed record InboxEntryResponse(
 	Guid Id,
+	Guid ConnectedMailboxId,
 	string From,
 	string? Subject,
 	DateTimeOffset ReceivedAt,
@@ -35,6 +36,9 @@ public sealed record InboxEntryResponse(
 	Guid? NotificationSourceId,
 	string? Body
 );
+
+/// <summary>One page of the unified inbox, and where the next one starts (null on the last).</summary>
+public sealed record InboxPage(IReadOnlyList<InboxEntryResponse> Entries, string? Next);
 
 public sealed record CreateConnectedMailboxRequest(string Address, FilterFormat Provider);
 

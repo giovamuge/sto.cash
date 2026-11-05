@@ -16,6 +16,7 @@ namespace StoCash.Api.Contracts;
 /// </param>
 public sealed record InboxEntryResponse(
 	Guid Id,
+	Guid ConnectedMailboxId,
 	string From,
 	string? Subject,
 	DateTimeOffset ReceivedAt,
@@ -29,6 +30,7 @@ public sealed record InboxEntryResponse(
 	public static InboxEntryResponse FromDomain(InboxEntry entry, DateTimeOffset now) =>
 		new(
 			entry.Id,
+			entry.ConnectedMailboxId,
 			entry.From,
 			entry.Subject,
 			entry.ReceivedAt,

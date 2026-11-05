@@ -41,6 +41,23 @@ internal sealed partial class MailScreen
 				}
 			);
 		}
+
+		if (model.Next is not null)
+		{
+			_page.Children.Add(
+				Rows.Group(
+					null,
+					null,
+					Rows.Action(Strings.Web("common.older"), () => _ = LoadMoreAsync())
+				)
+			);
+		}
+	}
+
+	private async Task LoadMoreAsync()
+	{
+		await model.LoadMoreAsync();
+		Render();
 	}
 
 	private Task OpenPaymentAsync(Guid id)

@@ -43,7 +43,10 @@ internal sealed class MailViewModel(StoCashApiClient api, ISessionFlow flow)
 			Mailboxes = await mailboxes;
 			Sources = await sources;
 			Accounts = await accounts;
-			Inboxes = [.. Mailboxes.Zip(await Task.WhenAll(Mailboxes.Select(ReadInboxAsync)))];
+			_entries = [];
+			Next = null;
+			await ReadInboxPageAsync(null);
+			Group();
 		}
 		catch (ApiException failure) when (failure.IsUnauthorized)
 		{
@@ -55,19 +58,64 @@ internal sealed class MailViewModel(StoCashApiClient api, ISessionFlow flow)
 		}
 	}
 
-	private async Task<IReadOnlyList<InboxEntryResponse>> ReadInboxAsync(
-		ConnectedMailboxResponse mailbox
-	)
+	/// <summary>Where the next page of the inbox starts; null when there is none.</summary>
+	public string? Next { get; private set; }
+
+	private List<InboxEntryResponse> _entries = [];
+
+	/// <summary>The next page of the inbox, added under the ones shown.</summary>
+	public async Task LoadMoreAsync()
+	{
+		if (Next is not { } cursor)
+		{
+			return;
+		}
+
+		try
+		{
+			await ReadInboxPageAsync(cursor);
+			Group();
+		}
+		catch (ApiException failure) when (failure.IsUnauthorized)
+		{
+			await flow.LeftAsync();
+		}
+		catch (Exception)
+		{
+			Failed = true;
+		}
+	}
+
+	/// <summary>
+	/// One read for every mailbox, newest first, ordered by the API. Best
+	/// effort: an inbox that cannot be read is left as it is rather than
+	/// failing the rest.
+	/// </summary>
+	private async Task ReadInboxPageAsync(string? cursor)
 	{
 		try
 		{
-			return await api.GetMailboxInboxAsync(mailbox.Id);
+			var page = await api.ListInboxAsync(cursor);
+			_entries.AddRange(page.Entries);
+			Next = page.Next;
 		}
 		catch (ApiException failure) when (!failure.IsUnauthorized)
 		{
-			return [];
+			Next = null;
 		}
 	}
+
+	/// <summary>The screen shows one group per email; each keeps the API's order.</summary>
+	private void Group() =>
+		Inboxes = [
+			.. Mailboxes.Select(mailbox =>
+				(
+					mailbox,
+					(IReadOnlyList<InboxEntryResponse>)
+						[.. _entries.Where(entry => entry.ConnectedMailboxId == mailbox.Id)]
+				)
+			),
+		];
 
 	/// <summary>Each account linked to the email, with the bank sender behind it.</summary>
 	public IEnumerable<(PayoutAccountResponse Account, NotificationSourceResponse Source)> Linked(

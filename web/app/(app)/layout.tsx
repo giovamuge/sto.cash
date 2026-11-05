@@ -7,25 +7,19 @@ import { ServiceUnavailable } from "@/app/(app)/service-unavailable"
 import { SESSION_EXPIRED } from "@/lib/session"
 import { ApiError, ApiUnavailableError } from "@/lib/api/client"
 import { me } from "@/lib/api/auth"
-import { listPayments } from "@/lib/api/payments"
-import { listConnectedMailboxes } from "@/lib/api/connected-mailboxes"
-import { listPayoutAccounts } from "@/lib/api/payouts"
+import { getSummary } from "@/lib/api/summary"
 
 export default async function AppLayout({
 	children,
 }: {
 	children: React.ReactNode
 }) {
-	// Everything the shell needs is asked for at once: the sidebar's counts do
-	// not depend on who the user is (the API tells them apart by the token), so
-	// they start with the session check rather than after it. Failure is
-	// swallowed: a broken count must not take down the page it decorates, and
-	// the pages below read the same lists, deduplicated per request.
-	const counts = Promise.all([
-		listPayments().catch(() => []),
-		listPayoutAccounts().catch(() => []),
-		listConnectedMailboxes().catch(() => []),
-	])
+	// The sidebar's counts do not depend on who the user is (the API tells
+	// them apart by the token), so they start with the session check rather
+	// than after it. They are counted by the API, not by downloading lists.
+	// Failure is swallowed: a broken count must not take down the page it
+	// decorates.
+	const summary = getSummary().catch(() => null)
 	const [verify, nav] = await Promise.all([
 		getTranslations("auth.verifyEmail"),
 		getTranslations("nav"),
@@ -55,7 +49,7 @@ export default async function AppLayout({
 		throw error
 	}
 
-	const [payments, accounts, mailboxes] = await counts
+	const counts = await summary
 
 	return (
 		<div className="grid min-h-dvh grid-cols-1 md:grid-cols-[268px_1fr]">
@@ -66,12 +60,10 @@ export default async function AppLayout({
 			<Sidebar
 				user={user}
 				counts={{
-					payments: payments.length,
-					accounts: accounts.length,
-					mailboxes: mailboxes.length,
-					review: payments.filter(
-						(payment) => payment.status === "NeedsReview",
-					).length,
+					payments: counts?.payments ?? 0,
+					accounts: counts?.payoutAccounts ?? 0,
+					mailboxes: counts?.connectedMailboxes ?? 0,
+					review: counts?.needingReview ?? 0,
 				}}
 			/>
 

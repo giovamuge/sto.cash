@@ -2,7 +2,8 @@ import "server-only"
 
 import { cache } from "react"
 
-import { apiFetch } from "@/lib/api/client"
+import { apiFetch, apiFetchPage } from "@/lib/api/client"
+import { pageQuery } from "@/lib/api/paging"
 import { path } from "@/lib/api/url"
 import type {
 	ConnectedMailbox,
@@ -25,6 +26,19 @@ export function getConnectedMailbox(id: string) {
 export function getMailboxInbox(id: string) {
 	return apiFetch<InboxEntry[]>(
 		path`/connected-mailboxes/${id}/inbox`,
+	)
+}
+
+/**
+ * One page of every mailbox's inbox together, newest first; `mailbox` narrows
+ * it to one. The next page starts at `next`.
+ */
+export function listInbox({
+	mailbox,
+	cursor,
+}: { mailbox?: string; cursor?: string } = {}) {
+	return apiFetchPage<InboxEntry>(
+		"/connected-mailboxes/inbox" + pageQuery({ mailbox }, cursor),
 	)
 }
 
