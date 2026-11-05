@@ -230,7 +230,19 @@ public class RulesTests
 		string from,
 		Guid? source = null,
 		InboxEntryKind kind = InboxEntryKind.Notification
-	) => new(Guid.NewGuid(), from, null, DateTimeOffset.UnixEpoch, kind, null, null, source, null);
+	) =>
+		new(
+			Guid.NewGuid(),
+			Guid.NewGuid(),
+			from,
+			null,
+			DateTimeOffset.UnixEpoch,
+			kind,
+			null,
+			null,
+			source,
+			null
+		);
 
 	/// <summary>The web tests' isUnrecognised cases.</summary>
 	[Fact]

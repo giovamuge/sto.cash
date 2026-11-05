@@ -100,11 +100,11 @@ internal sealed partial class PaymentsViewModel(StoCashApiClient api, ISessionFl
 			// Independent reads, in flight together.
 			var first = new ListPage(0, PageSize);
 			var page = ReadPageAsync(first);
-			var review = api.ListPaymentsAsync(PaymentStatus.NeedsReview);
-			await Task.WhenAll(page, review);
+			var summary = api.GetSummaryAsync();
+			await Task.WhenAll(page, summary);
 
 			var items = await page;
-			ReviewCount = (await review).Count;
+			ReviewCount = (await summary).NeedingReview;
 			Setup = View == Ledger.All && items.Count == 0 ? await ReadSetupAsync() : null;
 			if (!StartsWith(Items, items))
 			{

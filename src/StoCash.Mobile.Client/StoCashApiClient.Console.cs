@@ -55,6 +55,12 @@ public sealed partial class StoCashApiClient
 			.ConfigureAwait(false);
 	}
 
+	/// <summary>The counts beside the console's navigation, counted by the API.</summary>
+	public Task<OwnerSummaryResponse> GetSummaryAsync(
+		CancellationToken cancellationToken = default
+	) =>
+		GetAsync("/me/summary", StoCashJsonContext.Default.OwnerSummaryResponse, cancellationToken);
+
 	public async Task<PaymentResponse> GetPaymentAsync(
 		Guid id,
 		CancellationToken cancellationToken = default

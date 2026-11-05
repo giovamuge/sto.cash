@@ -39,6 +39,7 @@ namespace StoCash.Mobile.Client.Json;
 [JsonSerializable(typeof(CreateApiKeyRequest))]
 [JsonSerializable(typeof(IssuedApiKeyResponse))]
 [JsonSerializable(typeof(IngestionStatusResponse))]
+[JsonSerializable(typeof(OwnerSummaryResponse))]
 [JsonSerializable(typeof(ExtractionTemplateResponse))]
 [JsonSerializable(typeof(IReadOnlyList<ExtractionTemplateResponse>))]
 [JsonSerializable(typeof(CreateExtractionTemplateRequest))]

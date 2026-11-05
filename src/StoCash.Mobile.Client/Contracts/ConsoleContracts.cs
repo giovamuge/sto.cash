@@ -42,3 +42,13 @@ public sealed record IssuedApiKeyResponse(ApiKeyResponse Key, string Secret);
 /// </summary>
 /// <param name="DeploymentMode">"Cloud" or "SelfHosted": which onboarding steps exist.</param>
 public sealed record IngestionStatusResponse(DateTimeOffset? LastIngestedAt, string DeploymentMode);
+
+/// <summary>The counts the console shows beside its navigation, counted by the API.</summary>
+/// <param name="PaymentsByStatus">Every status by name, zero where the owner has none.</param>
+public sealed record OwnerSummaryResponse(
+	int Payments,
+	IReadOnlyDictionary<string, int> PaymentsByStatus,
+	int NeedingReview,
+	int PayoutAccounts,
+	int ConnectedMailboxes
+);

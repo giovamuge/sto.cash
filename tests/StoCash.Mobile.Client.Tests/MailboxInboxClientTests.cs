@@ -39,4 +39,56 @@ public class MailboxInboxClientTests
 		Assert.Null(inbox[0].Body);
 		Assert.Equal("Confirmation code: 123456789", inbox[1].Body);
 	}
+
+	[Fact]
+	public async Task Reads_the_unified_inbox_a_page_at_a_time_following_the_cursor()
+	{
+		var mailbox = Guid.NewGuid();
+		var handler = new StubHttp(
+			HttpStatusCode.OK,
+			$$"""
+			[{"id":"6f2b8e2c-1c1a-4b5e-9a49-0b6f1e2d3c4a","connectedMailboxId":"{{mailbox}}",
+			  "from":"notifiche@bank.example","subject":"Bonifico",
+			  "receivedAt":"2026-10-28T09:00:00+00:00","kind":"Notification",
+			  "outcome":null,"paymentId":null,"body":null}]
+			""",
+			("X-Next-Cursor", "abc_-")
+		);
+
+		var page = await StubHttp.Client(handler).ListInboxAsync("a+b", 10);
+
+		Assert.Equal("/connected-mailboxes/inbox", handler.LastRequest!.RequestUri!.AbsolutePath);
+		Assert.Equal("?limit=10&cursor=a%2Bb", handler.LastRequest.RequestUri.Query);
+		Assert.Equal(mailbox, Assert.Single(page.Entries).ConnectedMailboxId);
+		Assert.Equal("abc_-", page.Next);
+	}
+
+	[Fact]
+	public async Task The_last_page_has_no_next_cursor()
+	{
+		var handler = new StubHttp(HttpStatusCode.OK, "[]");
+
+		var page = await StubHttp.Client(handler).ListInboxAsync();
+
+		Assert.Empty(page.Entries);
+		Assert.Null(page.Next);
+	}
+
+	[Fact]
+	public async Task Reads_the_summary_counts()
+	{
+		var handler = new StubHttp(
+			HttpStatusCode.OK,
+			"""
+			{"payments":3,"paymentsByStatus":{"Pending":1,"NeedsReview":2},
+			 "needingReview":2,"payoutAccounts":1,"connectedMailboxes":1}
+			"""
+		);
+
+		var summary = await StubHttp.Client(handler).GetSummaryAsync();
+
+		Assert.Equal("/me/summary", handler.LastRequest!.RequestUri!.AbsolutePath);
+		Assert.Equal(2, summary.NeedingReview);
+		Assert.Equal(3, summary.Payments);
+	}
 }
