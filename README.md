@@ -354,6 +354,12 @@ stored deadline (session) or last use (key) has moved by the five-minute
 | API key (two lookups) | 8.9 µs | 5.4 KB |
 | API key, last use recorded (adds an `UPDATE`) | 41.6 µs | 9.2 KB |
 
+Two changes were tried and dropped because they did not measure as faster:
+reading the session and its user in one `JOIN` (10.2 µs · 6.5 KB against
+9.3 µs · 5.5 KB, the longer statement costing more than the saved round trip)
+and `Foreign Keys=True` in the connection string in place of the per-open
+`PRAGMA` (9.31 µs against 9.33 µs, slightly more allocation).
+
 The read-only case is a busy client's steady state; the writing case is what
 the first request after each five minutes pays. The hash is not where the time
 goes: the round trips are, which is why this one is measured on a file.
