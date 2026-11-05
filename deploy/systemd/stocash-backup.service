@@ -1,0 +1,33 @@
+[Unit]
+Description=sto.cash database backup (one-shot)
+Documentation=https://github.com/giovamuge/sto.cash
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+ExecStartPre=-/usr/bin/docker rm -f stocash-backup
+
+# Same image as the other jobs; `backup` picks the job. The copies go to their
+# own volume, so deleting or corrupting stocash-data does not take them along.
+# A volume on the same disk is not off-site: see "Backups" in deploy/README.md.
+ExecStart=/usr/bin/docker run --rm \
+    --name stocash-backup \
+    --env-file /etc/stocash/worker.env \
+    -v stocash-data:/data \
+    -v stocash-backups:/backups \
+    stocash-worker:latest backup
+
+TimeoutStartSec=600
+KillSignal=SIGTERM
+
+# A failed copy fails the unit, so `systemctl --failed` shows it. The next
+# night is the retry.
+Restart=no
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=stocash-backup
+
+[Install]
+WantedBy=multi-user.target

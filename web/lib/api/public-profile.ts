@@ -1,6 +1,7 @@
 import "server-only"
 
 import type { PublicPayee } from "@/lib/api/public"
+import { callerHeaders } from "@/lib/api/caller"
 
 /**
  * A visitor's view of sto.cash/{slug}. Fetched without the authenticated
@@ -39,9 +40,12 @@ export async function getPublicProfile(
 		response = await fetch(
 			`${BASE_URL}/u/${encodeURIComponent(slug)}`,
 			{
-				headers: accessToken
-					? { "X-Profile-Access": accessToken }
-					: {},
+				headers: {
+					...(await callerHeaders()),
+					...(accessToken
+						? { "X-Profile-Access": accessToken }
+						: {}),
+				},
 				cache: "no-store",
 			},
 		)
@@ -76,9 +80,12 @@ export async function getPublicAvatar(
 		const response = await fetch(
 			`${BASE_URL}/u/${encodeURIComponent(slug)}/avatar`,
 			{
-				headers: accessToken
-					? { "X-Profile-Access": accessToken }
-					: {},
+				headers: {
+					...(await callerHeaders()),
+					...(accessToken
+						? { "X-Profile-Access": accessToken }
+						: {}),
+				},
 				cache: "no-store",
 			},
 		)
@@ -106,7 +113,10 @@ export async function unlockProfile(
 			`${BASE_URL}/u/${encodeURIComponent(slug)}/unlock`,
 			{
 				method: "POST",
-				headers: { "Content-Type": "application/json" },
+				headers: {
+					...(await callerHeaders()),
+					"Content-Type": "application/json",
+				},
 				body: JSON.stringify({ passcode }),
 				cache: "no-store",
 			},

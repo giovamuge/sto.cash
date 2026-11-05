@@ -7,6 +7,7 @@ using StoCash.Application.DependencyInjection;
 using StoCash.Email.DependencyInjection;
 using StoCash.Infrastructure.Configuration;
 using StoCash.Infrastructure.DependencyInjection;
+using StoCash.Infrastructure.Persistence;
 using StoCash.Worker;
 
 // A one-shot process: build, run the job once, exit with a meaningful code.
@@ -68,6 +69,10 @@ try
 	builder.Services.AddStoCashEmail(builder.Configuration);
 	builder.Services.AddScoped<IngestionJob>();
 	builder.Services.AddScoped<CollectionJob>();
+	builder.Services.AddScoped<BackupJob>();
+	builder.Services.Configure<DatabaseBackupOptions>(
+		builder.Configuration.GetSection(DatabaseBackupOptions.SectionName)
+	);
 
 	using var host = builder.Build();
 
@@ -75,12 +80,18 @@ try
 	// scheduled run can never race a deployment.
 	using var scope = host.Services.CreateScope();
 
-	// One image, two jobs: `collect` sends reminders and issues instalments,
-	// anything else (and no argument, as before) reads the mailbox.
+	// One image, three jobs: `collect` sends reminders and issues instalments,
+	// `backup` copies the database, anything else (and no argument, as
+	// before) reads the mailbox.
 	var services = scope.ServiceProvider;
-	return args is ["collect", ..]
-		? (int)await services.GetRequiredService<CollectionJob>().RunAsync(lifetime.Token)
-		: (int)await services.GetRequiredService<IngestionJob>().RunAsync(lifetime.Token);
+	return args switch
+	{
+		["collect", ..] => (int)
+			await services.GetRequiredService<CollectionJob>().RunAsync(lifetime.Token),
+		["backup", ..] => (int)
+			await services.GetRequiredService<BackupJob>().RunAsync(lifetime.Token),
+		_ => (int)await services.GetRequiredService<IngestionJob>().RunAsync(lifetime.Token),
+	};
 }
 catch (Exception ex)
 {

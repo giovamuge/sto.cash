@@ -2,6 +2,7 @@ import "server-only"
 
 import { cookies } from "next/headers"
 
+import { callerHeaders } from "@/lib/api/caller"
 import { SESSION_COOKIE } from "@/lib/session"
 
 /**
@@ -92,7 +93,7 @@ export async function apiFetch<T>(
 	path: string,
 	options: RequestOptions = {},
 ): Promise<T> {
-	const headers: Record<string, string> = {}
+	const headers: Record<string, string> = await callerHeaders()
 
 	if (options.binary !== undefined) {
 		headers["Content-Type"] = options.binary.type
@@ -156,9 +157,12 @@ export async function apiFetchBytes(
 	const token = await bearer()
 	try {
 		const response = await fetch(`${BASE_URL}${path}`, {
-			headers: token
-				? { Authorization: `Bearer ${token}` }
-				: {},
+			headers: {
+				...(await callerHeaders()),
+				...(token
+					? { Authorization: `Bearer ${token}` }
+					: {}),
+			},
 			cache: "no-store",
 		})
 		if (!response.ok) {

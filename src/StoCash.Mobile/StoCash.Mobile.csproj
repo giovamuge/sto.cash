@@ -62,6 +62,12 @@
       assembly metadata so no source changes between the two.
     -->
     <StoCashHost Condition="'$(StoCashHost)' == ''">localhost</StoCashHost>
+    <!-- A store build names the public origins instead:
+         -p:StoCashApiBaseUrl=https://api.sto.cash -p:StoCashWebBaseUrl=https://sto.cash -->
+    <StoCashApiBaseUrl Condition="'$(StoCashApiBaseUrl)' == ''"
+      >http://$(StoCashHost):5145</StoCashApiBaseUrl>
+    <StoCashWebBaseUrl Condition="'$(StoCashWebBaseUrl)' == ''"
+      >http://$(StoCashHost):3000</StoCashWebBaseUrl>
 
     <SupportedOSPlatformVersion
       Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'"
@@ -141,8 +147,8 @@
     <ProjectReference Include="..\StoCash.Mobile.Client\StoCash.Mobile.Client.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <AssemblyMetadata Include="StoCash.ApiBaseUrl" Value="http://$(StoCashHost):5145" />
-    <AssemblyMetadata Include="StoCash.WebBaseUrl" Value="http://$(StoCashHost):3000" />
+    <AssemblyMetadata Include="StoCash.ApiBaseUrl" Value="$(StoCashApiBaseUrl)" />
+    <AssemblyMetadata Include="StoCash.WebBaseUrl" Value="$(StoCashWebBaseUrl)" />
   </ItemGroup>
   <!--
     The iOS SDK's _CompileAppManifest only re-runs when the build settings,
@@ -152,8 +158,11 @@
     reached the simulator build). Listing the file as one of its inputs
     makes an edit rebuild the manifest like any other source.
   -->
-  <Target Name="StoCashTrackInfoPlist" BeforeTargets="_CompileAppManifest"
-    Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
+  <Target
+    Name="StoCashTrackInfoPlist"
+    BeforeTargets="_CompileAppManifest"
+    Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'"
+  >
     <ItemGroup>
       <_CompileAppManifestInputFile Include="$(MSBuildProjectDirectory)/Platforms/iOS/Info.plist" />
     </ItemGroup>

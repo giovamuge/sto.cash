@@ -21,7 +21,7 @@ namespace StoCash.Api.Endpoints;
 /// </summary>
 public static class PublicPaymentEndpoints
 {
-	/// <summary>Named so Program.cs can configure the limiter for it.</summary>
+	/// <summary>Named so EdgeServiceCollectionExtensions can configure the limiter for it.</summary>
 	public const string RateLimitPolicy = "public-payment";
 
 	public static IEndpointRouteBuilder MapPublicPaymentEndpoints(this IEndpointRouteBuilder app)

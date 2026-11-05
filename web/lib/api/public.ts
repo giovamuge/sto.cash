@@ -1,6 +1,7 @@
 import "server-only"
 
 import type { PaymentStatus } from "@/lib/api/types"
+import { callerHeaders } from "@/lib/api/caller"
 
 /**
  * The payer's view of a payment.
@@ -58,7 +59,7 @@ export async function getPublicPayment(
 	try {
 		response = await fetch(
 			`${BASE_URL}/pay/${encodeURIComponent(token)}`,
-			{ cache: "no-store" },
+			{ headers: await callerHeaders(), cache: "no-store" },
 		)
 	} catch {
 		return { kind: "unavailable" }
