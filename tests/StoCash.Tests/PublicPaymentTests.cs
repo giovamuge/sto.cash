@@ -13,7 +13,7 @@ public sealed class PublicPaymentTests(StoCashHostFactory factory)
 {
 	private async Task<PaymentPayload> CreateAsync(HttpClient client)
 	{
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 		var response = await SendAsync(
 			client,
 			HttpMethod.Post,

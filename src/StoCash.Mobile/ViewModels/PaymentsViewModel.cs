@@ -38,6 +38,9 @@ internal sealed partial class PaymentsViewModel(StoCashApiClient api, ISessionFl
 	/// <summary>Whether the server may have more rows after the last page read.</summary>
 	public bool HasMore { get; private set; }
 
+	/// <summary>Where the page after the last one read starts; null on the last page.</summary>
+	private string? _next;
+
 	/// <summary>A next page is on its way; the list shows a spinner at its end.</summary>
 	[ObservableProperty]
 	public partial bool LoadingMore { get; set; }
@@ -98,15 +101,15 @@ internal sealed partial class PaymentsViewModel(StoCashApiClient api, ISessionFl
 		try
 		{
 			// Independent reads, in flight together.
-			var first = new ListPage(0, PageSize);
+			var first = new ListPage(null, PageSize);
 			var page = ReadPageAsync(first);
-			var review = api.ListPaymentsAsync(PaymentStatus.NeedsReview);
-			await Task.WhenAll(page, review);
+			var summary = api.GetSummaryAsync();
+			await Task.WhenAll(page, summary);
 
 			var items = await page;
-			ReviewCount = (await review).Count;
-			Setup = View == Ledger.All && items.Count == 0 ? await ReadSetupAsync() : null;
-			if (!StartsWith(Items, items))
+			ReviewCount = (await summary).NeedingReview;
+			Setup = View == Ledger.All && items.Items.Count == 0 ? await ReadSetupAsync() : null;
+			if (!StartsWith(Items, items.Items, items.Next is null))
 			{
 				Items.Clear();
 				Append(items);

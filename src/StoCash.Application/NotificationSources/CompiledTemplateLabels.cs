@@ -1,9 +1,8 @@
 namespace StoCash.Application.NotificationSources;
 
 /// <summary>
-/// Labels derived from one ExtractionTemplate. A struct: templates are
-/// compiled on every parse and the container itself never needs to outlive
-/// the call.
+/// Labels derived from one ExtractionTemplate. A struct: it is only the
+/// compiler's return value, pooled into <see cref="ExtractionLabels"/> at once.
 /// </summary>
 public readonly record struct CompiledTemplateLabels(
 	string? AmountLabel,

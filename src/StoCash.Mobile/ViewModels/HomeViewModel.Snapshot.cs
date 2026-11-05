@@ -13,20 +13,39 @@ internal sealed partial class HomeViewModel
 	private sealed record State(
 		IReadOnlyList<PayoutAccountResponse> Accounts,
 		IReadOnlyList<NotificationSourceResponse> Sources,
-		IReadOnlyList<PaymentResponse> Payments,
+		IReadOnlyList<(Guid Id, Domain.Notifications.EmailConnectionState State)> Mailboxes,
+		IReadOnlyList<PaymentResponse> Recent,
+		Sum ToCollect,
+		Sum Collected,
+		int ReviewCount,
 		IReadOnlyList<ScheduleResponse> Recurring,
 		string? ProfileLink,
 		string? OwnerName
 	);
 
 	private State Snapshot() =>
-		new(Accounts, _sources, _payments, Recurring, ProfileLink, OwnerName);
+		new(
+			Accounts,
+			_sources,
+			[.. _mailboxes.Select(mailbox => (mailbox.Id, mailbox.State))],
+			Recent,
+			ToCollect,
+			Collected,
+			ReviewCount,
+			Recurring,
+			ProfileLink,
+			OwnerName
+		);
 
 	private static bool Same(State a, State b) =>
 		a.ProfileLink == b.ProfileLink
 		&& a.OwnerName == b.OwnerName
 		&& a.Accounts.SequenceEqual(b.Accounts)
 		&& a.Sources.SequenceEqual(b.Sources)
-		&& a.Payments.SequenceEqual(b.Payments)
+		&& a.Mailboxes.SequenceEqual(b.Mailboxes)
+		&& a.Recent.SequenceEqual(b.Recent)
+		&& a.ToCollect == b.ToCollect
+		&& a.Collected == b.Collected
+		&& a.ReviewCount == b.ReviewCount
 		&& a.Recurring.SequenceEqual(b.Recurring);
 }

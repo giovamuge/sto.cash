@@ -2,6 +2,9 @@
   <PropertyGroup>
     <RootNamespace>StoCash.Api</RootNamespace>
     <AssemblyName>StoCash.Api</AssemblyName>
+    <!-- Endpoint delegates are generated at compile time instead of built by
+         reflection and expression trees on the first request. -->
+    <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
   </PropertyGroup>
 
   <!-- A library, not a host: it defines endpoints and contracts, and the

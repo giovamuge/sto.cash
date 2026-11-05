@@ -98,6 +98,11 @@ export type ConnectedMailbox = {
 	forwardingBlocked: boolean
 	createdAt: string
 	verifiedAt: string | null
+	/**
+	 * The words the owner's own filter looks for, which every probe carries.
+	 * Empty when the filter matches the [StoCash-Verify] marker instead.
+	 */
+	probeKeywords: string[]
 }
 
 export type NotificationSource = {
@@ -111,22 +116,14 @@ export type NotificationSource = {
 	amountLabel: string | null
 	ibanLabel: string | null
 	debtorLabel: string | null
-	/** Which payout account this sender reports on. Descriptive only. */
-	payoutAccountId: string | null
 	createdAt: string
 	verifiedAt: string | null
-}
-
-export type CreateNotificationSourceInput = {
-	connectedMailboxId: string
-	displayName: string
-	senderPattern: string
-	filterFormat: FilterFormat
-	contentKeywords?: string[] | null
-	amountLabel?: string | null
-	ibanLabel?: string | null
-	debtorLabel?: string | null
-	payoutAccountId?: string | null
+	/**
+	 * When the bank's own mail first came through. The probe proves the
+	 * forwarding and the filter's marker; only this proves the filter catches
+	 * the bank's sender too.
+	 */
+	firstNotificationAt: string | null
 }
 
 export type ExtractionTemplate = {
@@ -152,4 +149,30 @@ export type ApiKey = {
 export type IssuedApiKey = {
 	key: ApiKey
 	secret: string
+}
+
+/** What ingestion made of a message that reached an ingest address. */
+export type InboxEntryKind =
+	| "ProviderMessage"
+	| "VerificationProbe"
+	| "Notification"
+	| "Unreadable"
+
+/**
+ * One message in the owner's sto.cash inbox. Only a provider message carries
+ * a body, and it is untrusted plain text: render it as text, never as links.
+ */
+export type InboxEntry = {
+	id: string
+	connectedMailboxId: string
+	from: string
+	subject: string | null
+	receivedAt: string
+	kind: InboxEntryKind
+	/** For a notification, the reconciliation outcome's name. */
+	outcome: string | null
+	paymentId: string | null
+	/** The bank whose sender this matched; null for a sender never configured. */
+	notificationSourceId: string | null
+	body: string | null
 }

@@ -1,20 +1,22 @@
 "use client"
 
-import { useActionState, useState } from "react"
+import { useActionState } from "react"
 import { useTranslations } from "next-intl"
 
-import { AccountChecklist } from "@/app/(app)/link/account-checklist"
 import {
-	saveProfileAction,
-	type ProfileState,
-} from "@/app/(app)/link/actions"
+	AccountChecklist,
+	type ChecklistAccount,
+} from "@/app/(app)/link/account-checklist"
+import { saveProfileAction } from "@/app/(app)/link/actions"
+import type { FormState } from "@/lib/form"
 import { PasscodeField } from "@/app/(app)/link/passcode-field"
-import { SlugField, toSlug } from "@/app/(app)/link/slug-field"
+import { SlugField } from "@/app/(app)/link/slug-field"
+import { toSlug } from "@/lib/link/slug"
+import { StepPanel, useSteps } from "@/components/wizard"
 import { Button } from "@/components/ui/button"
 import { SubmitButton } from "@/components/submit-button"
 import { Field, FormError, Input } from "@/components/ui/field"
 import { Stepper } from "@/components/ui/stepper"
-import type { PayoutAccount } from "@/lib/api/payouts"
 import type { Profile } from "@/lib/api/profile"
 import { cn } from "@/lib/cn"
 
@@ -31,36 +33,37 @@ export function ProfileForm({
 	origin,
 }: {
 	profile: Profile | null
-	accounts: readonly PayoutAccount[]
+	accounts: readonly ChecklistAccount[]
 	defaultName: string
 	origin: string
 }) {
 	const t = useTranslations("link")
 	const common = useTranslations("common")
-	const [state, action] = useActionState<ProfileState, FormData>(
+	const [state, action] = useActionState<FormState, FormData>(
 		saveProfileAction,
 		{},
 	)
 	const wizard = profile === null
-	const [step, setStep] = useState(0)
-	const shown = (index: number) => !wizard || step === index
+	const { step, form, goTo, currentStepValid, advanceOnEnter } =
+		useSteps(2)
+
+	function next() {
+		if (currentStepValid()) {
+			goTo(step + 1)
+		}
+	}
 
 	return (
 		<form
+			ref={form}
 			action={action}
 			className="section-shell"
-			onKeyDown={(event) => {
-				// Enter moves through the steps instead of saving half a setup.
-				if (
-					wizard &&
-					step < 2 &&
-					event.key === "Enter" &&
-					event.target instanceof HTMLInputElement
-				) {
-					event.preventDefault()
-					setStep(step + 1)
-				}
-			}}
+			// Enter moves through the steps instead of saving half a setup.
+			onKeyDown={
+				wizard
+					? (event) => advanceOnEnter(event, next)
+					: undefined
+			}
 		>
 			{wizard ? (
 				<Stepper
@@ -73,11 +76,11 @@ export function ProfileForm({
 				/>
 			) : null}
 
-			<div
-				className={cn(
-					"flex flex-col gap-4 p-4 sm:p-6",
-					!shown(0) && "hidden",
-				)}
+			<StepPanel
+				step={step}
+				index={0}
+				always={!wizard}
+				className="gap-4"
 			>
 				<SlugField
 					initial={profile?.slug ?? toSlug(defaultName)}
@@ -99,14 +102,16 @@ export function ProfileForm({
 						required
 					/>
 				</Field>
-			</div>
+			</StepPanel>
 
-			<div
+			<StepPanel
+				step={step}
+				index={1}
+				always={!wizard}
 				className={cn(
-					"flex flex-col gap-4 p-4 sm:p-6",
+					"gap-4",
 					!wizard &&
 						"border-t-2 border-dashed border-paper-400",
-					!shown(1) && "hidden",
 				)}
 			>
 				<AccountChecklist
@@ -144,20 +149,22 @@ export function ProfileForm({
 						{t("published")}
 					</label>
 				)}
-			</div>
+			</StepPanel>
 
-			<div
+			<StepPanel
+				step={step}
+				index={2}
+				always={!wizard}
 				className={cn(
-					"flex flex-col gap-4 p-4 sm:p-6",
+					"gap-4",
 					!wizard &&
 						"border-t-2 border-dashed border-paper-400",
-					!shown(2) && "hidden",
 				)}
 			>
 				<PasscodeField
 					hasPasscode={profile?.requiresPasscode ?? false}
 				/>
-			</div>
+			</StepPanel>
 
 			<div className="flex flex-col gap-3 px-4 pb-5 sm:px-6">
 				<FormError messageKey={state.error} />
@@ -166,7 +173,7 @@ export function ProfileForm({
 						<Button
 							type="button"
 							variant="ghost"
-							onClick={() => setStep(step - 1)}
+							onClick={() => goTo(step - 1)}
 						>
 							← {common("back")}
 						</Button>
@@ -174,10 +181,7 @@ export function ProfileForm({
 						<span />
 					)}
 					{wizard && step < 2 ? (
-						<Button
-							type="button"
-							onClick={() => setStep(step + 1)}
-						>
+						<Button type="button" onClick={next}>
 							{t("next")} →
 						</Button>
 					) : (

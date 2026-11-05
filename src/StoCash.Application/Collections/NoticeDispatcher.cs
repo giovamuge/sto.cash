@@ -31,7 +31,7 @@ public sealed class NoticeDispatcher(
 	)
 	{
 		var now = timeProvider.GetUtcNow();
-		var payments = await ChasedPayments.LoadAsync(dbContext, cancellationToken);
+		var payments = await ChasedPayments.LoadAsync(dbContext, now, cancellationToken);
 		var ids = payments.Select(payment => payment.Id).ToList();
 		var history = (
 			await dbContext
@@ -44,42 +44,49 @@ public sealed class NoticeDispatcher(
 		int sent = 0,
 			failed = 0;
 
-		foreach (var payment in payments)
+		// What was sent is recorded once, at the end — also when the run is
+		// stopped or breaks halfway, so a notice that went out is never sent
+		// again. The notices are the only thing this run writes (the payments
+		// are read untracked), so one save is one insert per notice and no
+		// more; a save per notice would be a write transaction each, for the
+		// sake of a process killed between two of them.
+		try
 		{
-			if (sent + failed >= budget)
+			foreach (var payment in payments)
 			{
-				break;
-			}
-
-			// Chasing a payment nobody can pay any more helps no one.
-			if (payment.Status == PaymentStatus.Pending && payment.ExpiresAt < now)
-			{
-				continue;
-			}
-
-			// A payment can owe two notices at once — the owner's and the
-			// payer's receipt — so each is re-asked after recording the last.
-			var notices = history[payment.Id].ToList();
-			while (sent + failed < budget)
-			{
-				var kind = CollectionPolicy.Next(payment, notices, today, rules);
-				if (kind is null)
+				if (sent + failed >= budget)
 				{
 					break;
 				}
 
-				if (!await TrySendAsync(kind.Value, payment, owners, cancellationToken))
+				// A payment can owe two notices at once — the owner's and the
+				// payer's receipt — so each is re-asked after recording the last.
+				var notices = history[payment.Id].ToList();
+				while (sent + failed < budget)
 				{
-					failed++;
-					break;
-				}
+					var kind = CollectionPolicy.Next(payment, notices, today, rules);
+					if (kind is null)
+					{
+						break;
+					}
 
-				var notice = PaymentNotice.Record(payment.Id, kind.Value, now);
-				dbContext.PaymentNotices.Add(notice);
-				await dbContext.SaveChangesAsync(cancellationToken);
-				notices.Add(notice);
-				sent++;
+					if (!await TrySendAsync(kind.Value, payment, owners, cancellationToken))
+					{
+						failed++;
+						break;
+					}
+
+					var notice = PaymentNotice.Record(payment.Id, kind.Value, now);
+					dbContext.PaymentNotices.Add(notice);
+					notices.Add(notice);
+					sent++;
+				}
 			}
+		}
+		finally
+		{
+			// Not cancellable: skipping it would send what already went out again.
+			await dbContext.SaveChangesAsync(CancellationToken.None);
 		}
 
 		return (sent, failed);

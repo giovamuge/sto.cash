@@ -43,7 +43,7 @@ public class CollectionRunnerTests
 		await fixture.Runner.RunOnceAsync();
 
 		// Reconciliation settles it; the job notices on its next run.
-		payment.TryMarkPaid(50m, "EUR", fixture.Time.GetUtcNow(), fixture.Time.GetUtcNow());
+		payment.TryMarkPaid(50m, "EUR", fixture.Time.GetUtcNow());
 		await fixture.Context.SaveChangesAsync();
 		fixture.Mail.SentMessages.Clear();
 
@@ -110,7 +110,9 @@ public class CollectionRunnerTests
 
 		await fixture.RunDailyUntilAsync(new DateOnly(2026, 6, 1));
 
-		var instalments = await fixture.Schedules.ListOccurrencesAsync(fixture.Owner, schedule.Id);
+		var instalments = (
+			await fixture.Schedules.ListOccurrencesAsync(fixture.Owner, schedule.Id)
+		).Items;
 		Assert.Equal(
 			[new DateOnly(2026, 5, 5), new DateOnly(2026, 4, 5), new DateOnly(2026, 3, 5)],
 			instalments.Select(payment => payment.DueDate!.Value)

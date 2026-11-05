@@ -29,14 +29,22 @@ public sealed class TestCallbackNotifier
 
 	public IReadOnlyList<HttpRequestMessage> Requests => _handler.Requests;
 
+	/// <summary>What the destination answers from now on.</summary>
+	public HttpStatusCode Status
+	{
+		get => _handler.Status;
+		set => _handler.Status = value;
+	}
+
 	public TestCallbackNotifier(
 		HttpStatusCode status = HttpStatusCode.OK,
 		DeploymentMode mode = DeploymentMode.SelfHosted,
 		SqliteConnectionFactory? connections = null,
-		TimeProvider? timeProvider = null
+		TimeProvider? timeProvider = null,
+		Action<HttpRequestMessage>? onRequest = null
 	)
 	{
-		_handler = new RecordingHandler(status);
+		_handler = new RecordingHandler(status, onRequest);
 
 		Notifier = new PaymentCallbackNotifier(
 			new HttpClient(_handler),
@@ -45,6 +53,7 @@ public sealed class TestCallbackNotifier
 				new UserStore(connections ?? new SqliteConnectionFactory("Data Source=:memory:")),
 				timeProvider ?? TimeProvider.System
 			),
+			timeProvider ?? TimeProvider.System,
 			NullLogger<PaymentCallbackNotifier>.Instance
 		);
 	}
@@ -62,9 +71,14 @@ public sealed class TestCallbackNotifier
 	/// <summary>Convenience for the many tests that never register a callback.</summary>
 	public static PaymentCallbackNotifier Unused() => new TestCallbackNotifier().Notifier;
 
-	private sealed class RecordingHandler(HttpStatusCode status) : HttpMessageHandler
+	private sealed class RecordingHandler(
+		HttpStatusCode status,
+		Action<HttpRequestMessage>? onRequest
+	) : HttpMessageHandler
 	{
 		internal List<HttpRequestMessage> Requests { get; } = [];
+
+		internal HttpStatusCode Status { get; set; } = status;
 
 		protected override Task<HttpResponseMessage> SendAsync(
 			HttpRequestMessage request,
@@ -72,7 +86,8 @@ public sealed class TestCallbackNotifier
 		)
 		{
 			Requests.Add(request);
-			return Task.FromResult(new HttpResponseMessage(status));
+			onRequest?.Invoke(request);
+			return Task.FromResult(new HttpResponseMessage(Status));
 		}
 	}
 }

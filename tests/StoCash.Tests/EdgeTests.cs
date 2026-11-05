@@ -38,6 +38,23 @@ public sealed class EdgeTests(StoCashHostFactory factory) : IClassFixture<StoCas
 	}
 
 	[Fact]
+	public async Task A_refused_attempt_is_a_429_problem_with_the_rate_limited_code()
+	{
+		var client = Host(peer: "203.0.113.20", trusted: null).CreateClient();
+		await SignInAttemptsAsync(client, AuthLimit, forwardedFor: null);
+
+		var response = await client.PostAsJsonAsync(
+			"/auth/sign-in",
+			new { email = "nobody@example.com", password = "x" }
+		);
+
+		Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
+		Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+		var body = await response.Content.ReadAsStringAsync();
+		Assert.Contains("\"code\":\"rate_limited\"", body);
+	}
+
+	[Fact]
 	public async Task Behind_a_trusted_proxy_each_visitor_has_their_own_bucket()
 	{
 		var client = Host(peer: "10.0.0.5", trusted: "10.0.0.0/8").CreateClient();

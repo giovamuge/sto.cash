@@ -9,7 +9,7 @@ internal sealed partial class PaymentsViewModel
 	/// <summary>The next page, when the list is scrolled near its end. Overlapping calls do nothing.</summary>
 	internal async Task LoadMoreAsync()
 	{
-		if (!HasMore || LoadingMore || Busy)
+		if (_next is null || LoadingMore || Busy)
 		{
 			return;
 		}
@@ -17,7 +17,7 @@ internal sealed partial class PaymentsViewModel
 		LoadingMore = true;
 		try
 		{
-			Append(await ReadPageAsync(new ListPage(Items.Count, PageSize)));
+			Append(await ReadPageAsync(new ListPage(_next, PageSize)));
 			OnPropertyChanged(nameof(Items));
 		}
 		catch (ApiException failure) when (failure.IsUnauthorized)
@@ -34,17 +34,25 @@ internal sealed partial class PaymentsViewModel
 		}
 	}
 
-	private async Task<IReadOnlyList<object>> ReadPageAsync(ListPage page) =>
-		View == Ledger.Recurring
-			? await api.ListSchedulesAsync(page)
-			: await api.ListPaymentsAsync(StatusOf(View), page);
-
-	private void Append(IReadOnlyList<object> page)
+	private async Task<Page<object>> ReadPageAsync(ListPage page)
 	{
-		foreach (var item in page)
+		if (View == Ledger.Recurring)
+		{
+			var schedules = await api.ListSchedulesPageAsync(page);
+			return new Page<object>([.. schedules.Items], schedules.Next);
+		}
+
+		var payments = await api.ListPaymentsPageAsync(StatusOf(View), page);
+		return new Page<object>([.. payments.Items], payments.Next);
+	}
+
+	private void Append(Page<object> page)
+	{
+		foreach (var item in page.Items)
 		{
 			Items.Add(item);
 		}
-		HasMore = page.Count == PageSize;
+		_next = page.Next;
+		HasMore = _next is not null;
 	}
 }

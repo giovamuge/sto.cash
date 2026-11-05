@@ -24,7 +24,8 @@ public static class AccountEndpoints
 
 	private static async Task<IResult> DeleteAsync(
 		ClaimsPrincipal principal,
-		AccountDeletionService accounts
+		AccountDeletionService accounts,
+		CancellationToken cancellationToken
 	)
 	{
 		if (
@@ -34,7 +35,7 @@ public static class AccountEndpoints
 			return TypedResults.Forbid();
 		}
 
-		await accounts.DeleteAsync(principal.RequireUserId());
+		await accounts.DeleteAsync(principal.RequireUserId(), cancellationToken);
 		return TypedResults.NoContent();
 	}
 }

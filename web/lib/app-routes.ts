@@ -12,6 +12,8 @@ export const APP_SEGMENTS: ReadonlySet<string> = new Set([
 	"api",
 	"auth",
 	"banks",
+	"email",
+	"inbox",
 	"link",
 	"mailboxes",
 	"pay",
@@ -26,15 +28,19 @@ export const APP_SEGMENTS: ReadonlySet<string> = new Set([
 
 const SLUG = /^[A-Za-z0-9](?:[A-Za-z0-9-]{1,30})[A-Za-z0-9]$/
 
-/** Whether a path is somebody's public profile rather than a console page. */
+/**
+ * Whether a path is somebody's public profile — or its picture, which the
+ * page's <img> fetches without a session — rather than a console page.
+ */
 export function isProfilePath(pathname: string): boolean {
 	const segments = pathname
 		.split("/")
 		.filter((segment) => segment.length > 0)
-	const [first] = segments
+	const [first, second] = segments
 
 	return (
-		segments.length === 1 &&
+		(segments.length === 1 ||
+			(segments.length === 2 && second === "avatar")) &&
 		first !== undefined &&
 		!APP_SEGMENTS.has(first.toLowerCase()) &&
 		SLUG.test(first)

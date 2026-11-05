@@ -16,10 +16,7 @@ namespace StoCash.Email.Tests;
 /// </summary>
 public class EmailIngestionRunnerTests : IDisposable
 {
-	private readonly SqliteTestDatabase _database = new();
-	private readonly FakeTimeProvider _timeProvider = new(
-		new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-	);
+	private readonly IngestionRunnerFixture _fixture = new();
 
 	[Fact]
 	public async Task WhenImapIsDisabled_ReportsDisabled_AndNeverTouchesTheMailbox()
@@ -46,6 +43,17 @@ public class EmailIngestionRunnerTests : IDisposable
 	}
 
 	[Fact]
+	public async Task AnEmptyBatchIsStillAcknowledged_SoFilteredMailIsPast()
+	{
+		var receiver = StubMailboxEmailReceiver.Returning();
+		var runner = CreateRunner(receiver);
+
+		await runner.RunOnceAsync();
+
+		Assert.Equal(0, receiver.Acknowledged);
+	}
+
+	[Fact]
 	public async Task ProcessesEveryReceivedMessage()
 	{
 		var receiver = StubMailboxEmailReceiver.Returning(
@@ -59,20 +67,56 @@ public class EmailIngestionRunnerTests : IDisposable
 		Assert.Equal(EmailIngestionStatus.Completed, outcome.Status);
 		Assert.Equal(2, outcome.MessagesReceived);
 		Assert.Equal(2, outcome.MessagesProcessed);
+		Assert.Equal(2, receiver.Acknowledged);
 	}
 
 	[Fact]
-	public async Task WhenTheMailboxNeverAnswers_ReportsTimedOut_RatherThanHanging()
+	public async Task WhenProcessingFailsMidBatch_OnlyTheHandledMessagesAreAcknowledged()
+	{
+		// The run broke on the second message: the first is past, the second
+		// and third must be read again next run, and the failure still
+		// reaches the worker's exit code.
+		var receiver = StubMailboxEmailReceiver.ReturningBatch(
+			new FailsAt(
+				index: 1,
+				Message("Token: PAYX7K29Q4M"),
+				Message("Second"),
+				Message("Third")
+			)
+		);
+		var runner = CreateRunner(receiver);
+
+		await Assert.ThrowsAsync<InvalidOperationException>(() => runner.RunOnceAsync());
+
+		Assert.Equal(1, receiver.Acknowledged);
+	}
+
+	[Fact]
+	public async Task WhenTheMailboxNeverAnswers_DirectMailIsStillProcessed()
 	{
 		var runner = CreateRunner(
 			StubMailboxEmailReceiver.Hanging(),
-			cycleTimeout: TimeSpan.FromMilliseconds(150)
+			cycleTimeout: TimeSpan.FromMilliseconds(150),
+			direct: new DirectMailboxes(Message("Token: PAYX7K29Q4M"))
 		);
 
 		var outcome = await runner.RunOnceAsync();
 
 		Assert.Equal(EmailIngestionStatus.TimedOut, outcome.Status);
+		Assert.Equal(1, outcome.MessagesProcessed);
+	}
+
+	[Fact]
+	public async Task WhenTheMailboxNeverAnswers_ReportsTimedOut_RatherThanHanging()
+	{
+		var receiver = StubMailboxEmailReceiver.Hanging();
+		var runner = CreateRunner(receiver, cycleTimeout: TimeSpan.FromMilliseconds(150));
+
+		var outcome = await runner.RunOnceAsync();
+
+		Assert.Equal(EmailIngestionStatus.TimedOut, outcome.Status);
 		Assert.Equal(0, outcome.MessagesProcessed);
+		Assert.Null(receiver.Acknowledged);
 	}
 
 	[Fact]
@@ -93,66 +137,39 @@ public class EmailIngestionRunnerTests : IDisposable
 	private EmailIngestionRunner CreateRunner(
 		StubMailboxEmailReceiver receiver,
 		bool enabled = true,
-		TimeSpan? cycleTimeout = null
-	)
-	{
-		var context = _database.Context;
-		var paymentOptions = Options.Create(new PaymentOptions());
-		var sourceResolver = new NotificationSourceResolver(
-			context,
-			TestMailboxes.Addresses,
-			TestOptions.Deployment()
-		);
+		TimeSpan? cycleTimeout = null,
+		IDirectMailboxReceiver? direct = null
+	) => _fixture.CreateRunner(receiver, enabled, cycleTimeout, direct);
 
-		var pipeline = new EmailIngestionPipeline(
-			new DeterministicEmailParser(),
-			new ReconciliationService(
-				context,
-				new PaymentCandidateResolver(context, paymentOptions),
-				TestCallbackNotifier.Unused(),
-				_timeProvider,
-				TestOptions.Reconciliation(),
-				TestOptions.Deployment()
-			),
-			new NotificationSourceVerificationService(
-				context,
-				_timeProvider,
-				NullLogger<NotificationSourceVerificationService>.Instance
-			),
-			new ForwardingConfirmationService(
-				context,
-				_timeProvider,
-				NullLogger<ForwardingConfirmationService>.Instance
-			),
-			sourceResolver,
-			NullLogger<EmailIngestionPipeline>.Instance
-		);
-
-		var imapOptions = Options.Create(
-			new ImapReceiverOptions
-			{
-				Enabled = enabled,
-				CycleTimeout = cycleTimeout ?? TimeSpan.FromMinutes(2),
-			}
-		);
-
-		return new EmailIngestionRunner(
-			receiver,
-			new NoDirectMailboxes(),
-			sourceResolver,
-			pipeline,
-			imapOptions,
-			NullLogger<EmailIngestionRunner>.Instance
-		);
-	}
-
-	public void Dispose() => _database.Dispose();
+	public void Dispose() => _fixture.Dispose();
 }
 
-/// <summary>No customer has connected an inbox directly.</summary>
-file sealed class NoDirectMailboxes : IDirectMailboxReceiver
+/// <summary>The inboxes customers connected directly; none by default.</summary>
+file sealed class DirectMailboxes(params EmailMessage[] messages) : IDirectMailboxReceiver
 {
-	public Task<IReadOnlyList<EmailMessage>> ReceiveAsync(
-		CancellationToken cancellationToken = default
-	) => Task.FromResult<IReadOnlyList<EmailMessage>>([]);
+	public Task<ReceivedBatch> ReceiveAsync(CancellationToken cancellationToken = default) =>
+		Task.FromResult(new ReceivedBatch(messages, (_, _) => Task.CompletedTask));
+}
+
+/// <summary>A batch whose processing breaks as it reaches one message.</summary>
+file sealed class FailsAt(int index, params EmailMessage[] messages) : IReadOnlyList<EmailMessage>
+{
+	public EmailMessage this[int position] => messages[position];
+
+	public int Count => messages.Length;
+
+	public IEnumerator<EmailMessage> GetEnumerator()
+	{
+		for (var position = 0; position < messages.Length; position++)
+		{
+			if (position == index)
+			{
+				throw new InvalidOperationException("processing broke");
+			}
+			yield return messages[position];
+		}
+	}
+
+	System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() =>
+		GetEnumerator();
 }

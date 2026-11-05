@@ -7,6 +7,7 @@ import {
 	removeAvatarAction,
 	uploadAvatarAction,
 } from "@/app/(app)/link/actions"
+import { Avatar } from "@/components/ui/avatar"
 
 const SIZE = 512
 
@@ -16,10 +17,10 @@ const SIZE = 512
  * never travels — the same as the app does.
  */
 export function AvatarField({
-	avatar,
+	hasAvatar,
 	name,
 }: {
-	avatar: string | null
+	hasAvatar: boolean
 	name: string
 }) {
 	const t = useTranslations("link.avatar")
@@ -27,6 +28,9 @@ export function AvatarField({
 	const input = useRef<HTMLInputElement>(null)
 	const [error, setError] = useState<string | null>(null)
 	const [pending, start] = useTransition()
+	// The picture keeps one URL, so a new one is told apart by a counter: the
+	// browser would otherwise keep showing the old bytes.
+	const [version, setVersion] = useState(0)
 
 	async function choose(file: File) {
 		setError(null)
@@ -45,6 +49,8 @@ export function AvatarField({
 			const result = await uploadAvatarAction(form)
 			if (result.error) {
 				setError(messages(result.error))
+			} else {
+				setVersion((current) => current + 1)
 			}
 		})
 	}
@@ -61,18 +67,15 @@ export function AvatarField({
 
 	return (
 		<div className="flex items-center gap-4">
-			{avatar ? (
-				// eslint-disable-next-line @next/next/no-img-element -- a data URL, nothing to optimise
-				<img
-					src={avatar}
-					alt=""
-					className="h-16 w-16 shrink-0 rounded-full border-3 border-ink object-cover"
-				/>
-			) : (
-				<span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-3 border-ink bg-ember text-xl font-bold text-white">
-					{name.trim().charAt(0).toUpperCase()}
-				</span>
-			)}
+			<Avatar
+				name={name}
+				size="lg"
+				src={
+					hasAvatar
+						? `/link/avatar?v=${version}`
+						: undefined
+				}
+			/>
 			<div className="flex flex-col items-start gap-1">
 				<span className="micro-label">{t("title")}</span>
 				<div className="flex gap-3 text-sm font-bold">
@@ -82,9 +85,9 @@ export function AvatarField({
 						className="text-ember underline-offset-2 hover:underline disabled:opacity-50"
 						onClick={() => input.current?.click()}
 					>
-						{avatar ? t("change") : t("add")}
+						{hasAvatar ? t("change") : t("add")}
 					</button>
-					{avatar ? (
+					{hasAvatar ? (
 						<button
 							type="button"
 							disabled={pending}

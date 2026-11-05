@@ -17,6 +17,18 @@ public sealed class GmailApiClient(HttpClient httpClient)
 	/// <summary>A run reads at most this many matches; the rest wait for the next one.</summary>
 	public const int MaxMessagesPerRun = 200;
 
+	/// <summary>
+	/// How far the listing goes before giving up. Ids are cheap; this only
+	/// bounds an inbox that matched absurdly much since its boundary.
+	/// </summary>
+	private const int MaxListedPages = 50;
+
+	/// <summary>
+	/// The oldest <see cref="MaxMessagesPerRun"/> matches. Gmail lists newest
+	/// first, so the whole listing is read and its tail kept: keeping the head
+	/// would move the boundary to the newest match and skip every older one
+	/// for good. The next run starts after the newest of these.
+	/// </summary>
 	public async Task<IReadOnlyList<string>> SearchAsync(
 		string accessToken,
 		string query,
@@ -25,11 +37,12 @@ public sealed class GmailApiClient(HttpClient httpClient)
 	{
 		var ids = new List<string>();
 		string? page = null;
+		var pages = 0;
 
 		do
 		{
 			var url =
-				$"{Messages}?maxResults=100&q={Uri.EscapeDataString(query)}"
+				$"{Messages}?maxResults=500&q={Uri.EscapeDataString(query)}"
 				+ (page is null ? "" : $"&pageToken={Uri.EscapeDataString(page)}");
 
 			var list = await GetAsync(
@@ -47,9 +60,9 @@ public sealed class GmailApiClient(HttpClient httpClient)
 			}
 
 			page = list?.NextPageToken;
-		} while (page is not null && ids.Count < MaxMessagesPerRun);
+		} while (page is not null && ++pages < MaxListedPages);
 
-		return ids.Count > MaxMessagesPerRun ? ids[..MaxMessagesPerRun] : ids;
+		return ids.Count > MaxMessagesPerRun ? ids[^MaxMessagesPerRun..] : ids;
 	}
 
 	/// <returns>The message bytes and Google's receive time, or null when it cannot be read.</returns>

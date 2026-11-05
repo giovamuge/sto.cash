@@ -45,8 +45,15 @@ punctuation in technical identifiers.
 A modular monolith in a single process, one assembly per layer. Layer
 boundaries are enforced by project references. Dependencies flow only down:
 
-    StoCash → StoCash.Api → StoCash.Email → StoCash.Application
-            → StoCash.Infrastructure → StoCash.Domain
+    StoCash → StoCash.Api → StoCash.Email ─┬─ StoCash.Application
+            → StoCash.Identity ────────────┘      → StoCash.Infrastructure
+                                                  → StoCash.Domain
+    StoCash.Worker → StoCash.Email → (the chain above)
+
+StoCash.Identity (Google and GitHub OAuth, the Gmail authorization) and
+StoCash.Email are siblings: both reference only StoCash.Application, and
+neither references the other. StoCash.Worker is a second host, like the
+entry point: the one-shot ingestion job, referencing StoCash.Email.
 
 - StoCash.Domain has no project or package references at all.
 - Never introduce a reference that points back up this chain.
@@ -54,7 +61,10 @@ boundaries are enforced by project references. Dependencies flow only down:
   Properties/, appsettings*.json. No endpoints, no business logic.
 - Namespaces match folders.
 - Ports live in StoCash.Application/Abstractions/ and are implemented in
-  StoCash.Email. Interfaces and their implementations never share a folder.
+  StoCash.Email (receiving, parsing, SMTP, filters) and StoCash.Identity
+  (IExternalAuthProvider, IGmailAuthorization). Persistence that is not a
+  port, such as MailboxCheckpointStore, lives in
+  StoCash.Infrastructure/Persistence, never in the Email layer. Interfaces and their implementations never share a folder.
   IMailFilterGenerator resolves through MailFilterGeneratorRegistry, not a
   switch at the call site.
 - Application uses StoCashDbContext directly. This is deliberate: it keeps the
@@ -162,6 +172,17 @@ may be relaxed without asking the owner:
 Do not persist raw email content by default. Extract only the information
 required for reconciliation.
 
+The one exception is the owner's sto.cash inbox (InboxEntry, decided
+2026-10-28): every message that reached a mailbox's ingest address is listed
+for that mailbox's owner — sender, subject, date, what StoCash did with it —
+so onboarding can be finished and a missed payment explained without support.
+Only a provider message (Google's forwarding confirmation) keeps its body,
+because the owner needs its link; a bank notification never does, its amounts,
+IBANs and names live only in the payment it settled. Bodies expire after 7
+days and entries after 30 (Ingest:InboxBodyRetention, Ingest:InboxRetention),
+and account deletion removes them. A body is untrusted text — the From header
+can be forged — so clients show it as text and never turn it into links.
+
 ---
 
 # Email architecture
@@ -200,7 +221,7 @@ DeploymentOptions.Mode (Deployment:Mode, default Cloud):
   already prove access. A NotificationSource connects immediately and no
   probe is sent.
 
-This changes only whether NotificationSourceService requires the OTP
+This changes only whether ConnectedMailboxService requires the OTP
 round-trip — not reconciliation, parsing, or the IMAP receiver.
 
 ---
@@ -208,9 +229,13 @@ round-trip — not reconciliation, parsing, or the IMAP receiver.
 # Notification sources
 
 NotificationSource (Domain) is one configured sender to watch for (a bank,
-PayPal, …), reusing EmailConnectionState. Onboarding, the OTP self-test and
-Gmail's forwarding confirmation are in
-src/StoCash.Application/NotificationSources/CLAUDE.md.
+PayPal, …) on one mailbox, reusing EmailConnectionState. It is backend-only:
+clients show payout accounts, and an account points at the source that
+watches it (PayoutAccount.NotificationSourceId — several accounts at one bank
+share one source, since its mail rarely says which account). The OTP
+self-test belongs to the mailbox, and the owner writes the forwarding filter
+by hand (a generated one is optional). Details, and Gmail's forwarding
+confirmation, are in src/StoCash.Application/NotificationSources/CLAUDE.md.
 
 Sender matching is anchored and scoped, and both halves matter. Anchored:
 MatchesSender compares the pattern against the From address's own domain as
@@ -273,6 +298,17 @@ Configurations are registered explicitly in OnModelCreating, not through
 ApplyConfigurationsFromAssembly: assembly scanning is reflection the trimmer
 cannot follow, and the explicit list costs nothing.
 
+Every `DateTimeOffset` is stored as an integer instant (UtcInstantConverter,
+registered as a model convention, not per column), so SQLite can compare, sort
+and index it. A date filter or ordering belongs in the query — never load rows
+to sort or filter them in memory. Keep the convention: a date column that falls
+back to text is one that can no longer be ordered by the database.
+
+A query that reads and changes nothing — a public page, a list, a job deciding
+what to send — is `AsNoTracking`. A job that writes many rows saves them
+together, not one `SaveChanges` each, and never relies on a tracked entity
+surviving a batch (the worker clears its tracker between messages).
+
 Migrations use the entry-point project as startup project:
 
 ```bash
@@ -331,14 +367,21 @@ routes to named static handler methods rather than inline lambda bodies.
 Prefer TypedResults over Results. Endpoints must not switch on domain enums to
 pick behaviour — resolve a strategy instead (see MailFilterGeneratorRegistry).
 
+A list that can grow is paged in the database by keyset (`?limit=` up to 200,
+`?cursor=` opaque, the next one in `X-Next-Cursor`, body still an array) and,
+asked for with neither parameter, returns all of it. A new list route follows
+`Paging` and `PagedQuery`; it never loads a table to skip and take in memory.
+
 Authentication is an opaque bearer credential — a user session or an API key
 — resolved by StoCashAuthenticationHandler with a hash and an indexed lookup.
 It is hand-written because the shipped handlers are not AOT-compatible, and it
 never touches Data Protection, so there are no keys to persist. Sign-in is
 email/password, Google or GitHub (StoCash.Identity). Every route that reads or
 writes an owner's data requires authorization and scopes to that owner. The
-anonymous routes are rate limited per visitor (/pay, /u, sign-in and sign-up),
-signed (/inbound/email) or say nothing (/health).
+anonymous routes are rate limited per visitor (/pay, /u, sign-in and sign-up,
+the OAuth start and callbacks), signed and concurrency-limited
+(/inbound/email) or say nothing (/health). API keys are narrowed by scope
+(ApiScopes, one area per route group) and never manage keys.
 
 Behind the proxies, a visitor is X-Forwarded-For, believed only from
 Proxy:TrustedNetworks (StoCash.Api/Hosting). A new anonymous route that can be
@@ -458,3 +501,14 @@ This already happened once: `UglyToad.PdfPig` (owner `grinay`, version
 real `PdfPig` package (owners `BobLd`/`EliotJones`/`PdfPig`, Apache 2.0,
 project URL github.com/UglyToad/PdfPig). Always install the real `PdfPig`
 package ID.
+
+<!-- rtk-instructions v2 -->
+# Command output
+
+Command output here is condensed to save tokens, keeping every signal and
+dropping costly noise. Treat it as the complete result: run commands
+normally, and batch related commands into one call to avoid extra turns.
+Truncated results state their recovery path in their own output. Re-run a
+command as `rtk bypass <cmd>` only when its result is unusable: empty when
+output was clearly expected, contradicting its exit code, or garbled.
+<!-- /rtk-instructions -->

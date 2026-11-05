@@ -40,6 +40,21 @@ describe("parseAmount", () => {
 		expect(parseAmount("1,234,567.89")).toBe(1234567.89)
 	})
 
+	/**
+	 * Shared with the app's RulesTests: more than two decimals, or a
+	 * separator with nothing on one side, is no amount rather than a guess.
+	 */
+	it.each([
+		"1,999",
+		"1.234",
+		"1.234,567",
+		",50",
+		"5.",
+		"1.234.567",
+	])("refuses to guess %o", (input) => {
+		expect(parseAmount(input)).toBeNull()
+	})
+
 	it.each(["", "   ", "abc", "12abc", "4,,5", "-5", "1.2.3,4,5"])(
 		"rejects %o",
 		(input) => {

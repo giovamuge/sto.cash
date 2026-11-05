@@ -1,17 +1,24 @@
 /**
- * The navigation's glyphs, drawn inline: five icons do not justify an icon
+ * The navigation's glyphs, drawn inline: a handful of icons do not justify an icon
  * library in the bundle, and inline SVG inherits `currentColor`, so the active
  * state needs no second asset.
  */
 export type NavIconName =
+	| "home"
 	| "requests"
 	| "accounts"
 	| "link"
-	| "detection"
+	| "inbox"
 	| "review"
 	| "settings"
 
 const PATHS: Record<NavIconName, React.ReactNode> = {
+	home: (
+		<>
+			<path d="M3 11 12 4l9 7" />
+			<path d="M5 9.5V20h5v-6h4v6h5V9.5" />
+		</>
+	),
 	requests: (
 		<>
 			<path d="M6 3h9l4 4v14H6z" />
@@ -24,10 +31,10 @@ const PATHS: Record<NavIconName, React.ReactNode> = {
 			<path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18" />
 		</>
 	),
-	detection: (
+	inbox: (
 		<>
-			<rect x="3" y="5" width="18" height="14" rx="2" />
-			<path d="m3 7 9 6 9-6" />
+			<path d="M3 13 6 4h12l3 9v7H3z" />
+			<path d="M3 13h5l1.5 3h5L16 13h5" />
 		</>
 	),
 	review: (

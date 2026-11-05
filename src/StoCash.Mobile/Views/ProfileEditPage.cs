@@ -25,7 +25,7 @@ internal sealed partial class ProfileEditPage : ContentPage
 	/// <summary>Presented over <paramref name="from"/>, built from the draft as it stands.</summary>
 	internal Task ShowAsync(Page from)
 	{
-		Title = Strings.Web(model.Profile is null ? "profile.create" : "profile.edit");
+		Title = Strings.Web(model.Profile is null ? "link.create" : "link.edit");
 		_opened = Snapshot();
 		Render(null);
 		return Nav.PresentAsync(

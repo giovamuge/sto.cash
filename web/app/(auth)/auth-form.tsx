@@ -1,10 +1,13 @@
 "use client"
 
-import { useActionState } from "react"
+import { useActionState, useEffect, useRef } from "react"
 
-import type { AuthState } from "@/app/(auth)/actions"
 import { SubmitButton } from "@/components/submit-button"
 import { FormError } from "@/components/ui/field"
+import type { FormState } from "@/lib/form"
+
+/** The events React's change handling hears from a text field. */
+const EDITS = ["input", "change"]
 
 /**
  * Wraps a credential form around a Server Action.
@@ -19,19 +22,39 @@ export function AuthForm({
 	children,
 }: {
 	action: (
-		state: AuthState,
+		state: FormState,
 		formData: FormData,
-	) => Promise<AuthState>
+	) => Promise<FormState>
 	submitLabel: string
 	children: React.ReactNode
 }) {
-	const [state, formAction] = useActionState<AuthState, FormData>(
+	const [state, formAction] = useActionState<FormState, FormData>(
 		action,
 		{},
 	)
+	const form = useRef<HTMLFormElement>(null)
+
+	// React 19 answers every `input` and `change` event by rewriting the
+	// field's name and type (blank the name, set the type, restore the
+	// name), controlled or not. Browsers read a password field changing its
+	// name as a new credential form, so they offered to save the password at
+	// every keystroke. Nothing here listens for changes — the action reads the
+	// form on submit — so the events can stop before they reach React.
+	useEffect(() => {
+		const element = form.current
+		const stop = (event: Event) => event.stopPropagation()
+		for (const type of EDITS) {
+			element?.addEventListener(type, stop)
+		}
+		return () => {
+			for (const type of EDITS) {
+				element?.removeEventListener(type, stop)
+			}
+		}
+	}, [])
 
 	return (
-		<form action={formAction} className="space-y-4">
+		<form ref={form} action={formAction} className="space-y-4">
 			{children}
 			<FormError messageKey={state.error} />
 			<SubmitButton className="w-full">

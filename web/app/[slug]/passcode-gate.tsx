@@ -59,7 +59,7 @@ export function PasscodeGate({ slug }: { slug: string }) {
 			>
 				{state.error ? t(`errors.${state.error}`) : null}
 			</p>
-			<SubmitButton>{t("open")} →</SubmitButton>
+			<SubmitButton size="lg">{t("open")} →</SubmitButton>
 		</form>
 	)
 }

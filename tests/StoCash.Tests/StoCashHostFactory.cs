@@ -52,6 +52,7 @@ public sealed class StoCashHostFactory : WebApplicationFactory<Program>, IDispos
 		builder.UseSetting("RateLimits:AuthPerMinute", "100000");
 		builder.UseSetting("RateLimits:PublicPaymentPerMinute", "100000");
 		builder.UseSetting("RateLimits:ProfileUnlockPerMinute", "100000");
+		builder.UseSetting("RateLimits:OAuthPerMinute", "100000");
 
 		builder.ConfigureServices(services =>
 		{

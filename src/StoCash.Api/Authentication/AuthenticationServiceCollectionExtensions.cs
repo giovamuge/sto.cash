@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using StoCash.Api.Authentication;
 
 namespace StoCash.Api.Authentication;
 
@@ -9,13 +10,6 @@ namespace StoCash.Api.Authentication;
 /// </summary>
 public static class AuthenticationServiceCollectionExtensions
 {
-	/// <summary>
-	/// Requires a credential whose account has proven its email address. The
-	/// point of verification is to gate the actions that involve money, so
-	/// this exists to be applied to those.
-	/// </summary>
-	public const string VerifiedEmailPolicy = "VerifiedEmail";
-
 	public static IServiceCollection AddStoCashAuthentication(this IServiceCollection services)
 	{
 		services
@@ -25,12 +19,9 @@ public static class AuthenticationServiceCollectionExtensions
 				configureOptions: null
 			);
 
-		services
-			.AddAuthorizationBuilder()
-			.AddPolicy(
-				VerifiedEmailPolicy,
-				policy => policy.RequireClaim(StoCashClaims.EmailVerified, "true")
-			);
+		// Verification is checked per endpoint (VerifiedEmail), not as a
+		// policy: a policy can only answer with a bare 403.
+		services.AddAuthorizationBuilder().AddScopePolicies();
 
 		return services;
 	}

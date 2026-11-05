@@ -420,6 +420,12 @@
         "resolved": "10.0.14",
         "contentHash": "Wz+IgL2xpg8KJ4i2VWj6uz1PmZNu4Q0Ljlwd73P9Vze5NcOBtctLii3itV0PB2MpOqwqDEGfB6RCdv94A4E5yQ=="
       },
+      "stocash.api": {
+        "type": "Project",
+        "dependencies": {
+          "StoCash.Email": "[1.0.0, )"
+        }
+      },
       "stocash.application": {
         "type": "Project",
         "dependencies": {

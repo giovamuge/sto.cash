@@ -41,7 +41,10 @@ public sealed class DatabaseBackupTests : IDisposable
 			await Backup(database, Now.AddDays(day), keep: 2).RunOnceAsync(CancellationToken.None);
 		}
 
-		var left = Directory.GetFiles(_directory).Select(Path.GetFileName).Order().ToArray();
+		string[] left =
+		[
+			.. Directory.GetFiles(_directory).Select(path => Path.GetFileName(path)).Order(),
+		];
 		Assert.Equal(["stocash-20261030T031500Z.db", "stocash-20261031T031500Z.db"], left);
 	}
 

@@ -24,6 +24,13 @@ public sealed class ImapConnectionManager(
 	ILogger<ImapConnectionManager> logger
 ) : IDisposable
 {
+	/// <summary>
+	/// How long a courtesy LOGOUT may take before the connection is simply
+	/// dropped. A reply is one round-trip; anything longer means the server is
+	/// not going to give one.
+	/// </summary>
+	private static readonly TimeSpan DisconnectTimeout = TimeSpan.FromSeconds(5);
+
 	private readonly SemaphoreSlim _gate = new(1, 1);
 	private ImapClient? _client;
 
@@ -52,7 +59,7 @@ public sealed class ImapConnectionManager(
 					options.Value.Host
 				);
 
-				await DisposeClientAsync();
+				await DisposeClientAsync(cancellationToken);
 				var client = await GetConnectedClientAsync(cancellationToken);
 				return await operation(client, cancellationToken);
 			}
@@ -73,7 +80,7 @@ public sealed class ImapConnectionManager(
 			return _client;
 		}
 
-		await DisposeClientAsync();
+		await DisposeClientAsync(cancellationToken);
 
 		var settings = options.Value;
 		var client = new ImapClient
@@ -96,24 +103,14 @@ public sealed class ImapConnectionManager(
 		return client;
 	}
 
-	private async Task DisposeClientAsync()
+	private async Task DisposeClientAsync(CancellationToken cancellationToken)
 	{
 		if (_client is null)
 		{
 			return;
 		}
 
-		try
-		{
-			if (_client.IsConnected)
-			{
-				await _client.DisconnectAsync(quit: true);
-			}
-		}
-		catch
-		{
-			// Best-effort: this connection is being discarded anyway.
-		}
+		await _client.DisconnectQuietlyAsync(DisconnectTimeout, cancellationToken);
 
 		_client.Dispose();
 		_client = null;

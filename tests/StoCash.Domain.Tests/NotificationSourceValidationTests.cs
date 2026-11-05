@@ -14,7 +14,6 @@ public class NotificationSourceValidationTests
 			"Intesa Sanpaolo",
 			"@intesasanpaolo.it",
 			format,
-			"VRFYX7K29Q4M",
 			Now,
 			contentKeywords
 		);
@@ -31,7 +30,6 @@ public class NotificationSourceValidationTests
 				displayName,
 				"@bank.example",
 				FilterFormat.Gmail,
-				"VRFYX7K29Q4M",
 				Now
 			)
 		);
@@ -51,7 +49,6 @@ public class NotificationSourceValidationTests
 				"Intesa Sanpaolo",
 				"@bank.example",
 				FilterFormat.Gmail,
-				"VRFYX7K29Q4M",
 				Now
 			)
 		);
@@ -71,7 +68,6 @@ public class NotificationSourceValidationTests
 				"TestBank",
 				"@testbank.example",
 				FilterFormat.Gmail,
-				"VRFYX7K29Q4M",
 				new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
 			)
 		);

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server"
 
 import { startSession } from "@/lib/session"
 import { callerHeaders } from "@/lib/api/caller"
+import { apiUrl, path } from "@/lib/api/url"
 
 /**
  * Where the provider sends the user back.
@@ -18,8 +19,6 @@ import { callerHeaders } from "@/lib/api/caller"
  * The session token therefore never touches the browser: it arrives here in a
  * JSON body and leaves as an httpOnly cookie.
  */
-const API_URL = process.env.STOCASH_API_URL ?? "http://localhost:5145"
-
 export async function GET(
 	request: NextRequest,
 	{ params }: { params: Promise<{ provider: string }> },
@@ -36,7 +35,7 @@ export async function GET(
 	}
 
 	const response = await fetch(
-		`${API_URL}/auth/${encodeURIComponent(provider)}/callback?${query}`,
+		apiUrl(`${path`/auth/${provider}/callback`}?${query}`),
 		{ headers: await callerHeaders(), cache: "no-store" },
 	)
 

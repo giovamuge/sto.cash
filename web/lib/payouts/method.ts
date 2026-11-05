@@ -61,14 +61,14 @@ export function primaryMethodOf(
 }
 
 /**
- * Only a bank transfer reconciles automatically: it is the one method whose
- * notification email carries the token back. The other two are links the payer
- * follows, and their confirmation still arrives by other means.
+ * What an account is shown as, always one of the four: an account with no
+ * method at all (the API does not issue one) is a bank transfer, the method
+ * the others are exceptions to. The phone's twin is PayoutKinds.Of.
  */
-export function reconcilesAutomatically(
-	kind: PayoutMethodKind,
-): boolean {
-	return kind === "iban"
+export function displayKindOf(
+	account: PayoutAccount,
+): PayoutMethodKind {
+	return primaryMethodOf(account) ?? "iban"
 }
 
 /** The handle a non-bank account carries, whichever method it is. */

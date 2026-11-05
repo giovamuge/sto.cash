@@ -1,5 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server"
 
+import { callerHeaders } from "@/lib/api/caller"
+import { apiUrl, path } from "@/lib/api/url"
+
 /**
  * Starts an external sign-in.
  *
@@ -9,8 +12,6 @@ import { NextResponse, type NextRequest } from "next/server"
  * API where to send the user and then sends them there itself. The API stays
  * private and the browser only ever sees two hosts, this one and the provider.
  */
-const API_URL = process.env.STOCASH_API_URL ?? "http://localhost:5145"
-
 export async function GET(
 	_request: NextRequest,
 	{ params }: { params: Promise<{ provider: string }> },
@@ -18,8 +19,12 @@ export async function GET(
 	const { provider } = await params
 
 	const response = await fetch(
-		`${API_URL}/auth/${encodeURIComponent(provider)}/start`,
-		{ redirect: "manual", cache: "no-store" },
+		apiUrl(path`/auth/${provider}/start`),
+		{
+			headers: await callerHeaders(),
+			redirect: "manual",
+			cache: "no-store",
+		},
 	)
 
 	const location = response.headers.get("location")

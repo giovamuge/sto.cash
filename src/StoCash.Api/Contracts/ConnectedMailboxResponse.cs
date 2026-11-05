@@ -19,6 +19,10 @@ namespace StoCash.Api.Contracts;
 /// Workspace tenant that forbids external forwarding, where nothing ever fails
 /// visibly and the mailbox would otherwise stay Pending for ever.
 /// </param>
+/// <param name="ProbeKeywords">
+/// The words the owner declared their filter looks for, which every probe
+/// carries. The probe's code itself is never returned.
+/// </param>
 public sealed record ConnectedMailboxResponse(
 	Guid Id,
 	string Address,
@@ -29,6 +33,7 @@ public sealed record ConnectedMailboxResponse(
 	string? ForwardingConfirmationCode,
 	string? ForwardingConfirmationUrl,
 	bool ForwardingBlocked,
+	IReadOnlyList<string> ProbeKeywords,
 	DateTimeOffset CreatedAt,
 	DateTimeOffset? VerifiedAt
 )
@@ -49,6 +54,7 @@ public sealed record ConnectedMailboxResponse(
 			mailbox.ForwardingConfirmationCode,
 			mailbox.ForwardingConfirmationUrl,
 			mailbox.IsForwardingConfirmationOverdue(now, confirmationTimeout),
+			mailbox.ProbeKeywords,
 			mailbox.CreatedAt,
 			mailbox.VerifiedAt
 		);

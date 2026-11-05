@@ -38,11 +38,15 @@ public static class RelaySignature
 			)
 		);
 
-	public static RelaySignatureCheck Verify(
-		string secret,
+	/// <summary>
+	/// What can be checked before the body is read: every header present and
+	/// the timestamp inside the window. <see cref="RelaySignatureCheck.Valid"/>
+	/// here only means the message is worth reading; the signature itself
+	/// needs the body's digest.
+	/// </summary>
+	public static RelaySignatureCheck CheckHeaders(
 		string? timestamp,
 		string? recipient,
-		string bodyDigest,
 		string? signature,
 		DateTimeOffset now
 	)
@@ -65,13 +69,31 @@ public static class RelaySignature
 			return RelaySignatureCheck.Stale;
 		}
 
-		var expected = Sign(secret, timestamp, recipient, bodyDigest);
+		return RelaySignatureCheck.Valid;
+	}
+
+	public static RelaySignatureCheck Verify(
+		string secret,
+		string? timestamp,
+		string? recipient,
+		string bodyDigest,
+		string? signature,
+		DateTimeOffset now
+	)
+	{
+		var headers = CheckHeaders(timestamp, recipient, signature, now);
+		if (headers != RelaySignatureCheck.Valid)
+		{
+			return headers;
+		}
+
+		var expected = Sign(secret, timestamp!, recipient!, bodyDigest);
 
 		// Constant time over the encoded form: both sides are the same length
 		// when valid, and a length mismatch is rejected without comparing.
 		return CryptographicOperations.FixedTimeEquals(
 			Encoding.ASCII.GetBytes(expected),
-			Encoding.ASCII.GetBytes(signature.ToLowerInvariant())
+			Encoding.ASCII.GetBytes(signature!.ToLowerInvariant())
 		)
 			? RelaySignatureCheck.Valid
 			: RelaySignatureCheck.Invalid;

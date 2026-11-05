@@ -4,8 +4,8 @@ namespace StoCash.Domain.Notifications;
 /// Proving a source works, and recognizing its traffic once it does.
 ///
 /// Split from the state in <c>NotificationSource.cs</c>: how a source is
-/// described is configuration the owner types, while what is here is the
-/// OTP round-trip that decides whether that configuration is trusted.
+/// described is configuration the owner types, while what is here decides
+/// whether its traffic is recognized and trusted.
 /// </summary>
 public sealed partial class NotificationSource
 {
@@ -75,14 +75,14 @@ public sealed partial class NotificationSource
 			&& domain[(boundary + 1)..].Equals(pattern, StringComparison.OrdinalIgnoreCase);
 	}
 
-	public bool TryVerify(string code, DateTimeOffset now)
+	/// <summary>
+	/// The mailbox this source is on has been proven: its probe came back, or
+	/// there is no untrusted hop to prove. The code is the mailbox's, not the
+	/// source's — one probe proves the forwarding every source on it shares.
+	/// </summary>
+	public bool MarkConnected(DateTimeOffset now)
 	{
 		if (State == EmailConnectionState.Connected)
-		{
-			return true;
-		}
-
-		if (!string.Equals(VerificationCode, code, StringComparison.Ordinal))
 		{
 			return false;
 		}
@@ -91,23 +91,4 @@ public sealed partial class NotificationSource
 		VerifiedAt = now;
 		return true;
 	}
-
-	public void RegenerateVerificationCode(string verificationCode)
-	{
-		if (string.IsNullOrWhiteSpace(verificationCode))
-		{
-			throw new ArgumentException("Verification code is required.", nameof(verificationCode));
-		}
-
-		VerificationCode = verificationCode;
-	}
-
-	/// <summary>
-	/// Points this source at a payout account, or clears the link when passed
-	/// null. Separate from creation because the two are configured
-	/// independently — an account added later can adopt a source registered
-	/// before it existed.
-	/// </summary>
-	public void LinkToPayoutAccount(Guid? payoutAccountId) =>
-		PayoutAccountId = payoutAccountId == Guid.Empty ? null : payoutAccountId;
 }

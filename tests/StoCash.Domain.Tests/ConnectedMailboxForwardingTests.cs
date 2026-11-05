@@ -5,10 +5,11 @@ namespace StoCash.Domain.Tests;
 /// <summary>
 /// Google's forwarding confirmation, and the case where it never comes.
 ///
-/// Gmail will not forward to a destination until the code it mails there has
-/// been pasted back into its settings. With one shared ingest address that
-/// code was unattributable, which is why this onboarding step could not
-/// complete at all; per mailbox, it can be shown to the right person.
+/// Gmail will not forward to a destination until the request it mails there
+/// has been confirmed, by its link or, in the older format, its code. With one
+/// shared ingest address that request was unattributable, which is why this
+/// onboarding step could not complete at all; per mailbox, it can be shown to
+/// the right person.
 /// </summary>
 public class ConnectedMailboxForwardingTests
 {
@@ -54,11 +55,55 @@ public class ConnectedMailboxForwardingTests
 		Assert.Equal("123456789", mailbox.ForwardingConfirmationCode);
 	}
 
+	/// <summary>
+	/// Google's current message: a link and no code anywhere. Requiring the
+	/// code absorbed a real confirmation and showed it to nobody.
+	/// </summary>
+	[Fact]
+	public void RecordsALinkThatCameWithoutACode()
+	{
+		var mailbox = CreateMailbox();
+
+		Assert.True(
+			mailbox.TryRecordForwardingConfirmation(
+				null,
+				"https://mail-settings.google.com/mail/vf-abc",
+				Now
+			)
+		);
+
+		Assert.Null(mailbox.ForwardingConfirmationCode);
+		Assert.Equal(
+			"https://mail-settings.google.com/mail/vf-abc",
+			mailbox.ForwardingConfirmationUrl
+		);
+		Assert.False(
+			mailbox.IsForwardingConfirmationOverdue(Now.AddHours(2), TimeSpan.FromHours(1))
+		);
+	}
+
+	[Fact]
+	public void DoesNotReplaceALinkAlreadyRecorded()
+	{
+		var mailbox = CreateMailbox();
+		mailbox.TryRecordForwardingConfirmation(null, "https://mail-settings.google.com/a", Now);
+
+		Assert.False(
+			mailbox.TryRecordForwardingConfirmation(
+				null,
+				"https://mail-settings.google.com/b",
+				Now.AddHours(1)
+			)
+		);
+		Assert.Equal("https://mail-settings.google.com/a", mailbox.ForwardingConfirmationUrl);
+	}
+
 	[Theory]
-	[InlineData("")]
-	[InlineData("   ")]
-	public void IgnoresABlankCode(string code) =>
-		Assert.False(CreateMailbox().TryRecordForwardingConfirmation(code, null, Now));
+	[InlineData("", null)]
+	[InlineData("   ", "  ")]
+	[InlineData(null, null)]
+	public void IgnoresAConfirmationWithNeitherCodeNorLink(string? code, string? url) =>
+		Assert.False(CreateMailbox().TryRecordForwardingConfirmation(code, url, Now));
 
 	[Fact]
 	public void AFreshMailboxIsNotYetOverdue() =>

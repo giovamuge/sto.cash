@@ -10,12 +10,14 @@ namespace StoCash.Email.Gmail;
 public sealed partial class GmailMailboxReceiver
 {
 	/// <summary>
-	/// All or nothing per run: if any match cannot be fetched the boundary
-	/// stays put and the whole batch is asked for again next run, so a
-	/// message is never skipped. Reconciliation is idempotent, so what was
-	/// already handled costs nothing the second time.
+	/// All or nothing per run: if any match cannot be fetched nothing is
+	/// returned, so the boundary stays put and the whole batch is asked for
+	/// again next run — a message is never skipped. Reconciliation is
+	/// idempotent, so what was already handled costs nothing the second time.
+	/// Returned oldest first, each with the receive time its acknowledgement
+	/// moves the boundary to.
 	/// </summary>
-	private async Task<IReadOnlyList<EmailMessage>> ReadNewAsync(
+	private async Task<IReadOnlyList<(long InternalDate, EmailMessage Message)>> ReadNewAsync(
 		string accessToken,
 		ConnectedMailbox mailbox,
 		MailboxCredential credential,
@@ -49,11 +51,13 @@ public sealed partial class GmailMailboxReceiver
 		}
 
 		var label = addresses.IsConfigured ? addresses.AddressFor(mailbox) : null;
-		var messages = new List<EmailMessage>(fetched.Count);
+		var messages = new List<(long, EmailMessage)>(fetched.Count);
 		foreach (var (internalDate, raw) in fetched.OrderBy(entry => entry.InternalDate))
 		{
 			using var stream = new MemoryStream(raw, writable: false);
-			var mime = await MimeMessage.LoadAsync(stream, cancellationToken);
+			// Persistent: read in place from the buffer, which lives to the
+			// end of this iteration.
+			var mime = await MimeMessage.LoadAsync(stream, persistent: true, cancellationToken);
 			var (message, unreadable) = await MimeEmail.ReadAsync(mime, label, cancellationToken);
 			if (unreadable > 0)
 			{
@@ -64,8 +68,7 @@ public sealed partial class GmailMailboxReceiver
 				);
 			}
 
-			messages.Add(message);
-			credential.Advance(internalDate);
+			messages.Add((internalDate, message));
 		}
 
 		return messages;

@@ -3,22 +3,27 @@ import { redirect } from "next/navigation"
 import { getTranslations } from "next-intl/server"
 
 import { Sidebar } from "@/app/(app)/sidebar"
-import { Messages } from "@/components/messages"
 import { ServiceUnavailable } from "@/app/(app)/service-unavailable"
 import { SESSION_EXPIRED } from "@/lib/session"
 import { ApiError, ApiUnavailableError } from "@/lib/api/client"
 import { me } from "@/lib/api/auth"
-import { listPayments } from "@/lib/api/payments"
-import { listNotificationSources } from "@/lib/api/notification-sources"
-import { listPayoutAccounts } from "@/lib/api/payouts"
+import { getSummary } from "@/lib/api/summary"
 
 export default async function AppLayout({
 	children,
 }: {
 	children: React.ReactNode
 }) {
-	const verify = await getTranslations("auth.verifyEmail")
-	const nav = await getTranslations("nav")
+	// The sidebar's counts do not depend on who the user is (the API tells
+	// them apart by the token), so they start with the session check rather
+	// than after it. They are counted by the API, not by downloading lists.
+	// Failure is swallowed: a broken count must not take down the page it
+	// decorates.
+	const summary = getSummary().catch(() => null)
+	const [verify, nav] = await Promise.all([
+		getTranslations("auth.verifyEmail"),
+		getTranslations("nav"),
+	])
 
 	// The proxy only checked that a cookie exists. This is where an
 	// expired or revoked token is actually discovered, on the first call the
@@ -44,14 +49,7 @@ export default async function AppLayout({
 		throw error
 	}
 
-	// The sidebar counts what the pages below it list, and both reads are
-	// deduplicated per request, so this costs no extra round trip. Failure is
-	// swallowed: a broken count must not take down the page it decorates.
-	const [payments, accounts, sources] = await Promise.all([
-		listPayments().catch(() => []),
-		listPayoutAccounts().catch(() => []),
-		listNotificationSources().catch(() => []),
-	])
+	const counts = await summary
 
 	return (
 		<div className="grid min-h-dvh grid-cols-1 md:grid-cols-[268px_1fr]">
@@ -62,12 +60,10 @@ export default async function AppLayout({
 			<Sidebar
 				user={user}
 				counts={{
-					payments: payments.length,
-					accounts: accounts.length,
-					sources: sources.length,
-					review: payments.filter(
-						(payment) => payment.status === "NeedsReview",
-					).length,
+					payments: counts?.payments ?? 0,
+					accounts: counts?.payoutAccounts ?? 0,
+					mailboxes: counts?.connectedMailboxes ?? 0,
+					review: counts?.needingReview ?? 0,
 				}}
 			/>
 
@@ -85,21 +81,7 @@ export default async function AppLayout({
 					</div>
 				)}
 
-				<Messages
-					namespaces={[
-						"common",
-						"payments",
-						"request",
-						"banks",
-						"connect",
-						"link",
-						"payoutMethods",
-						"settings",
-						"routeError",
-					]}
-				>
-					{children}
-				</Messages>
+				{children}
 			</main>
 		</div>
 	)

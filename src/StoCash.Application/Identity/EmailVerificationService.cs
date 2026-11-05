@@ -77,8 +77,12 @@ public sealed class EmailVerificationService(
 		}
 
 		// Spend the token regardless of what happens next: a link that failed
-		// to verify must not stay usable for a later attempt.
-		await verifications.UpdateAsync(verification, cancellationToken);
+		// to verify must not stay usable for a later attempt. Of two clicks
+		// at once, only the first spends it.
+		if (!await verifications.ConsumeAsync(verification, cancellationToken))
+		{
+			return EmailVerificationResult.InvalidOrExpired;
+		}
 
 		if (!user.TryVerifyEmail(verification.Email, now))
 		{

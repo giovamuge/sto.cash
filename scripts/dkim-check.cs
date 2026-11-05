@@ -100,7 +100,8 @@ static Dictionary<string, string> Tags(string value) =>
 		.GroupBy(pair => pair[0].Trim(), StringComparer.OrdinalIgnoreCase)
 		.ToDictionary(g => g.Key, g => Collapse(g.First()[1]), StringComparer.OrdinalIgnoreCase);
 
-static string Collapse(string value) => string.Join(' ', value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+static string Collapse(string value) =>
+	string.Join(' ', value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
 sealed class DigKeyLocator : DkimPublicKeyLocatorBase
 {
@@ -135,9 +136,7 @@ sealed class DigKeyLocator : DkimPublicKeyLocatorBase
 
 		// A long key arrives as several quoted strings, possibly on several
 		// lines: the record is their concatenation.
-		var record = string.Concat(
-			output.Split('"').Where((_, index) => index % 2 == 1)
-		);
+		var record = string.Concat(output.Split('"').Where((_, index) => index % 2 == 1));
 		if (record.Length == 0)
 		{
 			throw new InvalidOperationException($"no TXT record at {name}");

@@ -13,9 +13,12 @@ public static class ScheduleEndpoints
 {
 	public static IEndpointRouteBuilder MapScheduleEndpoints(this IEndpointRouteBuilder app)
 	{
-		var group = app.MapGroup("/schedules").WithTags("Schedules").RequireAuthorization();
+		var group = app.MapGroup("/schedules")
+			.WithTags("Schedules")
+			.RequireAuthorization()
+			.RequireScope(ApiScopes.Payments);
 
-		group.MapPost("/", CreateAsync);
+		group.MapPost("/", CreateAsync).RequireVerifiedEmail();
 		group.MapGet("/", ListAsync);
 		group.MapGet("/{id:guid}", GetAsync);
 		group.MapGet("/{id:guid}/payments", PaymentsAsync);
@@ -29,51 +32,55 @@ public static class ScheduleEndpoints
 	private static async Task<IResult> CreateAsync(
 		CreateScheduleRequest request,
 		ClaimsPrincipal principal,
-		ScheduleService service
+		ScheduleService service,
+		CancellationToken cancellationToken
 	)
 	{
-		try
-		{
-			var schedule = await service.CreateAsync(
-				principal.RequireUserId(),
-				request.ToTerms(),
-				request.Frequency,
-				request.Interval,
-				request.FirstDueDate,
-				request.Occurrences
-			);
+		var created = await service.TryCreateAsync(
+			principal.RequireUserId(),
+			request.ToTerms(),
+			request.Frequency,
+			request.Interval,
+			request.FirstDueDate,
+			request.Occurrences,
+			cancellationToken
+		);
 
-			return TypedResults.Created(
-				$"/schedules/{schedule.Id}",
-				ScheduleResponse.FromDomain(schedule)
-			);
-		}
-		catch (ArgumentException ex)
-		{
-			return TypedResults.BadRequest(new { error = ex.Message });
-		}
+		return created.IsValid
+			? TypedResults.Created(
+				$"/schedules/{created.Value!.Id}",
+				ScheduleResponse.FromDomain(created.Value)
+			)
+			: ApiProblem.Invalid(created.Problem);
 	}
 
 	private static async Task<IResult> ListAsync(
 		int? offset,
 		int? limit,
+		string? cursor,
 		ClaimsPrincipal principal,
-		ScheduleService service
+		ScheduleService service,
+		HttpResponse response,
+		CancellationToken cancellationToken
 	)
 	{
-		var schedules = await service.ListAsync(principal.RequireUserId());
-		return TypedResults.Ok(
-			Paging.Of(schedules, offset, limit).Select(ScheduleResponse.FromDomain)
-		);
+		if (!Paging.TryRead(limit, offset, cursor, out var page))
+		{
+			return Paging.InvalidCursor();
+		}
+
+		var schedules = await service.ListAsync(principal.RequireUserId(), page, cancellationToken);
+		return Paging.Respond(schedules, response, ScheduleResponse.FromDomain);
 	}
 
 	private static async Task<IResult> GetAsync(
 		Guid id,
 		ClaimsPrincipal principal,
-		ScheduleService service
+		ScheduleService service,
+		CancellationToken cancellationToken
 	)
 	{
-		var schedule = await service.GetAsync(principal.RequireUserId(), id);
+		var schedule = await service.GetAsync(principal.RequireUserId(), id, cancellationToken);
 		return schedule is null
 			? TypedResults.NotFound()
 			: TypedResults.Ok(ScheduleResponse.FromDomain(schedule));
@@ -81,36 +88,58 @@ public static class ScheduleEndpoints
 
 	private static async Task<IResult> PaymentsAsync(
 		Guid id,
+		int? limit,
+		string? cursor,
 		ClaimsPrincipal principal,
-		ScheduleService service
+		ScheduleService service,
+		HttpResponse response,
+		CancellationToken cancellationToken
 	)
 	{
-		var payments = await service.ListOccurrencesAsync(principal.RequireUserId(), id);
-		return TypedResults.Ok(payments.Select(PaymentResponse.FromDomain));
+		if (!Paging.TryRead(limit, null, cursor, out var page))
+		{
+			return Paging.InvalidCursor();
+		}
+
+		var payments = await service.ListOccurrencesAsync(
+			principal.RequireUserId(),
+			id,
+			page,
+			cancellationToken
+		);
+		return Paging.Respond(payments, response, PaymentResponse.FromDomain);
 	}
 
 	private static async Task<IResult> PauseAsync(
 		Guid id,
 		ClaimsPrincipal principal,
-		ScheduleService service
-	) => Changed(await service.PauseAsync(principal.RequireUserId(), id));
+		ScheduleService service,
+		CancellationToken cancellationToken
+	) => Changed(await service.PauseAsync(principal.RequireUserId(), id, cancellationToken));
 
 	private static async Task<IResult> ResumeAsync(
 		Guid id,
 		ClaimsPrincipal principal,
-		ScheduleService service
-	) => Changed(await service.ResumeAsync(principal.RequireUserId(), id));
+		ScheduleService service,
+		CancellationToken cancellationToken
+	) => Changed(await service.ResumeAsync(principal.RequireUserId(), id, cancellationToken));
 
 	private static async Task<IResult> EndAsync(
 		Guid id,
 		ClaimsPrincipal principal,
-		ScheduleService service
-	) => Changed(await service.EndAsync(principal.RequireUserId(), id));
+		ScheduleService service,
+		CancellationToken cancellationToken
+	) => Changed(await service.EndAsync(principal.RequireUserId(), id, cancellationToken));
 
 	/// <summary>
 	/// False covers both "not yours" and "already in that state"; neither is
 	/// worth telling apart to a caller who can simply re-read the schedule.
 	/// </summary>
 	private static IResult Changed(bool changed) =>
-		changed ? TypedResults.NoContent() : TypedResults.Conflict(new { error = "unchanged" });
+		changed
+			? TypedResults.NoContent()
+			: ApiProblem.Conflict(
+				"unchanged",
+				"The schedule is not yours, or is already in that state."
+			);
 }

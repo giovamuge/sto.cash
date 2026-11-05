@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using StoCash.Application.Mailboxes;
+using StoCash.Application.Validation;
 using StoCash.Domain.Payouts;
 using StoCash.Infrastructure.Persistence;
 
@@ -13,7 +15,8 @@ namespace StoCash.Application.Payouts;
 /// </summary>
 public sealed partial class PayoutAccountService(
 	StoCashDbContext dbContext,
-	TimeProvider timeProvider
+	TimeProvider timeProvider,
+	MailboxRemovalService removals
 )
 {
 	public async Task<IReadOnlyList<PayoutAccount>> ListAsync(
@@ -21,16 +24,33 @@ public sealed partial class PayoutAccountService(
 		CancellationToken cancellationToken = default
 	)
 	{
-		var accounts = await dbContext
+		return await dbContext
 			.PayoutAccounts.Where(account => account.OwnerUserId == ownerUserId)
+			.OrderBy(account => account.CreatedAt)
+			.ThenBy(account => account.Id)
 			.ToListAsync(cancellationToken);
-
-		// Client-side: SQLite/EF Core cannot translate ORDER BY on a
-		// DateTimeOffset column.
-		accounts.Sort(static (left, right) => left.CreatedAt.CompareTo(right.CreatedAt));
-
-		return accounts;
 	}
+
+	/// <summary>The same, with input a domain guard refuses returned as a result instead of thrown.</summary>
+	public Task<Validated<PayoutAccount>> TryCreateAsync(
+		Guid ownerUserId,
+		string displayName,
+		PayoutDetails details,
+		CancellationToken cancellationToken = default
+	) =>
+		Validated.RunAsync(() => CreateAsync(ownerUserId, displayName, details, cancellationToken));
+
+	/// <summary>The same as <see cref="UpdateAsync"/>, with refused input returned as a result.</summary>
+	public Task<Validated<PayoutAccount?>> TryUpdateAsync(
+		Guid ownerUserId,
+		Guid accountId,
+		string displayName,
+		PayoutDetails details,
+		CancellationToken cancellationToken = default
+	) =>
+		Validated.RunAsync(() =>
+			UpdateAsync(ownerUserId, accountId, displayName, details, cancellationToken)
+		);
 
 	public async Task<PayoutAccount> CreateAsync(
 		Guid ownerUserId,
@@ -55,7 +75,17 @@ public sealed partial class PayoutAccountService(
 		);
 
 		dbContext.PayoutAccounts.Add(account);
-		await dbContext.SaveChangesAsync(cancellationToken);
+		try
+		{
+			await dbContext.SaveChangesAsync(cancellationToken);
+		}
+		catch (DbUpdateException ex) when (account.IsDefault && ex.IsUniqueViolation())
+		{
+			// Another first account was created at the same moment and took
+			// the default; this one is simply not it.
+			account.MarkDefault(false);
+			await dbContext.SaveChangesAsync(cancellationToken);
+		}
 
 		return account;
 	}
@@ -90,7 +120,8 @@ public sealed partial class PayoutAccountService(
 
 	/// <summary>
 	/// The account a payer should be shown: the one the payment names, or the
-	/// owner's default when it names none.
+	/// owner's default when it names none. Read-only: it only describes the
+	/// account to someone who cannot change it.
 	/// </summary>
 	public async Task<PayoutAccount?> ResolveForPaymentAsync(
 		Guid ownerUserId,
@@ -100,15 +131,19 @@ public sealed partial class PayoutAccountService(
 	{
 		if (payoutAccountId is { } id)
 		{
-			return await dbContext.PayoutAccounts.SingleOrDefaultAsync(
-				account => account.Id == id && account.OwnerUserId == ownerUserId,
-				cancellationToken
-			);
+			return await dbContext
+				.PayoutAccounts.AsNoTracking()
+				.SingleOrDefaultAsync(
+					account => account.Id == id && account.OwnerUserId == ownerUserId,
+					cancellationToken
+				);
 		}
 
-		return await dbContext.PayoutAccounts.SingleOrDefaultAsync(
-			account => account.OwnerUserId == ownerUserId && account.IsDefault,
-			cancellationToken
-		);
+		return await dbContext
+			.PayoutAccounts.AsNoTracking()
+			.SingleOrDefaultAsync(
+				account => account.OwnerUserId == ownerUserId && account.IsDefault,
+				cancellationToken
+			);
 	}
 }

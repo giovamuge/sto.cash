@@ -1,0 +1,12 @@
+# Local development: the Cloudflare tunnel that brings the Email Worker's
+# POST to the API on this machine. Copy to ~/.cloudflared/stocash-dev.yml
+# (or point STOCASH_TUNNEL_CONFIG at it) and fill in the tunnel's id;
+# scripts/tunnel.sh starts and stops it. Setup: README.md, "Local development".
+tunnel: stocash-dev
+credentials-file: /Users/<you>/.cloudflared/<tunnel-id>.json
+ingress:
+  # The relay's route and nothing else: the rest of the API stays on this
+  # machine, and this one only accepts messages signed with the relay secret.
+  - path: ^/inbound/email$
+    service: http://localhost:5145
+  - service: http_status:404

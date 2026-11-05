@@ -110,6 +110,10 @@ internal sealed class RequestViewModel(StoCashApiClient api)
 		{
 			return "common.unavailableBody";
 		}
+		catch (ApiException failure) when (failure.IsEmailNotVerified)
+		{
+			return "common.verifyEmailRequired";
+		}
 		catch (ApiException)
 		{
 			return "common.genericError";

@@ -19,11 +19,14 @@ export function MethodTracker({
 	method,
 	href,
 	label,
+	children,
 }: {
 	token: string
 	method: "SepaTransfer" | "PayPal" | "Satispay" | "Revolut"
 	href?: string
 	label?: string
+	/** The bank-transfer details, for the variant with no link to follow. */
+	children?: React.ReactNode
 }) {
 	const reported = useRef(false)
 
@@ -43,14 +46,18 @@ export function MethodTracker({
 	}
 
 	if (!href) {
-		// The bank-transfer panel is already on screen; there is nothing to
-		// click, so selection is reported when the payer reaches for it.
+		// A bank transfer has no link to follow: the payer is choosing it
+		// when they copy the IBAN or the causale. Every copy button inside
+		// is a button, so a press with mouse, touch or keyboard reaches here
+		// as a click. (It used to listen on a hidden, unpressable element,
+		// and never reported anything.)
 		return (
-			<span
-				onPointerDown={report}
-				className="sr-only"
-				aria-hidden="true"
-			/>
+			<div
+				onClick={report}
+				className="flex w-full flex-col items-center gap-4"
+			>
+				{children}
+			</div>
 		)
 	}
 

@@ -10,8 +10,9 @@ namespace StoCash.Application.Identity;
 /// This runs on every authenticated request, so it is the one path worth
 /// keeping tight.
 ///
-/// The credential's prefix decides which store to ask, so a request costs one
-/// indexed lookup rather than a probe of every credential table. Returning
+/// The credential's prefix decides which store to ask, so a request costs two
+/// indexed lookups (the credential, then its user) rather than a probe of
+/// every credential table. Returning
 /// null for anything unrecognized keeps a malformed header — routine traffic
 /// on any public endpoint — off the exception path.
 /// </summary>
@@ -65,9 +66,9 @@ public sealed class TokenAuthenticator(
 			return null;
 		}
 
-		// Slide reports whether the deadline actually moved, so a busy client
-		// does not turn every request into a write.
-		if (session.Slide(now, options.Value.SessionIdleLifetime))
+		// Slide reports whether the deadline moved enough to be worth a write,
+		// so a busy client does not turn every request into one.
+		if (session.Slide(now, options.Value.SessionIdleLifetime, options.Value.LastUsedResolution))
 		{
 			await sessions.UpdateAsync(session, cancellationToken);
 		}

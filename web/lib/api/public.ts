@@ -2,6 +2,7 @@ import "server-only"
 
 import type { PaymentStatus } from "@/lib/api/types"
 import { callerHeaders } from "@/lib/api/caller"
+import { apiUrl, path } from "@/lib/api/url"
 
 /**
  * The payer's view of a payment.
@@ -33,9 +34,6 @@ export type PublicPayment = {
 	payee: PublicPayee | null
 }
 
-const BASE_URL =
-	process.env.STOCASH_API_URL ?? "http://localhost:5145"
-
 /**
  * Three outcomes, not two.
  *
@@ -57,10 +55,10 @@ export async function getPublicPayment(
 ): Promise<PublicPaymentResult> {
 	let response: Response
 	try {
-		response = await fetch(
-			`${BASE_URL}/pay/${encodeURIComponent(token)}`,
-			{ headers: await callerHeaders(), cache: "no-store" },
-		)
+		response = await fetch(apiUrl(path`/pay/${token}`), {
+			headers: await callerHeaders(),
+			cache: "no-store",
+		})
 	} catch {
 		return { kind: "unavailable" }
 	}

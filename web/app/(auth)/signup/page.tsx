@@ -15,7 +15,9 @@ export default async function SignUpPage() {
 
 	return (
 		<Card className="space-y-5">
-			<h2 className="text-xl font-extrabold">{t("title")}</h2>
+			<h2 className="text-display-xs font-extrabold">
+				{t("title")}
+			</h2>
 
 			<AuthForm action={signUpAction} submitLabel={t("submit")}>
 				<Field label={t("email")} htmlFor="email">

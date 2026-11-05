@@ -13,7 +13,7 @@ export async function PayerServiceUnavailable() {
 	return (
 		<main className="flex min-h-dvh items-center justify-center px-4 py-8">
 			<div className="w-full max-w-[520px] space-y-3 rounded-card border-3 border-ink bg-paper-50 p-6">
-				<h1 className="text-lg font-extrabold">
+				<h1 className="text-callout font-extrabold">
 					{t("unavailableTitle")}
 				</h1>
 				<p className="text-sm text-ink-700">

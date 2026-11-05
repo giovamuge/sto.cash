@@ -8,6 +8,12 @@ namespace StoCash.Domain.Notifications;
 /// which filter format the user's mailbox needs, and optional per-provider
 /// labels telling the parser where the interesting fields live.
 ///
+/// One per (mailbox, sender), however many of the owner's accounts it reports
+/// on: a bank's notification rarely says which of two accounts there the money
+/// reached, so two accounts at one bank share the sender and the source. The
+/// owner never sees a source as such — the client shows the payout accounts
+/// that point at it (<see cref="Payouts.PayoutAccount.NotificationSourceId"/>).
+///
 /// Verification and sender matching live in
 /// <c>NotificationSource.Verification.cs</c>; this file is the state and how
 /// it is created.
@@ -31,25 +37,11 @@ public sealed partial class NotificationSource
 	/// </summary>
 	public Guid ConnectedMailboxId { get; private set; }
 
-	/// <summary>
-	/// Which payout account this sender reports on — the bank whose
-	/// notifications these are, tied to the IBAN the money actually lands in.
-	///
-	/// Nullable because the two are configured independently: a source may be
-	/// registered before any account exists, and one registered earlier has no
-	/// link at all. Nothing in reconciliation reads it — matching is still by
-	/// <see cref="SenderPattern"/> and owner — so an absent link costs
-	/// correctness nothing. It exists so the owner can see, per account,
-	/// whether the mail that confirms it is actually being watched.
-	/// </summary>
-	public Guid? PayoutAccountId { get; private set; }
-
 	public string DisplayName { get; private set; } = string.Empty;
 	public string SenderPattern { get; private set; } = string.Empty;
 	public IReadOnlyList<string> ContentKeywords { get; private set; } = [];
 	public FilterFormat FilterFormat { get; private set; }
 	public EmailConnectionState State { get; private set; }
-	public string VerificationCode { get; private set; } = string.Empty;
 
 	/// <summary>
 	/// Text label preceding the amount in this provider's notifications
@@ -76,6 +68,17 @@ public sealed partial class NotificationSource
 	public DateTimeOffset CreatedAt { get; private set; }
 	public DateTimeOffset? VerifiedAt { get; private set; }
 
+	/// <summary>
+	/// When a message from this source's own sender first came through.
+	///
+	/// The probe proves the forwarding and the filter's marker half; only the
+	/// bank's own traffic proves the sender half. Until this is set the owner
+	/// is told the source is still waiting for its first notification, rather
+	/// than shown a verification that never covered it. Only the first arrival
+	/// is kept, and it outlives the inbox's retention.
+	/// </summary>
+	public DateTimeOffset? FirstNotificationAt { get; private set; }
+
 	private NotificationSource() { }
 
 	public static NotificationSource Create(
@@ -84,13 +87,11 @@ public sealed partial class NotificationSource
 		string displayName,
 		string senderPattern,
 		FilterFormat filterFormat,
-		string verificationCode,
 		DateTimeOffset now,
 		IReadOnlyList<string>? contentKeywords = null,
 		string? amountLabel = null,
 		string? ibanLabel = null,
-		string? debtorLabel = null,
-		Guid? payoutAccountId = null
+		string? debtorLabel = null
 	)
 	{
 		if (ownerUserId == Guid.Empty)
@@ -116,23 +117,16 @@ public sealed partial class NotificationSource
 			);
 		}
 
-		if (string.IsNullOrWhiteSpace(verificationCode))
-		{
-			throw new ArgumentException("Verification code is required.", nameof(verificationCode));
-		}
-
 		return new NotificationSource
 		{
 			Id = Guid.NewGuid(),
 			OwnerUserId = ownerUserId,
 			ConnectedMailboxId = connectedMailboxId,
-			PayoutAccountId = payoutAccountId == Guid.Empty ? null : payoutAccountId,
 			DisplayName = displayName,
 			SenderPattern = senderPattern,
 			ContentKeywords = TextNormalization.TrimAndDropBlanks(contentKeywords),
 			FilterFormat = filterFormat,
 			State = EmailConnectionState.Pending,
-			VerificationCode = verificationCode,
 			CreatedAt = now,
 			AmountLabel = TextNormalization.TrimToNull(amountLabel),
 			IbanLabel = TextNormalization.TrimToNull(ibanLabel),

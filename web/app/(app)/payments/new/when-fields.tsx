@@ -1,6 +1,6 @@
 "use client"
 
-import type { Ref } from "react"
+import { useSyncExternalStore, type Ref } from "react"
 import { useTranslations } from "next-intl"
 
 import { Field, Input } from "@/components/ui/field"
@@ -15,10 +15,26 @@ export const REPEATS = [
 export type Repeat = (typeof REPEATS)[number]
 
 /** Today in the browser's own calendar, as the date input expects it. */
-export function localToday(): string {
+function localToday(): string {
 	const now = new Date()
 	const offset = now.getTimezoneOffset() * 60_000
 	return new Date(now.getTime() - offset).toISOString().slice(0, 10)
+}
+
+const noSubscription = () => () => {}
+
+/**
+ * Today for the date input's `min`. The server has no calendar of the visitor's
+ * own — its day is the server's, which near midnight is yesterday or tomorrow
+ * to them — so it renders no minimum and the browser fills in its own once
+ * hydrated, instead of the markup disagreeing with what hydrates it.
+ */
+function useToday(): string | undefined {
+	return useSyncExternalStore(
+		noSubscription,
+		localToday,
+		() => undefined,
+	)
 }
 
 /**
@@ -46,6 +62,7 @@ export function WhenFields({
 	const t = useTranslations("request")
 	const common = useTranslations("common")
 	const recurring = repeat !== "once"
+	const today = useToday()
 
 	return (
 		<>
@@ -98,7 +115,7 @@ export function WhenFields({
 						id="dueDate"
 						name="dueDate"
 						type="date"
-						min={localToday()}
+						min={today}
 						value={dueDate}
 						onChange={(event) =>
 							onDueDateChange(event.target.value)

@@ -1,19 +1,17 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using StoCash.Domain.Notifications;
 using StoCash.Mobile.Client;
 using StoCash.Mobile.Client.Contracts;
+using StoCash.Mobile.Client.Rules;
 using StoCash.Mobile.Services;
 using StoCash.Mobile.Ui.Localization;
 
 namespace StoCash.Mobile.ViewModels;
 
-/// <summary>What detection says about one account: which sources confirm money into it.</summary>
-internal sealed record Detection(IReadOnlyList<string> Connected, int Pending);
-
 /// <summary>
 /// Where money arrives, and whether money arriving is noticed. Loads the
-/// accounts, the sources watching them and the owner's name — the default
-/// holder of a new IBAN — together, since the screen needs all three.
+/// accounts, the bank senders and emails watching them and the owner's name —
+/// the default holder of a new IBAN — together, since the screens need them
+/// all. Detection is turned on and off here, per account.
 /// </summary>
 internal sealed partial class PayoutAccountsViewModel(StoCashApiClient api, ISessionFlow flow)
 	: ObservableObject
@@ -21,6 +19,8 @@ internal sealed partial class PayoutAccountsViewModel(StoCashApiClient api, ISes
 	public IReadOnlyList<PayoutAccountResponse> Accounts { get; private set; } = [];
 
 	public IReadOnlyList<NotificationSourceResponse> Sources { get; private set; } = [];
+
+	public IReadOnlyList<ConnectedMailboxResponse> Mailboxes { get; private set; } = [];
 
 	public string? OwnerName { get; private set; }
 
@@ -32,38 +32,54 @@ internal sealed partial class PayoutAccountsViewModel(StoCashApiClient api, ISes
 
 	internal StoCashApiClient Api => api;
 
-	public Detection DetectionFor(Guid accountId)
-	{
-		var linked = Sources.Where(source => source.PayoutAccountId == accountId).ToList();
-		return new Detection(
-			[
-				.. linked
-					.Where(source => source.State == EmailConnectionState.Connected)
-					.Select(source => source.DisplayName),
-			],
-			linked.Count(source => source.State == EmailConnectionState.Pending)
-		);
-	}
+	/// <summary>How the account's detection stands, or null when nothing watches it.</summary>
+	public BankStatus? DetectionFor(Guid accountId) =>
+		Accounts.FirstOrDefault(account => account.Id == accountId) is { } account
+			? BankStatuses.For(account, Sources, Mailboxes)
+			: null;
 
-	/// <summary>The connected source reporting on an account, if there is one.</summary>
-	public NotificationSourceResponse? ConnectedSourceFor(Guid accountId) =>
-		Sources.FirstOrDefault(source =>
-			source.PayoutAccountId == accountId && source.State == EmailConnectionState.Connected
-		);
+	/// <summary>The bank sender watching an account, if any.</summary>
+	public NotificationSourceResponse? SourceFor(PayoutAccountResponse account) =>
+		Sources.FirstOrDefault(source => source.Id == account.NotificationSourceId);
+
+	/// <summary>
+	/// Turns detection on with the bank the catalog has for this account, on
+	/// the chosen email. What the bank sends from comes from the catalog, never
+	/// from a field the owner typed.
+	/// </summary>
+	internal Task EnableDetectionAsync(Guid accountId, Guid mailboxId, CatalogBank bank) =>
+		RunAsync(async () =>
+		{
+			await api.EnableDetectionAsync(
+				accountId,
+				new EnableDetectionRequest(
+					mailboxId,
+					bank.Name,
+					bank.SenderPattern,
+					bank.ContentKeywords.Count > 0 ? bank.ContentKeywords : null,
+					bank.AmountLabel
+				)
+			);
+			await LoadAsync();
+		});
 
 	internal async Task RefreshAsync()
 	{
-		await RunAsync(async () =>
-		{
-			var accounts = api.ListPayoutAccountsAsync();
-			var sources = api.ListSourcesAsync();
-			var me = api.MeAsync();
-			await Task.WhenAll(accounts, sources, me);
+		await RunAsync(LoadAsync);
+	}
 
-			Accounts = await accounts;
-			Sources = await sources;
-			OwnerName = (await me).DisplayName;
-		});
+	private async Task LoadAsync()
+	{
+		var accounts = api.ListPayoutAccountsAsync();
+		var sources = api.ListSourcesAsync();
+		var mailboxes = api.ListMailboxesAsync();
+		var me = api.MeAsync();
+		await Task.WhenAll(accounts, sources, mailboxes, me);
+
+		Accounts = await accounts;
+		Sources = await sources;
+		Mailboxes = await mailboxes;
+		OwnerName = (await me).DisplayName;
 	}
 
 	internal Task SetDefaultAsync(Guid id) =>

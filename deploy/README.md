@@ -77,6 +77,11 @@ cp .env.example .env      # fill in real values; .env is gitignored
 docker compose up -d --build
 ```
 
+The compose file sets `Deployment__Mode=Cloud`. `appsettings.json` defaults to
+`SelfHosted`, which is right only when the operator reads their own mailbox:
+it skips attribution by ingest address and the forwarding self-test, so a
+service hosting several customers must never run in it.
+
 The API owns the schema. It runs `Migrate()` and sets `journal_mode=WAL` at
 startup — the worker never migrates, so a scheduled run can never race a
 deployment.
@@ -118,9 +123,13 @@ service forwards the address Caddy gave it. Nobody else is believed. If
 Cloudflare's proxy sits in front of Caddy, add Cloudflare's ranges as
 `trusted_proxies` in Caddy, or every visitor will be Cloudflare.
 
-The limits are per visitor per minute and can be tuned without a rebuild:
-`RateLimits__PublicPaymentPerMinute` (30), `RateLimits__ProfileUnlockPerMinute`
-(10), `RateLimits__AuthPerMinute` (10).
+The limits are per visitor per minute (an IPv6 visitor is its /64) and can be
+tuned without a rebuild: `RateLimits__PublicPaymentPerMinute` (30),
+`RateLimits__ProfileUnlockPerMinute` (10), `RateLimits__AuthPerMinute` (10),
+`RateLimits__OAuthPerMinute` (20, Google/GitHub sign-in and the Gmail
+callback), `RateLimits__MailboxProbePerMinute` (5). The relay route is limited
+in how many messages it buffers at once instead, `RateLimits__InboundConcurrency`
+(8, the rest queue).
 
 The mobile app is built against the API's public origin
 (`StoCash.ApiBaseUrl` → `https://api.stocash.example`), and the Cloudflare
@@ -311,10 +320,43 @@ mode (a stale lock after a hard kill) that neither of them has.
   Nothing is left running.
 - **A run hangs.** The application's own `CycleTimeout` (default 2 min) fires
   first and exits 2 with a precise message. `TimeoutStartSec=300` in the unit is
-  the backstop if the process is wedged below that level.
+  the backstop if the process is wedged below that level: systemd stops the
+  unit as described under [Stopping](#stopping). The `collect` job has no
+  timeout of its own, so for it this is the only bound.
 - **The VPS reboots.** `OnBootSec=2min` runs once after boot, and
   `Persistent=true` means a machine that was off does not replay every missed
   tick — it runs once and returns to the normal cadence.
+
+## Stopping
+
+- **The API** gets 45 s (`stop_grace_period` in `docker-compose.yml`) after
+  SIGTERM. ASP.NET Core stops accepting connections and lets requests already
+  in flight — an inbound email being stored, say — finish, for up to its own
+  30 s `ShutdownTimeout`; the extra 15 s is margin, and Docker's default of 10 s
+  would have cut those requests off. If `ShutdownTimeout` is ever set
+  explicitly, move `stop_grace_period` with it.
+- **The API, while it is still starting.** Migrations run before the server
+  listens, and ASP.NET Core's own shutdown handling is not up yet, so the API
+  registers its own SIGTERM/SIGINT handler for that stretch. A stop ends the
+  migration between statements, logs `Stopped while starting up`, and exits
+  143. Each migration is transactional: the database stays at the last one
+  fully applied and the next start carries on from there. One long statement
+  cannot be interrupted, so a stop can wait for it; a second signal is not
+  swallowed and ends the process outright. Without the handler the process
+  would have died mid-migration with nothing logged.
+- **The worker and the collection job.** systemd sends SIGTERM to the
+  `docker run` client, which proxies it into the container. The worker cancels
+  the run, leaves the mailbox checkpoint where it was, and exits 3 within
+  seconds (a courtesy IMAP goodbye is capped at 5 s). If it does not,
+  `TimeoutStopSec=30` kills the client — and since the container is not in the
+  unit's cgroup, `ExecStopPost` then runs `docker rm -f` so nothing is left
+  running, holding the name or writing to the database, until the next tick
+  would have cleared it. `--stop-timeout` and `ExecStop=docker stop` are
+  deliberately not used: they apply when something calls `docker stop`, which
+  these units never do.
+
+After changing a unit, re-run `sudo ./deploy/install-worker.sh` (it reloads
+systemd), or copy the file and run `sudo systemctl daemon-reload`.
 
 ## Secrets
 

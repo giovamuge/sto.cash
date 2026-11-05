@@ -14,6 +14,13 @@ namespace StoCash.Domain.Payments;
 /// </summary>
 public sealed class PaymentLinkEvent
 {
+	/// <summary>
+	/// How many a payment keeps. The page that records them is open to anyone
+	/// holding the token, so without a ceiling one link could be made to grow
+	/// the table, and the owner's activity, without limit. Later ones are dropped.
+	/// </summary>
+	public const int MaxPerPayment = 100;
+
 	public Guid Id { get; private set; }
 	public Guid PaymentId { get; private set; }
 	public PaymentLinkEventKind Kind { get; private set; }

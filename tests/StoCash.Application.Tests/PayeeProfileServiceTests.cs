@@ -1,3 +1,4 @@
+using StoCash.Application.Mailboxes;
 using StoCash.Application.Payouts;
 using StoCash.Application.Profiles;
 using StoCash.Domain.Profiles;
@@ -16,7 +17,11 @@ public class PayeeProfileServiceTests : IDisposable
 	public PayeeProfileServiceTests()
 	{
 		_sut = new PayeeProfileService(_database.Context, _time);
-		_accounts = new PayoutAccountService(_database.Context, _time);
+		_accounts = new PayoutAccountService(
+			_database.Context,
+			_time,
+			new MailboxRemovalService(_database.Context)
+		);
 	}
 
 	public void Dispose() => _database.Dispose();

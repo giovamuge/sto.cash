@@ -11,11 +11,16 @@ namespace StoCash.Domain.Payouts;
 /// </summary>
 public static class PayoutLinks
 {
-	public static string PayPal(string handle, decimal? amount = null)
+	/// <summary>
+	/// With the request's own currency: PayPal reads the code after the
+	/// amount, and a fixed EUR opened a USD request for the same number in
+	/// euros.
+	/// </summary>
+	public static string PayPal(string handle, decimal? amount = null, string currency = "EUR")
 	{
 		var link = $"https://paypal.me/{Uri.EscapeDataString(handle)}";
 		return amount is { } value
-			? $"{link}/{value.ToString("0.00", CultureInfo.InvariantCulture)}EUR"
+			? $"{link}/{value.ToString("0.00", CultureInfo.InvariantCulture)}{currency.ToUpperInvariant()}"
 			: link;
 	}
 

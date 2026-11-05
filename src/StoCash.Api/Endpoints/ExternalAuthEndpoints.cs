@@ -15,13 +15,20 @@ namespace StoCash.Api.Endpoints;
 /// </summary>
 public static class ExternalAuthEndpoints
 {
+	/// <summary>
+	/// Starting writes a row (the single-use state) and finishing redeems one,
+	/// both anonymously: without a limit, a flood of either holds SQLite's one
+	/// writer, which the worker needs too. Shared with the Gmail callback.
+	/// </summary>
+	public const string RateLimitPolicy = "oauth";
+
 	public static IEndpointRouteBuilder MapExternalAuthEndpoints(this IEndpointRouteBuilder app)
 	{
 		var group = app.MapGroup("/auth").WithTags("Auth");
 
 		group.MapGet("/providers", ListProviders);
-		group.MapGet("/{provider}/start", StartAsync);
-		group.MapGet("/{provider}/callback", CallbackAsync);
+		group.MapGet("/{provider}/start", StartAsync).RequireRateLimiting(RateLimitPolicy);
+		group.MapGet("/{provider}/callback", CallbackAsync).RequireRateLimiting(RateLimitPolicy);
 
 		return app;
 	}
@@ -31,12 +38,13 @@ public static class ExternalAuthEndpoints
 	/// buttons that will work.
 	/// </summary>
 	private static IResult ListProviders(ExternalAuthProviderRegistry registry) =>
-		TypedResults.Ok(registry.Available.Select(AuthProviderSlug.For));
+		TypedResults.Ok(registry.Available.Select(AuthProviderSlug.For).ToArray());
 
 	private static async Task<IResult> StartAsync(
 		string provider,
 		string? returnUrl,
-		OAuthFlowService flow
+		OAuthFlowService flow,
+		CancellationToken cancellationToken
 	)
 	{
 		if (!AuthProviderSlug.TryParse(provider, out var parsed))
@@ -44,7 +52,7 @@ public static class ExternalAuthEndpoints
 			return TypedResults.NotFound();
 		}
 
-		var outcome = await flow.StartAsync(parsed.Value, returnUrl);
+		var outcome = await flow.StartAsync(parsed.Value, returnUrl, cancellationToken);
 
 		return outcome.AuthorizationUrl is { } url
 			? TypedResults.Redirect(url)
@@ -56,7 +64,8 @@ public static class ExternalAuthEndpoints
 		string? code,
 		string? state,
 		string? error,
-		OAuthFlowService flow
+		OAuthFlowService flow,
+		CancellationToken cancellationToken
 	)
 	{
 		if (!AuthProviderSlug.TryParse(provider, out var parsed))
@@ -68,15 +77,18 @@ public static class ExternalAuthEndpoints
 		// our side, and not worth a 500.
 		if (error is { Length: > 0 })
 		{
-			return TypedResults.BadRequest(new { error = "Authorization was not granted." });
+			return ApiProblem.BadRequest("authorization_denied", "Authorization was not granted.");
 		}
 
 		if (code is not { Length: > 0 } || state is not { Length: > 0 })
 		{
-			return TypedResults.BadRequest(new { error = "Missing authorization code or state." });
+			return ApiProblem.BadRequest(
+				"authorization_incomplete",
+				"Missing authorization code or state."
+			);
 		}
 
-		var outcome = await flow.CompleteAsync(parsed.Value, code, state);
+		var outcome = await flow.CompleteAsync(parsed.Value, code, state, cancellationToken);
 
 		return outcome.Result switch
 		{
@@ -84,15 +96,13 @@ public static class ExternalAuthEndpoints
 				new SignInResponse(outcome.SessionToken!, UserResponse.FromDomain(outcome.User!))
 			),
 			ExternalSignInResult.ProviderUnavailable => TypedResults.NotFound(),
-			ExternalSignInResult.UnverifiedEmailCollision => TypedResults.Conflict(
-				new
-				{
-					error = "That email address already belongs to a StoCash account, and "
-						+ "the provider does not report it as verified. Sign in with your "
-						+ "password and link the provider from your account instead.",
-				}
+			ExternalSignInResult.UnverifiedEmailCollision => ApiProblem.Conflict(
+				"unverified_email_collision",
+				"That email address already belongs to a StoCash account, and "
+					+ "the provider does not report it as verified. Sign in with your "
+					+ "password and link the provider from your account instead."
 			),
-			_ => TypedResults.BadRequest(new { error = "Sign-in could not be completed." }),
+			_ => ApiProblem.BadRequest("sign_in_failed", "Sign-in could not be completed."),
 		};
 	}
 }

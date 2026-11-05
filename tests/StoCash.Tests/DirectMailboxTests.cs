@@ -29,7 +29,7 @@ public sealed class DirectMailboxTests(StoCashHostFactory factory)
 	public async Task Without_google_or_an_encryption_key_the_option_is_not_offered()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 
 		var response = await SendAsync(
 			client,
@@ -46,7 +46,7 @@ public sealed class DirectMailboxTests(StoCashHostFactory factory)
 	public async Task Authorizing_hands_out_googles_consent_page_for_read_only_access()
 	{
 		var client = ConfiguredClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 
 		var response = await SendAsync(
 			client,
@@ -90,7 +90,7 @@ public sealed class DirectMailboxTests(StoCashHostFactory factory)
 	public async Task The_old_password_route_is_gone()
 	{
 		var client = ConfiguredClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 
 		var response = await SendAsync(
 			client,

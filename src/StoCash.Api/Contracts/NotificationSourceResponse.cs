@@ -13,9 +13,9 @@ public sealed record NotificationSourceResponse(
 	string? IbanLabel,
 	string? DebtorLabel,
 	EmailConnectionState State,
-	Guid? PayoutAccountId,
 	DateTimeOffset CreatedAt,
-	DateTimeOffset? VerifiedAt
+	DateTimeOffset? VerifiedAt,
+	DateTimeOffset? FirstNotificationAt
 )
 {
 	public static NotificationSourceResponse FromDomain(NotificationSource source) =>
@@ -30,8 +30,8 @@ public sealed record NotificationSourceResponse(
 			source.IbanLabel,
 			source.DebtorLabel,
 			source.State,
-			source.PayoutAccountId,
 			source.CreatedAt,
-			source.VerifiedAt
+			source.VerifiedAt,
+			source.FirstNotificationAt
 		);
 }

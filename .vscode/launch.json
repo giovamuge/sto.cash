@@ -23,7 +23,8 @@
 			"name": "API",
 			"type": "coreclr",
 			"request": "launch",
-			"preLaunchTask": "build",
+			"preLaunchTask": "api: prepare",
+			"postDebugTask": "api: free port",
 			"program": "${workspaceFolder}/src/StoCash/bin/Debug/net10.0/StoCash.dll",
 			"cwd": "${workspaceFolder}/src/StoCash",
 			"console": "internalConsole",
@@ -43,7 +44,8 @@
 			"name": "API (scratch database)",
 			"type": "coreclr",
 			"request": "launch",
-			"preLaunchTask": "build",
+			"preLaunchTask": "api: prepare",
+			"postDebugTask": "api: free port",
 			"program": "${workspaceFolder}/src/StoCash/bin/Debug/net10.0/StoCash.dll",
 			"cwd": "${workspaceFolder}/src/StoCash",
 			"console": "internalConsole",
@@ -51,6 +53,22 @@
 				"ASPNETCORE_ENVIRONMENT": "Development",
 				"ASPNETCORE_URLS": "http://localhost:5145",
 				"ConnectionStrings__Default": "Data Source=${workspaceFolder}/scratch.db"
+			}
+		},
+		{
+			"name": "API + email tunnel",
+			"type": "coreclr",
+			"request": "launch",
+			"preLaunchTask": "api: prepare with tunnel",
+			"postDebugTask": "api: stop with tunnel",
+			"program": "${workspaceFolder}/src/StoCash/bin/Debug/net10.0/StoCash.dll",
+			"cwd": "${workspaceFolder}/src/StoCash",
+			"console": "internalConsole",
+			"stopAtEntry": false,
+			"env": {
+				"ASPNETCORE_ENVIRONMENT": "Development",
+				"ASPNETCORE_URLS": "http://localhost:5145",
+				"ConnectionStrings__Default": "Data Source=${workspaceFolder}/stocash.db"
 			}
 		},
 		{
@@ -142,7 +160,7 @@
 			"stopAll": true
 		},
 		{
-			"name": "Full stack (API + Web + Worker)",
+			"name": "Full stack (API + Web)",
 			"configurations": [
 				"API",
 				"Web (dev)"
@@ -151,6 +169,18 @@
 			"presentation": {
 				"group": "1-full",
 				"order": 1
+			}
+		},
+		{
+			"name": "Full stack + email tunnel",
+			"configurations": [
+				"API + email tunnel",
+				"Web (dev)"
+			],
+			"stopAll": true,
+			"presentation": {
+				"group": "1-full",
+				"order": 2
 			}
 		}
 	]

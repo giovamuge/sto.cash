@@ -22,7 +22,7 @@ public static partial class MauiProgram
 			{
 				case "connect":
 					var connect = services.GetRequiredService<ConnectScreen>();
-					connect.Start(sourceId: parts.Length > 1 ? Guid.Parse(parts[1]) : null);
+					connect.Start(parts.Length > 1 ? Guid.Parse(parts[1]) : null);
 					await Nav.PushAsync(top, Chrome.Detail(connect));
 					break;
 				case "tabs":
@@ -100,10 +100,10 @@ public static partial class MauiProgram
 				case "maui-sheet-nav":
 					await MauiSheetRepro.ShowAsync(top, onNavigationPage: true);
 					break;
-				case "detection":
+				case "mail":
 					await Nav.PushAsync(
 						top,
-						Chrome.Detail(services.GetRequiredService<DetectionScreen>())
+						Chrome.Detail(services.GetRequiredService<MailScreen>())
 					);
 					break;
 				case "payment":

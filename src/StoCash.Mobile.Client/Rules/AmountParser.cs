@@ -10,11 +10,17 @@ namespace StoCash.Mobile.Client.Rules;
 /// </summary>
 public static class AmountParser
 {
-	/// <summary>Positive amounts only; null for anything else.</summary>
+	private const int MaxLength = 24;
+
+	/// <summary>
+	/// Positive amounts with at most two decimals; null for anything else.
+	/// Never rounded: "1,999" or "1.234" could be a thousand or a typo, and
+	/// guessing either way asks for the wrong amount.
+	/// </summary>
 	public static decimal? Parse(string? input)
 	{
-		var text = (input ?? string.Empty).Replace(" ", "", StringComparison.Ordinal).Trim();
-		if (text.Length is 0 or > 24)
+		var text = string.Concat((input ?? string.Empty).Where(c => !char.IsWhiteSpace(c)));
+		if (text.Length is 0 or > MaxLength)
 		{
 			return null;
 		}
@@ -27,33 +33,38 @@ public static class AmountParser
 			}
 		}
 
-		var lastComma = text.LastIndexOf(',');
-		var lastDot = text.LastIndexOf('.');
-		string normalized;
-
-		if (lastComma >= 0 && lastDot >= 0)
+		var at = Math.Max(text.LastIndexOf(','), text.LastIndexOf('.'));
+		var integer = text;
+		var fraction = string.Empty;
+		if (at >= 0)
 		{
-			var decimalIsComma = lastComma > lastDot;
-			normalized = text.Replace(decimalIsComma ? "." : ",", "", StringComparison.Ordinal);
-			if (decimalIsComma)
+			var separator = text[at];
+			integer = text[..at];
+			fraction = text[(at + 1)..];
+
+			// A second decimal separator ("1.234.567", "4,,5") is no amount.
+			if (integer.Contains(separator, StringComparison.Ordinal))
 			{
-				normalized = normalized.Replace(',', '.');
+				return null;
 			}
-		}
-		else
-		{
-			normalized = text.Replace(',', '.');
+
+			integer = integer.Replace(separator == ',' ? "." : ",", "", StringComparison.Ordinal);
 		}
 
-		return
-			decimal.TryParse(
-				normalized,
-				NumberStyles.AllowDecimalPoint,
-				CultureInfo.InvariantCulture,
-				out var value
-			)
-			&& value > 0
-			? decimal.Round(value, 2)
-			: null;
+		if (
+			integer.Length == 0
+			|| !integer.All(char.IsAsciiDigit)
+			|| (at >= 0 && (fraction.Length is 0 or > 2 || !fraction.All(char.IsAsciiDigit)))
+		)
+		{
+			return null;
+		}
+
+		var value = decimal.Parse(
+			fraction.Length == 0 ? integer : $"{integer}.{fraction}",
+			NumberStyles.AllowDecimalPoint,
+			CultureInfo.InvariantCulture
+		);
+		return value > 0 ? value : null;
 	}
 }

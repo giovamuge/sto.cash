@@ -2,7 +2,7 @@ import {
 	isValidIban,
 	looksLikeIban,
 	normalizeIban,
-} from "@/lib/banks/from-iban"
+} from "@/lib/banks/iban"
 import type { PayoutMethodKind } from "@/lib/payouts/method"
 
 /**

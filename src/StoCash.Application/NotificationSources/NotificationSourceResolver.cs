@@ -28,20 +28,34 @@ public sealed class NotificationSourceResolver(
 	IOptions<DeploymentOptions> deploymentOptions
 )
 {
+	/// <summary>
+	/// Every account's mailboxes, sources and templates, once, read-only: a
+	/// cycle changes none of them through this scope, and tracking them would
+	/// only make the change tracker as large as the instance.
+	/// </summary>
 	public async Task<NotificationSourceScope> LoadScopeAsync(
 		CancellationToken cancellationToken = default
 	)
 	{
-		var sources = await dbContext.NotificationSources.ToListAsync(cancellationToken);
+		var sources = await dbContext
+			.NotificationSources.AsNoTracking()
+			.ToListAsync(cancellationToken);
+		var templates = await dbContext
+			.ExtractionTemplates.AsNoTracking()
+			.OrderBy(template => template.CreatedAt)
+			.ThenBy(template => template.Id)
+			.ToListAsync(cancellationToken);
 
 		if (deploymentOptions.Value.Mode == DeploymentMode.SelfHosted)
 		{
-			return new NotificationSourceScope([], sources, null);
+			return new NotificationSourceScope([], sources, templates, null);
 		}
 
-		var mailboxes = await dbContext.ConnectedMailboxes.ToListAsync(cancellationToken);
+		var mailboxes = await dbContext
+			.ConnectedMailboxes.AsNoTracking()
+			.ToListAsync(cancellationToken);
 
-		return new NotificationSourceScope(mailboxes, sources, addresses.Domain);
+		return new NotificationSourceScope(mailboxes, sources, templates, addresses.Domain);
 	}
 
 	/// <summary>
@@ -70,11 +84,12 @@ public sealed class NotificationSourceResolver(
 		var resolution = addresses.Resolve(recipient);
 		if (resolution.Status != IngestAddressStatus.Resolved)
 		{
-			return new NotificationSourceScope([], [], addresses.Domain);
+			return new NotificationSourceScope([], [], [], addresses.Domain);
 		}
 
 		var mailboxes = await dbContext
-			.ConnectedMailboxes.Where(mailbox =>
+			.ConnectedMailboxes.AsNoTracking()
+			.Where(mailbox =>
 				mailbox.IngestLocalPart == resolution.LocalPart
 				&& mailbox.Method == MailboxMethod.Forwarding
 			)
@@ -82,15 +97,27 @@ public sealed class NotificationSourceResolver(
 
 		if (mailboxes.Count == 0)
 		{
-			return new NotificationSourceScope([], [], addresses.Domain);
+			return new NotificationSourceScope([], [], [], addresses.Domain);
 		}
 
 		var mailboxId = mailboxes[0].Id;
 		var sources = await dbContext
-			.NotificationSources.Where(source => source.ConnectedMailboxId == mailboxId)
+			.NotificationSources.AsNoTracking()
+			.Where(source => source.ConnectedMailboxId == mailboxId)
+			.ToListAsync(cancellationToken);
+		var templates = await dbContext
+			.ExtractionTemplates.AsNoTracking()
+			.Where(template =>
+				dbContext.NotificationSources.Any(source =>
+					source.Id == template.NotificationSourceId
+					&& source.ConnectedMailboxId == mailboxId
+				)
+			)
+			.OrderBy(template => template.CreatedAt)
+			.ThenBy(template => template.Id)
 			.ToListAsync(cancellationToken);
 
-		return new NotificationSourceScope(mailboxes, sources, addresses.Domain);
+		return new NotificationSourceScope(mailboxes, sources, templates, addresses.Domain);
 	}
 
 	public static NotificationSource? Match(
@@ -107,29 +134,5 @@ public sealed class NotificationSourceResolver(
 		}
 
 		return null;
-	}
-
-	/// <summary>
-	/// Loads the templates configured for a matched source, oldest first.
-	/// Ordering is applied client-side: SQLite/EF Core cannot translate
-	/// ORDER BY on a DateTimeOffset column.
-	/// </summary>
-	public async Task<NotificationSourceMatch> WithTemplatesAsync(
-		NotificationSource? source,
-		CancellationToken cancellationToken = default
-	)
-	{
-		if (source is null)
-		{
-			return NotificationSourceMatch.None;
-		}
-
-		var templates = await dbContext
-			.ExtractionTemplates.Where(template => template.NotificationSourceId == source.Id)
-			.ToListAsync(cancellationToken);
-
-		templates.Sort(static (left, right) => left.CreatedAt.CompareTo(right.CreatedAt));
-
-		return new NotificationSourceMatch(source, templates);
 	}
 }

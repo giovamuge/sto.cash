@@ -10,6 +10,10 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
 	{
 		builder.HasKey(payment => payment.Id);
 
+		// The worker, a relay retry and the owner can each settle the same
+		// payment at once; the version makes the second of them lose.
+		builder.Property<long>(RowVersionInterceptor.PropertyName).IsConcurrencyToken();
+
 		// Every scoped read filters on the owner first, and the tokenless
 		// fallback tiers additionally narrow by status — so the index carries
 		// both rather than leaving the status filter to a scan.
@@ -36,7 +40,27 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
 		// The collection job reads only payments being chased; the schedule
 		// page reads one schedule's instalments.
 		builder.HasIndex(payment => payment.RemindersEnabled);
-		builder.HasIndex(payment => payment.ScheduleId);
+
+		// The callbacks still owed: a handful at any time, among all payments.
+		builder
+			.HasIndex(payment => payment.CallbackAttemptsLeft)
+			.HasFilter("\"CallbackAttemptsLeft\" > 0");
+
+		// The owner's ledger newest first, and a schedule's instalments by due
+		// date, each a page at a time: the key is the order, so a page is a
+		// short walk of the index rather than a sort of everything the owner has.
+		builder.HasIndex(payment => new
+		{
+			payment.OwnerUserId,
+			payment.CreatedAt,
+			payment.Id,
+		});
+		builder.HasIndex(payment => new
+		{
+			payment.ScheduleId,
+			payment.DueDate,
+			payment.Id,
+		});
 
 		builder.Ignore(payment => payment.IsCollected);
 	}

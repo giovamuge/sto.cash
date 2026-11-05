@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 using StoCash.Application.Abstractions;
 using StoCash.Application.Configuration;
 using StoCash.Application.Messaging;
+using StoCash.Application.NotificationSources;
 using StoCash.Domain.Notifications;
 using StoCash.Email.Parsing.Text;
 
@@ -32,14 +33,10 @@ public sealed class SemanticEmailParser(
 	IOptions<SemanticParsingOptions> options
 ) : IEmailParser
 {
-	public PaymentNotification? Parse(
-		EmailMessage message,
-		NotificationSource? source = null,
-		IReadOnlyList<ExtractionTemplate>? templates = null
-	)
+	public PaymentNotification? Parse(EmailMessage message, NotificationSourceMatch? match = null)
 	{
 		var flattened = Flatten(message);
-		var extracted = deterministic.Parse(flattened, source, templates);
+		var extracted = deterministic.Parse(flattened, match);
 
 		if (!options.Value.Enabled)
 		{
@@ -47,7 +44,12 @@ public sealed class SemanticEmailParser(
 		}
 
 		var interpretation = interpreter.Interpret(Join(flattened));
-		return NotificationMerge.Combine(extracted, interpretation, source, message.ReceivedAt);
+		return NotificationMerge.Combine(
+			extracted,
+			interpretation,
+			match?.Source,
+			message.ReceivedAt
+		);
 	}
 
 	private static EmailMessage Flatten(EmailMessage message) =>
@@ -55,8 +57,9 @@ public sealed class SemanticEmailParser(
 		{
 			Subject = message.Subject is null
 				? null
-				: PlainTextExtractor.ToPlainText(message.Subject),
-			Body = PlainTextExtractor.ToPlainText(message.Body),
+				: PlainTextExtractor.ToPlainText(TextBounds.Clip(message.Subject)),
+			Body = PlainTextExtractor.ToPlainText(TextBounds.Clip(message.Body)),
+			AttachmentTexts = [.. message.AttachmentTexts.Select(TextBounds.Clip)],
 		};
 
 	/// <summary>

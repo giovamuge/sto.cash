@@ -19,7 +19,7 @@ internal sealed class ReconciliationFixture : IDisposable
 
 	private readonly SqliteTestDatabase _database = new();
 
-	public ReconciliationFixture(int pendingPayments)
+	public ReconciliationFixture(int pendingPayments, bool withPayerDetails = false)
 	{
 		var options = Options.Create(
 			new PaymentOptions
@@ -32,8 +32,6 @@ internal sealed class ReconciliationFixture : IDisposable
 		Service = new ReconciliationService(
 			_database.Context,
 			new PaymentCandidateResolver(_database.Context, options),
-			TestCallbackNotifier.Unused(),
-			new FakeTimeProvider(SampleNotifications.ReceivedAt),
 			TestOptions.Reconciliation(),
 			TestOptions.Deployment()
 		);
@@ -51,6 +49,7 @@ internal sealed class ReconciliationFixture : IDisposable
 					Token(index),
 					SampleNotifications.ReceivedAt.AddHours(-1),
 					TimeSpan.FromHours(48),
+					expectedPayerIban: withPayerDetails ? Iban(index) : null,
 					payerName: index == 0 ? "Mario Rossi" : $"Cliente {index}"
 				)
 			);
@@ -67,12 +66,17 @@ internal sealed class ReconciliationFixture : IDisposable
 		MatchedToken = Token(0);
 	}
 
+	/// <summary>The IBAN the first payment expects when seeded with payer details.</summary>
+	public static string MatchedIban { get; } = Iban(0);
+
 	public static Guid Owner { get; } = Guid.NewGuid();
 
 	public ReconciliationService Service { get; }
 
 	/// <summary>The token of the one payment a token-carrying notification names.</summary>
 	public string MatchedToken { get; }
+
+	private static string Iban(int index) => $"IT60X0542811101{index:D12}";
 
 	/// <summary>Base-32 over the token alphabet, so seeded tokens are distinct.</summary>
 	private static string Token(int index)

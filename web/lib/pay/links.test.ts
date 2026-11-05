@@ -9,6 +9,9 @@ import {
 
 describe("payment links", () => {
 	it("builds a paypal.me link carrying the amount", () => {
+		expect(payPalLink("annarossi", 42.5, "usd")).toBe(
+			"https://paypal.me/annarossi/42.50USD",
+		)
 		expect(payPalLink("annarossi", 42.5)).toBe(
 			"https://paypal.me/annarossi/42.50EUR",
 		)

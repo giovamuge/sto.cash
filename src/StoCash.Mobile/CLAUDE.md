@@ -161,10 +161,13 @@ add-pass sheet does the rest.
 
 Detection belongs to an account, not beside it: reading a bank's emails only
 exists to recognise payments into one account, so each account page has its
-own "Automatic detection" row — off, it starts the connect flow for that
-account; on, it opens the bank whose emails are read. The connected
-mailboxes themselves (disconnecting Gmail, forwarding addresses) are under
-Settings.
+own "Automatic detection" row — off, it asks which email the bank writes to
+(or starts connecting one for that account) and turns it on; on, it opens the
+detection's page. Banks never appear as things of their own. Mail is one
+screen under Settings, the console's Posta (`MailScreen`): the connected
+emails (accounts linked to each, sending the test again, disconnecting),
+"Connect email" — the forwarding setup — and below them everything
+forwarded.
 
 ## Modals
 
@@ -209,20 +212,27 @@ design. What keeps the two from drifting:
   StoCash.Mobile.Client (`MessageCatalog`, via `Strings.Web(key, …)`). Fix a
   wording there and both change. `Ui/Localization/Strings*.cs` is only for
   what exists on the phone alone (signing in, phone-specific hints).
-- **One copy of the bank register.** `web/lib/banks/abi.json` is embedded the
-  same way (`BankDirectory`).
+- **One copy of the bank register and the bank catalog.**
+  `web/lib/banks/abi.json` (`BankDirectory`) and `web/lib/banks/catalog.json`
+  (`BankCatalog`) are embedded the same way, so the console and the phone
+  cannot recognise or offer different banks.
 - **Rules ported, not reinvented.** `StoCash.Mobile.Client/Rules` holds the C#
-  twins of the console's TypeScript — amount parsing, paste recognition,
-  payment links, link slugs, the connect-flow step resolver, the bank catalog
-  — tested with the web tests' own cases (`RulesTests`). Change one side,
-  change the other and its tests. IBAN checks reuse the domain's `Iban` and
+  twins of the console's TypeScript, each naming its twin in its summary —
+  amount parsing, paste recognition, payment links, link slugs
+  (`web/lib/link/slug.ts`), the connect-flow step resolver
+  (`web/lib/mailboxes/resolve-step.ts`), the kind an account is shown as, the
+  probe's keyword limits (`probe-keywords.ts`), and the inbox's outcome and
+  unknown-sender rules with the anchored sender match (`inbox.ts`) — tested
+  with the web tests' own cases (`RulesTests`, `ConnectFlowTests`). Change one
+  side, change the other and its tests. IBAN checks reuse the domain's `Iban` and
   `IbanChecksum`, so phone, console and API agree by construction.
 - **Links point at the console's origin** (`PublicLinks`, `WebBaseUrl` in
   MauiProgram), never the API's.
 
-Gmail's forwarding settings and filter import exist only on Gmail's website,
-so the connect flow says so on a phone and hands the filter file to the share
-sheet rather than pretending it can be imported there.
+Gmail's forwarding settings exist only on Gmail's website, so the connect
+flow says so on a phone. The filter is written by hand; the optional
+ready-made Gmail file goes to the share sheet rather than pretending it can be
+imported there.
 
 ## Looking at a screen without tapping to it
 
@@ -231,7 +241,7 @@ app signed in on a tab, optionally with a screen on top.
 
     SIMCTL_CHILD_STOCASH_DEBUG_TOKEN=<session token> \
     SIMCTL_CHILD_STOCASH_DEBUG_TAB=0..2 \   # Home, Accounts, Profile
-    SIMCTL_CHILD_STOCASH_DEBUG_ROUTE=connect|request[:<amount>]|request-cycle|ledger|uikit-sheet|add|account:<id>|detection|link-edit|maui-sheet|maui-sheet-nav|payment:<id>|method:<iban>|switch:<token>|tabs \
+    SIMCTL_CHILD_STOCASH_DEBUG_ROUTE=connect|request[:<amount>]|request-cycle|ledger|uikit-sheet|add|account:<id>|mail|link-edit|maui-sheet|maui-sheet-nav|payment:<id>|method:<iban>|switch:<token>|tabs \
     SIMCTL_CHILD_STOCASH_DEBUG_SCROLL=300,0,end \ # scroll to each offset in turn; end = the bottom
     xcrun simctl launch booted cash.sto.app
 

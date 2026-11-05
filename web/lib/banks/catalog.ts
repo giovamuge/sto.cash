@@ -1,4 +1,5 @@
 import type { FilterFormat } from "@/lib/api/types"
+import CATALOG from "@/lib/banks/catalog.json"
 
 /**
  * A curated starting point for onboarding a bank.
@@ -21,7 +22,13 @@ import type { FilterFormat } from "@/lib/api/types"
  *
  * The patterns are the banks' public domains and are a *suggestion*: a
  * provider may well send notifications from a different subdomain, which is
- * why the form asks the user to check one real message before saving.
+ * why the form asks the user to check one real message before saving. Each is
+ * a whole domain: sender matching is anchored to domain labels, so a truncated
+ * "@paypal." matched nothing and every notification was forwarded, then
+ * dropped (PayPal Italia writes from @paypal.it).
+ *
+ * The entries are catalog.json, shared with the phone: it embeds the same file
+ * (BankCatalog.cs), so the console and the app cannot offer different banks.
  */
 export type BankTemplate = {
 	id: string
@@ -47,71 +54,7 @@ export type BankTemplate = {
 	suggestedFilterFormat?: FilterFormat
 }
 
-export const BANK_CATALOG: readonly BankTemplate[] = [
-	{
-		id: "intesa-sanpaolo",
-		name: "Intesa Sanpaolo",
-		country: "IT",
-		senderPattern: "@intesasanpaolo.com",
-		contentKeywords: ["bonifico in entrata", "accredito"],
-		amountLabel: "Importo",
-	},
-	{
-		id: "unicredit",
-		name: "UniCredit",
-		country: "IT",
-		senderPattern: "@unicredit.it",
-		contentKeywords: ["bonifico", "accredito"],
-		amountLabel: "Importo",
-	},
-	{
-		id: "fineco",
-		name: "FinecoBank",
-		country: "IT",
-		senderPattern: "@finecobank.com",
-		contentKeywords: ["bonifico in entrata"],
-		amountLabel: "Importo",
-	},
-	{
-		id: "poste-italiane",
-		name: "Poste Italiane / BancoPosta",
-		country: "IT",
-		senderPattern: "@poste.it",
-		contentKeywords: ["accredito", "bonifico"],
-		amountLabel: "Importo",
-	},
-	{
-		id: "revolut",
-		name: "Revolut",
-		country: "EU",
-		senderPattern: "@revolut.com",
-		contentKeywords: ["received", "ricevuto"],
-	},
-	{
-		id: "n26",
-		name: "N26",
-		country: "EU",
-		senderPattern: "@n26.com",
-		contentKeywords: ["received", "ricevuto"],
-	},
-	{
-		id: "paypal",
-		name: "PayPal",
-		country: "EU",
-		// A whole domain: sender matching is anchored to domain labels, so a
-		// truncated "@paypal." matched nothing and every notification was
-		// forwarded, then dropped. PayPal Italia writes from @paypal.it.
-		senderPattern: "@paypal.it",
-		contentKeywords: ["hai ricevuto", "you received"],
-	},
-	{
-		id: "satispay",
-		name: "Satispay",
-		country: "IT",
-		senderPattern: "@satispay.com",
-		contentKeywords: ["ricevuto"],
-	},
-]
+export const BANK_CATALOG: readonly BankTemplate[] = CATALOG
 
 export function findBank(id: string): BankTemplate | undefined {
 	return BANK_CATALOG.find((bank) => bank.id === id)

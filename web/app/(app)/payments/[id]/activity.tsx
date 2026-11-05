@@ -1,7 +1,14 @@
-import { getFormatter, getTranslations } from "next-intl/server"
+import { getTranslations } from "next-intl/server"
 
+import {
+	EmptyState,
+	SectionNote,
+	SectionRow,
+} from "@/components/ui/section-parts"
+import { DateTime } from "@/components/date-time"
+import { LoadFailed } from "@/components/ui/load-failed"
 import { Section } from "@/components/ui/section"
-import { getPaymentActivity } from "@/lib/api/payments"
+import type { PaymentLinkEvent } from "@/lib/api/payments"
 
 /**
  * What happened on the payment's public link, for the owner.
@@ -11,31 +18,36 @@ import { getPaymentActivity } from "@/lib/api/payments"
  * device, no location and no identity to show — and the hint says so, rather
  * than leaving the reader to assume the data is being withheld.
  */
-export async function PaymentActivity({ id }: { id: string }) {
+export async function PaymentActivity({
+	events: pending,
+}: {
+	/** Started with the page; null when it could not be read. */
+	events: Promise<PaymentLinkEvent[] | null>
+}) {
 	const t = await getTranslations("activity")
-	const format = await getFormatter()
 
-	const events = await getPaymentActivity(id).catch(() => [])
+	const events = await pending
 
 	return (
 		<Section
 			title={t("title").toUpperCase()}
 			aside={
 				<span className="font-medium text-ink-600">
-					{events.length}
+					{events?.length}
 				</span>
 			}
 		>
-			{events.length === 0 ? (
-				<p className="px-4 py-6 text-center text-xs text-ink-600">
-					{t("empty")}
-				</p>
+			{events === null ? (
+				<LoadFailed />
+			) : events.length === 0 ? (
+				<EmptyState compact>{t("empty")}</EmptyState>
 			) : (
 				<ol>
 					{events.map((event, index) => (
-						<li
+						<SectionRow
+							as="li"
 							key={`${event.occurredAt}-${index}`}
-							className="flex flex-wrap items-baseline gap-x-3 border-b border-paper-300 px-4 py-2.5 text-xs last:border-b-0"
+							className="flex flex-wrap items-baseline gap-x-3 py-2.5 text-xs"
 						>
 							<span className="font-bold">
 								{t(event.kind)}
@@ -43,26 +55,16 @@ export async function PaymentActivity({ id }: { id: string }) {
 									? ` — ${t(event.method)}`
 									: ""}
 							</span>
-							<time
-								dateTime={event.occurredAt}
+							<DateTime
+								value={event.occurredAt}
 								className="font-mono text-xs text-ink-600"
-							>
-								{format.dateTime(
-									new Date(event.occurredAt),
-									{
-										dateStyle: "medium",
-										timeStyle: "short",
-									},
-								)}
-							</time>
-						</li>
+							/>
+						</SectionRow>
 					))}
 				</ol>
 			)}
 
-			<p className="border-t-2 border-dashed border-paper-400 px-4 py-2.5 text-xs text-ink-600">
-				{t("hint")}
-			</p>
+			<SectionNote>{t("hint")}</SectionNote>
 		</Section>
 	)
 }

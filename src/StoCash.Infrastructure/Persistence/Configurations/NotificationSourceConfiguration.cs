@@ -19,18 +19,16 @@ public sealed class NotificationSourceConfiguration : IEntityTypeConfiguration<N
 		// so this is the index the ingestion path actually reads.
 		builder.HasIndex(source => source.ConnectedMailboxId);
 
-		// Read per account when the owner looks at what watches it. No FK: the
-		// link is descriptive, so deleting an account should orphan it rather
-		// than cascade into the source that still recognizes the sender.
-		builder.HasIndex(source => source.PayoutAccountId);
+		// One source per sender on a mailbox: a second account at the same bank
+		// shares it rather than adding a twin that matching could not tell
+		// apart (the first match wins).
+		builder
+			.HasIndex(source => new { source.ConnectedMailboxId, source.SenderPattern })
+			.IsUnique();
 
 		builder.Property(source => source.DisplayName).IsRequired().HasMaxLength(200);
 
 		builder.Property(source => source.SenderPattern).IsRequired().HasMaxLength(200);
-
-		builder.Property(source => source.VerificationCode).IsRequired().HasMaxLength(16);
-
-		builder.HasIndex(source => source.VerificationCode).IsUnique();
 
 		builder.Property(source => source.AmountLabel).HasMaxLength(LabelMaxLength);
 

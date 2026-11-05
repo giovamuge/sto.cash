@@ -13,7 +13,7 @@ export default async function PayNotFound() {
 	return (
 		<PublicCard footer={t("indirectNotice")}>
 			<div className="flex flex-col gap-2 px-5 py-10 text-center">
-				<h1 className="text-xl font-bold">
+				<h1 className="text-display-xs font-bold">
 					{t("notFoundTitle")}
 				</h1>
 				<p className="text-sm text-ink-700">

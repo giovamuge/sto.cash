@@ -2,25 +2,47 @@ import "server-only"
 
 import { cache } from "react"
 
-import { apiFetch } from "@/lib/api/client"
+import { apiFetch, apiFetchPage } from "@/lib/api/client"
+import { PAGE_SIZE, pageQuery } from "@/lib/api/paging"
+import { path } from "@/lib/api/url"
 import type {
 	CreatePaymentInput,
 	Payment,
 	PaymentStatus,
 } from "@/lib/api/types"
 
+const readPayments = cache(
+	(status: PaymentStatus | "", cursor: string, limit: number) =>
+		apiFetchPage<Payment>(
+			"/payments" +
+				pageQuery(
+					{ status: status || undefined },
+					cursor,
+					limit,
+				),
+		),
+)
+
 /**
- * Deduplicated per request: the sidebar counts payments and the page below it
- * lists them, and those are the same read. `cache` collapses them into one call
- * without either side knowing about the other.
+ * One page of the owner's payments, newest first; the next one starts at
+ * `next`. Deduplicated per request: `cache` keys on primitives, so this
+ * normalises its arguments and the same page is one call however it is asked
+ * for.
  */
-export const listPayments = cache((status?: PaymentStatus) => {
-	const query = status ? `?status=${status}` : ""
-	return apiFetch<Payment[]>(`/payments${query}`)
-})
+export function listPayments({
+	status,
+	cursor,
+	limit,
+}: { status?: PaymentStatus; cursor?: string; limit?: number } = {}) {
+	return readPayments(
+		status ?? "",
+		cursor ?? "",
+		limit ?? PAGE_SIZE,
+	)
+}
 
 export function getPayment(id: string) {
-	return apiFetch<Payment>(`/payments/${id}`)
+	return apiFetch<Payment>(path`/payments/${id}`)
 }
 
 export type PaymentLinkEvent = {
@@ -31,7 +53,9 @@ export type PaymentLinkEvent = {
 
 /** Newest first, as the API returns it. */
 export function getPaymentActivity(id: string) {
-	return apiFetch<PaymentLinkEvent[]>(`/payments/${id}/activity`)
+	return apiFetch<PaymentLinkEvent[]>(
+		path`/payments/${id}/activity`,
+	)
 }
 
 export function createPayment(input: CreatePaymentInput) {
@@ -54,26 +78,26 @@ export type PaymentNotice = {
 
 /** The emails this payment caused, oldest first. */
 export function getPaymentNotices(id: string) {
-	return apiFetch<PaymentNotice[]>(`/payments/${id}/notices`)
+	return apiFetch<PaymentNotice[]>(path`/payments/${id}/notices`)
 }
 
 /** Paid in cash, or into an account nothing watches. */
 export function markPaid(id: string) {
-	return apiFetch<Payment>(`/payments/${id}/mark-paid`, {
+	return apiFetch<Payment>(path`/payments/${id}/mark-paid`, {
 		method: "POST",
 	})
 }
 
 /** Manual confirmation of a payment the fallback left ambiguous. */
 export function confirmPaid(id: string) {
-	return apiFetch<Payment>(`/payments/${id}/confirm-paid`, {
+	return apiFetch<Payment>(path`/payments/${id}/confirm-paid`, {
 		method: "POST",
 	})
 }
 
 /** Sends a NeedsReview payment back to Pending. */
 export function dismissReview(id: string) {
-	return apiFetch<Payment>(`/payments/${id}/dismiss-review`, {
+	return apiFetch<Payment>(path`/payments/${id}/dismiss-review`, {
 		method: "POST",
 	})
 }

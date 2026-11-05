@@ -53,6 +53,30 @@ as not a live ingest address). Gmail's forwarding confirmation code for that
 address reaches the app through the same path, so the whole Gmail setup works
 unchanged.
 
+## Local development
+
+The same Worker can feed the API running on your machine, through a
+Cloudflare tunnel that exposes only `/inbound/email`. Once:
+
+```bash
+brew install cloudflared
+cloudflared tunnel login
+cloudflared tunnel create stocash-dev            # writes ~/.cloudflared/<id>.json
+cloudflared tunnel route dns stocash-dev ingest-dev.example.com
+cp deploy/cloudflare/tunnel.yml.example ~/.cloudflared/stocash-dev.yml   # fill in the id
+```
+
+Point the Worker at that host (`INGEST_URL = "https://ingest-dev.example.com/inbound/email"`
+in `wrangler.toml`, then the VS Code task "cloudflare: deploy email worker"),
+and give the local API the same settings as production would have, in `.env`:
+`Ingest__Domain` (the domain Email Routing's catch-all covers) and
+`Ingest__RelaySecret` (the Worker's `INGEST_SECRET`).
+
+Then each time: the launch configuration **API + email tunnel** (or the
+compound **Full stack + email tunnel**) starts the tunnel before the API and
+stops both when debugging stops. From a terminal: `scripts/tunnel.sh start`,
+`status` (connected, and the API answering through it), `logs`, `stop`.
+
 ## Limits
 
 Email Routing is free. It allows 200 rules per domain — irrelevant here, since
