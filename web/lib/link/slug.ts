@@ -24,6 +24,15 @@ export function toSlug(value: string): string {
 		.slice(0, MAX_LENGTH)
 }
 
+/** Whether a link name is one the API can be asked about: 3-32 of a-z, 0-9, inner dashes. */
+export function isSlug(value: string): boolean {
+	return (
+		value.length >= 3 &&
+		value.length <= MAX_LENGTH &&
+		/^[a-z0-9]+(-[a-z0-9]+)*$/.test(value)
+	)
+}
+
 /** The name as it will be saved: no separator left hanging at the end. */
 export function finalSlug(value: string): string {
 	return toSlug(value).replace(/-+$/, "")

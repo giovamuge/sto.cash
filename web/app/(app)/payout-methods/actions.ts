@@ -1,14 +1,15 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
+import { succeeded } from "@/app/(app)/action-failure"
 import { ApiError } from "@/lib/api/client"
 import * as payouts from "@/lib/api/payouts"
 import { bankFromIban } from "@/lib/banks/from-iban"
 import { normalizeIban } from "@/lib/banks/iban"
 import { text, type FormState } from "@/lib/form"
 import { handleFromInput } from "@/lib/payouts/detect"
+import { revalidateViews } from "@/lib/revalidate"
 
 /**
  * `saved` is a counter rather than a flag: a form that saves twice in a row
@@ -58,13 +59,6 @@ function parse(formData: FormData) {
 	})
 }
 
-function revalidate() {
-	revalidatePath("/payout-methods")
-	revalidatePath("/settings")
-	// The layout covers /payments/new, which offers the first account inline.
-	revalidatePath("/payments", "layout")
-}
-
 export async function savePayoutAccountAction(
 	previous: AccountFormState,
 	formData: FormData,
@@ -91,28 +85,34 @@ export async function savePayoutAccountAction(
 		}
 	}
 
-	revalidate()
+	revalidateViews("accounts")
 	return { saved: (previous.saved ?? 0) + 1 }
 }
 
 export async function setDefaultPayoutAccountAction(
 	formData: FormData,
-) {
+): Promise<FormState | void> {
 	const id = formData.get("id")
 	if (typeof id !== "string") {
 		return
 	}
 
-	await payouts.setDefaultPayoutAccount(id)
-	revalidate()
+	if (!(await succeeded(payouts.setDefaultPayoutAccount(id)))) {
+		return { error: "common.genericError" }
+	}
+	revalidateViews("accounts")
 }
 
-export async function deletePayoutAccountAction(formData: FormData) {
+export async function deletePayoutAccountAction(
+	formData: FormData,
+): Promise<FormState | void> {
 	const id = formData.get("id")
 	if (typeof id !== "string") {
 		return
 	}
 
-	await payouts.deletePayoutAccount(id)
-	revalidate()
+	if (!(await succeeded(payouts.deletePayoutAccount(id)))) {
+		return { error: "common.genericError" }
+	}
+	revalidateViews("accounts")
 }

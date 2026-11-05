@@ -54,4 +54,7 @@ export function parseAmount(input: string): number | null {
 }
 
 /** Longer than any amount anyone types; a cap before any work. */
+/** The currencies a request can be made in — the list the form offers. */
+export const CURRENCIES = ["EUR", "USD", "GBP", "CHF"] as const
+
 const MAX_LENGTH = 24

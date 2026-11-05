@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server"
 
 import { resolveStep, stepsFor } from "@/lib/mailboxes/resolve-step"
+import { connectUrl } from "@/lib/mailboxes/connect-url"
 import { StepDone } from "@/app/(app)/inbox/connect/step-done"
 import { StepEmail } from "@/app/(app)/inbox/connect/step-email"
 import { StepFilter } from "@/app/(app)/inbox/connect/step-filter"
@@ -53,12 +54,7 @@ export default async function ConnectEmailPage({
 	const steps = stepsFor(selfHosted, mailbox?.provider ?? "Gmail")
 	const current =
 		step === "done" ? steps.length : steps.indexOf(step)
-	const here = new URLSearchParams(
-		mailbox ? { mailbox: mailbox.id } : {},
-	)
-	if (params.account) {
-		here.set("account", params.account)
-	}
+	const here = { mailbox: mailbox?.id, account: params.account }
 
 	return (
 		<>
@@ -105,8 +101,8 @@ export default async function ConnectEmailPage({
 					{step === "forward" && mailbox ? (
 						<StepForward
 							mailbox={mailbox}
-							next={`/inbox/connect?${here}&confirmed=1`}
-							retry={`/inbox/connect?${here}`}
+							next={connectUrl({ ...here, confirmed: true })}
+							retry={connectUrl(here)}
 						/>
 					) : null}
 					{step === "filter" && mailbox ? (
@@ -120,7 +116,7 @@ export default async function ConnectEmailPage({
 							mailbox={mailbox}
 							account={params.account}
 							sentAt={sentAt}
-							back={`/inbox/connect?${here}&confirmed=1`}
+							back={connectUrl({ ...here, confirmed: true })}
 						/>
 					) : null}
 					{step === "done" && mailbox ? (

@@ -1,9 +1,10 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
+import { succeeded } from "@/app/(app)/action-failure"
 import type { FormState } from "@/lib/form"
+import { revalidateViews } from "@/lib/revalidate"
 import * as apiKeys from "@/lib/api/api-keys"
 
 /**
@@ -26,26 +27,30 @@ export async function createApiKeyAction(
 	})
 
 	if (!parsed.success) {
-		return { error: "common.genericError" }
+		return { error: "settings.apiKeys.nameInvalid" }
 	}
 
 	try {
 		const issued = await apiKeys.createApiKey({
 			name: parsed.data.name,
 		})
-		revalidatePath("/settings")
+		revalidateViews("settings")
 		return { secret: issued.secret }
 	} catch {
 		return { error: "common.genericError" }
 	}
 }
 
-export async function revokeApiKeyAction(formData: FormData) {
+export async function revokeApiKeyAction(
+	formData: FormData,
+): Promise<FormState | void> {
 	const id = formData.get("id")
 	if (typeof id !== "string") {
 		return
 	}
 
-	await apiKeys.revokeApiKey(id)
-	revalidatePath("/settings")
+	if (!(await succeeded(apiKeys.revokeApiKey(id)))) {
+		return { error: "common.genericError" }
+	}
+	revalidateViews("settings")
 }

@@ -1,6 +1,28 @@
 import { describe, expect, it } from "vitest"
 
-import { finalSlug, toSlug } from "@/lib/link/slug"
+import { finalSlug, isSlug, toSlug } from "@/lib/link/slug"
+
+describe("isSlug", () => {
+	it("accepts what finalSlug produces once long enough", () => {
+		expect(isSlug("mario")).toBe(true)
+		expect(isSlug("mario-rossi-2")).toBe(true)
+	})
+
+	it("rejects the wrong length, case, edges and characters", () => {
+		for (const bad of [
+			"ab",
+			"a".repeat(33),
+			"Mario",
+			"-mario",
+			"mario-",
+			"ma--rio",
+			"../x",
+			"ma rio",
+		]) {
+			expect(isSlug(bad), bad).toBe(false)
+		}
+	})
+})
 
 describe("finalSlug", () => {
 	/** The phone's LinkSlug tests, case for case. */

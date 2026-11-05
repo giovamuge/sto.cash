@@ -1,6 +1,5 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { z } from "zod"
 
@@ -11,6 +10,8 @@ import {
 	setProbeKeywords,
 } from "@/lib/api/connected-mailboxes"
 import { text, type FormState } from "@/lib/form"
+import { connectUrl } from "@/lib/mailboxes/connect-url"
+import { revalidateViews } from "@/lib/revalidate"
 import {
 	FORWARDING_KINDS,
 	filterFormatOf,
@@ -21,18 +22,11 @@ import {
 	readPhrases,
 } from "@/lib/mailboxes/probe-keywords"
 
-/**
- * Every step ends in a redirect carrying only ids. The connect page then works
- * out the next step from the server's own records, so these actions never
- * have to know what comes after them.
+/*
+ * Every step ends in a redirect carrying only ids (connectUrl). The connect
+ * page works out the next step from the server's own records, so these
+ * actions never have to know what comes after them.
  */
-function connectUrl(mailboxId: string, account?: string) {
-	const query = new URLSearchParams({ mailbox: mailboxId })
-	if (account) {
-		query.set("account", account)
-	}
-	return `/inbox/connect?${query}`
-}
 
 const mailboxSchema = z.object({
 	address: z.string().trim().email(),
@@ -72,8 +66,13 @@ export async function connectMailboxAction(
 		}
 	}
 
-	revalidatePath("/inbox")
-	redirect(connectUrl(mailbox.id, text(formData.get("account"))))
+	revalidateViews("mailboxes")
+	redirect(
+		connectUrl({
+			mailbox: mailbox.id,
+			account: text(formData.get("account")),
+		}),
+	)
 }
 
 /**
@@ -116,16 +115,14 @@ export async function sendProbeAction(
 		}
 	}
 
-	const query = new URLSearchParams({
-		mailbox: mailboxId,
-		confirmed: "1",
-		probe: String(Date.now()),
-	})
-	const account = text(formData.get("account"))
-	if (account) {
-		query.set("account", account)
-	}
-	redirect(`/inbox/connect?${query}`)
+	redirect(
+		connectUrl({
+			mailbox: mailboxId,
+			confirmed: true,
+			probe: String(Date.now()),
+			account: text(formData.get("account")),
+		}),
+	)
 }
 
 /**
@@ -148,22 +145,17 @@ export async function resendProbeAction(formData: FormData) {
 				: "failed",
 	)
 
-	const query = new URLSearchParams({
-		mailbox: mailboxId,
-		confirmed: "1",
-	})
-	const previous = text(formData.get("probe"))
-	if (refusal) {
-		query.set("failed", refusal)
-		if (previous) {
-			query.set("probe", previous)
-		}
-	} else {
-		query.set("probe", String(Date.now()))
-	}
-	const account = text(formData.get("account"))
-	if (account) {
-		query.set("account", account)
-	}
-	redirect(`/inbox/connect?${query}`)
+	redirect(
+		connectUrl({
+			mailbox: mailboxId,
+			confirmed: true,
+			account: text(formData.get("account")),
+			...(refusal
+				? {
+						failed: refusal,
+						probe: text(formData.get("probe")),
+					}
+				: { probe: String(Date.now()) }),
+		}),
+	)
 }

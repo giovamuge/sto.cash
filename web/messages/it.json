@@ -203,7 +203,8 @@
 			"revoked": "Revocata",
 			"secretOnce": "Copiala ora: non la rivedrai più.",
 			"scopes": "Ambiti",
-			"namePlaceholder": "Script di deploy"
+			"namePlaceholder": "Script di deploy",
+			"nameInvalid": "Dai un nome alla chiave (massimo 200 caratteri)."
 		},
 		"preview": {
 			"title": "Anteprima per chi paga",
@@ -222,7 +223,8 @@
 		},
 		"developers": "Sviluppatori",
 		"developersHint": "URL di callback e chiavi API",
-		"callbackPlaceholder": "https://example.com/hook?token={token}"
+		"callbackPlaceholder": "https://example.com/hook?token={token}",
+		"displayNameInvalid": "Il nome non può superare i 70 caratteri."
 	},
 	"pay": {
 		"kicker": "richiesta di pagamento",
@@ -435,7 +437,8 @@
 			"email": "L'email di chi paga non sembra valida.",
 			"dueDate": "Controlla la data.",
 			"firstDate": "Serve la data del primo pagamento.",
-			"amount": "Inserisci un importo maggiore di zero."
+			"amount": "Inserisci un importo maggiore di zero.",
+			"currency": "Scegli una delle valute proposte."
 		},
 		"addDate": "Aggiungi una scadenza",
 		"removeDate": "Togli la scadenza",
@@ -630,7 +633,8 @@
 		"errors": {
 			"wrong": "Codice sbagliato. Riprova.",
 			"locked": "Troppi tentativi. Riprova tra qualche minuto.",
-			"unavailable": "Servizio non raggiungibile, riprova tra poco."
+			"unavailable": "Servizio non raggiungibile, riprova tra poco.",
+			"invalid": "Il codice deve essere di 6 cifre."
 		},
 		"footer": "Pagina creata con sto.cash — nessun intermediario, i soldi arrivano direttamente a chi li riceve."
 	},
@@ -684,7 +688,10 @@
 			"invalid": "Controlla i dati: il link e il nome sono obbligatori.",
 			"noAccounts": "Scegli almeno un conto da mostrare.",
 			"passcode": "Il codice deve essere di 6 cifre.",
-			"taken": "Quel link è già preso: scegline un altro."
+			"taken": "Quel link è già preso: scegline un altro.",
+			"slug": "Il link deve avere da 3 a 32 tra lettere, numeri o trattini.",
+			"displayName": "Il nome è obbligatorio, al massimo 70 caratteri.",
+			"message": "Il messaggio non può superare i 280 caratteri."
 		},
 		"edit": "Modifica il link",
 		"row": {

@@ -1,3 +1,4 @@
+import { ActionForm, type RowAction } from "@/components/action-form"
 import { getTranslations } from "next-intl/server"
 
 import {
@@ -83,7 +84,7 @@ function Action({
 	row,
 	fill,
 }: {
-	action: (formData: FormData) => Promise<void>
+	action: RowAction
 	id: string
 	label: string
 	accessibleLabel: string
@@ -92,7 +93,10 @@ function Action({
 	fill: boolean
 }) {
 	return (
-		<form action={action} className={fill ? "flex-1" : undefined}>
+		<ActionForm
+			action={action}
+			className={fill ? "flex-1" : undefined}
+		>
 			<input type="hidden" name="id" value={id} />
 			<SubmitButton
 				variant={variant}
@@ -102,6 +106,6 @@ function Action({
 			>
 				{label}
 			</SubmitButton>
-		</form>
+		</ActionForm>
 	)
 }

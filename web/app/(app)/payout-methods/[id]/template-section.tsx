@@ -1,3 +1,4 @@
+import { ActionForm } from "@/components/action-form"
 import { getTranslations } from "next-intl/server"
 
 import { EmptyState, SectionRow } from "@/components/ui/section-parts"
@@ -53,7 +54,7 @@ export async function TemplateSection({
 							<span className="text-xs font-bold">
 								{template.name}
 							</span>
-							<form action={deleteTemplateAction}>
+							<ActionForm action={deleteTemplateAction}>
 								<input
 									type="hidden"
 									name="sourceId"
@@ -74,7 +75,7 @@ export async function TemplateSection({
 								>
 									{t("delete")}
 								</SubmitButton>
-							</form>
+							</ActionForm>
 						</SectionRow>
 					))}
 				</ul>

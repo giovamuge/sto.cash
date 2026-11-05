@@ -12,6 +12,7 @@ import {
 	signOutAction,
 	signOutEverywhereAction,
 } from "@/app/(app)/actions"
+import { ActionForm } from "@/components/action-form"
 import { ConfirmSubmit } from "@/components/confirm-submit"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { revokeApiKeyAction } from "@/app/(app)/settings/actions"
@@ -149,7 +150,7 @@ export default async function SettingsPage() {
 											).toUpperCase()}
 										</Badge>
 									) : (
-										<form
+										<ActionForm
 											action={
 												revokeApiKeyAction
 											}
@@ -175,7 +176,7 @@ export default async function SettingsPage() {
 											>
 												{t("apiKeys.revoke")}
 											</SubmitButton>
-										</form>
+										</ActionForm>
 									)}
 								</SectionRow>
 							))}
