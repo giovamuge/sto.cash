@@ -4,7 +4,6 @@ import {
 	backWithFailure,
 	succeeded,
 } from "@/app/(app)/action-failure"
-import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { z } from "zod"
 
@@ -12,7 +11,8 @@ import { ApiError } from "@/lib/api/client"
 import * as payments from "@/lib/api/payments"
 import * as schedules from "@/lib/api/schedules"
 import { text, type FormState } from "@/lib/form"
-import { parseAmount } from "@/lib/money"
+import { CURRENCIES, parseAmount } from "@/lib/money"
+import { revalidateViews } from "@/lib/revalidate"
 
 /**
  * Error keys are absolute paths into the message catalogue, so FormError can
@@ -24,7 +24,7 @@ import { parseAmount } from "@/lib/money"
  */
 const createSchema = z.object({
 	amount: z.number().positive(),
-	currency: z.string().trim().length(3),
+	currency: z.enum(CURRENCIES),
 	expectedPayerIban: z.string().trim().min(1).optional(),
 	payoutAccountId: z.string().trim().min(1).optional(),
 	payerName: z.string().trim().min(1).max(120).optional(),
@@ -48,6 +48,8 @@ function errorFor(issues: z.ZodIssue[]): string {
 			return "request.errors.email"
 		case "dueDate":
 			return "request.errors.dueDate"
+		case "currency":
+			return "request.errors.currency"
 		default:
 			return "common.genericError"
 	}
@@ -112,7 +114,7 @@ export async function createPaymentAction(
 			return { error: creationError(error) }
 		}
 
-		revalidatePath("/payments", "layout")
+		revalidateViews("payments")
 		redirect(`/payments/recurring/${schedule.id}?created=1`)
 	}
 
@@ -127,7 +129,7 @@ export async function createPaymentAction(
 		return { error: creationError(error) }
 	}
 
-	revalidatePath("/payments")
+	revalidateViews("payments")
 	redirect(`/payments/${created.id}?created=1`)
 }
 
@@ -140,7 +142,7 @@ export async function markPaidAction(formData: FormData) {
 	if (!(await succeeded(payments.markPaid(id)))) {
 		backWithFailure(`/payments/${id}`)
 	}
-	revalidatePath("/payments", "layout")
+	revalidateViews("payments")
 }
 
 export async function changeScheduleAction(formData: FormData) {
@@ -158,31 +160,35 @@ export async function changeScheduleAction(formData: FormData) {
 	if (!(await succeeded(schedules.changeSchedule(id, change)))) {
 		backWithFailure(`/payments/recurring/${id}`)
 	}
-	revalidatePath("/payments", "layout")
+	revalidateViews("payments")
 }
 
-export async function confirmPaidAction(formData: FormData) {
+export async function confirmPaidAction(
+	formData: FormData,
+): Promise<FormState | void> {
 	const id = formData.get("id")
 	if (typeof id !== "string") {
 		return
 	}
 
-	await payments.confirmPaid(id)
-	revalidatePath(`/payments/${id}`)
-	revalidatePath("/payments")
-	revalidatePath("/review")
+	if (!(await succeeded(payments.confirmPaid(id)))) {
+		return { error: "common.genericError" }
+	}
+	revalidateViews("payments")
 }
 
-export async function dismissReviewAction(formData: FormData) {
+export async function dismissReviewAction(
+	formData: FormData,
+): Promise<FormState | void> {
 	const id = formData.get("id")
 	if (typeof id !== "string") {
 		return
 	}
 
-	await payments.dismissReview(id)
-	revalidatePath(`/payments/${id}`)
-	revalidatePath("/payments")
-	revalidatePath("/review")
+	if (!(await succeeded(payments.dismissReview(id)))) {
+		return { error: "common.genericError" }
+	}
+	revalidateViews("payments")
 }
 
 /** Why a request could not be created, as a message key. */

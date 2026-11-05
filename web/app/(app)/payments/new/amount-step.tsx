@@ -7,6 +7,7 @@ import {
 	type Repeat,
 } from "@/app/(app)/payments/new/when-fields"
 import { StepPanel } from "@/components/wizard"
+import { CURRENCIES } from "@/lib/money"
 import { Button } from "@/components/ui/button"
 import {
 	Field,
@@ -15,7 +16,6 @@ import {
 	Select,
 } from "@/components/ui/field"
 
-const CURRENCIES = ["EUR", "USD", "GBP", "CHF"]
 const DESCRIPTION_MAX = 140
 
 /**

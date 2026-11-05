@@ -1,3 +1,4 @@
+import { connectUrl } from "@/lib/mailboxes/connect-url"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
@@ -122,7 +123,7 @@ export default async function AccountPage({
 							<div className="flex flex-wrap items-center gap-3">
 								{status === "setup" && mailbox ? (
 									<ButtonLink
-										href={`/inbox/connect?mailbox=${mailbox.id}&account=${account.id}`}
+										href={connectUrl({ mailbox: mailbox.id, account: account.id })}
 										variant="honey"
 										size="sm"
 									>
@@ -167,7 +168,7 @@ export default async function AccountPage({
 								/>
 							) : null}
 							<ButtonLink
-								href={`/inbox/connect?account=${account.id}`}
+								href={connectUrl({ account: account.id })}
 								variant={
 									mailboxes.length > 0
 										? "outline"

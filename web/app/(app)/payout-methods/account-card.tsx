@@ -1,3 +1,4 @@
+import { ActionForm } from "@/components/action-form"
 import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 
@@ -58,7 +59,7 @@ export async function AccountCard({
 			actions={
 				<>
 					{account.isDefault ? null : (
-						<form action={setDefaultPayoutAccountAction}>
+						<ActionForm action={setDefaultPayoutAccountAction}>
 							<input
 								type="hidden"
 								name="id"
@@ -74,7 +75,7 @@ export async function AccountCard({
 							>
 								☆ {t("makeDefault")}
 							</SubmitButton>
-						</form>
+						</ActionForm>
 					)}
 					<span className="flex-1" />
 					<ConfirmSubmit

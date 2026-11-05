@@ -1,12 +1,13 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { z } from "zod"
 
 import { ApiError } from "@/lib/api/client"
 import * as profiles from "@/lib/api/profile"
 import { text, type FormState } from "@/lib/form"
+import { isSlug } from "@/lib/link/slug"
+import { revalidateViews } from "@/lib/revalidate"
 
 export type SlugCheck = { available: boolean; reason: string }
 
@@ -14,6 +15,10 @@ export type SlugCheck = { available: boolean; reason: string }
 export async function checkSlugAction(
 	slug: string,
 ): Promise<SlugCheck> {
+	if (!isSlug(slug)) {
+		return { available: false, reason: "Invalid" }
+	}
+
 	try {
 		const result = await profiles.checkSlug(slug)
 		return { available: result.available, reason: result.reason }
@@ -23,7 +28,7 @@ export async function checkSlugAction(
 }
 
 const schema = z.object({
-	slug: z.string().trim().min(3).max(32),
+	slug: z.string().trim().refine(isSlug),
 	displayName: z.string().trim().min(1).max(70),
 	message: z.string().trim().max(280).optional(),
 	payoutAccountIds: z.array(z.string().min(1)).min(1),
@@ -34,6 +39,25 @@ const schema = z.object({
 		.regex(/^\d{6}$/)
 		.optional(),
 })
+
+/** The message that names the field that failed, not a generic one. */
+function invalidField(field: PropertyKey | undefined) {
+	switch (field) {
+		case "slug":
+			return "link.errors.slug"
+		case "displayName":
+			return "link.errors.displayName"
+		case "message":
+			return "link.errors.message"
+		case "payoutAccountIds":
+			return "link.errors.noAccounts"
+		case "passcode":
+		case "passcodeMode":
+			return "link.errors.passcode"
+		default:
+			return "link.errors.invalid"
+	}
+}
 
 /**
  * Saves the whole profile, then the code. Two calls because the code has its
@@ -57,12 +81,7 @@ export async function saveProfileAction(
 	if (!parsed.success) {
 		const field = parsed.error.issues[0]?.path[0]
 		return {
-			error:
-				field === "payoutAccountIds"
-					? "link.errors.noAccounts"
-					: field === "passcode"
-						? "link.errors.passcode"
-						: "link.errors.invalid",
+			error: invalidField(field),
 		}
 	}
 
@@ -91,7 +110,7 @@ export async function saveProfileAction(
 		}
 	}
 
-	revalidatePath("/link")
+	revalidateViews("profile")
 	redirect("/link?saved=1")
 }
 
@@ -130,7 +149,7 @@ export async function uploadAvatarAction(
 		}
 	}
 
-	revalidatePath("/link")
+	revalidateViews("profile")
 	return {}
 }
 
@@ -141,6 +160,6 @@ export async function removeAvatarAction(): Promise<FormState> {
 		return { error: "link.avatar.failed" }
 	}
 
-	revalidatePath("/link")
+	revalidateViews("profile")
 	return {}
 }

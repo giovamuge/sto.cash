@@ -1,7 +1,9 @@
 "use client"
 
 import { useId, useRef, useState } from "react"
+import { useRowAction, type RowAction } from "@/components/action-form"
 import { SubmitButton } from "@/components/submit-button"
+import { FormError } from "@/components/ui/field"
 
 import { Button, type ButtonProps } from "@/components/ui/button"
 
@@ -26,7 +28,7 @@ export function ConfirmSubmit({
 	keep,
 	size = "sm",
 }: {
-	action: (formData: FormData) => Promise<void>
+	action: RowAction
 	fields: Record<string, string>
 	label: string
 	accessibleLabel?: string
@@ -35,6 +37,7 @@ export function ConfirmSubmit({
 	size?: ButtonProps["size"]
 }) {
 	const [asking, setAsking] = useState(false)
+	const [state, run] = useRowAction(action)
 	const questionId = useId()
 	const trigger = useRef<HTMLButtonElement>(null)
 	const keepButton = useRef<HTMLButtonElement>(null)
@@ -66,7 +69,7 @@ export function ConfirmSubmit({
 
 	return (
 		<form
-			action={action}
+			action={run}
 			className="anim-pop flex flex-wrap items-center gap-2"
 		>
 			{Object.entries(fields).map(([name, value]) => (
@@ -97,6 +100,7 @@ export function ConfirmSubmit({
 			>
 				{label}
 			</SubmitButton>
+			<FormError messageKey={state.error} />
 		</form>
 	)
 }

@@ -203,7 +203,8 @@
 			"revoked": "Revoked",
 			"secretOnce": "Copy it now: you will not see it again.",
 			"scopes": "Scopes",
-			"namePlaceholder": "Deploy script"
+			"namePlaceholder": "Deploy script",
+			"nameInvalid": "Give the key a name (up to 200 characters)."
 		},
 		"preview": {
 			"title": "Payer preview",
@@ -222,7 +223,8 @@
 		},
 		"developers": "Developers",
 		"developersHint": "Callback URL and API keys",
-		"callbackPlaceholder": "https://example.com/hook?token={token}"
+		"callbackPlaceholder": "https://example.com/hook?token={token}",
+		"displayNameInvalid": "The name can't be longer than 70 characters."
 	},
 	"pay": {
 		"kicker": "payment request",
@@ -435,7 +437,8 @@
 			"email": "The payer's email doesn't look right.",
 			"dueDate": "Check the date.",
 			"firstDate": "The first payment date is required.",
-			"amount": "Enter an amount greater than zero."
+			"amount": "Enter an amount greater than zero.",
+			"currency": "Pick one of the offered currencies."
 		},
 		"addDate": "Add a due date",
 		"removeDate": "Remove the due date",
@@ -630,7 +633,8 @@
 		"errors": {
 			"wrong": "Wrong code. Try again.",
 			"locked": "Too many attempts. Try again in a few minutes.",
-			"unavailable": "Service unreachable, try again shortly."
+			"unavailable": "Service unreachable, try again shortly.",
+			"invalid": "The code must be 6 digits."
 		},
 		"footer": "Page made with sto.cash — no middleman, the money goes straight to whoever receives it."
 	},
@@ -684,7 +688,10 @@
 			"invalid": "Check the details: the link and name are required.",
 			"noAccounts": "Pick at least one account to show.",
 			"passcode": "The code must be 6 digits.",
-			"taken": "That link is taken: pick another."
+			"taken": "That link is taken: pick another.",
+			"slug": "The link must be 3 to 32 letters, numbers or dashes.",
+			"displayName": "The name is required, up to 70 characters.",
+			"message": "The message can't be longer than 280 characters."
 		},
 		"edit": "Edit link",
 		"row": {

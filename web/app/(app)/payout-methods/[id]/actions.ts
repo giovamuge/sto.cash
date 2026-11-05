@@ -1,21 +1,14 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
+import { succeeded } from "@/app/(app)/action-failure"
 import { ApiError } from "@/lib/api/client"
 import * as sources from "@/lib/api/notification-sources"
 import { disableDetection, enableDetection } from "@/lib/api/payouts"
 import { findBank } from "@/lib/banks/catalog"
 import type { FormState } from "@/lib/form"
-
-const ACCOUNT_PAGE = "/payout-methods/[id]"
-
-function revalidateAccounts() {
-	revalidatePath(ACCOUNT_PAGE, "page")
-	revalidatePath("/payout-methods")
-	revalidatePath("/inbox", "layout")
-}
+import { revalidateViews } from "@/lib/revalidate"
 
 const detectionSchema = z.object({
 	account: z.string().min(1),
@@ -58,18 +51,22 @@ export async function enableDetectionAction(
 		return { error: "common.genericError" }
 	}
 
-	revalidateAccounts()
+	revalidateViews("accounts", "mailboxes")
 	return {}
 }
 
-export async function disableDetectionAction(formData: FormData) {
+export async function disableDetectionAction(
+	formData: FormData,
+): Promise<FormState | void> {
 	const account = formData.get("account")
 	if (typeof account !== "string") {
 		return
 	}
 
-	await disableDetection(account).catch(() => undefined)
-	revalidateAccounts()
+	if (!(await succeeded(disableDetection(account)))) {
+		return { error: "common.genericError" }
+	}
+	revalidateViews("accounts", "mailboxes")
 }
 
 const templateSchema = z.object({
@@ -108,11 +105,13 @@ export async function createTemplateAction(
 		}
 	}
 
-	revalidatePath(ACCOUNT_PAGE, "page")
+	revalidateViews("accounts")
 	return {}
 }
 
-export async function deleteTemplateAction(formData: FormData) {
+export async function deleteTemplateAction(
+	formData: FormData,
+): Promise<FormState | void> {
 	const sourceId = formData.get("sourceId")
 	const templateId = formData.get("templateId")
 
@@ -123,6 +122,8 @@ export async function deleteTemplateAction(formData: FormData) {
 		return
 	}
 
-	await sources.deleteTemplate(sourceId, templateId)
-	revalidatePath(ACCOUNT_PAGE, "page")
+	if (!(await succeeded(sources.deleteTemplate(sourceId, templateId)))) {
+		return { error: "common.genericError" }
+	}
+	revalidateViews("accounts")
 }

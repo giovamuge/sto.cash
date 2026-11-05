@@ -1,3 +1,4 @@
+import { connectUrl } from "@/lib/mailboxes/connect-url"
 import { Suspense } from "react"
 import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
@@ -98,7 +99,7 @@ export default async function MailboxPage({
 							{t("unfinished")}
 						</p>
 						<ButtonLink
-							href={`/inbox/connect?mailbox=${mailbox.id}`}
+							href={connectUrl({ mailbox: mailbox.id })}
 						>
 							{t("resume")} →
 						</ButtonLink>

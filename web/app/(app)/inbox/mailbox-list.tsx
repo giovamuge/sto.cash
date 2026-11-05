@@ -1,3 +1,4 @@
+import { connectUrl } from "@/lib/mailboxes/connect-url"
 import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 
@@ -65,7 +66,7 @@ export async function MailboxList({
 						/>
 						{unfinished ? (
 							<ButtonLink
-								href={`/inbox/connect?mailbox=${mailbox.id}`}
+								href={connectUrl({ mailbox: mailbox.id })}
 								variant="honey"
 								size="xs"
 								aria-label={t("resumeFor", {

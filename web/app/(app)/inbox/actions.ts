@@ -4,7 +4,6 @@ import {
 	backWithFailure,
 	succeeded,
 } from "@/app/(app)/action-failure"
-import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
 import {
@@ -12,6 +11,7 @@ import {
 	disconnectDirect,
 } from "@/lib/api/connected-mailboxes"
 import { deleteNotificationSource } from "@/lib/api/notification-sources"
+import { revalidateViews } from "@/lib/revalidate"
 
 /**
  * Takes a forwarding email off the account, with its banks and inbox. The
@@ -27,7 +27,7 @@ export async function removeMailboxAction(formData: FormData) {
 	if (!(await succeeded(deleteMailbox(id)))) {
 		backWithFailure(`/inbox/${id}`)
 	}
-	revalidatePath("/payout-methods")
+	revalidateViews("mailboxes")
 	redirect("/inbox")
 }
 
@@ -41,9 +41,7 @@ export async function disconnectDirectAction(formData: FormData) {
 	if (!(await succeeded(disconnectDirect(id)))) {
 		backWithFailure(`/inbox/${id}`)
 	}
-	revalidatePath("/inbox")
-	revalidatePath(`/inbox/${id}`)
-	revalidatePath("/payout-methods")
+	revalidateViews("mailboxes")
 }
 
 /**
@@ -61,5 +59,5 @@ export async function removeSenderAction(formData: FormData) {
 	if (!(await succeeded(deleteNotificationSource(id)))) {
 		backWithFailure(`/inbox/${mailbox}`)
 	}
-	revalidatePath(`/inbox/${mailbox}`)
+	revalidateViews("mailboxes")
 }
