@@ -115,6 +115,7 @@ const pendingMailbox = {
 const inbox = [
 	{
 		id: "i3",
+		connectedMailboxId: "m1",
 		from: "notifiche@intesasanpaolo.com",
 		subject: "Bonifico in entrata",
 		receivedAt: at(-2),
@@ -126,6 +127,7 @@ const inbox = [
 	},
 	{
 		id: "i2",
+		connectedMailboxId: "m1",
 		from: "notifiche@intesasanpaolo.com",
 		subject: "Il tuo estratto conto è disponibile",
 		receivedAt: at(-30),
@@ -138,6 +140,7 @@ const inbox = [
 	// A filter catching mail no linked bank sends: flagged in the inbox.
 	{
 		id: "i4",
+		connectedMailboxId: "m1",
 		from: "offerte@negozio.example",
 		subject: "Saldi di fine stagione",
 		receivedAt: at(-40),
@@ -149,6 +152,7 @@ const inbox = [
 	},
 	{
 		id: "i1",
+		connectedMailboxId: "m1",
 		from: "forwarding-noreply@google.com",
 		subject:
 			"(Conferma inoltro Gmail - Posta ricevuta da giulia@gmail.com)",
@@ -197,7 +201,24 @@ const sources = [
 	}),
 ]
 
+const paymentsByStatus = Object.fromEntries(
+	["Pending", "Paid", "Failed", "Expired", "NeedsReview"].map(
+		(status) => [
+			status,
+			payments.filter((p) => p.status === status).length,
+		],
+	),
+)
+
 const routes = {
+	"GET /me/summary": {
+		payments: payments.length,
+		paymentsByStatus,
+		needingReview: paymentsByStatus.NeedsReview,
+		payoutAccounts: 2,
+		connectedMailboxes: 2,
+	},
+	"GET /connected-mailboxes/inbox": inbox,
 	"GET /connected-mailboxes/m1": mailbox,
 	"GET /connected-mailboxes/m1/inbox": inbox,
 	"GET /connected-mailboxes/m2": pendingMailbox,

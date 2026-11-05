@@ -2,6 +2,7 @@ import { getFormatter, getTranslations } from "next-intl/server"
 
 import { EmptyState, SectionRow } from "@/components/ui/section-parts"
 import { ReviewActions } from "@/app/(app)/payments/review-actions"
+import { PageLinks } from "@/components/page-links"
 import { PollStatus } from "@/components/poll-status"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { Section } from "@/components/ui/section"
@@ -16,12 +17,18 @@ import { formatMoney } from "@/lib/format"
  * are not a subset to browse — each one is a question the system refused to
  * guess at, and leaving them mixed into a list is how they get ignored.
  */
-export default async function ReviewPage() {
+export default async function ReviewPage({
+	searchParams,
+}: {
+	searchParams: Promise<{ cursor?: string }>
+}) {
 	const t = await getTranslations("payments")
 	const age = await getTranslations("age")
 	const format = await getFormatter()
+	const { cursor } = await searchParams
 
-	const payments = await listPayments("NeedsReview")
+	const page = await listPayments({ status: "NeedsReview", cursor })
+	const payments = page.items
 
 	return (
 		<>
@@ -82,6 +89,15 @@ export default async function ReviewPage() {
 						))
 					)}
 				</Section>
+				<PageLinks
+					next={page.next}
+					paged={Boolean(cursor)}
+					href={(next) =>
+						next
+							? `/review?cursor=${encodeURIComponent(next)}`
+							: "/review"
+					}
+				/>
 
 				<MatchPrecedence />
 			</PageBody>

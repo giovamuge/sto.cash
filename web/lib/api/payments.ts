@@ -2,7 +2,8 @@ import "server-only"
 
 import { cache } from "react"
 
-import { apiFetch } from "@/lib/api/client"
+import { apiFetch, apiFetchPage } from "@/lib/api/client"
+import { PAGE_SIZE, pageQuery } from "@/lib/api/paging"
 import { path } from "@/lib/api/url"
 import type {
 	CreatePaymentInput,
@@ -10,22 +11,34 @@ import type {
 	PaymentStatus,
 } from "@/lib/api/types"
 
-const readPayments = cache((status: PaymentStatus | "") =>
-	apiFetch<Payment[]>(
-		status ? path`/payments?status=${status}` : "/payments",
-	),
+const readPayments = cache(
+	(status: PaymentStatus | "", cursor: string, limit: number) =>
+		apiFetchPage<Payment>(
+			"/payments" +
+				pageQuery(
+					{ status: status || undefined },
+					cursor,
+					limit,
+				),
+		),
 )
 
 /**
- * Deduplicated per request: the sidebar counts payments and the page below it
- * lists them, and those are the same read. `cache` collapses them into one call
- * without either side knowing about the other. It keys on its arguments as
- * given, so "no filter" is one key here — `listPayments()` and
- * `listPayments(undefined)` are different calls to `cache`, and used to be two
- * requests.
+ * One page of the owner's payments, newest first; the next one starts at
+ * `next`. Deduplicated per request: `cache` keys on primitives, so this
+ * normalises its arguments and the same page is one call however it is asked
+ * for.
  */
-export function listPayments(status?: PaymentStatus) {
-	return readPayments(status ?? "")
+export function listPayments({
+	status,
+	cursor,
+	limit,
+}: { status?: PaymentStatus; cursor?: string; limit?: number } = {}) {
+	return readPayments(
+		status ?? "",
+		cursor ?? "",
+		limit ?? PAGE_SIZE,
+	)
 }
 
 export function getPayment(id: string) {

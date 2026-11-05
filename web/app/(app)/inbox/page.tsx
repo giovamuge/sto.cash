@@ -13,9 +13,10 @@ import { pillClasses } from "@/components/ui/pill"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { LoadFailed } from "@/components/ui/load-failed"
 import { Section } from "@/components/ui/section"
+import { PageLinks } from "@/components/page-links"
 import {
-	getMailboxInbox,
 	listConnectedMailboxes,
+	listInbox,
 } from "@/lib/api/connected-mailboxes"
 import { listNotificationSources } from "@/lib/api/notification-sources"
 import { listPayoutAccounts } from "@/lib/api/payouts"
@@ -32,12 +33,12 @@ import { listPayoutAccounts } from "@/lib/api/payouts"
 export default async function InboxPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ mailbox?: string }>
+	searchParams: Promise<{ mailbox?: string; cursor?: string }>
 }) {
 	const t = await getTranslations("inboxPage")
 	const inbox = await getTranslations("inbox")
 	const tMailbox = await getTranslations("email")
-	const { mailbox: only } = await searchParams
+	const { mailbox: asked, cursor } = await searchParams
 
 	// The mailboxes are what the page is about: if they cannot be read, the
 	// error page says so (and offers to retry) rather than "none connected".
@@ -47,26 +48,23 @@ export default async function InboxPage({
 		listNotificationSources().catch(() => []),
 		listPayoutAccounts().catch(() => []),
 	])
+	// Only a mailbox of the owner's narrows the list; anything else is "all".
+	const only = mailboxes.find((mailbox) => mailbox.id === asked)?.id
 	const shown = mailboxes.filter(
 		(mailbox) => !only || mailbox.id === only,
 	)
-	const inboxes = await Promise.all(
-		shown.map((mailbox) =>
-			getMailboxInbox(mailbox.id).then(
-				(entries) =>
-					entries.map((entry) => ({ entry, mailbox })),
-				() => null,
-			),
-		),
+	// One paged read for all of them, newest first, ordered by the API.
+	const page = await listInbox({ mailbox: only, cursor }).catch(
+		() => null,
 	)
-	const unreadable = inboxes.some((inbox) => inbox === null)
-	const rows: InboxRow[] = inboxes
-		.flatMap((inbox) => inbox ?? [])
-		.sort((left, right) =>
-			right.entry.receivedAt.localeCompare(
-				left.entry.receivedAt,
-			),
-		)
+	const unreadable = page === null
+	const byId = new Map(
+		mailboxes.map((mailbox) => [mailbox.id, mailbox]),
+	)
+	const rows: InboxRow[] = (page?.items ?? []).flatMap((entry) => {
+		const mailbox = byId.get(entry.connectedMailboxId)
+		return mailbox ? [{ entry, mailbox }] : []
+	})
 
 	return (
 		<>
@@ -168,6 +166,23 @@ export default async function InboxPage({
 						<SectionNote>{inbox("privacy")}</SectionNote>
 					</Section>
 				)}
+				{page ? (
+					<PageLinks
+						next={page.next}
+						paged={Boolean(cursor)}
+						href={(next) => {
+							const query = new URLSearchParams()
+							if (only) {
+								query.set("mailbox", only)
+							}
+							if (next) {
+								query.set("cursor", next)
+							}
+							const text = query.toString()
+							return text ? `/inbox?${text}` : "/inbox"
+						}}
+					/>
+				) : null}
 			</PageBody>
 		</>
 	)

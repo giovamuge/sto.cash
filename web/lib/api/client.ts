@@ -102,6 +102,29 @@ export async function apiFetch<T>(
 	path: string,
 	options: RequestOptions = {},
 ): Promise<T> {
+	return (await apiRequest<T>(path, options)).data
+}
+
+/** One page of a list, and where the next one starts (null on the last). */
+export type Page<T> = { items: T[]; next: string | null }
+
+/**
+ * A list the API pages by keyset: the body is still the array, and the cursor
+ * for the following page travels in `X-Next-Cursor`. A page is always asked
+ * for with a limit — without one the API returns the whole list.
+ */
+export async function apiFetchPage<T>(
+	path: string,
+	options: RequestOptions = {},
+): Promise<Page<T>> {
+	const { data, headers } = await apiRequest<T[]>(path, options)
+	return { items: data ?? [], next: headers.get("X-Next-Cursor") }
+}
+
+async function apiRequest<T>(
+	path: string,
+	options: RequestOptions,
+): Promise<{ data: T; headers: Headers }> {
 	const headers: Record<string, string> = await callerHeaders()
 
 	if (options.binary !== undefined) {
@@ -143,18 +166,21 @@ export async function apiFetch<T>(
 
 	// 204 and empty bodies are normal for sign-out and revoke.
 	if (response.status === 204) {
-		return undefined as T
+		return { data: undefined as T, headers: response.headers }
 	}
 
 	const text = await response.text()
 	if (text.length === 0) {
-		return undefined as T
+		return { data: undefined as T, headers: response.headers }
 	}
 
 	// A mail filter comes back as XML or plain text, not JSON. Parsing it
 	// anyway threw, and every caller swallowed that into "no filter".
 	const type = response.headers.get("content-type") ?? ""
-	return (type.includes("json") ? JSON.parse(text) : text) as T
+	return {
+		data: (type.includes("json") ? JSON.parse(text) : text) as T,
+		headers: response.headers,
+	}
 }
 
 /**

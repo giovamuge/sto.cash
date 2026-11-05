@@ -20,6 +20,8 @@
 	},
 	"common": {
 		"save": "Save",
+		"older": "Show older",
+		"newest": "Back to the newest",
 		"cancel": "Cancel",
 		"create": "Create",
 		"back": "Back",

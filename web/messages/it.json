@@ -20,6 +20,8 @@
 	},
 	"common": {
 		"save": "Salva",
+		"older": "Mostra i precedenti",
+		"newest": "Torna ai più recenti",
 		"cancel": "Annulla",
 		"create": "Crea",
 		"back": "Indietro",

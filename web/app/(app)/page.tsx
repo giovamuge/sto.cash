@@ -11,6 +11,7 @@ import { listConnectedMailboxes } from "@/lib/api/connected-mailboxes"
 import { listNotificationSources } from "@/lib/api/notification-sources"
 import { listPayments } from "@/lib/api/payments"
 import { listPayoutAccounts } from "@/lib/api/payouts"
+import { getSummary } from "@/lib/api/summary"
 import { linkIndex } from "@/lib/mailboxes/links"
 
 /** How many requests the front page shows before "See all". */
@@ -24,20 +25,21 @@ const RECENT = 5
 export default async function HomePage() {
 	const t = await getTranslations("home")
 
-	// The layout already read these for the sidebar; `cache` makes them free.
-	const [user, payments, accounts, sources, mailboxes] =
+	// Only the latest few requests are read; the counts come from the summary
+	// the layout already asked for (`cache` makes it free).
+	const [user, recent, summary, accounts, sources, mailboxes] =
 		await Promise.all([
 			me(),
-			listPayments(),
+			listPayments({ limit: RECENT }),
+			getSummary().catch(() => null),
 			listPayoutAccounts(),
 			listNotificationSources().catch(() => []),
 			listConnectedMailboxes().catch(() => []),
 		])
+	const payments = recent.items
 	const links = linkIndex({ accounts, sources, mailboxes })
 	const name = user.displayName?.trim()
-	const open = payments.filter(
-		(payment) => payment.status === "Pending",
-	).length
+	const open = summary?.paymentsByStatus.Pending ?? 0
 
 	return (
 		<>
@@ -69,7 +71,7 @@ export default async function HomePage() {
 				/>
 
 				<Ledger
-					payments={payments.slice(0, RECENT)}
+					payments={payments}
 					accounts={accounts}
 					title={t("requests")}
 					aside={

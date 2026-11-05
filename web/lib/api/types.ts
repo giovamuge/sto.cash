@@ -164,6 +164,7 @@ export type InboxEntryKind =
  */
 export type InboxEntry = {
 	id: string
+	connectedMailboxId: string
 	from: string
 	subject: string | null
 	receivedAt: string
