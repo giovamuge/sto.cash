@@ -18,6 +18,18 @@ public sealed partial class MailboxInbox
 		Guid connectedMailboxId,
 		PageRequest page = default,
 		CancellationToken cancellationToken = default
+	) => ListAllAsync(ownerUserId, connectedMailboxId, page, cancellationToken);
+
+	/// <summary>
+	/// The unexpired entries of all the owner's mailboxes together, newest
+	/// first, or of one of them when <paramref name="connectedMailboxId"/> is
+	/// given: one read instead of a call per mailbox merged by the client.
+	/// </summary>
+	public Task<Page<InboxEntry>> ListAllAsync(
+		Guid ownerUserId,
+		Guid? connectedMailboxId = null,
+		PageRequest page = default,
+		CancellationToken cancellationToken = default
 	)
 	{
 		var now = timeProvider.GetUtcNow();
@@ -30,7 +42,7 @@ public sealed partial class MailboxInbox
 			.InboxEntries.AsNoTracking()
 			.Where(entry =>
 				entry.OwnerUserId == ownerUserId
-				&& entry.ConnectedMailboxId == connectedMailboxId
+				&& (connectedMailboxId == null || entry.ConnectedMailboxId == connectedMailboxId)
 				&& entry.ExpiresAt > now
 			);
 

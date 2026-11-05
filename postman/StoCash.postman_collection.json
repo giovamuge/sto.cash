@@ -2737,6 +2737,82 @@
 					}
 				},
 				{
+					"name": "Unified inbox - every mailbox, a page at a time",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('A body that is an array', function () {",
+									"    pm.expect(pm.response.json()).to.be.an('array');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/inbox?limit=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								"inbox"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "1"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Unified inbox - a cursor nobody issued (400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/inbox?cursor=not-a-cursor",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								"inbox"
+							],
+							"query": [
+								{
+									"key": "cursor",
+									"value": "not-a-cursor"
+								}
+							]
+						}
+					}
+				},
+				{
 					"name": "Connect a throwaway mailbox",
 					"event": [
 						{
