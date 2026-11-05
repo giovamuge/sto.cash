@@ -40,7 +40,7 @@ export async function AccountsSection({
 
 	return (
 		<Section
-			title={t("accountsTitle").toUpperCase()}
+			title={t("accountsTitle")}
 			aside={
 				<ButtonLink
 					href="/payout-methods"

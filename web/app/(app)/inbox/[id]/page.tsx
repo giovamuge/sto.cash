@@ -107,7 +107,7 @@ export default async function MailboxPage({
 				) : null}
 
 				<Section
-					title={t("addressTitle").toUpperCase()}
+					title={t("addressTitle")}
 					aside={
 						<ConnectionStateBadge
 							state={mailbox.state}
@@ -155,7 +155,7 @@ export default async function MailboxPage({
 					</Suspense>
 				)}
 
-				<Section title={t("removeTitle").toUpperCase()}>
+				<Section title={t("removeTitle")}>
 					<div className="flex flex-wrap items-center gap-3 p-4">
 						<p className="min-w-0 flex-1 text-xs text-ink-700">
 							{direct

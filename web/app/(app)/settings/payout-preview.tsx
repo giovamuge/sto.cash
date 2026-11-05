@@ -35,7 +35,7 @@ export async function PayoutPreview({
 	}
 
 	return (
-		<Section title={t("preview.title").toUpperCase()}>
+		<Section title={t("preview.title")}>
 			<SectionRow as="p" className="text-xs text-ink-700">
 				{t("preview.hint", {
 					amount: formatPlainAmount(format, SAMPLE_AMOUNT),

@@ -33,7 +33,7 @@ export async function MailboxTools({
 			: null
 
 	return (
-		<Section title={t("toolsTitle").toUpperCase()}>
+		<Section title={t("toolsTitle")}>
 			<div className="flex flex-col gap-5 p-4">
 				<div className="flex flex-wrap items-center gap-3">
 					<p className="min-w-0 flex-1 text-xs text-ink-700">

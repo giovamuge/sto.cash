@@ -82,7 +82,7 @@ export default async function InboxPage({
 			/>
 
 			<PageBody>
-				<Section title={tMailbox("listTitle").toUpperCase()}>
+				<Section title={tMailbox("listTitle")}>
 					{mailboxes.length === 0 ? (
 						<EmptyState
 							action={
@@ -141,7 +141,7 @@ export default async function InboxPage({
 
 				{mailboxes.length === 0 ? null : (
 					<Section
-						title={t("listTitle").toUpperCase()}
+						title={t("listTitle")}
 						aside={
 							<span className="font-normal">
 								{inbox("count", {

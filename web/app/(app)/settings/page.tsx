@@ -47,7 +47,7 @@ export default async function SettingsPage() {
 
 			<PageBody>
 				<Section
-					title={t("profile").toUpperCase()}
+					title={t("profile")}
 					tone="action"
 					aside={
 						<Badge
@@ -58,8 +58,8 @@ export default async function SettingsPage() {
 							}
 						>
 							{user.emailVerified
-								? t("emailVerified").toUpperCase()
-								: t("emailNotVerified").toUpperCase()}
+								? t("emailVerified")
+								: t("emailNotVerified")}
 						</Badge>
 					}
 				>
@@ -88,7 +88,7 @@ export default async function SettingsPage() {
 				<PayoutPreview accounts={payoutAccounts} />
 
 				<Section
-					title={t("apiKeys.title").toUpperCase()}
+					title={t("apiKeys.title")}
 					aside={
 						<span className="font-medium text-ink-600">
 							{keys.length}
@@ -147,7 +147,7 @@ export default async function SettingsPage() {
 										<Badge className="bg-ink text-paper-100">
 											{t(
 												"apiKeys.revoked",
-											).toUpperCase()}
+											)}
 										</Badge>
 									) : (
 										<ActionForm
@@ -187,7 +187,7 @@ export default async function SettingsPage() {
 				</Section>
 
 				<Section
-					title={t("deleteAccount.title").toUpperCase()}
+					title={t("deleteAccount.title")}
 				>
 					<div className="flex flex-col gap-3 p-4">
 						<p className="text-body text-ink-700">
