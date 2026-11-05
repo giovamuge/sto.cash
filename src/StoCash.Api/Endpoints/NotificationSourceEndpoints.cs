@@ -66,7 +66,7 @@ public static partial class NotificationSourceEndpoints
 	{
 		var sources = await queries.ListAsync(principal.RequireUserId(), cancellationToken);
 
-		return TypedResults.Ok(sources.Select(NotificationSourceResponse.FromDomain));
+		return TypedResults.Ok(sources.Select(NotificationSourceResponse.FromDomain).ToArray());
 	}
 
 	private static async Task<IResult> GetAsync(

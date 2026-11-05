@@ -63,7 +63,7 @@ public static class ExtractionTemplateEndpoints
 	)
 	{
 		var templates = await service.ListAsync(principal.RequireUserId(), id, cancellationToken);
-		return TypedResults.Ok(templates.Select(ExtractionTemplateResponse.FromDomain));
+		return TypedResults.Ok(templates.Select(ExtractionTemplateResponse.FromDomain).ToArray());
 	}
 
 	private static async Task<IResult> DeleteAsync(

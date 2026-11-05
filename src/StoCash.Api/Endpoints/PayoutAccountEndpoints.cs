@@ -89,7 +89,7 @@ public static partial class PayoutAccountEndpoints
 	)
 	{
 		var accounts = await service.ListAsync(principal.RequireUserId(), cancellationToken);
-		return TypedResults.Ok(accounts.Select(PayoutAccountResponse.FromDomain));
+		return TypedResults.Ok(accounts.Select(PayoutAccountResponse.FromDomain).ToArray());
 	}
 
 	private static async Task<IResult> SetDefaultAsync(

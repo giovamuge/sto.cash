@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using StoCash.Api.Authentication;
 using StoCash.Api.Endpoints;
@@ -16,9 +15,7 @@ DotEnvLoader.Load();
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.ConfigureHttpJsonOptions(options =>
-	options.SerializerOptions.Converters.Add(new JsonStringEnumConverter())
-);
+builder.Services.AddStoCashJson();
 
 builder.Services.AddSingleton(TimeProvider.System);
 
@@ -36,10 +33,12 @@ builder.Services.AddStoCashIdentity(builder.Configuration);
 if (builder.Environment.IsDevelopment())
 {
 	builder.Services.AddStoCashDevelopmentEmail();
-}
 
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+	// Swashbuckle reflects over every endpoint and contract; it is a
+	// development tool and is neither registered nor mapped anywhere else.
+	builder.Services.AddEndpointsApiExplorer();
+	builder.Services.AddSwaggerGen();
+}
 
 var app = builder.Build();
 

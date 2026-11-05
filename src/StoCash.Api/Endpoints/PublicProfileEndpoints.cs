@@ -54,7 +54,7 @@ public static class PublicProfileEndpoints
 				)
 			),
 			PublicProfileStatus.NeedsPasscode => TypedResults.Json(
-				new { requiresPasscode = true },
+				new PasscodeRequiredResponse(true),
 				statusCode: StatusCodes.Status401Unauthorized
 			),
 			_ => TypedResults.NotFound(),

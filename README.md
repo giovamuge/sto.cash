@@ -462,7 +462,10 @@ public response, on a fresh DbContext as a request gets.
 **JSON.** A page of 100 payment responses, reflection-based
 `System.Text.Json` as the API runs it (web defaults, `JsonStringEnumConverter`)
 against a source-generated `JsonSerializerContext` defined in the benchmark
-project only. Both write the same 48 KB, byte for byte.
+project only. Both write the same 48 KB, byte for byte. The API now registers
+its own context (`StoCashJsonContext`, every type in `StoCash.Api.Contracts`
+plus the arrays the list routes return) ahead of the reflection resolver, for
+the allocation and trim/AOT reasons below, not for speed.
 
 | | Median | Allocated |
 |---|---:|---:|
@@ -473,6 +476,10 @@ Source generation is not faster here: it is about a tenth slower, and what it
 removes is 312 B per call and the trim and AOT warnings. A throwaway probe with
 the generator's serialization fast path, and with enums as numbers, measured the
 same, so this is not a configuration artefact.
+
+The Request Delegate Generator is on for `StoCash.Api` (endpoint delegates are
+built at compile time rather than on the first request). It was not measured
+separately: the benchmarks cover no routing path, so no figure is claimed.
 
 **What a worker tick pays.** The worker is `docker run --rm` from a systemd
 timer, so it amortises nothing across runs:
