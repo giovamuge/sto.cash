@@ -368,6 +368,20 @@ load the MIME.
 | 1 MB | 468 µs · 1.9 MB | 0.45 µs · 784 B | 248 µs · 1.0 MB | 664 µs · 3.0 MB |
 | 25 MB | 12.2 ms · 63.9 MB | 0.45 µs · 784 B | 7.78 ms · 24.8 MB | 19.4 ms · 88.8 MB |
 
+The relay and the Gmail receiver load the MIME with `persistent: true`, since
+the stream is an in-memory buffer that outlives the parse: the entities read in
+place instead of each copying its slice. Same machine, short job, `LoadAsync`
+alone:
+
+| Message | default | `persistent: true` |
+|---:|---:|---:|
+| 0.1 MB | 33.4 µs · 123.0 KB | 22.7 µs · 22.8 KB |
+| 1 MB | 258 µs · 1036 KB | 146 µs · 38.2 KB |
+| 25 MB | 7.93 ms · 24.8 MB | 3.35 ms · 450 KB |
+
+The "all three" column above predates this change; the MIME share of it falls
+by the same amount.
+
 At the relay's 25 MB ceiling a request allocates 3.6× its size. The endpoint
 checks that its headers are present and fresh before reading the body, but only
 the HMAC over the body can prove it genuine, so a caller without the secret

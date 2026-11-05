@@ -66,6 +66,10 @@ public class RelayIntakeBenchmarks
 	[Benchmark(Description = "MimeMessage.LoadAsync")]
 	public Task<MimeMessage> LoadMime() => MimeMessage.LoadAsync(new MemoryStream(Raw, false));
 
+	[Benchmark(Description = "MimeMessage.LoadAsync, persistent")]
+	public Task<MimeMessage> LoadMimePersistent() =>
+		MimeMessage.LoadAsync(new MemoryStream(Raw, false), persistent: true);
+
 	/// <returns>The parsed message, or null if the signature had not held.</returns>
 	[Benchmark(Description = "all three, in the endpoint's order")]
 	public async Task<MimeMessage?> Intake()
@@ -74,7 +78,7 @@ public class RelayIntakeBenchmarks
 		using (content)
 		{
 			return Check(digest) == RelaySignatureCheck.Valid
-				? await MimeMessage.LoadAsync(content)
+				? await MimeMessage.LoadAsync(content, persistent: true)
 				: null;
 		}
 	}
