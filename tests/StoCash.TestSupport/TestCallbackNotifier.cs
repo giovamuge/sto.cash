@@ -53,6 +53,7 @@ public sealed class TestCallbackNotifier
 				new UserStore(connections ?? new SqliteConnectionFactory("Data Source=:memory:")),
 				timeProvider ?? TimeProvider.System
 			),
+			timeProvider ?? TimeProvider.System,
 			NullLogger<PaymentCallbackNotifier>.Instance
 		);
 	}

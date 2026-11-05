@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using StoCash.Application.Configuration;
-using StoCash.Application.NotificationSources;
+using StoCash.Domain.Identity;
 using StoCash.Domain.Mailboxes;
 using StoCash.Domain.Notifications;
 using StoCash.Infrastructure.Persistence;
@@ -38,7 +38,7 @@ public sealed partial class ConnectedMailboxService(
 			throw new ArgumentException("A mailbox address is required.", nameof(address));
 		}
 
-		var normalized = address.Trim().ToLowerInvariant();
+		var normalized = EmailAddress.Canonical(address);
 
 		Task<ConnectedMailbox?> FindAsync(CancellationToken token) =>
 			dbContext.ConnectedMailboxes.SingleOrDefaultAsync(

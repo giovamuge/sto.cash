@@ -27,15 +27,27 @@ public static class MimeEmail
 			? await PdfAttachmentText.ExtractAsync(mime, cancellationToken)
 			: ([], 0);
 
-		var message = new EmailMessage(
+		var message = Map(mime, attachments, deliveredTo);
+
+		return (message, unreadable);
+	}
+
+	/// <summary>
+	/// The one place a MIME message becomes an <see cref="EmailMessage"/>,
+	/// whichever transport delivered it: sender, subject, the plain text part
+	/// (HTML when there is no other), and the date the message itself claims.
+	/// </summary>
+	public static EmailMessage Map(
+		MimeMessage mime,
+		IReadOnlyList<string> attachmentTexts,
+		string? deliveredTo
+	) =>
+		new(
 			mime.From.Mailboxes.FirstOrDefault()?.Address ?? "unknown",
 			mime.Subject,
 			mime.TextBody ?? mime.HtmlBody ?? string.Empty,
 			mime.Date,
-			attachments,
+			attachmentTexts,
 			deliveredTo
 		);
-
-		return (message, unreadable);
-	}
 }

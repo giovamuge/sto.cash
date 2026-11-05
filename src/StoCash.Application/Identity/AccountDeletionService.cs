@@ -65,12 +65,7 @@ public sealed class AccountDeletionService(
 			.PaymentSchedules.Where(schedule => schedule.OwnerUserId == userId)
 			.ExecuteDeleteAsync(cancellationToken);
 
-		await db
-			.ExtractionTemplates.Where(template =>
-				sources.Any(source => source.Id == template.NotificationSourceId)
-			)
-			.ExecuteDeleteAsync(cancellationToken);
-		await sources.ExecuteDeleteAsync(cancellationToken);
+		await db.DeleteWithTemplatesAsync(sources, cancellationToken);
 
 		var mailboxes = db.ConnectedMailboxes.Where(mailbox => mailbox.OwnerUserId == userId);
 		await db

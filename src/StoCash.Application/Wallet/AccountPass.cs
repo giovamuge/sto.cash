@@ -1,5 +1,6 @@
 using System.Text.Json;
 using StoCash.Application.Configuration;
+using StoCash.Domain.Payments;
 using StoCash.Domain.Payouts;
 
 namespace StoCash.Application.Wallet;
@@ -131,7 +132,7 @@ internal static class AccountPass
 
 	private static string Grouped(string iban)
 	{
-		var compact = iban.Replace(" ", "", StringComparison.Ordinal).ToUpperInvariant();
+		var compact = Iban.Normalize(iban);
 		return string.Join(' ', compact.Chunk(4).Select(group => new string(group)));
 	}
 

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using StoCash.Domain.Payments;
 
 namespace StoCash.Domain.Payouts;
 
@@ -31,7 +32,7 @@ public static class EpcPayload
 	)
 	{
 		var name = Truncate(holderName.Trim(), MaxName);
-		var account = iban.Replace(" ", "", StringComparison.Ordinal).ToUpperInvariant();
+		var account = Iban.Normalize(iban);
 		var remittance = Truncate(reference.Trim(), MaxRemittance);
 
 		if (name.Length == 0 || account.Length == 0)

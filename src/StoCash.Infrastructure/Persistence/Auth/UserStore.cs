@@ -34,7 +34,7 @@ public sealed partial class UserStore(SqliteConnectionFactory connections)
 	) =>
 		FindSingleAsync(
 			$"SELECT {Columns} FROM Users WHERE Email = $email;",
-			("$email", email.Trim().ToLowerInvariant()),
+			("$email", EmailAddress.Canonical(email)),
 			cancellationToken
 		);
 

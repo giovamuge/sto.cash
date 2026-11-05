@@ -7,6 +7,8 @@ constraints) stay there.
 Implementations:
 
 - TestEmailReceiver — push-style, used by the dev simulation endpoint and tests.
+  Registered only in Development (AddStoCashDevelopmentEmail); IEmailReceiver is
+  not in the production container.
 - ImapEmailReceiver — pull-style, polls a StoCash-operated IMAP mailbox for
   messages newer than the last one processed (tracked in the database, not
   via \Seen). Generic and provider-agnostic: configured via host, port,

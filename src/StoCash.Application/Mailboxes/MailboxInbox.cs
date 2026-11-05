@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using StoCash.Application.Configuration;
 using StoCash.Application.Messaging;
-using StoCash.Application.NotificationSources;
 using StoCash.Application.Paging;
 using StoCash.Application.Reconciliation;
 using StoCash.Domain.Mailboxes;

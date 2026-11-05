@@ -61,10 +61,10 @@ internal sealed class IngestionRunnerFixture : IDisposable
 				TestOptions.Reconciliation(),
 				TestOptions.Deployment(_mode)
 			),
-			new NotificationSourceVerificationService(
+			new MailboxVerificationService(
 				Context,
 				Time,
-				NullLogger<NotificationSourceVerificationService>.Instance
+				NullLogger<MailboxVerificationService>.Instance
 			),
 			new ForwardingConfirmationService(
 				Context,

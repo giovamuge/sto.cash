@@ -1,6 +1,6 @@
 using StoCash.Domain.Notifications;
 
-namespace StoCash.Application.NotificationSources;
+namespace StoCash.Application.Mailboxes;
 
 /// <summary>
 /// Whose message this is, decided by the address it was delivered to rather

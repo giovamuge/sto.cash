@@ -3,6 +3,7 @@ using StoCash.Application.Abstractions;
 using StoCash.Application.Messaging;
 using StoCash.Application.NotificationSources;
 using StoCash.Domain.Notifications;
+using StoCash.Domain.Payments;
 
 namespace StoCash.Email.Parsing;
 
@@ -53,7 +54,7 @@ public sealed class DeterministicEmailParser : IEmailParser
 				continue;
 			}
 
-			var token = tokenMatch.Groups["token"].Value.Replace("-", "");
+			var token = PaymentToken.Normalize(tokenMatch.Groups["token"].Value);
 			return Build(token, text, texts, source, labels, message.ReceivedAt);
 		}
 

@@ -109,8 +109,7 @@ public class ConfiguredParsingBenchmarks
 	public PaymentNotification? Configured() => _parser.Parse(_message, _match);
 
 	[Benchmark(Description = "hybrid, source labels + two templates")]
-	public PaymentNotification? HybridConfigured() =>
-		_semantic.Parse(_message, _match);
+	public PaymentNotification? HybridConfigured() => _semantic.Parse(_message, _match);
 
 	[Benchmark(Description = "compile both templates (once per source per cycle)")]
 	public CompiledTemplateLabels CompileTemplates()

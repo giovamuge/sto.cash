@@ -10,6 +10,11 @@ sender): enabling detection on a second account at the same bank finds and
 shares the existing one; the source goes when its last account lets go of it.
 Nothing in reconciliation reads the link.
 
+Folder direction inside Application: NotificationSources uses Mailboxes (the
+mailbox a source hangs on, its ingest address), never the reverse. Anything
+Mailboxes needs about a source's world - MessageAttribution, the verification
+probe - therefore lives in Mailboxes/.
+
 Per-source extraction labels and ExtractionTemplates are in
 src/StoCash.Email/Parsing/CLAUDE.md; the generated Gmail/Sieve filter formats
 in src/StoCash.Email/Filters/CLAUDE.md.
@@ -28,7 +33,8 @@ belongs to the mailbox, not to a bank: ConnectedMailbox carries the code
 (ProbeKeywords). POST /connected-mailboxes/{id}/send-probe mints a fresh code
 and mails the probe — marker and code in the subject, the declared words in
 the body — to the owner's own address; if their filter forwards it, it lands
-on the ingest address, NotificationSourceVerificationService finds the code
+on the ingest address, MailboxVerificationService (in Mailboxes/, with VerificationProbeSender and
+MessageAttribution: the verification belongs to the mailbox) finds the code
 among that account's mailboxes before payment parsing runs, and connects the
 mailbox and every bank on it. A mailbox with no bank can be proven.
 

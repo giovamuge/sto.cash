@@ -34,7 +34,6 @@ public static class EmailServiceCollectionExtensions
 			.Bind(configuration.GetSection(SmtpSenderOptions.SectionName))
 			.ValidateOnStart();
 
-		services.AddScoped<IEmailReceiver, TestEmailReceiver>();
 		services.AddScoped<IEmailSender, SmtpEmailSender>();
 		// The interpreter trains its classifiers once at construction, so it is
 		// a singleton; the parser it backs stays scoped like every other port.
@@ -42,12 +41,10 @@ public static class EmailServiceCollectionExtensions
 		services.AddScoped<DeterministicEmailParser>();
 		services.AddScoped<IEmailParser, SemanticEmailParser>();
 
-		// The IMAP connection is deliberately long-lived and shared; the
-		// checkpoint store is scoped because it touches the DbContext.
+		// The IMAP connection is deliberately long-lived and shared.
 		services.AddSingleton<ImapConnectionManager>();
 		services.AddSingleton<ImapMessageReader>();
 		services.AddSingleton<IMailboxEmailReceiver, ImapEmailReceiver>();
-		services.AddScoped<MailboxCheckpointStore>();
 
 		// Customers' own Gmail inboxes, read through the Gmail API with the
 		// read-only grant they gave. Not the operational mailbox above.
@@ -68,6 +65,17 @@ public static class EmailServiceCollectionExtensions
 		services.AddSingleton<IMailFilterGenerator, ManualFilterGenerator>();
 		services.AddSingleton<MailFilterGeneratorRegistry>();
 
+		return services;
+	}
+
+	/// <summary>
+	/// The development-only receiver behind the simulate endpoint, which hands
+	/// a message straight to the pipeline. Production has no such door, so the
+	/// host calls this only in Development.
+	/// </summary>
+	public static IServiceCollection AddStoCashDevelopmentEmail(this IServiceCollection services)
+	{
+		services.AddScoped<IEmailReceiver, TestEmailReceiver>();
 		return services;
 	}
 }

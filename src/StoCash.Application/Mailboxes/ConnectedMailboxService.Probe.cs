@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using StoCash.Application.Configuration;
+using StoCash.Application.Security;
 using StoCash.Domain.Mailboxes;
 using StoCash.Domain.Notifications;
 
@@ -16,8 +17,6 @@ namespace StoCash.Application.Mailboxes;
 /// </summary>
 public sealed partial class ConnectedMailboxService
 {
-	private const int MaxCodeGenerationAttempts = 5;
-
 	/// <summary>Null when the caller owns no mailbox with that id.</summary>
 	public async Task<ConnectedMailbox?> SendProbeAsync(
 		Guid ownerUserId,
@@ -73,22 +72,15 @@ public sealed partial class ConnectedMailboxService
 		return mailbox;
 	}
 
-	private async Task<string> GenerateUniqueCodeAsync(CancellationToken cancellationToken)
-	{
-		for (var attempt = 0; attempt < MaxCodeGenerationAttempts; attempt++)
-		{
-			var candidate = VerificationCodeGenerator.Generate();
-			var exists = await dbContext.ConnectedMailboxes.AnyAsync(
-				mailbox => mailbox.VerificationCode == candidate,
-				cancellationToken
-			);
-
-			if (!exists)
-			{
-				return candidate;
-			}
-		}
-
-		throw new InvalidOperationException("Failed to generate a unique verification code.");
-	}
+	private Task<string> GenerateUniqueCodeAsync(CancellationToken cancellationToken) =>
+		UniqueCode.GenerateAsync(
+			VerificationCodeGenerator.Generate,
+			(candidate, ct) =>
+				dbContext.ConnectedMailboxes.AnyAsync(
+					mailbox => mailbox.VerificationCode == candidate,
+					ct
+				),
+			"verification code",
+			cancellationToken
+		);
 }

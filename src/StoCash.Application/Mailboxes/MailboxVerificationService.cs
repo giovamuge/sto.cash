@@ -5,7 +5,7 @@ using StoCash.Application.Messaging;
 using StoCash.Domain.Notifications;
 using StoCash.Infrastructure.Persistence;
 
-namespace StoCash.Application.NotificationSources;
+namespace StoCash.Application.Mailboxes;
 
 /// <summary>
 /// Detects a mailbox's verification probe among incoming messages, before
@@ -20,10 +20,10 @@ namespace StoCash.Application.NotificationSources;
 /// probe that arrives on one customer's ingest address must not be able to
 /// mark another customer's mailbox Connected, however the code got into it.
 /// </summary>
-public sealed partial class NotificationSourceVerificationService(
+public sealed partial class MailboxVerificationService(
 	StoCashDbContext dbContext,
 	TimeProvider timeProvider,
-	ILogger<NotificationSourceVerificationService> logger
+	ILogger<MailboxVerificationService> logger
 )
 {
 	/// <param name="ownerUserId">

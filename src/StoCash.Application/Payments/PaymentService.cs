@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using StoCash.Application.Configuration;
+using StoCash.Application.Security;
 using StoCash.Domain.Payments;
 using StoCash.Infrastructure.Persistence;
 
@@ -19,8 +20,6 @@ public sealed partial class PaymentService(
 	IOptions<PaymentOptions> options
 )
 {
-	private const int MaxTokenGenerationAttempts = 5;
-
 	/// <summary>
 	/// Cached as static delegates so routing a review action through the
 	/// shared helper below costs no closure allocation per call.
@@ -129,22 +128,12 @@ public sealed partial class PaymentService(
 			: PaymentReviewOutcome.NotAwaitingReview(payment);
 	}
 
-	private async Task<string> GenerateUniqueTokenAsync(CancellationToken cancellationToken)
-	{
-		for (var attempt = 0; attempt < MaxTokenGenerationAttempts; attempt++)
-		{
-			var candidate = PaymentTokenGenerator.Generate();
-			var exists = await dbContext.Payments.AnyAsync(
-				payment => payment.Token == candidate,
-				cancellationToken
-			);
-
-			if (!exists)
-			{
-				return candidate;
-			}
-		}
-
-		throw new InvalidOperationException("Failed to generate a unique payment token.");
-	}
+	private Task<string> GenerateUniqueTokenAsync(CancellationToken cancellationToken) =>
+		UniqueCode.GenerateAsync(
+			PaymentTokenGenerator.Generate,
+			(candidate, ct) =>
+				dbContext.Payments.AnyAsync(payment => payment.Token == candidate, ct),
+			"payment token",
+			cancellationToken
+		);
 }

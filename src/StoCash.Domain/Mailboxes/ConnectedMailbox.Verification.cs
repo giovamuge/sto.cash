@@ -75,17 +75,6 @@ public sealed partial class ConnectedMailbox
 		&& ForwardingConfirmationAt is null
 		&& now - CreatedAt > threshold;
 
-	public bool MarkDisconnected()
-	{
-		if (State == EmailConnectionState.Disconnected)
-		{
-			return false;
-		}
-
-		State = EmailConnectionState.Disconnected;
-		return true;
-	}
-
 	/// <summary>
 	/// Derives the ingest local part for a mailbox that predates it: the rows
 	/// the migration built from the old per-source MailboxAddress, where the

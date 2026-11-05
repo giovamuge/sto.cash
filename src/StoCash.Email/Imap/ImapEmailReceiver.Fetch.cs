@@ -3,6 +3,7 @@ using MailKit.Search;
 using Microsoft.Extensions.DependencyInjection;
 using StoCash.Application.Messaging;
 using StoCash.Application.NotificationSources;
+using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Email.Imap;
 

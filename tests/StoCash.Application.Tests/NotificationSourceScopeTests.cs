@@ -83,14 +83,14 @@ public sealed class NotificationSourceScopeTests : IDisposable
 		var mailbox = await TestMailboxes.AddAsync(_database.Context, Owner);
 		var fresh = await AddSourceAsync(mailbox, "@fresh.example");
 		var known = await AddSourceAsync(mailbox, "@known.example");
-		await new NotificationSourceVerificationService(
+		await new MailboxVerificationService(
 			_database.Context,
 			new FakeTimeProvider(Now),
 			Microsoft
 				.Extensions
 				.Logging
 				.Abstractions
-				.NullLogger<NotificationSourceVerificationService>
+				.NullLogger<MailboxVerificationService>
 				.Instance
 		).RecordArrivalAsync(known.Id);
 		_database.Context.ChangeTracker.Clear();
