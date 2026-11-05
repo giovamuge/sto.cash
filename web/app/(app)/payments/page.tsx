@@ -85,7 +85,7 @@ export default async function PaymentsPage({
 					</Link>
 				) : null}
 
-				{summary ? <PaymentStats summary={summary} /> : null}
+				<PaymentStats summary={summary} />
 
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<nav

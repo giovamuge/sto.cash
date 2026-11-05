@@ -217,6 +217,21 @@ const routes = {
 		needingReview: paymentsByStatus.NeedsReview,
 		payoutAccounts: 2,
 		connectedMailboxes: 2,
+		toCollect: [
+			{
+				currency: "EUR",
+				amount: 120,
+				count: paymentsByStatus.Pending,
+			},
+		],
+		collected: [
+			{
+				currency: "EUR",
+				amount: 45,
+				count: paymentsByStatus.Paid,
+			},
+		],
+		collectedSince: at(-30),
 	},
 	"GET /connected-mailboxes/inbox": inbox,
 	"GET /connected-mailboxes/m1": mailbox,

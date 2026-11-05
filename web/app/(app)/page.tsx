@@ -64,7 +64,7 @@ export default async function HomePage() {
 			/>
 
 			<PageBody>
-				{summary ? <PaymentStats summary={summary} /> : null}
+				<PaymentStats summary={summary} />
 
 				<AccountPreview
 					accounts={accounts.map((account) => ({
