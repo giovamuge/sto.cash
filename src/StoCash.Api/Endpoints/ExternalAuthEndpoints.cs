@@ -38,7 +38,7 @@ public static class ExternalAuthEndpoints
 	/// buttons that will work.
 	/// </summary>
 	private static IResult ListProviders(ExternalAuthProviderRegistry registry) =>
-		TypedResults.Ok(registry.Available.Select(AuthProviderSlug.For));
+		TypedResults.Ok(registry.Available.Select(AuthProviderSlug.For).ToArray());
 
 	private static async Task<IResult> StartAsync(
 		string provider,

@@ -17,7 +17,7 @@ public static partial class AuthEndpoints
 		return result switch
 		{
 			EmailVerificationResult.Verified => TypedResults.Ok(
-				new { status = "verified", message = "Indirizzo email confermato." }
+				new VerificationResultResponse("verified", "Indirizzo email confermato.")
 			),
 			EmailVerificationResult.AddressChanged => ApiProblem.Conflict(
 				"verification_address_changed",

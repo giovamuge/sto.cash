@@ -118,6 +118,6 @@ public static partial class AuthEndpoints
 			principal.RequireUserId(),
 			cancellationToken
 		);
-		return TypedResults.Ok(new { revoked });
+		return TypedResults.Ok(new SignOutEverywhereResponse(revoked));
 	}
 }

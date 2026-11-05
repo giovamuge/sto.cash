@@ -44,6 +44,6 @@ public static partial class PaymentEndpoints
 			id,
 			cancellationToken
 		);
-		return TypedResults.Ok(notices.Select(PaymentNoticeResponse.FromDomain));
+		return TypedResults.Ok(notices.Select(PaymentNoticeResponse.FromDomain).ToArray());
 	}
 }

@@ -74,7 +74,7 @@ public static class ApiKeyEndpoints
 	)
 	{
 		var keys = await apiKeys.ListAsync(principal.RequireUserId(), cancellationToken);
-		return TypedResults.Ok(keys.Select(ApiKeyResponse.FromDomain));
+		return TypedResults.Ok(keys.Select(ApiKeyResponse.FromDomain).ToArray());
 	}
 
 	private static async Task<IResult> RevokeAsync(

@@ -48,6 +48,6 @@ internal static class Paging
 			response.Headers[NextCursorHeader] = next.Format();
 		}
 
-		return TypedResults.Ok(page.Items.Select(map));
+		return TypedResults.Ok(page.Items.Select(map).ToArray());
 	}
 }

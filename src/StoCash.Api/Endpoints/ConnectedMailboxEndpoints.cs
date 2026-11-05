@@ -104,7 +104,7 @@ public static partial class ConnectedMailboxEndpoints
 		var mailboxes = await service.ListAsync(principal.RequireUserId(), cancellationToken);
 
 		return TypedResults.Ok(
-			mailboxes.Select(mailbox => Render(mailbox, addresses, options, timeProvider))
+			mailboxes.Select(mailbox => Render(mailbox, addresses, options, timeProvider)).ToArray()
 		);
 	}
 

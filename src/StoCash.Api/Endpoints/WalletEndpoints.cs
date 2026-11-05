@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using StoCash.Api.Authentication;
+using StoCash.Api.Contracts;
 using StoCash.Application.Wallet;
 
 namespace StoCash.Api.Endpoints;
@@ -29,7 +30,7 @@ public static class WalletEndpoints
 	}
 
 	private static IResult GetStatus(WalletPassService service) =>
-		TypedResults.Ok(new { available = service.IsAvailable });
+		TypedResults.Ok(new WalletStatusResponse(service.IsAvailable));
 
 	private static async Task<IResult> GetPassAsync(
 		Guid id,
