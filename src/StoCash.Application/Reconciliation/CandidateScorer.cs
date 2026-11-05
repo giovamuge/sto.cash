@@ -25,10 +25,11 @@ internal static class CandidateScorer
 {
 	public static double Score(
 		Payment payment,
-		PaymentNotification notification,
+		PreparedNotification prepared,
 		ReconciliationOptions options
 	)
 	{
+		var notification = prepared.Notification;
 		var weights = options.Weights;
 		var earned = 0d;
 		var available = 0d;
@@ -58,7 +59,7 @@ internal static class CandidateScorer
 			Accumulate(ref earned, ref available, weights.Currency, agrees ? 1 : 0);
 		}
 
-		if (notification.Reference is { } reference)
+		if (prepared.CompactReference is { } reference)
 		{
 			var affinity = SignalAffinity.CompareToken(reference, payment.Token);
 			if (affinity is { } value)
@@ -67,7 +68,7 @@ internal static class CandidateScorer
 			}
 		}
 
-		if (Counterparty(notification) is { } name && payment.PayerName is { } expected)
+		if (prepared.CounterpartyWords is { } name && payment.PayerName is { } expected)
 		{
 			var affinity = SignalAffinity.CompareNames(name, expected);
 			Accumulate(ref earned, ref available, weights.Counterparty, affinity);
@@ -111,7 +112,4 @@ internal static class CandidateScorer
 		var distance = (date - payment.CreatedAt).Duration();
 		return Math.Max(0, 1 - (distance / options.DateTolerance));
 	}
-
-	private static string? Counterparty(PaymentNotification notification) =>
-		notification.Debtor ?? notification.Beneficiary;
 }
