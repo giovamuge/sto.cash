@@ -29,7 +29,7 @@ export async function StepFilter({
 
 	return (
 		<div className="flex flex-col gap-5 p-4 sm:p-6">
-			<ol className="flex list-decimal flex-col gap-3 pl-5 text-sm">
+			<ol className="flex list-decimal flex-col gap-3 pl-5 text-body">
 				<li>{t("manual.create")}</li>
 				<li>
 					{t("manual.forward")}
@@ -47,7 +47,7 @@ export async function StepFilter({
 				<li>
 					{t("manual.match")}
 					{senders.length > 0 ? (
-						<span className="mt-1 block text-xs text-ink-700">
+						<span className="mt-1 block text-meta text-ink-700">
 							{t("manual.senders", {
 								senders: senders.join(", "),
 							})}
@@ -57,7 +57,7 @@ export async function StepFilter({
 				<li>{t("manual.spam")}</li>
 			</ol>
 
-			<p className="rounded-tile bg-paper-200 px-3 py-2 text-xs text-ink-700">
+			<p className="rounded-tile bg-paper-200 px-3 py-2 text-meta text-ink-700">
 				🔒 {t("privacy")}
 			</p>
 
@@ -68,7 +68,7 @@ export async function StepFilter({
 			/>
 
 			{mailbox.provider === "Gmail" && senders.length > 0 ? (
-				<p className="flex flex-wrap items-center gap-2 border-t-2 border-dashed border-paper-400 pt-4 text-xs text-ink-700">
+				<p className="flex flex-wrap items-center gap-2 border-t-2 border-dashed border-paper-400 pt-4 text-meta text-ink-700">
 					{t("optionalDownload")}
 					<ButtonLink
 						href={`/inbox/${mailbox.id}/filter`}

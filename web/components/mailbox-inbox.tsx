@@ -65,7 +65,7 @@ async function InboxSection({
 
 	if (entries === null) {
 		return (
-			<Section title={t("title").toUpperCase()}>
+			<Section title={t("title")}>
 				<LoadFailed />
 			</Section>
 		)
@@ -73,7 +73,7 @@ async function InboxSection({
 
 	return (
 		<Section
-			title={t("title").toUpperCase()}
+			title={t("title")}
 			aside={
 				<span className="font-normal">
 					{t("count", { count: entries.length })}
@@ -81,7 +81,7 @@ async function InboxSection({
 			}
 		>
 			{entries.length === 0 ? (
-				<p className="p-4 text-xs text-ink-700">
+				<p className="p-4 text-meta text-ink-700">
 					{mailbox.ingestAddress
 						? t("empty", {
 								address: mailbox.ingestAddress,

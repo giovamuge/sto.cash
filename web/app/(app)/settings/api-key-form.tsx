@@ -26,10 +26,10 @@ export function ApiKeyForm() {
 			{state.secret ? (
 				<div className="anim-pop flex flex-wrap items-center gap-3 rounded-tile border-2 border-ink bg-honey p-3">
 					<div className="min-w-0 flex-1">
-						<p className="text-2xs font-bold uppercase tracking-label">
+						<p className="text-meta font-bold">
 							{t("secretOnce")}
 						</p>
-						<code className="mt-1 block break-all font-mono text-xs font-bold">
+						<code className="mt-1 block break-all font-mono text-meta font-bold">
 							{state.secret}
 						</code>
 					</div>

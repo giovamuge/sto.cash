@@ -83,7 +83,7 @@ export function ProfileForm({ user }: { user: User }) {
 				/>
 			</Field>
 
-			<NoteBox as="p" className="px-3 py-2 text-xs">
+			<NoteBox as="p" className="px-3 py-2 text-meta">
 				{t("callbackPlaceholders")}{" "}
 				<code className="font-mono">
 					{"{token} {amount} {status}"}

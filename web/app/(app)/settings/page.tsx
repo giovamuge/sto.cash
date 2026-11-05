@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server"
 import {
 	EmptyState,
 	SectionNote,
+	RowIcon,
 	SectionRow,
 } from "@/components/ui/section-parts"
 import { DateTime } from "@/components/date-time"
@@ -20,7 +21,8 @@ import { ApiKeyForm } from "@/app/(app)/settings/api-key-form"
 import { PayoutPreview } from "@/app/(app)/settings/payout-preview"
 import { ProfileForm } from "@/app/(app)/settings/profile-form"
 import { PollStatus } from "@/components/poll-status"
-import { Badge } from "@/components/ui/badge"
+import { Avatar } from "@/components/ui/avatar"
+import { StatusLabel } from "@/components/ui/badge"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { Section } from "@/components/ui/section"
 import { listApiKeys } from "@/lib/api/api-keys"
@@ -47,23 +49,34 @@ export default async function SettingsPage() {
 
 			<PageBody>
 				<Section
-					title={t("profile").toUpperCase()}
+					title={t("profile")}
 					tone="action"
 					aside={
-						<Badge
-							className={
+						<StatusLabel
+							tone={
 								user.emailVerified
-									? "bg-moss text-ink"
-									: "bg-paper-50 text-ink"
+									? "paid"
+									: "pending"
 							}
 						>
 							{user.emailVerified
-								? t("emailVerified").toUpperCase()
-								: t("emailNotVerified").toUpperCase()}
-						</Badge>
+								? t("emailVerified")
+								: t("emailNotVerified")}
+						</StatusLabel>
 					}
 				>
-					<ProfileForm user={user} />
+					<div className="flex items-center gap-3 border-b-1.5 border-paper-300 px-4 py-3.5">
+							<Avatar name={user.displayName} size="lg" />
+							<div className="min-w-0">
+								<p className="truncate text-title font-bold">
+									{user.displayName ?? user.email}
+								</p>
+								<p className="truncate text-meta text-ink-600">
+									{user.email}
+								</p>
+							</div>
+						</div>
+						<ProfileForm user={user} />
 
 					<SectionNote
 						as="div"
@@ -88,7 +101,7 @@ export default async function SettingsPage() {
 				<PayoutPreview accounts={payoutAccounts} />
 
 				<Section
-					title={t("apiKeys.title").toUpperCase()}
+					title={t("apiKeys.title")}
 					aside={
 						<span className="font-medium text-ink-600">
 							{keys.length}
@@ -97,7 +110,7 @@ export default async function SettingsPage() {
 				>
 					<SectionRow
 						as="p"
-						className="text-xs text-ink-700"
+						className="text-meta text-ink-700"
 					>
 						{t("apiKeys.hint")}
 					</SectionRow>
@@ -115,24 +128,29 @@ export default async function SettingsPage() {
 								<SectionRow
 									as="li"
 									key={key.id}
-									className="grid items-center gap-4 text-xs sm:grid-cols-[1fr_130px_130px_100px]"
+									className="grid items-center gap-4 text-meta sm:grid-cols-[1fr_130px_130px_100px]"
 								>
-									<span>
+									<span className="flex items-center gap-3">
+										<RowIcon tone="violet">
+											{key.name
+												.slice(0, 1)
+												.toUpperCase()}
+										</RowIcon>
 										<span className="font-bold">
 											{key.name}
 										</span>
-										<code className="ml-2 font-mono text-xs text-ink-600">
+										<code className="ml-2 font-mono text-meta text-ink-600">
 											{key.keyPreview}…
 										</code>
 									</span>
-									<span className="text-xs text-ink-600">
+									<span className="text-meta text-ink-600">
 										{t("apiKeys.created")}{" "}
 										<DateTime
 											value={key.createdAt}
 											style="medium"
 										/>
 									</span>
-									<span className="text-xs text-ink-600">
+									<span className="text-meta text-ink-600">
 										{t("apiKeys.lastUsed")}{" "}
 										{key.lastUsedAt ? (
 											<DateTime
@@ -144,11 +162,9 @@ export default async function SettingsPage() {
 										)}
 									</span>
 									{key.revokedAt ? (
-										<Badge className="bg-ink text-paper-100">
-											{t(
-												"apiKeys.revoked",
-											).toUpperCase()}
-										</Badge>
+										<StatusLabel tone="closed">
+											{t("apiKeys.revoked")}
+										</StatusLabel>
 									) : (
 										<ActionForm
 											action={
@@ -186,9 +202,7 @@ export default async function SettingsPage() {
 					<ApiKeyForm />
 				</Section>
 
-				<Section
-					title={t("deleteAccount.title").toUpperCase()}
-				>
+				<Section title={t("deleteAccount.title")} tone="alert">
 					<div className="flex flex-col gap-3 p-4">
 						<p className="text-body text-ink-700">
 							{t("deleteAccount.hint")}

@@ -2,8 +2,11 @@ import Link from "next/link"
 import { getFormatter, getTranslations } from "next-intl/server"
 
 import { ButtonLink } from "@/components/ui/button"
-import { Tag } from "@/components/ui/pill"
-import { NoteBox, SectionRow } from "@/components/ui/section-parts"
+import { StatusLabel, type StatusTone } from "@/components/ui/badge"
+import {
+	RowIcon,
+	SectionRow,
+} from "@/components/ui/section-parts"
 import type { PayoutAccount } from "@/lib/api/payouts"
 import type {
 	ConnectedMailbox,
@@ -70,12 +73,21 @@ export async function InboxRows({
 						key={entry.id}
 						className="flex flex-col gap-2"
 					>
-						<div className="flex flex-wrap items-start justify-between gap-2">
-							<div className="min-w-0">
-								<p className="truncate text-sm font-bold">
+						<div className="flex items-start gap-3">
+							<RowIcon
+								tone={
+									verdict === "settled"
+										? "moss"
+										: "paper"
+								}
+							>
+								@
+							</RowIcon>
+							<div className="min-w-0 flex-1">
+								<p className="truncate text-title font-bold">
 									{entry.subject ?? t("noSubject")}
 								</p>
-								<p className="truncate text-xs text-ink-700">
+								<p className="truncate text-meta text-ink-600">
 									{origin ? `${origin} · ` : null}
 									{entry.from} ·{" "}
 									{formatMoment(
@@ -85,24 +97,18 @@ export async function InboxRows({
 									)}
 								</p>
 							</div>
-							<div className="flex flex-wrap gap-1.5">
+							<div className="flex flex-col items-end gap-1">
 								{isUnrecognised(
 									entry,
 									links.sourcesOn(mailbox.id),
 								) ? (
-									<Tag className="bg-ember-600 text-paper-50">
+									<StatusLabel tone="review">
 										{t("unknownSender")}
-									</Tag>
+									</StatusLabel>
 								) : null}
-								<Tag
-									className={
-										verdict === "settled"
-											? "bg-moss text-ink"
-											: undefined
-									}
-								>
+								<StatusLabel tone={toneOf(verdict)}>
 									{label(entry, t)}
-								</Tag>
+								</StatusLabel>
 							</div>
 						</div>
 
@@ -113,9 +119,9 @@ export async function InboxRows({
 									label: t("openPayment"),
 									name: entry.subject ?? entry.from,
 								})}
-								className="w-fit text-xs font-bold"
+								className="w-fit pl-11 text-meta font-bold"
 							>
-								{t("openPayment")} →
+								{t("openPayment")} ›
 							</Link>
 						) : null}
 
@@ -159,17 +165,17 @@ function ProviderMessage({
 				</ButtonLink>
 			) : null}
 			{entry.body ? (
-				<NoteBox as="details">
-					<summary className="cursor-pointer text-xs font-bold">
+				<details>
+					<summary className="cursor-pointer text-meta font-bold">
 						{t("readMessage")}
 					</summary>
-					<p className="mt-2 text-xs text-ink-700">
+					<p className="mt-2 text-meta text-ink-700">
 						{t("untrusted")}
 					</p>
-					<pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words font-mono text-xs">
+					<pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-tile bg-paper-150 p-3.5 font-mono text-meta">
 						{entry.body}
 					</pre>
-				</NoteBox>
+				</details>
 			) : null}
 		</div>
 	)
@@ -191,6 +197,16 @@ function accountsOf(
 		.accountsOf(entry.notificationSourceId)
 		.map((account) => account.displayName)
 	return names.length > 0 ? names.join(", ") : null
+}
+
+function toneOf(verdict: ReturnType<typeof verdictOf>): StatusTone {
+	if (verdict === "settled") {
+		return "paid"
+	}
+	if (verdict === "review") {
+		return "review"
+	}
+	return "closed"
 }
 
 function label(entry: InboxEntry, t: Translate) {

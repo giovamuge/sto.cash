@@ -45,7 +45,7 @@ export async function StepVerify({
 				<span className="anim-blink text-display text-moss-700">
 					●
 				</span>
-				<p className="max-w-[46ch] text-sm font-bold">
+				<p className="max-w-[46ch] text-body font-bold">
 					{t("waiting")}
 				</p>
 				<AutoRefresh />
@@ -56,8 +56,8 @@ export async function StepVerify({
 					role="status"
 					className="flex flex-col gap-2 rounded-tile border-2 border-ink bg-honey p-4"
 				>
-					<p className="text-sm font-bold">{t("late")}</p>
-					<ol className="flex list-decimal flex-col gap-1 pl-5 text-xs">
+					<p className="text-body font-bold">{t("late")}</p>
+					<ol className="flex list-decimal flex-col gap-1 pl-5 text-meta">
 						{causes.map((cause) => (
 							<li key={cause}>
 								{t(`causes.${cause}`)}
@@ -66,7 +66,7 @@ export async function StepVerify({
 					</ol>
 				</div>
 			) : (
-				<p className="text-center text-xs text-ink-700">
+				<p className="text-center text-meta text-ink-700">
 					{t("hint")}
 				</p>
 			)}

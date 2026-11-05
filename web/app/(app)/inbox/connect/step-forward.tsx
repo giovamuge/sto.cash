@@ -5,7 +5,7 @@ import { CopyButton } from "@/components/copy-button"
 import { MailboxInbox } from "@/components/mailbox-inbox"
 import { ButtonLink } from "@/components/ui/button"
 import type { ConnectedMailbox } from "@/lib/api/types"
-import { CopyableValue } from "@/components/copyable-value"
+import { AddressCard } from "@/components/ui/address-card"
 import { NoteBox } from "@/components/ui/section-parts"
 
 const GMAIL_FORWARDING =
@@ -38,7 +38,7 @@ export async function StepForward({
 
 	return (
 		<div className="flex flex-col gap-5 p-4 sm:p-6">
-			<ol className="flex list-decimal flex-col gap-3 pl-5 text-sm">
+			<ol className="flex list-decimal flex-col gap-3 pl-5 text-body">
 				<li>
 					{t("openSettings")}{" "}
 					<ButtonLink
@@ -53,8 +53,7 @@ export async function StepForward({
 				</li>
 				<li>
 					{t("addAddress")}
-					<CopyableValue
-						variant="row"
+					<AddressCard
 						value={mailbox.ingestAddress ?? ""}
 						copy={common("copy")}
 						copied={common("copied")}
@@ -82,7 +81,7 @@ export async function StepForward({
 							>
 								{t("confirmLink")} ↗
 							</ButtonLink>
-							<p className="max-w-[48ch] text-xs">
+							<p className="max-w-[48ch] text-meta">
 								{t("confirmHint")}
 							</p>
 						</>
@@ -90,7 +89,7 @@ export async function StepForward({
 					{code ? (
 						<>
 							<div className="flex items-center gap-3">
-								<code className="font-mono text-display font-extrabold tracking-label">
+								<code className="font-mono text-display font-bold tracking-label">
 									{code}
 								</code>
 								<CopyButton
@@ -106,12 +105,12 @@ export async function StepForward({
 									size="sm"
 								/>
 							</div>
-							<p className="max-w-[48ch] text-xs">
+							<p className="max-w-[48ch] text-meta">
 								{t("pasteCode")}
 							</p>
 						</>
 					) : null}
-					<p className="max-w-[48ch] rounded-tile bg-paper-50 px-3 py-2 text-xs font-bold">
+					<p className="max-w-[48ch] rounded-tile bg-paper-50 px-3 py-2 text-meta font-bold">
 						⚠ {t("doNotForwardAll")}
 					</p>
 					<ConfirmForwarding
@@ -123,7 +122,7 @@ export async function StepForward({
 				<div className="flex flex-col gap-3">
 					{mailbox.forwardingBlocked ? (
 						<div className="flex flex-col gap-3 rounded-tile border-2 border-ember-600 bg-ember-600/10 p-3">
-							<p className="text-xs font-bold text-ember-600">
+							<p className="text-meta font-bold text-ember-600">
 								{t("blocked")}
 							</p>
 							<div className="flex flex-wrap gap-2">
@@ -148,7 +147,7 @@ export async function StepForward({
 							<span className="anim-blink text-moss-700">
 								●
 							</span>
-							<p className="text-xs text-ink-700">
+							<p className="text-meta text-ink-700">
 								{t("waiting")}
 							</p>
 							<AutoRefresh />
@@ -184,9 +183,11 @@ async function ConfirmForwarding({
 	return (
 		<div className="flex flex-col items-start gap-3 rounded-tile border-2 border-ink bg-paper-50 p-4 text-left">
 			<p className="micro-label">{t("declare.title")}</p>
-			<p className="text-xs">{t("declare.what")}</p>
-			<p className="text-xs">{t("declare.responsibility")}</p>
-			<p className="text-xs text-ink-700">{t("provenLater")}</p>
+			<p className="text-meta">{t("declare.what")}</p>
+			<p className="text-meta">{t("declare.responsibility")}</p>
+			<p className="text-meta text-ink-700">
+				{t("provenLater")}
+			</p>
 			<ButtonLink href={next} size="lg">
 				{label} →
 			</ButtonLink>
