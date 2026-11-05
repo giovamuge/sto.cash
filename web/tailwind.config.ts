@@ -105,6 +105,7 @@ const config: Config = {
 			borderWidth: { 1.5: "1.5px" },
 			boxShadow: {
 				hard: "4px 4px 0 #111111",
+				"hard-lg": "5px 5px 0 #111111",
 				"hard-sm": "3px 3px 0 #111111",
 				ring: "inset 0 0 0 1.5px #111111",
 			},

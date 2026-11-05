@@ -98,6 +98,21 @@
 		@apply block;
 	}
 
+	/* An account tile: a coloured card that travels into its own shadow. */
+	.tile-card {
+		@apply border-2 border-ink text-ink no-underline shadow-hard-lg transition-[transform,box-shadow] duration-100 ease-out;
+		--press: 5px;
+	}
+
+	.tile-card:hover {
+		@apply text-ink;
+	}
+
+	.tile-card:active {
+		@apply shadow-none;
+		transform: translate(var(--press), var(--press));
+	}
+
 	/* The primary call to action: honey, an ink rule and a hard shadow that the
 	   press collapses. */
 	.cta {

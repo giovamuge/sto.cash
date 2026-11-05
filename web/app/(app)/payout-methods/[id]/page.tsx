@@ -3,6 +3,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
 
+import { AccountManager } from "@/app/(app)/payout-methods/[id]/account-manager"
 import { disableDetectionAction } from "@/app/(app)/payout-methods/[id]/actions"
 import { DetectionForm } from "@/app/(app)/payout-methods/[id]/detection-form"
 import { TemplateSection } from "@/app/(app)/payout-methods/[id]/template-section"
@@ -71,6 +72,10 @@ export default async function AccountPage({
 			/>
 
 			<PageBody>
+				<Section title={t("manage")}>
+					<AccountManager account={account} />
+				</Section>
+
 				<Section
 					title={t("detection.title")}
 					aside={

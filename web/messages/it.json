@@ -349,6 +349,7 @@
 	"account": {
 		"subtitle": "Dove arrivano i soldi, e se sto.cash se ne accorge da solo.",
 		"back": "Torna ai conti",
+		"manage": "Conto",
 		"detection": {
 			"title": "Rilevamento automatico",
 			"on": "Le notifiche della banca per questo conto arrivano su <email></email>.",

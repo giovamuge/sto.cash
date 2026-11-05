@@ -50,13 +50,16 @@ export default async function AccountsPage() {
 					{accounts.length === 0 ? (
 						<EmptyState>{t("empty")}</EmptyState>
 					) : (
-						accounts.map((account) => (
-							<AccountCard
-								key={account.id}
-								account={account}
-								detection={links.statusOf(account)}
-							/>
-						))
+						<div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4.5 p-4.5">
+							{accounts.map((account, index) => (
+								<AccountCard
+									key={account.id}
+									account={account}
+									detection={links.statusOf(account)}
+									index={index}
+								/>
+							))}
+						</div>
 					)}
 				</Section>
 			</PageBody>
