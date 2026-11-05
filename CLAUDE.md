@@ -331,7 +331,18 @@ routes to named static handler methods rather than inline lambda bodies.
 Prefer TypedResults over Results. Endpoints must not switch on domain enums to
 pick behaviour — resolve a strategy instead (see MailFilterGeneratorRegistry).
 
-The MVP has no authentication or authorization.
+Authentication is an opaque bearer credential — a user session or an API key
+— resolved by StoCashAuthenticationHandler with a hash and an indexed lookup.
+It is hand-written because the shipped handlers are not AOT-compatible, and it
+never touches Data Protection, so there are no keys to persist. Sign-in is
+email/password, Google or GitHub (StoCash.Identity). Every route that reads or
+writes an owner's data requires authorization and scopes to that owner. The
+anonymous routes are rate limited per visitor (/pay, /u, sign-in and sign-up),
+signed (/inbound/email) or say nothing (/health).
+
+Behind the proxies, a visitor is X-Forwarded-For, believed only from
+Proxy:TrustedNetworks (StoCash.Api/Hosting). A new anonymous route that can be
+guessed at or that sends mail gets a rate-limit policy there.
 
 Development-only endpoints live in Endpoints/DevelopmentEndpoints.cs, are
 mapped only in Development, and must not be enabled in production
@@ -347,7 +358,10 @@ console and follow the same visual design.
 Two images from one Dockerfile via build targets (`api` → `stocash`,
 `worker` → `stocash-worker`), so they cannot drift apart in dependency
 versions. Persistent data in /data (/data/stocash.db), volume stocash-data,
-mounted by both. The API owns the schema — it is the only one that migrates —
+mounted by both. Nightly copies go to their own volume, stocash-backups
+(`stocash-worker backup`, deploy/README.md "Backups"). The SDK is pinned in
+global.json and in the build image to the same version, and the image restores
+in locked mode. The API owns the schema — it is the only one that migrates —
 and sets `journal_mode=WAL` so a worker run and an HTTP request do not contend
 for the whole file.
 

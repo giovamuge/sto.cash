@@ -32,6 +32,10 @@ public static class InfrastructureServiceCollectionExtensions
 		services.AddScoped<EmailVerificationTokenStore>();
 		services.AddScoped<OAuthAuthorizationStateStore>();
 
+		// Only the worker's `backup` job resolves it; the API never copies the
+		// database it is serving.
+		services.AddScoped<DatabaseBackup>();
+
 		return services;
 	}
 }

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 
 import { startSession } from "@/lib/session"
+import { callerHeaders } from "@/lib/api/caller"
 
 /**
  * Where the provider sends the user back.
@@ -36,7 +37,7 @@ export async function GET(
 
 	const response = await fetch(
 		`${API_URL}/auth/${encodeURIComponent(provider)}/callback?${query}`,
-		{ cache: "no-store" },
+		{ headers: await callerHeaders(), cache: "no-store" },
 	)
 
 	if (!response.ok) {

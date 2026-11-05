@@ -1,9 +1,8 @@
 using System.Text.Json.Serialization;
-using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using StoCash.Api.Authentication;
 using StoCash.Api.Endpoints;
+using StoCash.Api.Hosting;
 using StoCash.Application.DependencyInjection;
 using StoCash.Application.Mailboxes;
 using StoCash.Email.DependencyInjection;
@@ -25,42 +24,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddStoCashAuthentication();
 
-// Only the public payment lookup is limited. It is the single route an
-// unauthenticated caller can read from, so it is the only one where a cap
-// changes what an attacker can attempt. Rate limiting is listed as Native
-// AOT-supported, so this adds no future blocker.
-builder.Services.AddRateLimiter(options =>
-{
-	options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-
-	options.AddPolicy(
-		PublicPaymentEndpoints.RateLimitPolicy,
-		context =>
-			RateLimitPartition.GetFixedWindowLimiter(
-				context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-				_ => new FixedWindowRateLimiterOptions
-				{
-					PermitLimit = 30,
-					Window = TimeSpan.FromMinutes(1),
-				}
-			)
-	);
-
-	// Typing a profile's code is the one guessable thing a visitor can do.
-	// The per-profile lockout stops a distributed run; this stops one caller.
-	options.AddPolicy(
-		PublicProfileEndpoints.UnlockRateLimitPolicy,
-		context =>
-			RateLimitPartition.GetFixedWindowLimiter(
-				context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-				_ => new FixedWindowRateLimiterOptions
-				{
-					PermitLimit = 10,
-					Window = TimeSpan.FromMinutes(1),
-				}
-			)
-	);
-});
+builder.Services.AddStoCashEdge(builder.Configuration);
 
 // One call per layer: each assembly owns its own registrations.
 builder.Services.AddStoCashInfrastructure(builder.Configuration.GetConnectionString("Default"));
@@ -86,11 +50,12 @@ using (var scope = app.Services.CreateScope())
 	await scope.ServiceProvider.GetRequiredService<IngestAddressBackfill>().RunAsync();
 }
 
-app.UseRateLimiter();
+app.UseStoCashEdge();
 
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapHealthEndpoints();
 app.MapPublicPaymentEndpoints();
 app.MapPublicProfileEndpoints();
 app.MapAuthEndpoints();

@@ -86,27 +86,49 @@ deployment.
 
 ## 3. Put a proxy in front
 
-Both containers bind to `127.0.0.1` and neither is reachable from the internet.
-One proxy terminates TLS and forwards to the web service:
+Both containers bind to `127.0.0.1` and neither is reachable from the internet
+directly. One Caddy terminates TLS for two names:
+
+| Name | Forwards to | Who calls it |
+|---|---|---|
+| `stocash.example` | web, `127.0.0.1:3000` | browsers: the console and the payment pages |
+| `api.stocash.example` | API, `127.0.0.1:8080` | the mobile app, the Cloudflare email relay, API-key integrations, uptime monitors |
 
 ```bash
 cp deploy/Caddyfile.example /etc/caddy/Caddyfile
-# replace stocash.example with the real domain
+# replace stocash.example with the real domain, in both blocks
 systemctl reload caddy
 ```
 
-Caddy is suggested because it obtains and renews the certificate itself, which
-on a small VPS removes a certbot timer, a renewal hook and a class of expiry
-incident. Anything else works — the only requirement is that it forwards to
-`127.0.0.1:3000`.
+Caddy is suggested because it obtains and renews the certificates itself,
+which on a small VPS removes a certbot timer, a renewal hook and a class of
+expiry incident. Anything else works if it forwards the two names to those two
+ports and sets `X-Forwarded-For` to the client address.
 
-**The API is deliberately not proxied.** The browser never calls it: the web
-service holds the session token server-side and makes every API call itself.
-Publishing the API would add a second entry point for no gain, and is what
-would force CORS configuration that is currently unnecessary.
+The browser still never calls the API: the web service holds the session token
+server-side and makes every API call itself, so the API needs no CORS.
+
+**Who the visitor is.** Every request reaches the API through a proxy — Caddy,
+and for browsers the web service as well — so the API's own peer address is
+always a proxy's. The rate limits (payment lookup, profile code, sign-in and
+sign-up) would then be one bucket shared by every visitor. The compose file
+pins the network to `172.30.0.0/24` and sets `Proxy__TrustedNetworks__0` to
+it: requests from there may name the visitor in `X-Forwarded-For`, and the web
+service forwards the address Caddy gave it. Nobody else is believed. If
+Cloudflare's proxy sits in front of Caddy, add Cloudflare's ranges as
+`trusted_proxies` in Caddy, or every visitor will be Cloudflare.
+
+The limits are per visitor per minute and can be tuned without a rebuild:
+`RateLimits__PublicPaymentPerMinute` (30), `RateLimits__ProfileUnlockPerMinute`
+(10), `RateLimits__AuthPerMinute` (10).
+
+The mobile app is built against the API's public origin
+(`StoCash.ApiBaseUrl` → `https://api.stocash.example`), and the Cloudflare
+Worker posts to `https://api.stocash.example/inbound/email`
+(see `deploy/cloudflare/README.md`).
 
 For external sign-in, the API and the web service must agree on the public
-origin:
+origin of the console:
 
 ```
 OAuth__RedirectBaseUrl=https://stocash.example    # on the api service
@@ -124,7 +146,8 @@ sudo ./deploy/install-worker.sh                      # every 5 minutes
 sudo STOCASH_WORKER_INTERVAL=15min ./deploy/install-worker.sh
 ```
 
-This installs both units, writes the interval into a drop-in, creates
+This installs the units for all three jobs (ingestion, collection, backup),
+writes the ingestion interval into a drop-in, creates
 `/etc/stocash/worker.env` (0600) from the template, and enables the timer.
 
 Then fill in the secrets:
@@ -183,6 +206,57 @@ docker run --rm --name stocash-worker \
     stocash-worker:latest
 echo "exit=$?"
 ```
+
+## Health
+
+`GET /health` answers `200 {"status":"ok"}` when the process is up and the
+database opens, and `503` otherwise. It says nothing else. The compose
+healthcheck uses it, so `docker ps` shows `healthy`. Point an external uptime
+monitor at `https://api.stocash.example/health` — it is the one signal that
+covers TLS, Caddy, the container and the database at once.
+
+## Backups
+
+`stocash-backup.timer` runs `stocash-worker backup` every night at 03:15. The
+job copies the database with SQLite's `VACUUM INTO` — a consistent snapshot,
+safe while the API is writing in WAL mode — into the `stocash-backups` volume
+as `stocash-<UTC timestamp>.db`, and keeps the newest 14 (`Backup__Keep` in
+`worker.env`). A failed copy fails the unit.
+
+```bash
+sudo systemctl start stocash-backup.service          # copy now
+journalctl -u stocash-backup.service -n 20
+docker run --rm -v stocash-backups:/b --entrypoint ls stocash-worker:latest -l /b
+```
+
+**A volume on the same disk is not a backup of the disk.** It protects against
+a bad migration, a mistaken delete or a corrupted file, not against losing the
+VPS. Copy the directory off the machine as well — for example with restic or
+rclone from the host, reading `/var/lib/docker/volumes/stocash-backups/_data`,
+on a timer after 03:15. The files are self-contained SQLite databases; nothing
+else is needed to restore one.
+
+**Restore** (the API must be stopped, or it will keep writing the old file):
+
+```bash
+docker compose stop api
+docker run --rm -v stocash-data:/data -v stocash-backups:/b \
+    --entrypoint sh stocash-worker:latest \
+    -c 'rm -f /data/stocash.db-wal /data/stocash.db-shm && cp /b/stocash-20261028T031500Z.db /data/stocash.db'
+docker compose start api
+```
+
+Removing the `-wal` and `-shm` files matters: left in place, SQLite would try
+to replay the old database's log onto the restored one. On start the API
+applies any migration newer than the backup.
+
+## Checking a change locally
+
+There is no hosted CI. `scripts/check.sh` runs what a pull request has to
+pass — locked restore, every test project, the Domain AOT analyzers, the EF
+model check, CSharpier, and the web's unit tests, lint, types and formatting.
+`scripts/check.sh --full` also runs the web e2e baseline and builds both
+Docker images.
 
 ## Exit codes
 

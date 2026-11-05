@@ -63,6 +63,30 @@ specified without it.
 
 Keep every `.eml`. Anonymised, they become the test corpus for Task 6.
 
+**Measuring.** `scripts/dkim-check.cs` reads the captured files and prints,
+per message, every DKIM signature with its signing domain and whether it
+still verifies, the ARC chain's verdict, and Google's own
+`ARC-Authentication-Results` from when the message reached Gmail:
+
+```bash
+dotnet run scripts/dkim-check.cs -- ~/task0/*.eml
+```
+
+Run it the same day the messages are captured: keys are fetched live from
+DNS, and a rotated selector makes a good signature look broken. What to read
+in the output, per bank:
+
+- `d=<bank domain> -> PASS` — the bank's signature survived the forward;
+  `Verified` can rest on DKIM for that bank.
+- bank signature `FAIL`, `ARC: chain Pass` and an `ARC-AR` line with
+  `dkim=pass header.i=@<bank domain>` — Gmail altered the message but vouched
+  for it on arrival; `Verified` rests on ARC, trusting Google's seal.
+- neither — that bank is a `Claimed`-only source.
+
+Capture both directions where the bank offers them (incoming transfer, card
+payment received, PayPal/Satispay notice), since one bank can sign different
+notices through different systems.
+
 ---
 
 ## Task 1 — Fix the steering document

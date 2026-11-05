@@ -5,21 +5,25 @@
 #   docker build --target api    -t stocash:latest        .
 #   docker build --target worker -t stocash-worker:latest .
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+# Pinned to the same SDK as global.json: a floating tag would let the image
+# resolve different analyzer and ILLink packages than the committed lock files.
+FROM mcr.microsoft.com/dotnet/sdk:10.0.403 AS build
 WORKDIR /src
 
-# Restore against the project graph only, so a source-only change does not
-# invalidate the restore layer.
-COPY Directory.Build.props ./
-COPY src/StoCash.Domain/StoCash.Domain.csproj src/StoCash.Domain/
-COPY src/StoCash.Infrastructure/StoCash.Infrastructure.csproj src/StoCash.Infrastructure/
-COPY src/StoCash.Application/StoCash.Application.csproj src/StoCash.Application/
-COPY src/StoCash.Email/StoCash.Email.csproj src/StoCash.Email/
-COPY src/StoCash.Api/StoCash.Api.csproj src/StoCash.Api/
-COPY src/StoCash/StoCash.csproj src/StoCash/
-COPY src/StoCash.Worker/StoCash.Worker.csproj src/StoCash.Worker/
-RUN dotnet restore src/StoCash/StoCash.csproj \
-	&& dotnet restore src/StoCash.Worker/StoCash.Worker.csproj
+# Restore against the project graph and its lock files only, so a source-only
+# change does not invalidate the restore layer. Locked mode fails the build on
+# any drift from the committed packages.lock.json instead of rewriting it.
+COPY global.json Directory.Build.props ./
+COPY src/StoCash.Domain/*.csproj src/StoCash.Domain/packages.lock.json src/StoCash.Domain/
+COPY src/StoCash.Infrastructure/*.csproj src/StoCash.Infrastructure/packages.lock.json src/StoCash.Infrastructure/
+COPY src/StoCash.Application/*.csproj src/StoCash.Application/packages.lock.json src/StoCash.Application/
+COPY src/StoCash.Email/*.csproj src/StoCash.Email/packages.lock.json src/StoCash.Email/
+COPY src/StoCash.Identity/*.csproj src/StoCash.Identity/packages.lock.json src/StoCash.Identity/
+COPY src/StoCash.Api/*.csproj src/StoCash.Api/packages.lock.json src/StoCash.Api/
+COPY src/StoCash/*.csproj src/StoCash/packages.lock.json src/StoCash/
+COPY src/StoCash.Worker/*.csproj src/StoCash.Worker/packages.lock.json src/StoCash.Worker/
+RUN dotnet restore src/StoCash/StoCash.csproj --locked-mode \
+	&& dotnet restore src/StoCash.Worker/StoCash.Worker.csproj --locked-mode
 
 COPY .editorconfig ./
 COPY src/ src/
@@ -58,7 +62,10 @@ ENTRYPOINT ["dotnet", "StoCash.dll"]
 FROM mcr.microsoft.com/dotnet/runtime:10.0 AS worker
 WORKDIR /app
 
-RUN mkdir -p /data && chown app:app /data
+# /backups exists in the image, owned by the app user, so a fresh named volume
+# mounted there inherits that owner; otherwise it is root's and the backup job
+# cannot write to it.
+RUN mkdir -p /data /backups && chown app:app /data /backups
 
 COPY --from=build /app/worker .
 
@@ -69,7 +76,7 @@ ENV ConnectionStrings__Default="Data Source=/data/stocash.db"
 ENV DOTNET_TieredPMStubs=0
 ENV DOTNET_TC_QuickJitForLoops=1
 
-VOLUME /data
+VOLUME /data /backups
 
 USER app
 ENTRYPOINT ["dotnet", "StoCash.Worker.dll"]

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server"
+import { callerHeaders } from "@/lib/api/caller"
 
 /**
  * Forwards a payer's event to the API.
@@ -20,7 +21,10 @@ export async function POST(
 		`${API_URL}/pay/${encodeURIComponent(token)}/events`,
 		{
 			method: "POST",
-			headers: { "Content-Type": "application/json" },
+			headers: {
+				...(await callerHeaders()),
+				"Content-Type": "application/json",
+			},
 			body: await request.text(),
 			cache: "no-store",
 		},
