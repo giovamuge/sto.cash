@@ -66,20 +66,11 @@ export default async function AccountPage({
 			<PageHeader
 				title={account.displayName}
 				subtitle={t("subtitle")}
+				back={{ href: "/payout-methods", label: t("back") }}
 				aside={<PollStatus />}
 			/>
 
 			<PageBody>
-				<div>
-					<ButtonLink
-						href="/payout-methods"
-						variant="outline"
-						size="sm"
-					>
-						← {t("back")}
-					</ButtonLink>
-				</div>
-
 				<Section
 					title={t("detection.title")}
 					aside={
@@ -95,7 +86,7 @@ export default async function AccountPage({
 				>
 					{source ? (
 						<div className="flex flex-col gap-3 p-4">
-							<p className="text-sm">
+							<p className="text-body">
 								{t.rich("detection.on", {
 									email: () =>
 										mailbox ? (
@@ -109,11 +100,11 @@ export default async function AccountPage({
 										),
 								})}
 							</p>
-							<p className="text-xs text-ink-700">
+							<p className="text-meta text-ink-600">
 								{t(`detection.statusHint.${status!}`)}
 							</p>
 							{sharedWith.length > 0 ? (
-								<p className="rounded-tile bg-paper-200 px-3 py-2 text-xs text-ink-700">
+								<p className="rounded-tile border-2 border-dashed border-paper-400 bg-paper-150 px-3 py-2 text-meta text-ink-600">
 									{t("detection.shared", {
 										accounts:
 											sharedWith.join(", "),
@@ -123,7 +114,10 @@ export default async function AccountPage({
 							<div className="flex flex-wrap items-center gap-3">
 								{status === "setup" && mailbox ? (
 									<ButtonLink
-										href={connectUrl({ mailbox: mailbox.id, account: account.id })}
+										href={connectUrl({
+											mailbox: mailbox.id,
+											account: account.id,
+										})}
 										variant="honey"
 										size="sm"
 									>
@@ -144,7 +138,7 @@ export default async function AccountPage({
 						</div>
 					) : (
 						<div className="flex flex-col gap-4 p-4">
-							<p className="text-sm">
+							<p className="text-body">
 								{t("detection.off")}
 							</p>
 							{mailboxes.length > 0 ? (
@@ -168,7 +162,9 @@ export default async function AccountPage({
 								/>
 							) : null}
 							<ButtonLink
-								href={connectUrl({ account: account.id })}
+								href={connectUrl({
+									account: account.id,
+								})}
 								variant={
 									mailboxes.length > 0
 										? "outline"

@@ -70,7 +70,7 @@ export function IbanField({
 				<p
 					id={statusId}
 					aria-live="polite"
-					className="min-h-4 text-xs font-bold"
+					className="min-h-4 text-meta font-bold"
 				>
 					{valid ? (
 						<span className="text-moss-700">
@@ -99,7 +99,7 @@ export function IbanField({
 				/>
 			</Field>
 
-			<details className="text-xs">
+			<details className="text-meta">
 				<summary className="w-fit cursor-pointer font-bold text-ink-700">
 					{t("bicToggle")}
 				</summary>

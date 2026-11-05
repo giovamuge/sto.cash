@@ -38,7 +38,7 @@ export async function SharePanel({
 						{url}
 					</a>
 					{hint ? (
-						<p className="text-xs text-ink-600">
+						<p className="text-meta text-ink-600">
 							{hint}
 						</p>
 					) : null}

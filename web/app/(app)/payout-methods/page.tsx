@@ -33,10 +33,7 @@ export default async function AccountsPage() {
 			<PageHeader title={t("title")} subtitle={t("subtitle")} />
 
 			<PageBody>
-				<Section
-					title={t("add.title")}
-					tone="action"
-				>
+				<Section title={t("add.title")} tone="action">
 					<QuickAdd
 						defaultHolder={user.displayName ?? undefined}
 					/>
@@ -45,7 +42,7 @@ export default async function AccountsPage() {
 				<Section
 					title={t("yourAccounts")}
 					aside={
-						<span className="font-mono text-xs">
+						<span className="text-meta font-bold text-ink-600">
 							{accounts.length}
 						</span>
 					}

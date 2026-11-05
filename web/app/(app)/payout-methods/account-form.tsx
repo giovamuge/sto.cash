@@ -185,7 +185,7 @@ function HandleField({
 					href={link}
 					target="_blank"
 					rel="noreferrer noopener"
-					className="w-fit font-mono text-xs font-bold text-moss-700"
+					className="w-fit font-mono text-meta font-bold text-moss-700"
 				>
 					✓ {link.replace(/^https:\/\/(www\.)?/, "")} ↗
 				</a>

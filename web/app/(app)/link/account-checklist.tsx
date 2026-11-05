@@ -48,10 +48,10 @@ export function AccountChecklist({
 					>
 						<MethodIcon kind={account.kind} size="sm" />
 						<span className="min-w-0 flex-1">
-							<span className="block truncate text-xs font-bold">
+							<span className="block truncate text-meta font-bold">
 								{account.displayName}
 							</span>
-							<span className="block truncate text-xs text-ink-700">
+							<span className="block truncate text-meta text-ink-700">
 								{account.detail}
 							</span>
 						</span>

@@ -122,7 +122,11 @@ export async function deleteTemplateAction(
 		return
 	}
 
-	if (!(await succeeded(sources.deleteTemplate(sourceId, templateId)))) {
+	if (
+		!(await succeeded(
+			sources.deleteTemplate(sourceId, templateId),
+		))
+	) {
 		return { error: "common.genericError" }
 	}
 	revalidateViews("accounts")
