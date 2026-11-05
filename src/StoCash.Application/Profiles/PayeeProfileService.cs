@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using StoCash.Application.Validation;
 using StoCash.Domain.Profiles;
 using StoCash.Infrastructure.Persistence;
 
@@ -108,6 +109,13 @@ public sealed partial class PayeeProfileService(
 
 		return new SaveProfileResult(SaveProfileStatus.Saved, profile);
 	}
+
+	/// <summary>The same, with input a domain guard refuses returned as a result instead of thrown.</summary>
+	public Task<Validated<bool>> TrySetPasscodeAsync(
+		Guid ownerUserId,
+		string? passcode,
+		CancellationToken cancellationToken = default
+	) => Validated.RunAsync(() => SetPasscodeAsync(ownerUserId, passcode, cancellationToken));
 
 	/// <summary>Sets, replaces or removes the code. False when there is no profile yet.</summary>
 	public async Task<bool> SetPasscodeAsync(

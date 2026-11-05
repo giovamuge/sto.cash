@@ -12,14 +12,16 @@
 		"signOut": "Esci",
 		"lastMail": "ULTIMA MAIL {age} FA",
 		"noMailYet": "NESSUNA MAIL",
-		"detection": "Rilevamento",
 		"link": "Il tuo link",
 		"home": "Home",
 		"profile": "Profilo",
-		"skipToContent": "Vai al contenuto"
+		"skipToContent": "Vai al contenuto",
+		"inbox": "Posta"
 	},
 	"common": {
 		"save": "Salva",
+		"older": "Mostra i precedenti",
+		"newest": "Torna ai più recenti",
 		"cancel": "Annulla",
 		"create": "Crea",
 		"back": "Indietro",
@@ -37,13 +39,17 @@
 		"signOut": "Esci",
 		"discardTitle": "Annullare le modifiche?",
 		"discardChanges": "Elimina modifiche",
-		"keepEditing": "Continua a modificare"
+		"keepEditing": "Continua a modificare",
+		"verifyEmailRequired": "Conferma prima la tua email: apri il link che ti abbiamo inviato. Senza un indirizzo confermato non puoi creare richieste né conti.",
+		"sectionUnavailable": "Non è stato possibile caricare questa parte. Ricarica la pagina tra poco.",
+		"copyNamed": "Copia {name}",
+		"named": "{label}: {name}"
 	},
 	"routeError": {
 		"title": "Qualcosa è andato storto",
 		"body": "Questa pagina non si è caricata. Riprova: se succede ancora, torna fra qualche minuto.",
 		"retry": "Riprova",
-		"home": "Torna alle richieste",
+		"home": "Torna alla home",
 		"notFoundTitle": "Pagina non trovata",
 		"notFoundBody": "Il link è sbagliato, o quello che cercavi non esiste più."
 	},
@@ -81,7 +87,8 @@
 			"invalid": "Il link non è valido, è già stato usato o è scaduto.",
 			"resend": "Invia di nuovo",
 			"resent": "Se l'indirizzo è registrato, riceverai un nuovo link.",
-			"banner": "Conferma la tua email per usare tutte le funzioni."
+			"banner": "Conferma la tua email per usare tutte le funzioni.",
+			"continue": "Vai a sto.cash"
 		}
 	},
 	"payments": {
@@ -168,85 +175,6 @@
 		"reviewHint": "Tocca per confermarli",
 		"filterLabel": "Filtra per stato"
 	},
-	"banks": {
-		"title": "Rilevamento",
-		"subtitle": "Le banche di cui sto.cash riconosce i pagamenti, dalle sole notifiche che inoltri.",
-		"detailSubtitle": "Il filtro da importare e i formati di notifica di questo mittente.",
-		"backToAccounts": "Torna ai Conti",
-		"backToSources": "Torna alle sorgenti",
-		"registeredSenders": "Mittenti registrati",
-		"senderStrip": "Mittente",
-		"empty": "Nessuna banca collegata. Collegane una e le richieste si chiudono da sole.",
-		"pick": "Scegli la tua banca",
-		"pickHint": "Questi valori sono un punto di partenza: verificali su una notifica reale prima di salvare.",
-		"custom": "Un altro provider",
-		"displayName": "nome visualizzato",
-		"senderPattern": "pattern del mittente (sottostringa)",
-		"senderPatternHint": "Parte dell'indirizzo da cui arrivano le notifiche.",
-		"contentKeywords": "parole chiave (una per riga, opzionale)",
-		"contentKeywordsHint": "Restringe il filtro alle sole email di pagamento.",
-		"ingestAddress": "inoltra a questo indirizzo",
-		"mailboxAddress": "il tuo indirizzo email (destinazione del probe)",
-		"mailboxAddressHint": "Indirizzo su cui arrivano le notifiche di questo provider.",
-		"linkedAccount": "conto collegato",
-		"linkedAccountHint": "Su quale conto riferisce questo mittente. Mostrato sul conto, mai usato per gli abbinamenti.",
-		"noLinkedAccount": "Nessun conto collegato",
-		"filterFormat": "formato del filtro",
-		"register": "REGISTRA SORGENTE",
-		"getFilter": "FILTRO",
-		"advanced": "Etichette avanzate",
-		"advancedHint": "Solo se questo provider usa diciture diverse da Importo/IBAN.",
-		"amountLabel": "etichetta dell'importo",
-		"ibanLabel": "etichetta dell'IBAN",
-		"debtorLabel": "etichetta del mittente",
-		"overrides": "override",
-		"genericExtraction": "solo estrazione generica",
-		"awaitingProbe": "Filtro non ancora provato",
-		"awaitingProbeHint": "Importa prima il filtro qui sopra. Poi invia il probe: contiene un codice [StoCash-Verify] che deve tornare indietro attraverso il filtro, ed è questo a dimostrare che funziona.",
-		"resendProbe": "HO IMPORTATO IL FILTRO — INVIA PROBE",
-		"state": {
-			"Pending": "In attesa di verifica",
-			"Connected": "Collegato",
-			"Disconnected": "Scollegato"
-		},
-		"filter": {
-			"title": "Filtro da importare",
-			"gmailHelp": "Impostazioni → Filtri → Importa filtri",
-			"sieveHelp": "Incolla nel tuo gestore Sieve",
-			"manualHelp": "Crea la regola a mano",
-			"forwardingNote": "Gmail esegue forwardTo solo verso un indirizzo già verificato nelle sue impostazioni di inoltro. Importare il filtro non basta."
-		},
-		"templates": {
-			"title": "Formati di notifica",
-			"hint": "Incolla una notifica reale, già anonimizzata, e segna dove compaiono i valori con '{{amount}}', '{{iban}}', '{{token}}' e '{{debtor}}'.",
-			"name": "nome",
-			"bodyText": "testo della notifica",
-			"add": "Aggiungi formato",
-			"empty": "Nessun formato configurato. Servono solo quando l'estrazione automatica non basta.",
-			"delete": "Elimina",
-			"noPlaceholder": "Il testo deve contenere almeno un segnaposto."
-		},
-		"confirmationTitle": "Codice di inoltro di Google",
-		"confirmationHint": "Google ha inviato questo codice al tuo indirizzo di ingest. Incollalo in Gmail (Impostazioni → Inoltro e POP/IMAP) per completare la verifica dell'indirizzo: finché non lo fai, Gmail non inoltra nulla.",
-		"confirmationOpen": "APRI IL LINK DI GOOGLE",
-		"confirmationWaiting": "In attesa del codice di inoltro di Google. Aggiungi l'indirizzo di ingest qui sopra nelle impostazioni di inoltro di Gmail e comparirà qui.",
-		"forwardingBlocked": "La conferma di Google non è ancora arrivata. Se è un account Workspace, l'amministratore potrebbe bloccare l'inoltro verso indirizzi esterni.",
-		"connect": "Collega una banca",
-		"finish": "Completa",
-		"direct": {
-			"badge": "COLLEGATA DIRETTAMENTE",
-			"healthy": "Solo lettura: vengono lette solo le notifiche delle banche qui sotto.",
-			"paused": "Google ha revocato l'accesso. Scollega e ricollega Gmail.",
-			"disconnect": "Scollega",
-			"disconnectConfirm": "L'accesso a Gmail viene revocato e cancellato.",
-			"keep": "No",
-			"reconnectHint": "Questa casella non è collegata: i pagamenti non vengono rilevati.",
-			"reconnect": "Ricollega"
-		},
-		"forwarding": {
-			"badge": "INOLTRO"
-		}
-	},
 	"settings": {
 		"title": "Impostazioni",
 		"subtitle": "Profilo, lingua, integrazioni e chiavi API.",
@@ -274,7 +202,9 @@
 			"revoke": "REVOCA",
 			"revoked": "Revocata",
 			"secretOnce": "Copiala ora: non la rivedrai più.",
-			"scopes": "Ambiti"
+			"scopes": "Ambiti",
+			"namePlaceholder": "Script di deploy",
+			"nameInvalid": "Dai un nome alla chiave (massimo 200 caratteri)."
 		},
 		"preview": {
 			"title": "Anteprima per chi paga",
@@ -293,8 +223,8 @@
 		},
 		"developers": "Sviluppatori",
 		"developersHint": "URL di callback e chiavi API",
-		"mailboxes": "Caselle email collegate",
-		"mailboxesHint": "Gmail e inoltri usati per rilevare i pagamenti"
+		"callbackPlaceholder": "https://example.com/hook?token={token}",
+		"displayNameInvalid": "Il nome non può superare i 70 caratteri."
 	},
 	"pay": {
 		"kicker": "richiesta di pagamento",
@@ -318,7 +248,8 @@
 		"dueBy": "entro il {date}",
 		"copyField": "Copia {field}",
 		"notFoundTitle": "Link non valido",
-		"notFoundBody": "Questo link di pagamento non esiste o non è più attivo. Chiedi a chi te l'ha inviato di mandartene uno nuovo."
+		"notFoundBody": "Questo link di pagamento non esiste o non è più attivo. Chiedi a chi te l'ha inviato di mandartene uno nuovo.",
+		"bic": "BIC"
 	},
 	"activity": {
 		"title": "Attività del link",
@@ -381,17 +312,21 @@
 			"continue": "Continua con {method}"
 		},
 		"detection": {
-			"on": "Pagamenti rilevati in automatico da {sources}",
 			"off": "Non rilevato: segnerai tu i pagamenti.",
-			"pending": "Rilevamento automatico in attivazione: manca l'ultimo passaggio.",
 			"enable": "Attiva rilevamento",
 			"resume": "Completa",
+			"title": "Rilevamento automatico",
+			"waiting": "In attesa della prima notifica",
+			"receiving": "Riceve notifiche",
+			"setup": "Da completare",
+			"disconnected": "Scollegato",
 			"short": {
-				"on": "Automatico",
 				"off": "Manuale",
-				"pending": "Da finire"
-			},
-			"title": "Rilevamento automatico"
+				"setup": "Da finire",
+				"waiting": "Automatico",
+				"receiving": "Automatico",
+				"disconnected": "Scollegato"
+			}
 		},
 		"kindHint": {
 			"iban": "Bonifico sul tuo IBAN",
@@ -403,6 +338,54 @@
 			"scanBank": "Inquadra con l'app della banca: IBAN e intestatario si compilano da soli.",
 			"scanLink": "Inquadra con la fotocamera: si apre la pagina per pagare.",
 			"walletFailed": "Non è stato possibile aggiungerlo a Wallet. Riprova."
+		},
+		"ibanPlaceholder": "IT60 X054 2811 1010 0000 0123 456",
+		"holderPlaceholder": "Mario Rossi",
+		"bicPlaceholder": "BPMOIT22XXX"
+	},
+	"account": {
+		"subtitle": "Dove arrivano i soldi, e se sto.cash se ne accorge da solo.",
+		"back": "Torna ai conti",
+		"detection": {
+			"title": "Rilevamento automatico",
+			"on": "Le notifiche della banca per questo conto arrivano su <email></email>.",
+			"off": "Non rilevato: segnerai tu i pagamenti. Scegli l'email su cui la banca ti scrive e sto.cash li riconoscerà da solo.",
+			"mailbox": "l'email su cui ti scrive la banca",
+			"bank": "banca o servizio",
+			"bankHint": "Non riusciamo a dedurlo dal conto: scegli chi ti manda le notifiche.",
+			"bankPlaceholder": "Scegli…",
+			"enable": "Attiva rilevamento",
+			"incomplete": "Scegli l'email e la banca.",
+			"connectEmail": "Collega un'email",
+			"shared": "Le notifiche di questa banca non dicono su quale conto arrivano: lo stesso rilevamento vale anche per {accounts}.",
+			"finish": "Completa l'email",
+			"disable": "Disattiva rilevamento",
+			"disableConfirm": "Poi, se non serve più, togli tu il filtro dalla tua posta: sto.cash non può farlo.",
+			"keep": "No",
+			"status": {
+				"setup": "Da completare",
+				"waiting": "In attesa della prima notifica",
+				"receiving": "Riceve notifiche",
+				"disconnected": "Scollegato"
+			},
+			"statusHint": {
+				"setup": "L'email a cui è collegato non ha ancora finito la configurazione.",
+				"waiting": "Inoltro e filtro funzionano. Manca la prima notifica vera della banca: arriverà col prossimo movimento.",
+				"receiving": "Le notifiche della banca arrivano: i pagamenti su questo conto si chiudono da soli.",
+				"disconnected": "L'email a cui è collegato è scollegata: i pagamenti non vengono rilevati."
+			}
+		},
+		"templates": {
+			"title": "Formati di notifica",
+			"hint": "Incolla una notifica reale, già anonimizzata, e segna dove compaiono i valori con '{{amount}}', '{{iban}}', '{{token}}' e '{{debtor}}'.",
+			"name": "nome",
+			"bodyText": "testo della notifica",
+			"add": "Aggiungi formato",
+			"empty": "Nessun formato configurato. Servono solo quando l'estrazione automatica non basta.",
+			"delete": "Elimina",
+			"noPlaceholder": "Il testo deve contenere almeno un segnaposto.",
+			"namePlaceholder": "Bonifico SEPA",
+			"bodyPlaceholder": "Importo: {amount}\nIBAN ordinante: {iban}\nCausale: {token}"
 		}
 	},
 	"request": {
@@ -454,7 +437,8 @@
 			"email": "L'email di chi paga non sembra valida.",
 			"dueDate": "Controlla la data.",
 			"firstDate": "Serve la data del primo pagamento.",
-			"amount": "Inserisci un importo maggiore di zero."
+			"amount": "Inserisci un importo maggiore di zero.",
+			"currency": "Scegli una delle valute proposte."
 		},
 		"addDate": "Aggiungi una scadenza",
 		"removeDate": "Togli la scadenza",
@@ -472,7 +456,10 @@
 		"none": "Nessuno",
 		"createShort": "Crea",
 		"timesPrompt": "Lascia vuoto per continuare finché non la fermi.",
-		"ibanPrompt": "Aiuta a riconoscere il bonifico se manca la causale."
+		"ibanPrompt": "Aiuta a riconoscere il bonifico se manca la causale.",
+		"payerEmailPlaceholder": "luca@example.com",
+		"amountPlaceholder": "0,00",
+		"expectedIbanPlaceholder": "IT60X0542811101000000123456"
 	},
 	"share": {
 		"requestTitle": "Link da inviare",
@@ -505,83 +492,71 @@
 				"title": "Autorizza l'inoltro in Gmail",
 				"subtitle": "Gmail chiede una conferma prima di inoltrare. Si fa una volta."
 			},
-			"bank": {
-				"label": "Banca",
-				"title": "Quale banca vuoi collegare?",
-				"subtitle": "Scegli da chi arrivano le notifiche: il resto è automatico."
-			},
 			"filter": {
 				"label": "Filtro",
-				"title": "Importa il filtro",
-				"subtitle": "Inoltrerà a sto.cash solo le notifiche di questa banca. Nient'altro."
+				"title": "Imposta il filtro",
+				"subtitle": "Scrivilo tu nella tua posta: inoltrerà a sto.cash solo le notifiche dei pagamenti."
 			},
 			"verify": {
-				"label": "Verifica",
-				"title": "Stiamo verificando…",
-				"subtitle": "Un'email di prova deve tornare passando dal filtro."
+				"label": "Prova",
+				"title": "Stiamo provando…",
+				"subtitle": "Un'email di prova deve arrivare nella tua casella sto.cash passando dal filtro."
 			},
 			"done": {
 				"label": "Fatto",
-				"title": "Collegata!",
+				"title": "Connessa!",
 				"subtitle": "Da ora i pagamenti che arrivano qui vengono riconosciuti da soli."
 			}
 		},
 		"email": {
-			"existing": "usa una casella già collegata",
 			"address": "la tua email",
 			"addressHint": "Quella su cui ricevi le notifiche della banca.",
 			"provider": "che posta usi?",
 			"submit": "Continua",
 			"invalid": "Controlla l'indirizzo email.",
-			"providers": {
+			"unavailable": "Questa installazione non può ancora generare indirizzi di inoltro. Chi la gestisce deve configurare il dominio e la chiave di ingest.",
+			"kinds": {
 				"Gmail": {
 					"name": "Gmail o Google Workspace",
-					"hint": "Un filtro pronto da importare in un clic."
+					"hint": "Un filtro pronto da importare."
+				},
+				"Outlook": {
+					"name": "Outlook, Hotmail o Live",
+					"hint": "Una regola da creare, passo passo."
+				},
+				"Other": {
+					"name": "Altro (Libero, iCloud, Aruba…)",
+					"hint": "La regola esatta da creare."
 				},
 				"Sieve": {
 					"name": "Fastmail o altra posta con Sieve",
 					"hint": "Uno script da incollare nelle regole."
-				},
-				"Manual": {
-					"name": "Altro (Outlook, Libero, iCloud…)",
-					"hint": "La regola esatta da creare."
 				}
 			},
-			"method": "come arrivano le notifiche a sto.cash?",
-			"methods": {
-				"forward": {
-					"name": "Inoltro automatico (consigliato)",
-					"hint": "Un filtro inoltra solo le notifiche della banca."
-				},
-				"direct": {
-					"name": "Collega la casella",
-					"hint": "Autorizzi Gmail in sola lettura, dalla schermata di Google."
-				}
-			}
+			"addressPlaceholder": "mario.rossi@gmail.com"
 		},
 		"forward": {
 			"openSettings": "Apri le impostazioni di inoltro di Gmail.",
 			"openGmail": "Apri Gmail",
 			"addAddress": "Premi «Aggiungi un indirizzo di inoltro» e incolla questo indirizzo:",
-			"waitCode": "Google manderà un codice: comparirà qui.",
-			"waiting": "In attesa del codice di Google… di solito arriva in meno di un minuto.",
-			"codeArrived": "codice di conferma di Google",
+			"waitCode": "Google manderà un messaggio con un link di conferma: comparirà qui e nella tua casella sto.cash.",
+			"waiting": "In attesa del messaggio di Google… di solito arriva in meno di un minuto.",
+			"codeArrived": "conferma di Google arrivata",
+			"confirmLink": "Conferma su Google",
+			"confirmHint": "Si apre la pagina di Google: premi «Conferma».",
 			"pasteCode": "Incollalo in Gmail e premi «Verifica».",
-			"doNotForwardAll": "Poi lascia «Disattiva inoltro»: il filtro inoltrerà solo le notifiche della banca.",
-			"done": "Fatto, l'ho incollato",
-			"blocked": "Il codice non è arrivato. Con un account di lavoro l'inoltro può essere bloccato: chiedi all'amministratore o scegli «Altro»."
-		},
-		"bank": {
-			"pick": "da chi arrivano le notifiche",
-			"other": "Altra banca",
-			"name": "nome",
-			"submit": "Continua",
-			"details": "Dettagli: scrive da {sender}",
-			"sender": "indirizzo del mittente",
-			"senderHint": "Il mittente delle notifiche, es. @banca.it.",
-			"keywords": "parole chiave",
-			"keywordsHint": "Solo le email con una di queste parole, separate da virgola.",
-			"invalid": "Serve un nome e l'indirizzo da cui scrive la banca."
+			"doNotForwardAll": "Poi lascia «Disattiva inoltro»: sarà il tuo filtro a inoltrare solo le notifiche dei pagamenti.",
+			"done": "Fatto, ho confermato",
+			"alreadyConfirmed": "Ho già confermato su Google",
+			"provenLater": "La prova vera arriva dopo: una mail di sto.cash deve tornare qui passando dal tuo filtro.",
+			"blocked": "Il messaggio di Google non è arrivato. La tua organizzazione probabilmente blocca l'inoltro verso indirizzi esterni: chiedi all'amministratore o usa un'altra email.",
+			"retry": "Riprova",
+			"otherEmail": "Usa un'altra email",
+			"declare": {
+				"title": "Cosa stai confermando",
+				"what": "Dichiari di aver aggiunto in Gmail l'indirizzo qui sopra come destinazione di inoltro e di averlo confermato con il link di Google. sto.cash non può verificarlo da qui.",
+				"responsibility": "Sei tu a decidere cosa inoltri: inoltra solo le notifiche dei pagamenti, mai tutta la posta. Se la conferma non è avvenuta, l'email di verifica non arriverà e i pagamenti non verranno rilevati."
+			}
 		},
 		"filter": {
 			"gmail": {
@@ -591,41 +566,64 @@
 				"openButton": "Apri filtri",
 				"import": "Premi «Importa filtri», scegli il file e poi «Crea filtri»."
 			},
+			"outlook": {
+				"open": "Apri Outlook → Impostazioni → Posta → Regole e premi «Aggiungi nuova regola».",
+				"openButton": "Apri regole",
+				"senders": "Condizione «L'indirizzo del mittente include»: aggiungi uno per uno questi valori.",
+				"forward": "Azione «Inoltra a»: incolla questo indirizzo e salva la regola.",
+				"marker": "Crea una seconda regola uguale, con la condizione «L'oggetto include» questo testo: serve alla mail di prova."
+			},
 			"sieve": "Aggiungi questo script alle regole Sieve della tua casella:",
-			"manual": "Crea nella tua casella una regola di inoltro con questi criteri:",
-			"privacy": "Il filtro inoltra solo le email di pagamento di questa banca.",
-			"done": "Ho importato il filtro"
+			"privacy": "Inoltra solo le notifiche dei pagamenti: sto.cash non ha bisogno di altro.",
+			"manual": {
+				"create": "Nella tua posta crea un filtro (o regola) nuovo.",
+				"forward": "Azione: inoltra a questo indirizzo.",
+				"match": "Condizione: scegli tu come riconoscere le notifiche dei pagamenti — per parole (es. «bonifico in ingresso») o per mittente.",
+				"senders": "Mittenti già configurati su questa email: {senders}",
+				"spam": "Se la tua posta lo prevede, attiva «Non inviare mai a Spam»: una notifica finita in spam non viene inoltrata."
+			},
+			"mode": {
+				"legend": "come il tuo filtro riconosce le notifiche",
+				"keywords": {
+					"name": "Per parole nel testo",
+					"hint": "L'email di verifica conterrà le stesse parole, quindi passa dal tuo filtro vero."
+				},
+				"sender": {
+					"name": "Per mittente",
+					"hint": "L'email di verifica parte da sto.cash, non dalla banca: aggiungi al filtro, in OR, la condizione qui sotto."
+				}
+			},
+			"keywords": "parole che cerca il tuo filtro",
+			"keywordsHint": "Una per riga, al massimo 5, ognuna fino a 60 caratteri.",
+			"keywordsPlaceholder": "bonifico in ingresso",
+			"markerHint": "Aggiungi al filtro la condizione «l'oggetto contiene» questo testo:",
+			"keywordsRequired": "Scrivi almeno una parola che cerca il tuo filtro.",
+			"keywordsTooLong": "Al massimo 5 righe, ognuna fino a 60 caratteri.",
+			"tooMany": "Troppi invii ravvicinati: aspetta un minuto e riprova.",
+			"send": "Invia email di verifica",
+			"optionalDownload": "Preferisci importare un filtro già pronto? Facoltativo:",
+			"manualRule": "Crea nella tua casella una regola di inoltro con questi criteri:",
+			"ruleName": "regola del filtro"
 		},
 		"verify": {
-			"waiting": "In attesa che l'email di prova torni indietro.",
-			"hint": "Di solito meno di un minuto. Se tarda, controlla filtro e inoltro.",
+			"waiting": "In attesa che la mail di prova arrivi nella tua casella sto.cash.",
+			"hint": "Di solito meno di un minuto: comparirà qui sotto.",
+			"late": "Non è arrivata? Di solito è una di queste:",
+			"causes": {
+				"filter": "Il filtro non è stato importato, o è disattivato.",
+				"forwarding": "L'indirizzo di inoltro non è confermato su Google.",
+				"spam": "La mail di prova è finita nello spam prima del filtro: cercala lì e segnala «Non è spam».",
+				"rule": "Il filtro non contiene le parole dichiarate, o filtra per mittente senza il testo di verifica."
+			},
 			"backToFilter": "Rivedi il filtro",
 			"resend": "Invia di nuovo la prova"
 		},
 		"done": {
-			"message": "{bank} è collegata: le richieste si chiudono da sole.",
-			"newRequest": "Crea una richiesta",
-			"anotherBank": "Collega un'altra banca"
-		},
-		"direct": {
-			"intro": "Autorizzi sto.cash su Google, senza dare password.",
-			"address": "il tuo indirizzo Gmail",
-			"addressHint": "Facoltativo: Google preselezionerà questo account.",
-			"promise": {
-				"readOnly": "Solo lettura: niente invii, spostamenti o cancellazioni.",
-				"onlyMatching": "Solo le email della tua banca, arrivate dopo il collegamento.",
-				"encrypted": "L'autorizzazione è conservata cifrata e non viene mai mostrata.",
-				"revoke": "Scolleghi quando vuoi, da qui o da Google."
-			},
-			"submit": "Continua con Google",
-			"errors": {
-				"disabled": "Il collegamento diretto non è attivo su questa installazione. Usa l'inoltro automatico.",
-				"declined": "Hai annullato su Google. Nessun accesso è stato concesso.",
-				"scope_not_granted": "Serve il permesso di lettura di Gmail: riprova e spunta la casella.",
-				"rejected": "Google non ha confermato l'autorizzazione. Riprova.",
-				"invalid_state": "Il collegamento è scaduto o era già stato usato. Riprova da qui.",
-				"not_configured": "Il collegamento diretto non è attivo su questa installazione. Usa l'inoltro automatico."
-			}
+			"message": "{address} è connessa: le richieste si chiudono da sole.",
+			"firstNotification": "Ora collega i conti a questa email: ognuno diventa «Riceve notifiche» alla prima notifica vera della banca.",
+			"openInbox": "Apri la casella",
+			"backToAccount": "Torna al conto",
+			"linkAccounts": "Collega i conti"
 		}
 	},
 	"profilePage": {
@@ -635,7 +633,8 @@
 		"errors": {
 			"wrong": "Codice sbagliato. Riprova.",
 			"locked": "Troppi tentativi. Riprova tra qualche minuto.",
-			"unavailable": "Servizio non raggiungibile, riprova tra poco."
+			"unavailable": "Servizio non raggiungibile, riprova tra poco.",
+			"invalid": "Il codice deve essere di 6 cifre."
 		},
 		"footer": "Pagina creata con sto.cash — nessun intermediario, i soldi arrivano direttamente a chi li riceve."
 	},
@@ -689,7 +688,10 @@
 			"invalid": "Controlla i dati: il link e il nome sono obbligatori.",
 			"noAccounts": "Scegli almeno un conto da mostrare.",
 			"passcode": "Il codice deve essere di 6 cifre.",
-			"taken": "Quel link è già preso: scegline un altro."
+			"taken": "Quel link è già preso: scegline un altro.",
+			"slug": "Il link deve avere da 3 a 32 tra lettere, numeri o trattini.",
+			"displayName": "Il nome è obbligatorio, al massimo 70 caratteri.",
+			"message": "Il messaggio non può superare i 280 caratteri."
 		},
 		"edit": "Modifica il link",
 		"row": {
@@ -795,23 +797,95 @@
 		}
 	},
 	"profile": {
-		"title": "Profilo",
-		"create": "Crea il tuo link",
 		"createHint": "Una pagina con tutti i modi per pagarti, da condividere.",
-		"edit": "Modifica profilo",
-		"visible": "Pagina visibile",
 		"visibleOff": "Chi apre il link vede «non trovata».",
-		"protect": "Richiedi un codice",
 		"protectOn": "Senza il codice di 6 cifre la pagina non mostra nulla.",
-		"changeCode": "Cambia codice",
 		"codeTitle": "Codice di sicurezza",
 		"codeMessage": "6 cifre, da dare a chi deve pagarti.",
-		"codeInvalid": "Il codice deve essere di 6 cifre.",
-		"removeCode": "Rimuovi il codice",
 		"removeCodeConfirm": "Chi ha il link vedrà la pagina senza codice.",
-		"photoChoose": "Scegli una foto",
-		"photoRemove": "Rimuovi la foto",
-		"photoFailed": "Non è stato possibile salvare la foto.",
 		"settings": "Impostazioni"
+	},
+	"inbox": {
+		"title": "La tua casella sto.cash",
+		"count": "{count, plural, =0 {nessun messaggio} one {# messaggio} other {# messaggi}}",
+		"empty": "Ancora niente. Quello che arriva a {address} compare qui entro pochi secondi.",
+		"emptyNoAddress": "Ancora niente. I messaggi che arrivano compaiono qui entro pochi secondi.",
+		"noSubject": "(senza oggetto)",
+		"kind": {
+			"ProviderMessage": "Dal tuo provider di posta",
+			"VerificationProbe": "Prova di inoltro arrivata",
+			"Unreadable": "Nessun pagamento trovato"
+		},
+		"outcome": {
+			"settled": "Pagamento riconosciuto",
+			"review": "Da verificare",
+			"notATransaction": "Non è un movimento",
+			"unmatched": "Nessuna richiesta corrispondente"
+		},
+		"openPayment": "Apri il pagamento",
+		"openConfirmation": "Apri il link di conferma",
+		"readMessage": "Leggi il messaggio",
+		"untrusted": "Testo del messaggio così come è arrivato. Per confermare l'inoltro usa solo il pulsante qui sopra.",
+		"privacy": "Delle notifiche bancarie conserviamo solo mittente, oggetto ed esito, per 30 giorni. Il testo dei messaggi del provider resta 7 giorni.",
+		"unknownSender": "Mittente non riconosciuto"
+	},
+	"email": {
+		"subtitle": "Le email da cui sto.cash riceve le notifiche, ognuna con la sua casella.",
+		"connect": "Collega email",
+		"listTitle": "Email connesse",
+		"empty": "Nessuna email connessa. Connetti quella su cui ti scrive la banca: inoltrerà a sto.cash solo le notifiche di pagamento.",
+		"direct": "collegata direttamente",
+		"resume": "Riprendi",
+		"resumeFor": "Riprendi la configurazione di {address}",
+		"state": {
+			"Pending": "Da completare",
+			"Connected": "Connessa",
+			"Disconnected": "Scollegata"
+		},
+		"detailSubtitle": "L'indirizzo di inoltro, i conti collegati e la tua casella sto.cash.",
+		"back": "Torna alla posta",
+		"unfinished": "La configurazione di questa email non è finita: le notifiche non arrivano ancora.",
+		"addressTitle": "Indirizzo di inoltro",
+		"removeTitle": "Scollega",
+		"removeHint": "Toglie questa email, il rilevamento dei conti collegati e la sua casella. I pagamenti già registrati restano.",
+		"remove": "Scollega email",
+		"removeConfirm": "Poi cancella tu, nella tua posta, il filtro e l'indirizzo di inoltro: sto.cash non può farlo.",
+		"disconnectHint": "Revoca l'accesso in sola lettura dato su Google.",
+		"disconnect": "Scollega",
+		"disconnectConfirm": "L'accesso a Gmail viene revocato e cancellato.",
+		"keep": "No",
+		"accounts": "{count, plural, =0 {nessun conto} one {# conto} other {# conti}}",
+		"accountsTitle": "Conti collegati",
+		"linkAccount": "Collega un conto",
+		"noAccounts": "Nessun conto collegato a questa email. Collegalo dalla pagina del conto.",
+		"unlinkedHint": "Mittenti configurati prima che i conti esistessero, non collegati a nessun conto. Collegali attivando il rilevamento sul conto, o toglili.",
+		"removeSender": "Togli",
+		"removeSenderConfirm": "Poi togli tu questo mittente dal filtro della tua posta.",
+		"toolsTitle": "Strumenti",
+		"resendHint": "Invia di nuovo l'email di verifica, per controllare che inoltro e filtro funzionino ancora.",
+		"resend": "Invia email di verifica",
+		"generateTitle": "Genera filtro (facoltativo)",
+		"generateHint": "Se preferisci non scrivere il filtro a mano, eccone uno già pronto con i mittenti dei conti collegati.",
+		"generateEmpty": "Il filtro si può generare quando a questa email è collegato almeno un conto.",
+		"accountStatus": {
+			"setup": "Da completare",
+			"waiting": "In attesa della prima notifica",
+			"receiving": "Riceve notifiche",
+			"disconnected": "Scollegato"
+		}
+	},
+	"inboxPage": {
+		"title": "Posta",
+		"subtitle": "Le email collegate a sto.cash e tutto quello che inoltrano: cosa è arrivato e cosa ne è stato fatto.",
+		"filter": "Filtra per email",
+		"all": "Tutte",
+		"listTitle": "Email inoltrate",
+		"empty": "Ancora niente. Quello che inoltri a sto.cash compare qui entro pochi secondi.",
+		"connect": "Collega un'email"
+	},
+	"age": {
+		"minutes": "{count} min",
+		"hours": "{count} h",
+		"days": "{count} g"
 	}
 }

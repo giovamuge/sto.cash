@@ -59,7 +59,7 @@ public class UserSessionStoreTests
 		await store.AddAsync(issued.Session);
 
 		var later = Now.AddDays(3);
-		issued.Session.Slide(later, Idle);
+		issued.Session.Slide(later, Idle, TimeSpan.Zero);
 		await store.UpdateAsync(issued.Session);
 
 		var loaded = await store.FindByTokenHashAsync(issued.Session.TokenHash);

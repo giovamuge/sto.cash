@@ -6,6 +6,7 @@ using StoCash.Domain.Payouts;
 using StoCash.Domain.Profiles;
 using StoCash.Domain.Schedules;
 using StoCash.Infrastructure.Persistence.Configurations;
+using StoCash.Infrastructure.Persistence.Converters;
 
 namespace StoCash.Infrastructure.Persistence;
 
@@ -34,6 +35,15 @@ public sealed class StoCashDbContext(DbContextOptions<StoCashDbContext> options)
 	public DbSet<PaymentNotice> PaymentNotices => Set<PaymentNotice>();
 	public DbSet<PaymentSchedule> PaymentSchedules => Set<PaymentSchedule>();
 	public DbSet<MailboxCredential> MailboxCredentials => Set<MailboxCredential>();
+	public DbSet<InboxEntry> InboxEntries => Set<InboxEntry>();
+
+	/// <summary>
+	/// Every date is an instant stored as an integer (<see cref="UtcInstantConverter"/>),
+	/// by rule rather than column by column, so a new date column cannot be
+	/// the one that falls back to text and cannot be sorted in the database.
+	/// </summary>
+	protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+		configurationBuilder.Properties<DateTimeOffset>().HaveConversion<UtcInstantConverter>();
 
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
 	{
@@ -49,5 +59,6 @@ public sealed class StoCashDbContext(DbContextOptions<StoCashDbContext> options)
 		modelBuilder.ApplyConfiguration(new PaymentNoticeConfiguration());
 		modelBuilder.ApplyConfiguration(new PaymentScheduleConfiguration());
 		modelBuilder.ApplyConfiguration(new MailboxCredentialConfiguration());
+		modelBuilder.ApplyConfiguration(new InboxEntryConfiguration());
 	}
 }

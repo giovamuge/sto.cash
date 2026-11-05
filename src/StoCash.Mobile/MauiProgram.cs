@@ -115,7 +115,7 @@ public static partial class MauiProgram
 		Factory<PayoutAccountsScreen>(services);
 		Factory<PublicProfileScreen>(services);
 		Factory<ProfileEditPage>(services);
-		Factory<DetectionScreen>(services);
+		Factory<MailScreen>(services);
 		Factory<SettingsScreen>(services);
 		Factory<PaymentDetailScreen>(services);
 		Factory<ScheduleScreen>(services);

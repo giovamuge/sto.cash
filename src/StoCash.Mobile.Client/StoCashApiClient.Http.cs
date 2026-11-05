@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
+using StoCash.Mobile.Client.Contracts;
 
 namespace StoCash.Mobile.Client;
 
@@ -20,6 +21,25 @@ public sealed partial class StoCashApiClient
 		var message = await SendAsync(HttpMethod.Get, path, null, true, cancellationToken)
 			.ConfigureAwait(false);
 		return await ReadAsync(message, response, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <summary>
+	/// A list the API pages by keyset: the body is the array, and the cursor
+	/// for the following page travels in <c>X-Next-Cursor</c>.
+	/// </summary>
+	private async Task<Page<T>> GetPageAsync<T>(
+		string path,
+		JsonTypeInfo<IReadOnlyList<T>> response,
+		CancellationToken cancellationToken
+	)
+	{
+		using var message = await SendAsync(HttpMethod.Get, path, null, true, cancellationToken)
+			.ConfigureAwait(false);
+		var next = message.Headers.TryGetValues("X-Next-Cursor", out var values)
+			? values.FirstOrDefault()
+			: null;
+		var items = await ReadAsync(message, response, cancellationToken).ConfigureAwait(false);
+		return new Page<T>(items, next);
 	}
 
 	private async Task<TResponse> WriteAsync<TRequest, TResponse>(
@@ -68,7 +88,8 @@ public sealed partial class StoCashApiClient
 	}
 
 	/// <summary>
-	/// Reads <c>{"error": "..."}</c> from a refusal. Anything else — a proxy's
+	/// Reads the problem document (<c>application/problem+json</c>) of a
+	/// refusal: its <c>code</c> and <c>detail</c>. Anything else — a proxy's
 	/// HTML page, an empty body — is simply no reason, never a crash.
 	/// </summary>
 	private static async Task EnsureSuccessAsync(
@@ -81,7 +102,8 @@ public sealed partial class StoCashApiClient
 			return;
 		}
 
-		string? error = null;
+		string? code = null;
+		string? detail = null;
 		try
 		{
 			var text = await response
@@ -90,13 +112,10 @@ public sealed partial class StoCashApiClient
 			if (text.Length is > 0 and < 4096)
 			{
 				using var document = JsonDocument.Parse(text);
-				if (
-					document.RootElement.ValueKind == JsonValueKind.Object
-					&& document.RootElement.TryGetProperty("error", out var value)
-					&& value.ValueKind == JsonValueKind.String
-				)
+				if (document.RootElement.ValueKind == JsonValueKind.Object)
 				{
-					error = value.GetString();
+					code = StringMember(document.RootElement, "code");
+					detail = StringMember(document.RootElement, "detail");
 				}
 			}
 		}
@@ -105,6 +124,11 @@ public sealed partial class StoCashApiClient
 			// Not JSON: no reason to report.
 		}
 
-		throw new ApiException(response.StatusCode, error);
+		throw new ApiException(response.StatusCode, code, detail);
 	}
+
+	private static string? StringMember(JsonElement element, string name) =>
+		element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+			? value.GetString()
+			: null;
 }

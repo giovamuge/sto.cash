@@ -22,6 +22,12 @@
       LogicalName="StoCash.Mobile.Client.abi.json"
       Link="Rules\abi.json"
     />
+    <!-- The console's bank catalog: one file, so both offer the same banks. -->
+    <EmbeddedResource
+      Include="..\..\web\lib\banks\catalog.json"
+      LogicalName="StoCash.Mobile.Client.bank-catalog.json"
+      Link="Rules\bank-catalog.json"
+    />
     <!-- The console's messages, so the phone says what the console says. -->
     <EmbeddedResource
       Include="..\..\web\messages\it.json"

@@ -92,13 +92,20 @@ public static partial class EmailFieldMatcher
 	/// <summary>
 	/// Internal whitespace in the label becomes \s* so it still matches after
 	/// IBAN matching strips spaces from the source text.
+	///
+	/// Non-backtracking: the label is the owner's and the text an attacker's,
+	/// so the match must be linear in the text whatever the two contain. The
+	/// patterns use nothing that engine lacks (no lookaround, no backreference).
 	/// </summary>
 	private static Regex BuildLabelRegex(string label, string valuePattern)
 	{
 		var parts = label.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 		var escaped = string.Join(@"\s*", parts.Select(Regex.Escape));
 
-		return new Regex($@"{escaped}:?\s*{valuePattern}", RegexOptions.CultureInvariant);
+		return new Regex(
+			$@"{escaped}:?\s*{valuePattern}",
+			RegexOptions.CultureInvariant | RegexOptions.NonBacktracking
+		);
 	}
 
 	[GeneratedRegex(@"(?<token>PAY-?[0-9A-HJKMNPQRSTVWXYZ]{8})")]

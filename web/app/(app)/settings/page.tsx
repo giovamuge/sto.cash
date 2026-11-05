@@ -1,11 +1,18 @@
-import { getFormatter, getTranslations } from "next-intl/server"
+import { getTranslations } from "next-intl/server"
 
+import {
+	EmptyState,
+	SectionNote,
+	SectionRow,
+} from "@/components/ui/section-parts"
+import { DateTime } from "@/components/date-time"
 import { SubmitButton } from "@/components/submit-button"
 import {
 	deleteAccountAction,
 	signOutAction,
 	signOutEverywhereAction,
 } from "@/app/(app)/actions"
+import { ActionForm } from "@/components/action-form"
 import { ConfirmSubmit } from "@/components/confirm-submit"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { revokeApiKeyAction } from "@/app/(app)/settings/actions"
@@ -22,7 +29,7 @@ import { me } from "@/lib/api/auth"
 
 export default async function SettingsPage() {
 	const t = await getTranslations("settings")
-	const format = await getFormatter()
+	const common = await getTranslations("common")
 
 	const [user, keys, payoutAccounts] = await Promise.all([
 		me(),
@@ -58,7 +65,11 @@ export default async function SettingsPage() {
 				>
 					<ProfileForm user={user} />
 
-					<div className="flex flex-wrap items-center gap-3 border-t-2 border-dashed border-paper-400 bg-paper-200 p-4">
+					<SectionNote
+						as="div"
+						inset
+						className="flex flex-wrap items-center gap-3"
+					>
 						<LanguageSwitcher />
 						<span className="flex-1" />
 						<form action={signOutAction}>
@@ -71,7 +82,7 @@ export default async function SettingsPage() {
 								{t("signOutEverywhere")}
 							</SubmitButton>
 						</form>
-					</div>
+					</SectionNote>
 				</Section>
 
 				<PayoutPreview accounts={payoutAccounts} />
@@ -84,20 +95,27 @@ export default async function SettingsPage() {
 						</span>
 					}
 				>
-					<p className="border-b border-paper-300 px-4 py-3 text-xs text-ink-700">
+					<SectionRow
+						as="p"
+						className="text-xs text-ink-700"
+					>
 						{t("apiKeys.hint")}
-					</p>
+					</SectionRow>
 
 					{keys.length === 0 ? (
-						<p className="border-b border-paper-300 px-4 py-6 text-center text-xs text-ink-600">
+						<EmptyState
+							compact
+							className="border-b border-paper-300"
+						>
 							{t("apiKeys.empty")}
-						</p>
+						</EmptyState>
 					) : (
 						<ul>
 							{keys.map((key) => (
-								<li
+								<SectionRow
+									as="li"
 									key={key.id}
-									className="grid items-center gap-4 border-b border-paper-300 px-4 py-3 text-xs sm:grid-cols-[1fr_130px_130px_100px]"
+									className="grid items-center gap-4 text-xs sm:grid-cols-[1fr_130px_130px_100px]"
 								>
 									<span>
 										<span className="font-bold">
@@ -109,24 +127,21 @@ export default async function SettingsPage() {
 									</span>
 									<span className="text-xs text-ink-600">
 										{t("apiKeys.created")}{" "}
-										{format.dateTime(
-											new Date(key.createdAt),
-											{ dateStyle: "medium" },
-										)}
+										<DateTime
+											value={key.createdAt}
+											style="medium"
+										/>
 									</span>
 									<span className="text-xs text-ink-600">
 										{t("apiKeys.lastUsed")}{" "}
-										{key.lastUsedAt
-											? format.dateTime(
-													new Date(
-														key.lastUsedAt,
-													),
-													{
-														dateStyle:
-															"medium",
-													},
-												)
-											: t("apiKeys.never")}
+										{key.lastUsedAt ? (
+											<DateTime
+												value={key.lastUsedAt}
+												style="medium"
+											/>
+										) : (
+											t("apiKeys.never")
+										)}
 									</span>
 									{key.revokedAt ? (
 										<Badge className="bg-ink text-paper-100">
@@ -135,7 +150,7 @@ export default async function SettingsPage() {
 											).toUpperCase()}
 										</Badge>
 									) : (
-										<form
+										<ActionForm
 											action={
 												revokeApiKeyAction
 											}
@@ -148,13 +163,22 @@ export default async function SettingsPage() {
 											<SubmitButton
 												variant="outline"
 												size="xs"
+												aria-label={common(
+													"named",
+													{
+														label: t(
+															"apiKeys.revoke",
+														),
+														name: key.name,
+													},
+												)}
 												className="hover:border-ember-600 hover:bg-ember-600 hover:text-paper-50"
 											>
 												{t("apiKeys.revoke")}
 											</SubmitButton>
-										</form>
+										</ActionForm>
 									)}
-								</li>
+								</SectionRow>
 							))}
 						</ul>
 					)}

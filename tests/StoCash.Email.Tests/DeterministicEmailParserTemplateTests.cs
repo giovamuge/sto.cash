@@ -14,7 +14,6 @@ public class DeterministicEmailParserTemplateTests
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Manual,
-			"VRFYX7K29Q4M",
 			ReceivedAt
 		);
 		var instant = ExtractionTemplate.Create(
@@ -43,8 +42,14 @@ public class DeterministicEmailParserTemplateTests
 			ReceivedAt
 		);
 
-		var instantNotification = _parser.Parse(instantMessage, source, [instant, sepa]);
-		var sepaNotification = _parser.Parse(sepaMessage, source, [instant, sepa]);
+		var instantNotification = _parser.Parse(
+			instantMessage,
+			NotificationSourceMatch.Of(source, [instant, sepa])
+		);
+		var sepaNotification = _parser.Parse(
+			sepaMessage,
+			NotificationSourceMatch.Of(source, [instant, sepa])
+		);
 
 		Assert.NotNull(instantNotification);
 		Assert.Equal(42.50m, instantNotification.Amount);
@@ -61,7 +66,6 @@ public class DeterministicEmailParserTemplateTests
 			"N26",
 			"@n26.com",
 			FilterFormat.Manual,
-			"VRFYX7K29Q4M",
 			ReceivedAt,
 			amountLabel: "Importo"
 		);
@@ -79,7 +83,7 @@ public class DeterministicEmailParserTemplateTests
 			ReceivedAt
 		);
 
-		var notification = _parser.Parse(message, source, [template]);
+		var notification = _parser.Parse(message, NotificationSourceMatch.Of(source, [template]));
 
 		Assert.NotNull(notification);
 		Assert.Equal(5.00m, notification.Amount);
@@ -94,7 +98,6 @@ public class DeterministicEmailParserTemplateTests
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Manual,
-			"VRFYX7K29Q4M",
 			ReceivedAt
 		);
 		var amountTemplate = ExtractionTemplate.Create(
@@ -117,7 +120,10 @@ public class DeterministicEmailParserTemplateTests
 			ReceivedAt
 		);
 
-		var notification = _parser.Parse(message, source, [amountTemplate, ibanTemplate]);
+		var notification = _parser.Parse(
+			message,
+			NotificationSourceMatch.Of(source, [amountTemplate, ibanTemplate])
+		);
 
 		Assert.NotNull(notification);
 		Assert.Equal(42.50m, notification.Amount);

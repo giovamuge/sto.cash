@@ -9,12 +9,17 @@ using StoCash.Mobile.ViewModels;
 namespace StoCash.Mobile.Views;
 
 /// <summary>
-/// Connecting a bank, one step per screenful, in the order Google imposes. The
-/// steps that wait on something outside the phone — Google's code arriving, a
+/// Connecting an email, one step per screenful: the email, Google's
+/// confirmation, the owner's own filter, the probe. Accounts are linked to the
+/// email afterwards, each from its own screen. The steps
+/// that wait on something outside the phone — Google's message arriving, a
 /// probe coming back — re-read the server every few seconds while visible, so
 /// the next step appears on its own.
 /// </summary>
-internal sealed partial class ConnectScreen(ConnectViewModel model) : Screen
+internal sealed partial class ConnectScreen(
+	ConnectViewModel model,
+	Func<PaymentDetailScreen> payment
+) : Screen
 {
 	private readonly ContentView _body = new();
 	private bool _visible;
@@ -22,11 +27,11 @@ internal sealed partial class ConnectScreen(ConnectViewModel model) : Screen
 	/// <summary>The step last drawn, so a change of step slides and a reload does not.</summary>
 	private ConnectStep? _drawn;
 
-	protected override string? Heading => Strings.Web("banks.connect");
+	protected override string? Heading => Strings.Web("email.connect");
 
 	/// <summary>Called by whoever pushes the screen, before it appears.</summary>
-	internal void Start(Guid? sourceId = null, Guid? mailboxId = null, Guid? accountId = null) =>
-		model.Reset(sourceId, mailboxId, accountId);
+	internal void Start(Guid? mailboxId = null, Guid? accountId = null) =>
+		model.Reset(mailboxId, accountId);
 
 	protected override View Build() =>
 		new ScrollView
@@ -57,7 +62,11 @@ internal sealed partial class ConnectScreen(ConnectViewModel model) : Screen
 		}
 
 		var waiting =
-			(model.Step == ConnectStep.Forward && model.Mailbox?.ForwardingConfirmationCode is null)
+			(
+				model.Step == ConnectStep.Forward
+				&& model.Mailbox
+					is { ForwardingConfirmationCode: null, ForwardingConfirmationUrl: null }
+			)
 			|| model.Step == ConnectStep.Verify;
 
 		if (waiting)
@@ -123,7 +132,6 @@ internal sealed partial class ConnectScreen(ConnectViewModel model) : Screen
 			{
 				ConnectStep.Email => EmailStep(),
 				ConnectStep.Forward => ForwardStep(),
-				ConnectStep.Bank => BankStep(),
 				ConnectStep.Filter => FilterStep(),
 				ConnectStep.Verify => VerifyStep(),
 				_ => DoneStep(),

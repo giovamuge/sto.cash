@@ -3,6 +3,7 @@ import "server-only"
 import { cookies } from "next/headers"
 
 import { callerHeaders } from "@/lib/api/caller"
+import { apiUrl } from "@/lib/api/url"
 import { SESSION_COOKIE } from "@/lib/session"
 
 /**
@@ -21,9 +22,6 @@ import { SESSION_COOKIE } from "@/lib/session"
  * go through a Server Action. That is the intended shape anyway: it keeps the
  * client bundle small, which is what matters on a small VPS.
  */
-
-const BASE_URL =
-	process.env.STOCASH_API_URL ?? "http://localhost:5145"
 
 /**
  * The API could not be reached at all — refused, unresolved, timed out.
@@ -48,13 +46,26 @@ export class ApiUnavailableError extends Error {
 	}
 }
 
+/** The code of the problem the API answers with when an action needs a verified address. */
+export const EMAIL_NOT_VERIFIED = "email_not_verified"
+
 export class ApiError extends Error {
 	constructor(
 		readonly status: number,
 		readonly detail: string | null,
+		/**
+		 * The problem's stable machine-readable `code` (snake_case, never
+		 * reworded): branch on this, never on `detail`.
+		 */
+		readonly code: string | null = null,
 	) {
 		super(detail ?? `StoCash API returned ${status}`)
 		this.name = "ApiError"
+	}
+
+	/** Creating requests and accounts takes a verified address. */
+	get isEmailNotVerified() {
+		return this.status === 403 && this.code === EMAIL_NOT_VERIFIED
 	}
 
 	get isUnauthorized() {
@@ -93,6 +104,29 @@ export async function apiFetch<T>(
 	path: string,
 	options: RequestOptions = {},
 ): Promise<T> {
+	return (await apiRequest<T>(path, options)).data
+}
+
+/** One page of a list, and where the next one starts (null on the last). */
+export type Page<T> = { items: T[]; next: string | null }
+
+/**
+ * A list the API pages by keyset: the body is still the array, and the cursor
+ * for the following page travels in `X-Next-Cursor`. A page is always asked
+ * for with a limit — without one the API returns the whole list.
+ */
+export async function apiFetchPage<T>(
+	path: string,
+	options: RequestOptions = {},
+): Promise<Page<T>> {
+	const { data, headers } = await apiRequest<T[]>(path, options)
+	return { items: data ?? [], next: headers.get("X-Next-Cursor") }
+}
+
+async function apiRequest<T>(
+	path: string,
+	options: RequestOptions,
+): Promise<{ data: T; headers: Headers }> {
 	const headers: Record<string, string> = await callerHeaders()
 
 	if (options.binary !== undefined) {
@@ -108,7 +142,7 @@ export async function apiFetch<T>(
 		}
 	}
 
-	const url = `${BASE_URL}${path}`
+	const url = apiUrl(path)
 
 	let response: Response
 	try {
@@ -128,23 +162,27 @@ export async function apiFetch<T>(
 	}
 
 	if (!response.ok) {
-		throw new ApiError(response.status, await readError(response))
+		const { detail, code } = await readError(response)
+		throw new ApiError(response.status, detail, code)
 	}
 
 	// 204 and empty bodies are normal for sign-out and revoke.
 	if (response.status === 204) {
-		return undefined as T
+		return { data: undefined as T, headers: response.headers }
 	}
 
 	const text = await response.text()
 	if (text.length === 0) {
-		return undefined as T
+		return { data: undefined as T, headers: response.headers }
 	}
 
 	// A mail filter comes back as XML or plain text, not JSON. Parsing it
 	// anyway threw, and every caller swallowed that into "no filter".
 	const type = response.headers.get("content-type") ?? ""
-	return (type.includes("json") ? JSON.parse(text) : text) as T
+	return {
+		data: (type.includes("json") ? JSON.parse(text) : text) as T,
+		headers: response.headers,
+	}
 }
 
 /**
@@ -156,7 +194,7 @@ export async function apiFetchBytes(
 ): Promise<{ data: Uint8Array; type: string } | null> {
 	const token = await bearer()
 	try {
-		const response = await fetch(`${BASE_URL}${path}`, {
+		const response = await fetch(apiUrl(path), {
 			headers: {
 				...(await callerHeaders()),
 				...(token
@@ -178,17 +216,28 @@ export async function apiFetchBytes(
 }
 
 /**
- * The API reports expected failures as `{ "error": "..." }`. Anything else —
- * an HTML error page from a proxy, an empty body — must not crash the parse,
- * so it degrades to null and the caller shows a generic message.
+ * The API reports every refusal as a problem document (RFC 9457,
+ * `application/problem+json`): `detail` is human text, `code` the stable
+ * machine-readable reason. Anything else — an HTML error page from a proxy,
+ * an empty body — must not crash the parse, so it degrades to nulls and the
+ * caller shows a generic message.
  */
-async function readError(response: Response): Promise<string | null> {
+async function readError(
+	response: Response,
+): Promise<{ detail: string | null; code: string | null }> {
 	try {
 		const payload = await response.json()
-		return typeof payload?.error === "string"
-			? payload.error
-			: null
+		return {
+			detail:
+				typeof payload?.detail === "string"
+					? payload.detail
+					: typeof payload?.title === "string"
+						? payload.title
+						: null,
+			code:
+				typeof payload?.code === "string" ? payload.code : null,
+		}
 	} catch {
-		return null
+		return { detail: null, code: null }
 	}
 }

@@ -28,8 +28,8 @@ export const SESSION_COOKIE = "stocash_session"
  * gives up with ERR_TOO_MANY_REDIRECTS. The login page becomes unreachable
  * precisely when it is the only page that would help.
  *
- * The stale cookie is left in place; it is already worthless, and signing in
- * overwrites it.
+ * The proxy deletes the stale cookie when it sees this marker, so the visitor
+ * is signed out from then on — and can reach sign-up, not only sign-in.
  */
 export const SESSION_EXPIRED = "expired"
 
@@ -50,9 +50,4 @@ export async function startSession(token: string) {
 export async function endSession() {
 	const store = await cookies()
 	store.delete(SESSION_COOKIE)
-}
-
-export async function hasSession(): Promise<boolean> {
-	const store = await cookies()
-	return store.has(SESSION_COOKIE)
 }

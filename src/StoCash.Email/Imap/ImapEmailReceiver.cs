@@ -7,6 +7,7 @@ using StoCash.Application.Abstractions;
 using StoCash.Application.Messaging;
 using StoCash.Application.NotificationSources;
 using StoCash.Email.Configuration;
+using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Email.Imap;
 
@@ -19,10 +20,12 @@ namespace StoCash.Email.Imap;
 /// or directly — either way it is just IMAP mail to poll.
 ///
 /// Messages are never marked \Seen: a single MailboxCheckpoint row per folder
-/// tracks only the highest UID processed so far. A UID advances the checkpoint
-/// only after its message has been handled, so a failed cycle naturally
-/// retries. Each cycle searches only UIDs above the checkpoint, so cost stays
-/// proportional to new mail rather than mailbox history.
+/// tracks only the highest UID processed so far. A cycle only reads: the
+/// checkpoint moves when the runner acknowledges the batch, past the messages
+/// it actually processed and no further, so a stop or a fault mid-batch leaves
+/// the rest to be read again. Each cycle searches only UIDs above the
+/// checkpoint, so cost stays proportional to new mail rather than mailbox
+/// history.
 ///
 /// Registered as a singleton (it owns the persistent connection), so each
 /// cycle opens its own short-lived DI scope for the scoped DbContext work.
@@ -38,19 +41,24 @@ public sealed partial class ImapEmailReceiver(
 	ILogger<ImapEmailReceiver> logger
 ) : IMailboxEmailReceiver
 {
-	public Task<IReadOnlyList<EmailMessage>> ReceiveNewMessagesAsync(
+	public Task<ReceivedBatch> ReceiveNewMessagesAsync(
+		CycleScope scope,
 		CancellationToken cancellationToken = default
-	) => connectionManager.ExecuteAsync(ReceiveFromAsync, cancellationToken);
+	) =>
+		connectionManager.ExecuteAsync(
+			(client, token) => ReceiveFromAsync(client, scope, token),
+			cancellationToken
+		);
 
-	private async Task<IReadOnlyList<EmailMessage>> ReceiveFromAsync(
+	private async Task<ReceivedBatch> ReceiveFromAsync(
 		ImapClient client,
+		CycleScope cycleScope,
 		CancellationToken cancellationToken
 	)
 	{
 		var folder = await OpenFolderAsync(client, cancellationToken);
 
 		using var services = scopeFactory.CreateScope();
-		var scopeLoader = services.ServiceProvider.GetRequiredService<NotificationSourceResolver>();
 		var checkpoints = services.ServiceProvider.GetRequiredService<MailboxCheckpointStore>();
 
 		var uidValidity = folder.UidValidity;
@@ -67,7 +75,7 @@ public sealed partial class ImapEmailReceiver(
 				folder.FullName,
 				tipUid
 			);
-			return [];
+			return ReceivedBatch.Empty;
 		}
 
 		if (checkpoint.UidValidity != uidValidity)
@@ -78,13 +86,12 @@ public sealed partial class ImapEmailReceiver(
 				folder.FullName,
 				tipUid
 			);
-			return [];
+			return ReceivedBatch.Empty;
 		}
 
 		return await FetchNewMessagesAsync(
 			folder,
-			scopeLoader,
-			checkpoints,
+			cycleScope,
 			uidValidity,
 			checkpoint.LastProcessedUid,
 			tipUid,

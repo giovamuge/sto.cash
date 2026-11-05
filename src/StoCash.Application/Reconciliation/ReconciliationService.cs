@@ -34,8 +34,6 @@ namespace StoCash.Application.Reconciliation;
 public sealed partial class ReconciliationService(
 	StoCashDbContext dbContext,
 	PaymentCandidateResolver candidateResolver,
-	PaymentCallbackNotifier callbackNotifier,
-	TimeProvider timeProvider,
 	IOptions<ReconciliationOptions> options,
 	IOptions<DeploymentOptions> deploymentOptions
 )

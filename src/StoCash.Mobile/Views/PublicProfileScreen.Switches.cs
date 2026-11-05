@@ -21,7 +21,7 @@ internal sealed partial class PublicProfileScreen
 					null,
 					profile.IsPublished ? null : Strings.Web("profile.visibleOff"),
 					Rows.Toggle(
-						Strings.Web("profile.visible"),
+						Strings.Web("link.published"),
 						profile.IsPublished,
 						on => _ = ApplyAsync(model.SetVisibleAsync(on))
 					)
@@ -30,13 +30,13 @@ internal sealed partial class PublicProfileScreen
 					null,
 					profile.RequiresPasscode ? Strings.Web("profile.protectOn") : null,
 					Rows.Toggle(
-						Strings.Web("profile.protect"),
+						Strings.Web("link.passcode.protect"),
 						profile.RequiresPasscode,
 						on => _ = (on ? SetCodeAsync() : RemoveCodeAsync())
 					),
 					profile.RequiresPasscode
 						? Rows.Row(
-							Strings.Web("profile.changeCode"),
+							Strings.Web("link.passcode.change"),
 							tapped: () => _ = SetCodeAsync()
 						)
 						: null
@@ -64,7 +64,7 @@ internal sealed partial class PublicProfileScreen
 
 		if (code.Length != 6 || !code.All(char.IsAsciiDigit))
 		{
-			await DisplayAlertAsync(Strings.Web("profile.codeInvalid"), null, "OK");
+			await DisplayAlertAsync(Strings.Web("link.errors.passcode"), null, "OK");
 			Render();
 			return;
 		}
@@ -74,7 +74,7 @@ internal sealed partial class PublicProfileScreen
 
 	private async Task RemoveCodeAsync()
 	{
-		var remove = Strings.Web("profile.removeCode");
+		var remove = Strings.Web("link.passcode.remove");
 		var choice = await DisplayActionSheetAsync(
 			Strings.Web("profile.removeCodeConfirm"),
 			Strings.Web("common.cancel"),

@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 namespace StoCash.Application.Tests;
@@ -25,8 +24,7 @@ public class NotificationSourceServiceCreateTests : IDisposable
 		new(
 			_database.Context,
 			_timeProvider,
-			new VerificationProbeSender(_emailSender, NullLogger<VerificationProbeSender>.Instance),
-			TestMailboxes.Service(_database.Context, _timeProvider, mode),
+			TestMailboxes.Service(_database.Context, _timeProvider, mode, _emailSender),
 			Options.Create(new DeploymentOptions { Mode = mode })
 		);
 
@@ -51,7 +49,6 @@ public class NotificationSourceServiceCreateTests : IDisposable
 		Assert.NotNull(stored);
 		Assert.Equal(EmailConnectionState.Pending, stored.State);
 		Assert.Equal(_mailboxId, stored.ConnectedMailboxId);
-		Assert.StartsWith("VRFY", stored.VerificationCode);
 		Assert.Empty(_emailSender.SentMessages);
 	}
 
@@ -107,6 +104,33 @@ public class NotificationSourceServiceCreateTests : IDisposable
 		Assert.Equal(EmailConnectionState.Connected, stored.State);
 		Assert.NotNull(stored.VerifiedAt);
 		Assert.Empty(_emailSender.SentMessages);
+	}
+
+	/// <summary>
+	/// A second account at the same bank shares the source: two sources with
+	/// one sender on one mailbox could not be told apart by matching.
+	/// </summary>
+	[Fact]
+	public async Task CreateAsync_ForASenderAlreadyOnTheMailbox_ReturnsTheExistingSource()
+	{
+		var first = await _sut.CreateAsync(
+			Owner,
+			_mailboxId,
+			"Fineco",
+			"@finecobank.com",
+			FilterFormat.Gmail
+		);
+
+		var second = await _sut.CreateAsync(
+			Owner,
+			_mailboxId,
+			"Fineco 2",
+			" @finecobank.com ",
+			FilterFormat.Gmail
+		);
+
+		Assert.Equal(first.Id, second.Id);
+		Assert.Single(_database.Context.NotificationSources);
 	}
 
 	public void Dispose() => _database.Dispose();

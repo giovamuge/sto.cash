@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using StoCash.Application.Validation;
 using StoCash.Domain.Notifications;
 using StoCash.Infrastructure.Persistence;
 
@@ -12,6 +13,18 @@ namespace StoCash.Application.NotificationSources;
 /// </summary>
 public sealed class ExtractionTemplateService(StoCashDbContext dbContext, TimeProvider timeProvider)
 {
+	/// <summary>The same, with input a domain guard refuses returned as a result instead of thrown.</summary>
+	public Task<Validated<ExtractionTemplate?>> TryCreateAsync(
+		Guid ownerUserId,
+		Guid notificationSourceId,
+		string name,
+		string bodyText,
+		CancellationToken cancellationToken = default
+	) =>
+		Validated.RunAsync(() =>
+			CreateAsync(ownerUserId, notificationSourceId, name, bodyText, cancellationToken)
+		);
+
 	/// <summary>
 	/// The owner is part of every lookup: a template hangs off a notification
 	/// source, so reaching one means proving the source is yours. Otherwise a
@@ -51,28 +64,23 @@ public sealed class ExtractionTemplateService(StoCashDbContext dbContext, TimePr
 		return template;
 	}
 
-	/// <summary>
-	/// Orders client-side: SQLite/EF Core cannot translate ORDER BY on a
-	/// DateTimeOffset column server-side (the same limitation worked around
-	/// for range comparisons in PaymentCandidateResolver).
-	/// </summary>
+	/// <summary>The templates of one of the owner's sources, oldest first.</summary>
 	public async Task<IReadOnlyList<ExtractionTemplate>> ListAsync(
 		Guid ownerUserId,
 		Guid notificationSourceId,
 		CancellationToken cancellationToken = default
 	)
 	{
-		var templates = await dbContext
+		return await dbContext
 			.ExtractionTemplates.Where(template =>
 				template.NotificationSourceId == notificationSourceId
 				&& dbContext.NotificationSources.Any(source =>
 					source.Id == notificationSourceId && source.OwnerUserId == ownerUserId
 				)
 			)
+			.OrderBy(template => template.CreatedAt)
+			.ThenBy(template => template.Id)
 			.ToListAsync(cancellationToken);
-
-		templates.Sort(static (left, right) => left.CreatedAt.CompareTo(right.CreatedAt));
-		return templates;
 	}
 
 	public async Task<bool> DeleteAsync(

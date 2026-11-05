@@ -13,7 +13,7 @@ public sealed class CollectionTests(StoCashHostFactory factory) : IClassFixture<
 	public async Task A_request_with_a_due_date_stays_payable_past_it_and_can_be_marked_paid()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 		var due = Today.AddDays(40);
 
 		var created = await SendAsync(
@@ -57,7 +57,7 @@ public sealed class CollectionTests(StoCashHostFactory factory) : IClassFixture<
 	public async Task A_schedule_starting_soon_issues_its_first_instalment_at_once()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 
 		var created = await SendAsync(
 			client,

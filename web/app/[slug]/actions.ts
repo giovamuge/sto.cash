@@ -1,15 +1,16 @@
 "use server"
 
 import { cookies } from "next/headers"
-import { redirect } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 
 import {
 	profileCookieName,
 	unlockProfile,
 } from "@/lib/api/public-profile"
+import { isSlug } from "@/lib/link/slug"
 
 export type UnlockState = {
-	error?: "wrong" | "locked" | "unavailable"
+	error?: "invalid" | "wrong" | "locked" | "unavailable"
 }
 
 /**
@@ -22,10 +23,20 @@ export async function unlockAction(
 	_previous: UnlockState,
 	formData: FormData,
 ): Promise<UnlockState> {
+	// The slug becomes a cookie path and a URL, so one that cannot name a
+	// profile is a page that does not exist, not a request to forward.
+	if (!isSlug(slug)) {
+		notFound()
+	}
+
 	const passcode = String(formData.get("passcode") ?? "").replace(
 		/\D/g,
 		"",
 	)
+	if (!/^\d{6}$/.test(passcode)) {
+		return { error: "invalid" }
+	}
+
 	const result = await unlockProfile(slug, passcode)
 
 	if (result.kind !== "ok") {

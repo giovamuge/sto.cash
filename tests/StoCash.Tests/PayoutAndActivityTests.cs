@@ -37,7 +37,7 @@ public sealed class PayoutAndActivityTests(StoCashHostFactory factory)
 	public async Task The_first_payout_account_becomes_the_default()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 
 		var created = await CreateAccountAsync(
 			client,
@@ -61,7 +61,7 @@ public sealed class PayoutAndActivityTests(StoCashHostFactory factory)
 	public async Task An_account_with_no_way_to_be_paid_is_refused()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 
 		var response = await CreateAccountAsync(client, session, new { displayName = "Empty" });
 
@@ -76,7 +76,7 @@ public sealed class PayoutAndActivityTests(StoCashHostFactory factory)
 	public async Task The_payer_sees_the_payee_details_they_need()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 		await CreateAccountAsync(
 			client,
 			session,
@@ -107,7 +107,7 @@ public sealed class PayoutAndActivityTests(StoCashHostFactory factory)
 	public async Task The_payee_block_leaks_no_owner_bookkeeping()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 		await CreateAccountAsync(
 			client,
 			session,
@@ -130,7 +130,7 @@ public sealed class PayoutAndActivityTests(StoCashHostFactory factory)
 	public async Task A_payment_with_no_configured_account_still_shows_the_amount()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 		var payment = await CreatePaymentAsync(client, session);
 
 		var view = await client.GetFromJsonAsync<PublicPayload>($"/pay/{payment.Token}");
@@ -143,7 +143,7 @@ public sealed class PayoutAndActivityTests(StoCashHostFactory factory)
 	public async Task Activity_recorded_by_the_payer_is_read_back_by_the_owner()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 		var payment = await CreatePaymentAsync(client, session);
 
 		// Anonymous writes, exactly as the payer's browser would.
@@ -176,7 +176,7 @@ public sealed class PayoutAndActivityTests(StoCashHostFactory factory)
 	public async Task Recording_activity_never_changes_the_payment()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 		var payment = await CreatePaymentAsync(client, session);
 
 		await client.PostAsJsonAsync($"/pay/{payment.Token}/events", new { kind = "Opened" });
@@ -190,10 +190,10 @@ public sealed class PayoutAndActivityTests(StoCashHostFactory factory)
 	public async Task Activity_for_someone_elses_payment_is_not_found()
 	{
 		var client = factory.CreateClient();
-		var owner = await SignedInSessionAsync(client);
+		var owner = await SignedInSessionAsync(client, factory);
 		var payment = await CreatePaymentAsync(client, owner);
 
-		var stranger = await SignedInSessionAsync(client);
+		var stranger = await SignedInSessionAsync(client, factory);
 		var response = await SendAsync(
 			client,
 			HttpMethod.Get,

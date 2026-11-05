@@ -1,41 +1,29 @@
 namespace StoCash.Benchmarks;
 
 /// <summary>
-/// Asserts that each reconciliation benchmark reaches the branch its name
-/// claims, before anyone reads a number off it.
+/// Asserts that each benchmark reaches the branch its name claims, before
+/// anyone reads a number off it.
 ///
 /// This is the failure a benchmark cannot report on its own: if the seeded
-/// data does not actually make "tokenless, ranked" rank anything, the harness
-/// still produces a clean timing — of the wrong code. Run with `-- --check`.
+/// data does not actually make "tokenless, ranked" rank anything, or an
+/// "UPDATE" benchmark never writes, the harness still produces a clean timing
+/// — of the wrong code. Run with `-- --check`. One partial per benchmark
+/// group, so adding a group adds a file here rather than growing this one.
 /// </summary>
-internal static class BenchmarkSanityCheck
+internal static partial class BenchmarkSanityCheck
 {
 	public static async Task<int> RunAsync()
 	{
 		var failures = 0;
 
-		foreach (var pending in new[] { 1, 10, 100 })
-		{
-			var benchmarks = new ReconciliationBenchmarks { PendingPayments = pending };
-			failures += await CheckAsync(
-				benchmarks,
-				$"token match, {pending} pending",
-				b => b.ByToken(),
-				ReconciliationOutcome.Matched
-			);
-			failures += await CheckAsync(
-				benchmarks,
-				$"tokenless ranked, {pending} pending",
-				b => b.TokenlessRanked(),
-				ReconciliationOutcome.Matched
-			);
-			failures += await CheckAsync(
-				benchmarks,
-				$"tokenless ambiguous, {pending} pending",
-				b => b.TokenlessAmbiguous(),
-				pending == 1 ? ReconciliationOutcome.Matched : ReconciliationOutcome.Ambiguous
-			);
-		}
+		failures += await CheckReconciliationAsync();
+		failures += await CheckAuthenticationAsync();
+		failures += await CheckIngestionAsync();
+		failures += await CheckRelayAsync();
+		failures += await CheckHtmlAsync();
+		failures += CheckConfigured();
+		failures += await CheckPayerPageAsync();
+		failures += CheckJson();
 
 		Console.WriteLine(
 			failures == 0
@@ -46,24 +34,10 @@ internal static class BenchmarkSanityCheck
 		return failures;
 	}
 
-	private static async Task<int> CheckAsync(
-		ReconciliationBenchmarks benchmarks,
-		string what,
-		Func<ReconciliationBenchmarks, Task<ReconciliationResult>> run,
-		ReconciliationOutcome expected
-	)
+	/// <summary>One line per assertion, and the number to add to the failure count.</summary>
+	private static int Report(bool ok, string what, string observed)
 	{
-		benchmarks.Seed();
-		try
-		{
-			var outcome = (await run(benchmarks)).Outcome;
-			var ok = outcome == expected;
-			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {what, -38} -> {outcome}");
-			return ok ? 0 : 1;
-		}
-		finally
-		{
-			benchmarks.Drop();
-		}
+		Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {what, -52} -> {observed}");
+		return ok ? 0 : 1;
 	}
 }

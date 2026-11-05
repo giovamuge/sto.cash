@@ -1,12 +1,18 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
+import {
+	backWithFailure,
+	succeeded,
+} from "@/app/(app)/action-failure"
 import { redirect } from "next/navigation"
 import { z } from "zod"
 
+import { ApiError } from "@/lib/api/client"
 import * as payments from "@/lib/api/payments"
 import * as schedules from "@/lib/api/schedules"
-import { parseAmount } from "@/lib/money"
+import { text, type FormState } from "@/lib/form"
+import { CURRENCIES, parseAmount } from "@/lib/money"
+import { revalidateViews } from "@/lib/revalidate"
 
 /**
  * Error keys are absolute paths into the message catalogue, so FormError can
@@ -16,13 +22,9 @@ import { parseAmount } from "@/lib/money"
  * Success is not a state: creating a request redirects to the payment's own
  * page, where the link to send is shown and still there after a refresh.
  */
-export type ActionState = {
-	error?: string
-}
-
 const createSchema = z.object({
 	amount: z.number().positive(),
-	currency: z.string().trim().length(3),
+	currency: z.enum(CURRENCIES),
 	expectedPayerIban: z.string().trim().min(1).optional(),
 	payoutAccountId: z.string().trim().min(1).optional(),
 	payerName: z.string().trim().min(1).max(120).optional(),
@@ -37,11 +39,6 @@ const createSchema = z.object({
 	occurrences: z.number().int().min(1).max(520).optional(),
 })
 
-function optional(value: FormDataEntryValue | null) {
-	const text = typeof value === "string" ? value.trim() : ""
-	return text.length > 0 ? text : undefined
-}
-
 function errorFor(issues: z.ZodIssue[]): string {
 	const field = issues[0]?.path[0]
 	switch (field) {
@@ -51,6 +48,8 @@ function errorFor(issues: z.ZodIssue[]): string {
 			return "request.errors.email"
 		case "dueDate":
 			return "request.errors.dueDate"
+		case "currency":
+			return "request.errors.currency"
 		default:
 			return "common.genericError"
 	}
@@ -63,24 +62,22 @@ function errorFor(issues: z.ZodIssue[]): string {
  * on the schedule's page.
  */
 export async function createPaymentAction(
-	_previous: ActionState,
+	_previous: FormState,
 	formData: FormData,
-): Promise<ActionState> {
-	const occurrences = optional(formData.get("occurrences"))
+): Promise<FormState> {
+	const occurrences = text(formData.get("occurrences"))
 	const parsed = createSchema.safeParse({
 		// Parsed here rather than coerced by zod: `Number("42,50")` is NaN,
 		// which would reject an amount the user wrote correctly for their
 		// locale. Null falls through to the same "amountPositive" error.
 		amount: parseAmount(String(formData.get("amount") ?? "")),
 		currency: formData.get("currency"),
-		expectedPayerIban: optional(
-			formData.get("expectedPayerIban"),
-		),
-		payoutAccountId: optional(formData.get("payoutAccountId")),
-		payerName: optional(formData.get("payerName")),
-		description: optional(formData.get("description")),
-		dueDate: optional(formData.get("dueDate")),
-		payerEmail: optional(formData.get("payerEmail")),
+		expectedPayerIban: text(formData.get("expectedPayerIban")),
+		payoutAccountId: text(formData.get("payoutAccountId")),
+		payerName: text(formData.get("payerName")),
+		description: text(formData.get("description")),
+		dueDate: text(formData.get("dueDate")),
+		payerEmail: text(formData.get("payerEmail")),
 		reminders: formData.get("reminders") === "on",
 		repeat: formData.get("repeat") ?? "once",
 		occurrences: occurrences ? Number(occurrences) : undefined,
@@ -113,11 +110,11 @@ export async function createPaymentAction(
 				firstDueDate: dueDate,
 				occurrences: count ?? null,
 			})
-		} catch {
-			return { error: "common.genericError" }
+		} catch (error) {
+			return { error: creationError(error) }
 		}
 
-		revalidatePath("/payments", "layout")
+		revalidateViews("payments")
 		redirect(`/payments/recurring/${schedule.id}?created=1`)
 	}
 
@@ -128,11 +125,11 @@ export async function createPaymentAction(
 			dueDate,
 			reminders,
 		})
-	} catch {
-		return { error: "common.genericError" }
+	} catch (error) {
+		return { error: creationError(error) }
 	}
 
-	revalidatePath("/payments")
+	revalidateViews("payments")
 	redirect(`/payments/${created.id}?created=1`)
 }
 
@@ -142,8 +139,10 @@ export async function markPaidAction(formData: FormData) {
 		return
 	}
 
-	await payments.markPaid(id).catch(() => undefined)
-	revalidatePath("/payments", "layout")
+	if (!(await succeeded(payments.markPaid(id)))) {
+		backWithFailure(`/payments/${id}`)
+	}
+	revalidateViews("payments")
 }
 
 export async function changeScheduleAction(formData: FormData) {
@@ -158,30 +157,43 @@ export async function changeScheduleAction(formData: FormData) {
 		return
 	}
 
-	await schedules.changeSchedule(id, change).catch(() => undefined)
-	revalidatePath("/payments", "layout")
+	if (!(await succeeded(schedules.changeSchedule(id, change)))) {
+		backWithFailure(`/payments/recurring/${id}`)
+	}
+	revalidateViews("payments")
 }
 
-export async function confirmPaidAction(formData: FormData) {
+export async function confirmPaidAction(
+	formData: FormData,
+): Promise<FormState | void> {
 	const id = formData.get("id")
 	if (typeof id !== "string") {
 		return
 	}
 
-	await payments.confirmPaid(id)
-	revalidatePath(`/payments/${id}`)
-	revalidatePath("/payments")
-	revalidatePath("/review")
+	if (!(await succeeded(payments.confirmPaid(id)))) {
+		return { error: "common.genericError" }
+	}
+	revalidateViews("payments")
 }
 
-export async function dismissReviewAction(formData: FormData) {
+export async function dismissReviewAction(
+	formData: FormData,
+): Promise<FormState | void> {
 	const id = formData.get("id")
 	if (typeof id !== "string") {
 		return
 	}
 
-	await payments.dismissReview(id)
-	revalidatePath(`/payments/${id}`)
-	revalidatePath("/payments")
-	revalidatePath("/review")
+	if (!(await succeeded(payments.dismissReview(id)))) {
+		return { error: "common.genericError" }
+	}
+	revalidateViews("payments")
+}
+
+/** Why a request could not be created, as a message key. */
+function creationError(error: unknown) {
+	return error instanceof ApiError && error.isEmailNotVerified
+		? "common.verifyEmailRequired"
+		: "common.genericError"
 }

@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 
+import { Avatar } from "@/components/ui/avatar"
 import { signOutAction } from "@/app/(app)/actions"
 import {
 	BottomNav,
@@ -15,7 +16,7 @@ import { Wordmark } from "@/components/ui/wordmark"
 export type NavCounts = {
 	payments: number
 	accounts: number
-	sources: number
+	mailboxes: number
 	review: number
 }
 
@@ -36,13 +37,10 @@ export async function Sidebar({
 }) {
 	const t = await getTranslations("nav")
 
-	const initial = (
-		user.displayName?.trim().charAt(0) ||
-		user.email.charAt(0) ||
-		"?"
-	).toUpperCase()
+	const who = user.displayName || user.email
 
 	const links: NavLink[] = [
+		{ href: "/", label: t("home"), icon: "home" },
 		{
 			href: "/payments",
 			label: t("payments"),
@@ -56,12 +54,18 @@ export async function Sidebar({
 			icon: "accounts",
 			count: counts.accounts,
 		},
-		{ href: "/link", label: t("link"), icon: "link" },
 		{
-			href: "/banks",
-			label: t("detection"),
-			icon: "detection",
-			count: counts.sources,
+			href: "/link",
+			label: t("link"),
+			icon: "link",
+			// The phone's bar is full; Home opens it.
+			desktopOnly: true,
+		},
+		{
+			href: "/inbox",
+			label: t("inbox"),
+			icon: "inbox",
+			count: counts.mailboxes,
 		},
 		{
 			href: "/review",
@@ -78,7 +82,7 @@ export async function Sidebar({
 		<>
 			<header className="flex items-center justify-between gap-3 border-b-3 border-ink bg-paper-200 px-4 py-3 md:hidden">
 				<Link
-					href="/payments"
+					href="/"
 					className="text-display-xs font-bold leading-none tracking-display no-underline"
 				>
 					<Wordmark />
@@ -86,9 +90,9 @@ export async function Sidebar({
 				<Link
 					href="/settings"
 					aria-label={t("settings")}
-					className="flex h-8.5 w-8.5 items-center justify-center rounded-full border-2 border-ink bg-ember text-xs font-bold text-white no-underline"
+					className="no-underline"
 				>
-					{initial}
+					<Avatar name={who} size="sm" />
 				</Link>
 			</header>
 
@@ -97,7 +101,7 @@ export async function Sidebar({
 			<aside className="hidden flex-col border-r-3 border-ink bg-paper-200 md:sticky md:top-0 md:flex md:h-dvh">
 				<div className="border-b-3 border-ink px-5 pb-4.5 pt-5.5">
 					<Link
-						href="/payments"
+						href="/"
 						className="block text-display-sm font-bold leading-none tracking-display no-underline"
 					>
 						<Wordmark />
@@ -110,12 +114,10 @@ export async function Sidebar({
 						href="/settings"
 						className="press mt-3.5 flex w-full items-center gap-2 rounded-tile border-2 border-ink bg-paper-50 px-2.5 py-2 no-underline hover:bg-honey"
 					>
-						<span className="flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-full bg-ember text-xs font-bold text-white">
-							{initial}
-						</span>
+						<Avatar name={who} size="xs" />
 						<span className="min-w-0 overflow-hidden">
 							<span className="block truncate text-xs font-bold">
-								{user.displayName || user.email}
+								{who}
 							</span>
 							<span className="block truncate text-xs text-ink-600">
 								{user.email}

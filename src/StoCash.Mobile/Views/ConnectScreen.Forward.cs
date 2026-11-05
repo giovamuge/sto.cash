@@ -1,12 +1,15 @@
 using StoCash.Mobile.Ui;
 using StoCash.Mobile.Ui.Components;
 using StoCash.Mobile.Ui.Localization;
+using StoCash.Mobile.Ui.Navigation;
 
 namespace StoCash.Mobile.Views;
 
 /// <summary>
-/// Google's own gate. The code Google mails to the ingest address is
-/// intercepted by StoCash and appears here by itself.
+/// Google's own gate. The confirmation Google mails to the ingest address — a
+/// link, or a code in its older format — is intercepted by StoCash and appears
+/// here by itself. Going on is always allowed: the probe at the end is the
+/// proof, not this step.
 /// </summary>
 internal sealed partial class ConnectScreen
 {
@@ -39,13 +42,17 @@ internal sealed partial class ConnectScreen
 			},
 		};
 
-		if (mailbox.ForwardingConfirmationCode is not { } code)
+		var code = mailbox.ForwardingConfirmationCode;
+		var link = mailbox.ForwardingConfirmationUrl;
+		if (code is null && link is null)
 		{
 			step.Children.Add(
 				mailbox.ForwardingBlocked
 					? Notices.Error(Strings.Web("connect.forward.blocked"))
 					: Notices.Info(Strings.Web("connect.forward.waiting"))
 			);
+			step.Children.Add(Declaration(Strings.Web("connect.forward.alreadyConfirmed")));
+			step.Children.Add(Inbox());
 			return step;
 		}
 
@@ -53,19 +60,61 @@ internal sealed partial class ConnectScreen
 			Rows.Group(
 				Strings.Web("connect.forward.codeArrived"),
 				Strings.Web("connect.forward.doNotForwardAll"),
-				Copyable(Strings.Web("connect.forward.pasteCode"), code)
+				link is null
+					? null
+					: Buttons.Honey(
+						Strings.Web("connect.forward.confirmLink"),
+						new Command(() => _ = Launcher.Default.OpenAsync(link))
+					),
+				code is null ? null : Copyable(Strings.Web("connect.forward.pasteCode"), code)
 			)
 		);
-		step.Children.Add(
-			Buttons.Cta(
-				Strings.Web("connect.forward.done"),
-				new Command(() =>
-				{
-					model.ConfirmForwarding();
-					Render();
-				})
-			)
-		);
+		step.Children.Add(Declaration(Strings.Web("connect.forward.done")));
+		step.Children.Add(Inbox());
 		return step;
 	}
+
+	/// <summary>
+	/// Going on is the owner's word that Google's confirmation is done: nothing
+	/// on sto.cash's side can see it. So what it declares, and whose the
+	/// responsibility is, are said before the button — the primary one, since it
+	/// is the way forward.
+	/// </summary>
+	private View Declaration(string label) =>
+		new VerticalStackLayout
+		{
+			Spacing = 12,
+			Children =
+			{
+				Rows.Group(
+					Strings.Web("connect.forward.declare.title"),
+					Strings.Web("connect.forward.provenLater"),
+					Rows.Row(Strings.Web("connect.forward.declare.what")),
+					Rows.Row(Strings.Web("connect.forward.declare.responsibility"))
+				),
+				Buttons.Cta($"{label} →", Confirmed()),
+			},
+		};
+
+	private Command Confirmed() =>
+		new(() =>
+		{
+			model.ConfirmForwarding();
+			Render();
+		});
+
+	/// <summary>The sto.cash inbox, where Google's message and the test arrive.</summary>
+	private View Inbox() =>
+		MailboxInboxGroup.Build(
+			model.Inbox,
+			model.Mailbox?.IngestAddress,
+			model.Mailbox?.ForwardingConfirmationUrl,
+			id =>
+			{
+				var screen = payment();
+				screen.PaymentId = id;
+				return Nav.PushAsync(this, Chrome.Detail(screen));
+			},
+			[.. model.Sources.Select(source => source.SenderPattern)]
+		);
 }

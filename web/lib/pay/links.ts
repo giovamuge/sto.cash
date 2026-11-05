@@ -16,11 +16,17 @@ export type HandleMethod = "paypal" | "satispay" | "revolut"
  * reference field, which is why the token has to be shown separately with an
  * instruction to paste it into the note.
  */
-export function payPalLink(handle: string, amount?: number): string {
+export function payPalLink(
+	handle: string,
+	amount?: number,
+	currency = "EUR",
+): string {
 	const base = `https://paypal.me/${encodeURIComponent(handle)}`
+	// The request's own currency: a fixed EUR opened a USD request for the
+	// same number in euros.
 	return amount === undefined
 		? base
-		: `${base}/${amount.toFixed(2)}EUR`
+		: `${base}/${amount.toFixed(2)}${currency.toUpperCase()}`
 }
 
 /** Satispay likewise carries no reference field. */

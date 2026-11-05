@@ -17,7 +17,9 @@ public static class InfrastructureServiceCollectionExtensions
 		string? connectionString
 	)
 	{
-		services.AddDbContext<StoCashDbContext>(options => options.UseSqlite(connectionString));
+		services.AddDbContext<StoCashDbContext>(options =>
+			options.UseSqlite(connectionString).AddInterceptors(RowVersionInterceptor.Instance)
+		);
 
 		// The identity tables are reached through plain ADO.NET rather than
 		// EF Core, so that path carries no reflection into a Native AOT build.
@@ -31,6 +33,9 @@ public static class InfrastructureServiceCollectionExtensions
 		services.AddScoped<ApiClientStore>();
 		services.AddScoped<EmailVerificationTokenStore>();
 		services.AddScoped<OAuthAuthorizationStateStore>();
+
+		// How far each watched folder has been read; scoped because it touches the DbContext.
+		services.AddScoped<MailboxCheckpointStore>();
 
 		// Only the worker's `backup` job resolves it; the API never copies the
 		// database it is serving.

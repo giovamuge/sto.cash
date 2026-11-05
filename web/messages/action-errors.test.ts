@@ -28,7 +28,13 @@ function actionFiles(directory: string): string[] {
 			if (entry.isDirectory()) {
 				return actionFiles(path)
 			}
-			return entry.name.endsWith("actions.ts") ? [path] : []
+			// The public profile's codes ("wrong", "invalid") are local to
+			// profilePage.errors, not catalogue paths; action-validation.test.ts
+			// checks them.
+			return entry.name.endsWith("actions.ts") &&
+				!path.includes("[slug]")
+				? [path]
+				: []
 		},
 	)
 }

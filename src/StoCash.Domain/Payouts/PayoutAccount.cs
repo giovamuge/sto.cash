@@ -47,6 +47,15 @@ public sealed partial class PayoutAccount
 	/// <summary>The Revtag alone — the revolut.me prefix is added when linking.</summary>
 	public string? RevolutHandle { get; private set; }
 
+	/// <summary>
+	/// The bank sender, on one of the owner's mailboxes, whose notifications
+	/// report on this account. Null when nothing watches it. Several accounts
+	/// at one bank point at the same source: its mail rarely says which of
+	/// them the money reached. Descriptive only — reconciliation matches by
+	/// sender and payment, never by this.
+	/// </summary>
+	public Guid? NotificationSourceId { get; private set; }
+
 	/// <summary>Used by payments that name no account of their own.</summary>
 	public bool IsDefault { get; private set; }
 
@@ -104,4 +113,8 @@ public sealed partial class PayoutAccount
 	}
 
 	public void MarkDefault(bool isDefault) => IsDefault = isDefault;
+
+	/// <summary>Points the account at the source that watches it, or at none.</summary>
+	public void WatchWith(Guid? notificationSourceId) =>
+		NotificationSourceId = notificationSourceId == Guid.Empty ? null : notificationSourceId;
 }

@@ -13,9 +13,6 @@ internal static class Base32
 {
 	private const string Alphabet = "0123456789abcdefghjkmnpqrstvwxyz";
 
-	/// <summary>Characters needed for a given number of bytes, unpadded.</summary>
-	internal static int EncodedLength(int byteCount) => ((byteCount * 8) + 4) / 5;
-
 	internal static void Encode(ReadOnlySpan<byte> bytes, Span<char> destination)
 	{
 		var buffer = 0;

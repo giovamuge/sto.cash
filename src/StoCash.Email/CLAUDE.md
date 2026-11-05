@@ -7,6 +7,8 @@ constraints) stay there.
 Implementations:
 
 - TestEmailReceiver — push-style, used by the dev simulation endpoint and tests.
+  Registered only in Development (AddStoCashDevelopmentEmail); IEmailReceiver is
+  not in the production container.
 - ImapEmailReceiver — pull-style, polls a StoCash-operated IMAP mailbox for
   messages newer than the last one processed (tracked in the database, not
   via \Seen). Generic and provider-agnostic: configured via host, port,
@@ -22,7 +24,8 @@ Implementations:
   sender AND its keywords, `after:` the boundary, via GmailSearchTerm — the
   same term the Gmail filter uses), messages are fetched as raw MIME, and the
   boundary (MailboxCredential.WatchFrom, Gmail's internalDate) moves only when
-  every match of the run was fetched. Not the operational mailbox.
+  every match of the run was fetched, and then only past the ones processed.
+  Each inbox has its own timeout. Not the operational mailbox.
 - RelayedEmailReceiver — push-style, behind `POST /inbound/email`: raw MIME
   pushed by the Cloudflare Email Worker (deploy/cloudflare) with the SMTP
   envelope recipient, HMAC-signed over both (RelaySignature). Attribution uses
@@ -39,9 +42,11 @@ Implementations:
 Mailbox polling is idempotent: messages are never marked \Seen; instead a
 single MailboxCheckpoint row per folder tracks only the last processed UID
 (no per-message log — just "the last one read", by id, nothing else, in
-line with the privacy/minimal-persistence rules above). The checkpoint only
-advances past a message once it has been handled successfully, so a failed
-cycle naturally retries it on the next poll. Reconciliation itself is also
+line with the privacy/minimal-persistence rules above). Reading moves nothing:
+a receiver returns a ReceivedBatch, and the runner acknowledges it after
+processing, so the checkpoint advances past the messages actually handled and
+stops before the first one that was not — a stop, a fault or a timeout
+mid-batch leaves the rest to be read again on the next poll. Reconciliation itself is also
 idempotent regardless of how many times a notification is processed.
 
 For performance, each poll only searches UIDs above the checkpoint (a UID
@@ -86,6 +91,21 @@ PDF attachments (PdfAttachmentText over PdfTextExtractor, text-layer only,
 no OCR — stays deterministic) and DeterministicEmailParser tries body, then subject, then
 each attachment text in order, stopping at the first one containing a token.
 Amount/provider are read from that same source text, not always the body.
+
+## One cycle's work
+
+The runner loads the sources once per cycle (CycleScope, lazily, shared with
+the IMAP receiver that needs it to pick which mail to fetch): the mailboxes,
+their sources and the sources' templates, read-only, with the sources grouped
+by mailbox and each source's template labels compiled the first time a message
+of that source needs them (NotificationSourceScope.MatchFor). The parser takes
+that compiled match, not templates to compile.
+
+The worker holds one DbContext for the whole batch, so the runner empties its
+change tracker after every message. Whatever must outlive a message is written
+by id, never through an entity that was tracked: the Gmail boundary
+(MailboxCredential.WatchFrom, moved forward only by ExecuteUpdate) and the IMAP
+checkpoint. The inbox is purged once at the start of a run.
 
 ## Recipient attribution
 

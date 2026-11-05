@@ -29,8 +29,7 @@ public static partial class MauiProgram
 		services.AddScoped(s => new HomeViewModel(
 			Api(s),
 			Flow(s),
-			s.GetRequiredService<PublicLinks>(),
-			TimeProvider.System
+			s.GetRequiredService<PublicLinks>()
 		));
 		services.AddScoped(s => new PayoutAccountsViewModel(Api(s), Flow(s)));
 		services.AddScoped(s => new LinkViewModel(
@@ -38,7 +37,7 @@ public static partial class MauiProgram
 			Flow(s),
 			s.GetRequiredService<PublicLinks>()
 		));
-		services.AddScoped(s => new DetectionViewModel(Api(s), Flow(s)));
+		services.AddScoped(s => new MailViewModel(Api(s), Flow(s)));
 		services.AddScoped(s => new ProfileViewModel(Api(s), Flow(s)));
 
 		// One per push or presentation: a detail screen shows one thing.
@@ -48,11 +47,7 @@ public static partial class MauiProgram
 			s.GetRequiredService<PublicLinks>()
 		));
 		services.AddTransient(s => new RecurringViewModel(Api(s), Flow(s)));
-		services.AddTransient(s => new ConnectViewModel(
-			Api(s),
-			Flow(s),
-			s.GetRequiredService<GmailConsent>()
-		));
+		services.AddTransient(s => new ConnectViewModel(Api(s), Flow(s)));
 		services.AddTransient(s => new SourceDetailViewModel(Api(s), Flow(s)));
 		services.AddTransient(s => new RequestViewModel(Api(s)));
 		services.AddTransient(s => new PayoutMethodViewModel(Api(s)));

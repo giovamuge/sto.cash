@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using StoCash.Api.Authentication;
+using StoCash.Api.Contracts;
 using StoCash.Application.Wallet;
 
 namespace StoCash.Api.Endpoints;
@@ -16,24 +17,29 @@ public static class WalletEndpoints
 
 	public static IEndpointRouteBuilder MapWalletEndpoints(this IEndpointRouteBuilder app)
 	{
-		app.MapGet("/wallet/status", GetStatus).WithTags("Wallet").RequireAuthorization();
+		app.MapGet("/wallet/status", GetStatus)
+			.WithTags("Wallet")
+			.RequireAuthorization()
+			.RequireScope(ApiScopes.Accounts);
 		app.MapGet("/payout-accounts/{id:guid}/wallet-pass", GetPassAsync)
 			.WithTags("Wallet")
-			.RequireAuthorization();
+			.RequireAuthorization()
+			.RequireScope(ApiScopes.Accounts);
 
 		return app;
 	}
 
 	private static IResult GetStatus(WalletPassService service) =>
-		TypedResults.Ok(new { available = service.IsAvailable });
+		TypedResults.Ok(new WalletStatusResponse(service.IsAvailable));
 
 	private static async Task<IResult> GetPassAsync(
 		Guid id,
 		ClaimsPrincipal principal,
-		WalletPassService service
+		WalletPassService service,
+		CancellationToken cancellationToken
 	)
 	{
-		var outcome = await service.CreateAsync(principal.RequireUserId(), id);
+		var outcome = await service.CreateAsync(principal.RequireUserId(), id, cancellationToken);
 		return outcome.Status switch
 		{
 			WalletPassStatus.Created => TypedResults.File(
@@ -42,8 +48,9 @@ public static class WalletEndpoints
 				$"stocash-{id:N}.pkpass"
 			),
 			WalletPassStatus.NotFound => TypedResults.NotFound(),
-			WalletPassStatus.NoCode => TypedResults.Conflict(
-				new { error = "This account has nothing a payer could scan." }
+			WalletPassStatus.NoCode => ApiProblem.Conflict(
+				"no_code",
+				"This account has nothing a payer could scan."
 			),
 			_ => TypedResults.StatusCode(StatusCodes.Status501NotImplemented),
 		};

@@ -15,6 +15,7 @@ function account(fields: Partial<PayoutAccount>): PayoutAccount {
 		revolutHandle: null,
 		isDefault: true,
 		supportsSepaQr: false,
+		notificationSourceId: null,
 		createdAt: "2026-01-01T00:00:00Z",
 		...fields,
 	}

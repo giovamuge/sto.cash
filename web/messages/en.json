@@ -12,14 +12,16 @@
 		"signOut": "Sign out",
 		"lastMail": "LAST MAIL {age} AGO",
 		"noMailYet": "NO MAIL YET",
-		"detection": "Detection",
 		"link": "Your link",
 		"home": "Home",
 		"profile": "Profile",
-		"skipToContent": "Skip to content"
+		"skipToContent": "Skip to content",
+		"inbox": "Inbox"
 	},
 	"common": {
 		"save": "Save",
+		"older": "Show older",
+		"newest": "Back to the newest",
 		"cancel": "Cancel",
 		"create": "Create",
 		"back": "Back",
@@ -37,13 +39,17 @@
 		"signOut": "Sign out",
 		"discardTitle": "Discard your changes?",
 		"discardChanges": "Discard changes",
-		"keepEditing": "Keep editing"
+		"keepEditing": "Keep editing",
+		"verifyEmailRequired": "Confirm your email first: open the link we sent you. Without a confirmed address you cannot create requests or accounts.",
+		"sectionUnavailable": "This part could not be loaded. Reload the page in a moment.",
+		"copyNamed": "Copy {name}",
+		"named": "{label}: {name}"
 	},
 	"routeError": {
 		"title": "Something went wrong",
 		"body": "This page didn't load. Try again — if it keeps happening, come back in a few minutes.",
 		"retry": "Try again",
-		"home": "Back to requests",
+		"home": "Back to home",
 		"notFoundTitle": "Page not found",
 		"notFoundBody": "The link is wrong, or what you were looking for no longer exists."
 	},
@@ -81,7 +87,8 @@
 			"invalid": "This link is invalid, already used, or expired.",
 			"resend": "Send again",
 			"resent": "If the address is registered, a new link is on its way.",
-			"banner": "Confirm your email to use every feature."
+			"banner": "Confirm your email to use every feature.",
+			"continue": "Go to sto.cash"
 		}
 	},
 	"payments": {
@@ -168,85 +175,6 @@
 		"reviewHint": "Tap to confirm them",
 		"filterLabel": "Filter by status"
 	},
-	"banks": {
-		"title": "Detection",
-		"subtitle": "Banks whose payments sto.cash recognises, from the notifications you forward.",
-		"detailSubtitle": "The filter to import, and the notification formats this sender uses.",
-		"backToAccounts": "Back to Accounts",
-		"backToSources": "Back to sources",
-		"registeredSenders": "Registered senders",
-		"senderStrip": "Sender",
-		"empty": "No bank connected. Connect one and requests close on their own.",
-		"pick": "Pick your bank",
-		"pickHint": "These values are a starting point: check them against a real notification before saving.",
-		"custom": "Another provider",
-		"displayName": "display name",
-		"senderPattern": "sender pattern (substring)",
-		"senderPatternHint": "Part of the address notifications come from.",
-		"contentKeywords": "content keywords (one per line, optional)",
-		"contentKeywordsHint": "Narrows the filter to payment mail only.",
-		"ingestAddress": "forward to this address",
-		"mailboxAddress": "your mailbox address (probe target)",
-		"mailboxAddressHint": "The address where this provider notifications arrive.",
-		"linkedAccount": "linked account",
-		"linkedAccountHint": "Which account this sender reports on. Shown on the account, never used for matching.",
-		"noLinkedAccount": "No linked account",
-		"filterFormat": "filter format",
-		"register": "REGISTER SOURCE",
-		"getFilter": "GET FILTER",
-		"advanced": "Advanced labels",
-		"advancedHint": "Only if this provider words things differently from Amount/IBAN.",
-		"amountLabel": "amount label",
-		"ibanLabel": "IBAN label",
-		"debtorLabel": "sender label",
-		"overrides": "overrides",
-		"genericExtraction": "generic extraction only",
-		"awaitingProbe": "Filter not proven yet",
-		"awaitingProbeHint": "Import the filter above first. Then send the probe: it carries a [StoCash-Verify] code that has to come back through the filter, which is what proves it works.",
-		"resendProbe": "I HAVE IMPORTED THE FILTER — SEND PROBE",
-		"state": {
-			"Pending": "Awaiting verification",
-			"Connected": "Connected",
-			"Disconnected": "Disconnected"
-		},
-		"filter": {
-			"title": "Filter to import",
-			"gmailHelp": "Settings → Filters → Import filters",
-			"sieveHelp": "Paste into your Sieve manager",
-			"manualHelp": "Create the rule by hand",
-			"forwardingNote": "Gmail runs forwardTo only for a destination already verified through its own forwarding settings. Importing the filter is not enough."
-		},
-		"templates": {
-			"title": "Notification formats",
-			"hint": "Paste a real notification, already anonymized, and mark where the values appear with '{{amount}}', '{{iban}}', '{{token}}' and '{{debtor}}'.",
-			"name": "name",
-			"bodyText": "notification text",
-			"add": "Add format",
-			"empty": "No format configured. These are only needed when automatic extraction is not enough.",
-			"delete": "Delete",
-			"noPlaceholder": "The text must contain at least one placeholder."
-		},
-		"confirmationTitle": "Google's forwarding code",
-		"confirmationHint": "Google mailed this code to your ingest address. Paste it into Gmail (Settings → Forwarding and POP/IMAP) to finish verifying the address — Gmail forwards nothing until you do.",
-		"confirmationOpen": "OPEN GOOGLE'S LINK",
-		"confirmationWaiting": "Waiting for Google's forwarding code. Add the ingest address above in Gmail's forwarding settings and it will appear here.",
-		"forwardingBlocked": "Google's confirmation still has not arrived. If this is a Workspace account, your administrator may be blocking forwarding to external addresses.",
-		"connect": "Connect a bank",
-		"finish": "Finish",
-		"direct": {
-			"badge": "CONNECTED DIRECTLY",
-			"healthy": "Read-only: only the notifications of the banks below are read.",
-			"paused": "Google revoked access. Disconnect and connect Gmail again.",
-			"disconnect": "Disconnect",
-			"disconnectConfirm": "Gmail access is revoked and deleted.",
-			"keep": "No",
-			"reconnectHint": "This mailbox isn't connected: payments aren't detected.",
-			"reconnect": "Reconnect"
-		},
-		"forwarding": {
-			"badge": "FORWARDING"
-		}
-	},
 	"settings": {
 		"title": "Settings",
 		"subtitle": "Profile, language, integrations and API keys.",
@@ -274,7 +202,9 @@
 			"revoke": "REVOKE",
 			"revoked": "Revoked",
 			"secretOnce": "Copy it now: you will not see it again.",
-			"scopes": "Scopes"
+			"scopes": "Scopes",
+			"namePlaceholder": "Deploy script",
+			"nameInvalid": "Give the key a name (up to 200 characters)."
 		},
 		"preview": {
 			"title": "Payer preview",
@@ -293,8 +223,8 @@
 		},
 		"developers": "Developers",
 		"developersHint": "Callback URL and API keys",
-		"mailboxes": "Connected mailboxes",
-		"mailboxesHint": "Gmail and forwarding used to detect payments"
+		"callbackPlaceholder": "https://example.com/hook?token={token}",
+		"displayNameInvalid": "The name can't be longer than 70 characters."
 	},
 	"pay": {
 		"kicker": "payment request",
@@ -318,7 +248,8 @@
 		"dueBy": "due by {date}",
 		"copyField": "Copy {field}",
 		"notFoundTitle": "Link not valid",
-		"notFoundBody": "This payment link does not exist or is no longer active. Ask whoever sent it for a new one."
+		"notFoundBody": "This payment link does not exist or is no longer active. Ask whoever sent it for a new one.",
+		"bic": "BIC"
 	},
 	"activity": {
 		"title": "Link activity",
@@ -381,17 +312,21 @@
 			"continue": "Continue with {method}"
 		},
 		"detection": {
-			"on": "Payments detected automatically from {sources}",
 			"off": "Not detected: you mark payments yourself.",
-			"pending": "Automatic detection is being set up: one step left.",
 			"enable": "Turn on detection",
 			"resume": "Finish",
+			"title": "Automatic detection",
+			"waiting": "Waiting for the first notification",
+			"receiving": "Receiving notifications",
+			"setup": "To finish",
+			"disconnected": "Disconnected",
 			"short": {
-				"on": "Automatic",
 				"off": "Manual",
-				"pending": "Unfinished"
-			},
-			"title": "Automatic detection"
+				"setup": "Unfinished",
+				"waiting": "Automatic",
+				"receiving": "Automatic",
+				"disconnected": "Disconnected"
+			}
 		},
 		"kindHint": {
 			"iban": "Bank transfer to your IBAN",
@@ -403,6 +338,54 @@
 			"scanBank": "Scan with a banking app: IBAN and holder fill in by themselves.",
 			"scanLink": "Scan with the camera to open the payment page.",
 			"walletFailed": "Couldn't add it to Wallet. Try again."
+		},
+		"ibanPlaceholder": "IT60 X054 2811 1010 0000 0123 456",
+		"holderPlaceholder": "Jane Doe",
+		"bicPlaceholder": "BPMOIT22XXX"
+	},
+	"account": {
+		"subtitle": "Where the money arrives, and whether sto.cash notices on its own.",
+		"back": "Back to accounts",
+		"detection": {
+			"title": "Automatic detection",
+			"on": "The bank's notifications for this account arrive at <email></email>.",
+			"off": "Not detected: you mark payments yourself. Pick the email your bank writes to and sto.cash recognises them on its own.",
+			"mailbox": "the email your bank writes to",
+			"bank": "bank or service",
+			"bankHint": "We cannot tell from the account: pick who sends you the notifications.",
+			"bankPlaceholder": "Choose…",
+			"enable": "Turn on detection",
+			"incomplete": "Pick the email and the bank.",
+			"connectEmail": "Connect an email",
+			"shared": "This bank's notifications do not say which account they are for: the same detection also covers {accounts}.",
+			"finish": "Finish the email",
+			"disable": "Turn off detection",
+			"disableConfirm": "Then, if no longer needed, remove the filter from your own mail: sto.cash cannot.",
+			"keep": "No",
+			"status": {
+				"setup": "To finish",
+				"waiting": "Waiting for the first notification",
+				"receiving": "Receiving notifications",
+				"disconnected": "Disconnected"
+			},
+			"statusHint": {
+				"setup": "The email it is linked to has not finished its setup.",
+				"waiting": "Forwarding and filter work. The bank's first real notification is still to come: it arrives with the next transaction.",
+				"receiving": "The bank's notifications arrive: payments into this account close on their own.",
+				"disconnected": "The email it is linked to is disconnected: payments are not detected."
+			}
+		},
+		"templates": {
+			"title": "Notification formats",
+			"hint": "Paste a real notification, already anonymized, and mark where the values appear with '{{amount}}', '{{iban}}', '{{token}}' and '{{debtor}}'.",
+			"name": "name",
+			"bodyText": "notification text",
+			"add": "Add format",
+			"empty": "No format configured. These are only needed when automatic extraction is not enough.",
+			"delete": "Delete",
+			"noPlaceholder": "The text must contain at least one placeholder.",
+			"namePlaceholder": "SEPA transfer",
+			"bodyPlaceholder": "Amount: {amount}\nPayer IBAN: {iban}\nReference: {token}"
 		}
 	},
 	"request": {
@@ -454,7 +437,8 @@
 			"email": "The payer's email doesn't look right.",
 			"dueDate": "Check the date.",
 			"firstDate": "The first payment date is required.",
-			"amount": "Enter an amount greater than zero."
+			"amount": "Enter an amount greater than zero.",
+			"currency": "Pick one of the offered currencies."
 		},
 		"addDate": "Add a due date",
 		"removeDate": "Remove the due date",
@@ -472,7 +456,10 @@
 		"none": "None",
 		"createShort": "Create",
 		"timesPrompt": "Leave empty to keep going until you stop it.",
-		"ibanPrompt": "Helps recognise the transfer when the reference is missing."
+		"ibanPrompt": "Helps recognise the transfer when the reference is missing.",
+		"payerEmailPlaceholder": "jane@example.com",
+		"amountPlaceholder": "0.00",
+		"expectedIbanPlaceholder": "IT60X0542811101000000123456"
 	},
 	"share": {
 		"requestTitle": "Link to send",
@@ -498,27 +485,22 @@
 			"email": {
 				"label": "Email",
 				"title": "Which email gets the notifications?",
-				"subtitle": "The address your bank writes to when you receive a transfer."
+				"subtitle": "The address your bank writes to when a transfer arrives."
 			},
 			"forward": {
 				"label": "Forwarding",
 				"title": "Allow forwarding in Gmail",
-				"subtitle": "Gmail asks for confirmation before forwarding. Once only."
-			},
-			"bank": {
-				"label": "Bank",
-				"title": "Which bank do you want to connect?",
-				"subtitle": "Pick who sends the notifications: the rest is automatic."
+				"subtitle": "Gmail asks for a confirmation before forwarding. Once."
 			},
 			"filter": {
 				"label": "Filter",
-				"title": "Import the filter",
-				"subtitle": "It forwards only this bank's notifications to sto.cash. Nothing else."
+				"title": "Set up the filter",
+				"subtitle": "Write it yourself in your mail: it forwards only payment notifications to sto.cash."
 			},
 			"verify": {
-				"label": "Check",
-				"title": "Checking…",
-				"subtitle": "A test email has to come back through the filter."
+				"label": "Test",
+				"title": "Testing…",
+				"subtitle": "A test email has to reach your sto.cash inbox through the filter."
 			},
 			"done": {
 				"label": "Done",
@@ -527,61 +509,54 @@
 			}
 		},
 		"email": {
-			"existing": "use a mailbox already connected",
 			"address": "your email",
-			"addressHint": "The one your bank's notifications go to.",
-			"provider": "which email do you use?",
+			"addressHint": "The one your bank's notifications arrive at.",
+			"provider": "which mail do you use?",
 			"submit": "Continue",
 			"invalid": "Check the email address.",
-			"providers": {
+			"unavailable": "This installation cannot issue forwarding addresses yet. Whoever runs it has to configure the ingest domain and key.",
+			"kinds": {
 				"Gmail": {
 					"name": "Gmail or Google Workspace",
-					"hint": "A ready-made filter you import in one click."
+					"hint": "A ready filter to import."
+				},
+				"Outlook": {
+					"name": "Outlook, Hotmail or Live",
+					"hint": "A rule to create, step by step."
+				},
+				"Other": {
+					"name": "Other (iCloud, Yahoo…)",
+					"hint": "The exact rule to create."
 				},
 				"Sieve": {
 					"name": "Fastmail or other Sieve mail",
 					"hint": "A script to paste into your rules."
-				},
-				"Manual": {
-					"name": "Other (Outlook, iCloud…)",
-					"hint": "The exact rule to create."
 				}
 			},
-			"method": "how do notifications reach sto.cash?",
-			"methods": {
-				"forward": {
-					"name": "Automatic forwarding (recommended)",
-					"hint": "A filter forwards only your bank's notifications."
-				},
-				"direct": {
-					"name": "Connect the mailbox",
-					"hint": "Authorise Gmail read-only, on Google's own screen."
-				}
-			}
+			"addressPlaceholder": "jane.doe@gmail.com"
 		},
 		"forward": {
 			"openSettings": "Open Gmail's forwarding settings.",
 			"openGmail": "Open Gmail",
 			"addAddress": "Press “Add a forwarding address” and paste this address:",
-			"waitCode": "Google will send a code: it shows up here.",
-			"waiting": "Waiting for Google's code… it usually arrives within a minute.",
-			"codeArrived": "Google's confirmation code",
-			"pasteCode": "Paste it in Gmail and tap “Verify”.",
-			"doNotForwardAll": "Then keep “Disable forwarding”: the filter forwards only bank notifications.",
-			"done": "Done, I pasted it",
-			"blocked": "The code never arrived. Work accounts may block forwarding: ask your admin, or pick “Other”."
-		},
-		"bank": {
-			"pick": "who sends the notifications",
-			"other": "Another bank",
-			"name": "name",
-			"submit": "Continue",
-			"details": "Details: writes from {sender}",
-			"sender": "sender address",
-			"senderHint": "The notifications' sender, e.g. @bank.com.",
-			"keywords": "keywords",
-			"keywordsHint": "Only emails with one of these words, comma-separated.",
-			"invalid": "A name and the address the bank writes from are required."
+			"waitCode": "Google will send a message with a confirmation link: it shows up here and in your sto.cash inbox.",
+			"waiting": "Waiting for Google's message… it usually takes under a minute.",
+			"codeArrived": "Google's confirmation arrived",
+			"confirmLink": "Confirm on Google",
+			"confirmHint": "Google's page opens: press “Confirm”.",
+			"pasteCode": "Paste it into Gmail and press “Verify”.",
+			"doNotForwardAll": "Then leave “Disable forwarding” on: your filter will forward only payment notifications.",
+			"done": "Done, I confirmed",
+			"alreadyConfirmed": "I already confirmed on Google",
+			"provenLater": "The real test comes later: a sto.cash email has to come back here through your filter.",
+			"blocked": "Google's message has not arrived. Your organisation probably blocks forwarding to outside addresses: ask your administrator or use another email.",
+			"retry": "Try again",
+			"otherEmail": "Use another email",
+			"declare": {
+				"title": "What you are confirming",
+				"what": "You declare that you added the address above in Gmail as a forwarding destination and confirmed it with Google's link. sto.cash cannot check this from here.",
+				"responsibility": "You decide what you forward: forward only payment notifications, never all your mail. If the confirmation did not happen, the verification email will not arrive and payments will not be detected."
+			}
 		},
 		"filter": {
 			"gmail": {
@@ -589,43 +564,66 @@
 				"downloadButton": "Download filter",
 				"open": "Open Gmail → Settings → Filters and Blocked Addresses.",
 				"openButton": "Open filters",
-				"import": "Tap “Import filters”, pick the file, then “Create filters”."
+				"import": "Press “Import filters”, pick the file, then “Create filters”."
+			},
+			"outlook": {
+				"open": "Open Outlook → Settings → Mail → Rules and press “Add new rule”.",
+				"openButton": "Open rules",
+				"senders": "Condition “Sender address includes”: add these values one by one.",
+				"forward": "Action “Forward to”: paste this address and save the rule.",
+				"marker": "Create a second, identical rule with the condition “Subject includes” this text: it is for the test email."
 			},
 			"sieve": "Add this script to your mailbox's Sieve rules:",
-			"manual": "Create a forwarding rule in your mailbox with these criteria:",
-			"privacy": "The filter forwards only this bank's payment emails.",
-			"done": "I imported the filter"
+			"privacy": "Forward only payment notifications: sto.cash needs nothing else.",
+			"manual": {
+				"create": "In your mail, create a new filter (or rule).",
+				"forward": "Action: forward to this address.",
+				"match": "Condition: choose how to recognise payment notifications — by words (e.g. “bonifico in ingresso”) or by sender.",
+				"senders": "Senders already set up on this email: {senders}",
+				"spam": "If your mail offers it, turn on “Never send it to Spam”: a notification filed as spam is not forwarded."
+			},
+			"mode": {
+				"legend": "how your filter recognises notifications",
+				"keywords": {
+					"name": "By words in the text",
+					"hint": "The verification email will contain the same words, so it passes your real filter."
+				},
+				"sender": {
+					"name": "By sender",
+					"hint": "The verification email comes from sto.cash, not from the bank: add the condition below to the filter, as an OR."
+				}
+			},
+			"keywords": "words your filter looks for",
+			"keywordsHint": "One per line, at most 5, each up to 60 characters.",
+			"keywordsPlaceholder": "bonifico in ingresso",
+			"markerHint": "Add to the filter the condition “subject contains” this text:",
+			"keywordsRequired": "Write at least one word your filter looks for.",
+			"keywordsTooLong": "At most 5 lines, each up to 60 characters.",
+			"tooMany": "Too many sends in a row: wait a minute and try again.",
+			"send": "Send verification email",
+			"optionalDownload": "Would you rather import a ready-made filter? Optional:",
+			"manualRule": "Create a forwarding rule in your mailbox with these criteria:",
+			"ruleName": "filter rule"
 		},
 		"verify": {
-			"waiting": "Waiting for the test email to come back.",
-			"hint": "Usually under a minute. If not, check the filter and forwarding.",
+			"waiting": "Waiting for the test email to reach your sto.cash inbox.",
+			"hint": "Usually under a minute: it shows up below.",
+			"late": "Not arrived? It is usually one of these:",
+			"causes": {
+				"filter": "The filter was not imported, or is turned off.",
+				"forwarding": "The forwarding address is not confirmed on Google.",
+				"spam": "The test email went to spam before the filter: find it there and mark it “Not spam”.",
+				"rule": "The filter does not contain the declared words, or filters by sender without the verification text."
+			},
 			"backToFilter": "Review the filter",
 			"resend": "Send the test again"
 		},
 		"done": {
-			"message": "{bank} is connected: requests close on their own.",
-			"newRequest": "Create a request",
-			"anotherBank": "Connect another bank"
-		},
-		"direct": {
-			"intro": "Authorise sto.cash on Google — no password.",
-			"address": "your Gmail address",
-			"addressHint": "Optional: Google will preselect this account.",
-			"promise": {
-				"readOnly": "Read-only: nothing sent, moved or deleted.",
-				"onlyMatching": "Only your bank's emails, received after connecting.",
-				"encrypted": "The authorisation is stored encrypted and never shown.",
-				"revoke": "Disconnect any time, here or on Google."
-			},
-			"submit": "Continue with Google",
-			"errors": {
-				"disabled": "Direct connection isn't enabled on this installation. Use automatic forwarding.",
-				"declined": "You cancelled on Google. No access was granted.",
-				"scope_not_granted": "Gmail read access is needed: try again and tick the box.",
-				"rejected": "Google didn't confirm the authorisation. Try again.",
-				"invalid_state": "The link expired or was already used. Try again from here.",
-				"not_configured": "Direct connection isn't enabled on this installation. Use automatic forwarding."
-			}
+			"message": "{address} is connected: requests now close on their own.",
+			"firstNotification": "Now link your accounts to this email: each becomes “Receiving notifications” with the bank's first real notification.",
+			"openInbox": "Open the inbox",
+			"backToAccount": "Back to the account",
+			"linkAccounts": "Link accounts"
 		}
 	},
 	"profilePage": {
@@ -635,7 +633,8 @@
 		"errors": {
 			"wrong": "Wrong code. Try again.",
 			"locked": "Too many attempts. Try again in a few minutes.",
-			"unavailable": "Service unreachable, try again shortly."
+			"unavailable": "Service unreachable, try again shortly.",
+			"invalid": "The code must be 6 digits."
 		},
 		"footer": "Page made with sto.cash — no middleman, the money goes straight to whoever receives it."
 	},
@@ -689,7 +688,10 @@
 			"invalid": "Check the details: the link and name are required.",
 			"noAccounts": "Pick at least one account to show.",
 			"passcode": "The code must be 6 digits.",
-			"taken": "That link is taken: pick another."
+			"taken": "That link is taken: pick another.",
+			"slug": "The link must be 3 to 32 letters, numbers or dashes.",
+			"displayName": "The name is required, up to 70 characters.",
+			"message": "The message can't be longer than 280 characters."
 		},
 		"edit": "Edit link",
 		"row": {
@@ -760,7 +762,7 @@
 	},
 	"onboarding": {
 		"title": "Get started",
-		"account": "Add where you get paid",
+		"account": "Add where to receive money",
 		"accountHint": "Bank, PayPal, Revolut or Satispay",
 		"detection": "Turn on automatic detection",
 		"detectionHint": "Optional: payments mark themselves paid",
@@ -795,23 +797,95 @@
 		}
 	},
 	"profile": {
-		"title": "Profile",
-		"create": "Create your link",
 		"createHint": "One page with every way to pay you, to share.",
-		"edit": "Edit profile",
-		"visible": "Page visible",
 		"visibleOff": "The link shows “not found”.",
-		"protect": "Ask for a code",
 		"protectOn": "Without the 6-digit code the page shows nothing.",
-		"changeCode": "Change code",
 		"codeTitle": "Security code",
 		"codeMessage": "6 digits, for whoever pays you.",
-		"codeInvalid": "The code must be 6 digits.",
-		"removeCode": "Remove the code",
 		"removeCodeConfirm": "Anyone with the link will see the page without a code.",
-		"photoChoose": "Choose a photo",
-		"photoRemove": "Remove photo",
-		"photoFailed": "Couldn't save the photo.",
 		"settings": "Settings"
+	},
+	"inbox": {
+		"title": "Your sto.cash inbox",
+		"count": "{count, plural, =0 {no messages} one {# message} other {# messages}}",
+		"empty": "Nothing yet. Whatever reaches {address} shows up here within seconds.",
+		"emptyNoAddress": "Nothing yet. Messages that arrive show up here within seconds.",
+		"noSubject": "(no subject)",
+		"kind": {
+			"ProviderMessage": "From your email provider",
+			"VerificationProbe": "Forwarding test arrived",
+			"Unreadable": "No payment found"
+		},
+		"outcome": {
+			"settled": "Payment recognised",
+			"review": "Needs review",
+			"notATransaction": "Not a transaction",
+			"unmatched": "No matching request"
+		},
+		"openPayment": "Open the payment",
+		"openConfirmation": "Open the confirmation link",
+		"readMessage": "Read the message",
+		"untrusted": "The message text as it arrived. To confirm forwarding, use only the button above.",
+		"privacy": "For bank notifications we keep only sender, subject and outcome, for 30 days. Your provider's message text is kept for 7 days.",
+		"unknownSender": "Unrecognised sender"
+	},
+	"email": {
+		"subtitle": "The emails sto.cash receives notifications from, each with its own inbox.",
+		"connect": "Connect email",
+		"listTitle": "Connected emails",
+		"empty": "No email connected. Connect the one your bank writes to: it will forward only payment notifications to sto.cash.",
+		"direct": "connected directly",
+		"resume": "Resume",
+		"resumeFor": "Resume setting up {address}",
+		"state": {
+			"Pending": "To finish",
+			"Connected": "Connected",
+			"Disconnected": "Disconnected"
+		},
+		"detailSubtitle": "The forwarding address, the linked accounts and your sto.cash inbox.",
+		"back": "Back to mail",
+		"unfinished": "This email's setup is not finished: notifications do not arrive yet.",
+		"addressTitle": "Forwarding address",
+		"removeTitle": "Disconnect",
+		"removeHint": "Removes this email, the detection of the accounts linked to it and its inbox. Payments already recorded stay.",
+		"remove": "Disconnect email",
+		"removeConfirm": "Then delete the filter and the forwarding address in your own mail: sto.cash cannot.",
+		"disconnectHint": "Revokes the read-only access granted on Google.",
+		"disconnect": "Disconnect",
+		"disconnectConfirm": "Gmail access is revoked and deleted.",
+		"keep": "No",
+		"accounts": "{count, plural, =0 {no account} one {# account} other {# accounts}}",
+		"accountsTitle": "Linked accounts",
+		"linkAccount": "Link an account",
+		"noAccounts": "No account linked to this email. Link one from the account's page.",
+		"unlinkedHint": "Senders set up before accounts existed, linked to no account. Link them by turning on detection on the account, or remove them.",
+		"removeSender": "Remove",
+		"removeSenderConfirm": "Then remove this sender from your own mail's filter.",
+		"toolsTitle": "Tools",
+		"resendHint": "Send the verification email again, to check that forwarding and filter still work.",
+		"resend": "Send verification email",
+		"generateTitle": "Generate a filter (optional)",
+		"generateHint": "If you would rather not write the filter by hand, here is one ready-made with the linked accounts' senders.",
+		"generateEmpty": "A filter can be generated once at least one account is linked to this email.",
+		"accountStatus": {
+			"setup": "To finish",
+			"waiting": "Waiting for the first notification",
+			"receiving": "Receiving notifications",
+			"disconnected": "Disconnected"
+		}
+	},
+	"inboxPage": {
+		"title": "Inbox",
+		"subtitle": "The emails connected to sto.cash and everything they forward: what arrived and what was done with it.",
+		"filter": "Filter by email",
+		"all": "All",
+		"listTitle": "Forwarded emails",
+		"empty": "Nothing yet. What you forward to sto.cash shows up here within seconds.",
+		"connect": "Connect an email"
+	},
+	"age": {
+		"minutes": "{count}m",
+		"hours": "{count}h",
+		"days": "{count}d"
 	}
 }

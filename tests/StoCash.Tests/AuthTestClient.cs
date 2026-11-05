@@ -28,8 +28,27 @@ internal static class AuthTestClient
 		response.EnsureSuccessStatusCode();
 	}
 
-	/// <summary>Signs up a brand-new account and returns its session token.</summary>
-	internal static async Task<string> SignedInSessionAsync(HttpClient client)
+	/// <summary>
+	/// Signs up a brand-new account, follows its verification link — creating
+	/// requests and accounts takes a verified address — and returns its
+	/// session token.
+	/// </summary>
+	internal static async Task<string> SignedInSessionAsync(
+		HttpClient client,
+		StoCashHostFactory factory
+	)
+	{
+		var email = UniqueEmail();
+		await RegisterAsync(client, email);
+		var verified = await client.GetAsync(
+			$"/auth/verify-email?token={ExtractVerificationToken(factory, email)}"
+		);
+		verified.EnsureSuccessStatusCode();
+		return await SignInAsync(client, email);
+	}
+
+	/// <summary>A brand-new account that has not followed its verification link.</summary>
+	internal static async Task<string> UnverifiedSessionAsync(HttpClient client)
 	{
 		var email = UniqueEmail();
 		await RegisterAsync(client, email);

@@ -24,9 +24,12 @@ internal static class SignalAffinity
 	/// <summary>Below this, a candidate token is a different token, not a mistyped one.</summary>
 	private const double TokenFloor = 0.75;
 
-	public static double CompareNames(string left, string right)
+	/// <summary>
+	/// The notification's words are split once by the caller
+	/// (<see cref="Words"/>), not once per candidate.
+	/// </summary>
+	public static double CompareNames(HashSet<string> leftWords, string right)
 	{
-		var leftWords = Words(left);
 		var rightWords = Words(right);
 		if (leftWords.Count == 0 || rightWords.Count == 0)
 		{
@@ -40,12 +43,12 @@ internal static class SignalAffinity
 
 	/// <summary>
 	/// Best positional agreement between the token and any window of the same
-	/// length in the reference. Null when the reference holds nothing
+	/// length in the reference, which the caller has already reduced with
+	/// <see cref="Compact"/>. Null when the reference holds nothing
 	/// token-shaped at all, which is not a failed comparison but an absent one.
 	/// </summary>
-	public static double? CompareToken(string reference, string token)
+	public static double? CompareToken(string compact, string token)
 	{
-		var compact = Compact(reference);
 		if (token.Length == 0 || !compact.Contains("PAY", StringComparison.Ordinal))
 		{
 			return null;
@@ -69,7 +72,7 @@ internal static class SignalAffinity
 		return best < TokenFloor ? 0 : best;
 	}
 
-	private static HashSet<string> Words(string value)
+	public static HashSet<string> Words(string value)
 	{
 		var words = new HashSet<string>(StringComparer.Ordinal);
 		var builder = new StringBuilder(value.Length);
@@ -104,7 +107,7 @@ internal static class SignalAffinity
 		builder.Clear();
 	}
 
-	private static string Compact(string value)
+	public static string Compact(string value)
 	{
 		var builder = new StringBuilder(value.Length);
 		foreach (var character in value)

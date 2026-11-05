@@ -79,7 +79,7 @@ public sealed class ProfileAvatarTests(StoCashHostFactory factory)
 	public async Task The_owner_sets_it_and_a_visitor_sees_it()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 		var slug = await PublishAsync(client, session);
 
 		Assert.Equal(
@@ -100,7 +100,7 @@ public sealed class ProfileAvatarTests(StoCashHostFactory factory)
 	public async Task A_page_behind_a_code_hides_its_picture()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 		var slug = await PublishAsync(client, session);
 		await PutAvatarAsync(client, session, Png);
 
@@ -123,7 +123,7 @@ public sealed class ProfileAvatarTests(StoCashHostFactory factory)
 	public async Task Something_that_is_not_an_image_is_refused()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 		await PublishAsync(client, session);
 
 		var response = await PutAvatarAsync(client, session, "<svg onload=alert(1)>"u8.ToArray());
@@ -135,7 +135,7 @@ public sealed class ProfileAvatarTests(StoCashHostFactory factory)
 	public async Task Removing_it_leaves_no_picture()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 		var slug = await PublishAsync(client, session);
 		await PutAvatarAsync(client, session, Png);
 

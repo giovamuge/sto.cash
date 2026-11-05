@@ -23,7 +23,6 @@ public class ExtractionTemplateServiceTests : IDisposable
 			"Fineco",
 			"@finecobank.com",
 			FilterFormat.Manual,
-			"VRFYX7K29Q4M",
 			_timeProvider.GetUtcNow()
 		);
 		_database.Context.NotificationSources.Add(source);

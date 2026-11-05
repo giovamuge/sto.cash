@@ -17,7 +17,7 @@ namespace StoCash.Email.Tests;
 /// Shared so those tests read as the rule they pin rather than as forty lines
 /// of wiring each.
 /// </summary>
-internal sealed class IngestionPipelineFixture : IDisposable
+internal sealed partial class IngestionPipelineFixture : IDisposable
 {
 	internal const string Sender = "noreply@intesasanpaolo.com";
 
@@ -26,8 +26,9 @@ internal sealed class IngestionPipelineFixture : IDisposable
 		new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
 	);
 
-	internal IngestionPipelineFixture()
+	internal IngestionPipelineFixture(TestCallbackNotifier? callbacks = null)
 	{
+		Callbacks = callbacks ?? new TestCallbackNotifier();
 		Payments = new PaymentService(
 			_database.Context,
 			_timeProvider,
@@ -37,7 +38,7 @@ internal sealed class IngestionPipelineFixture : IDisposable
 
 	internal PaymentService Payments { get; }
 
-	internal TestCallbackNotifier Callbacks { get; } = new();
+	internal TestCallbackNotifier Callbacks { get; }
 
 	/// <summary>
 	/// A connected mailbox with one source on it, watching the same bank every
@@ -55,7 +56,6 @@ internal sealed class IngestionPipelineFixture : IDisposable
 				"Intesa Sanpaolo",
 				"@intesasanpaolo.com",
 				FilterFormat.Manual,
-				VerificationCodeGenerator.Generate(),
 				_timeProvider.GetUtcNow()
 			)
 		);
@@ -95,6 +95,8 @@ internal sealed class IngestionPipelineFixture : IDisposable
 		var receiver = new RelayedEmailReceiver(
 			resolver,
 			Pipeline(DeploymentMode.Cloud, resolver),
+			new MailboxInbox(_database.Context, _timeProvider, TestOptions.Ingest()),
+			Delivery,
 			NullLogger<RelayedEmailReceiver>.Instance
 		);
 
@@ -125,22 +127,20 @@ internal sealed class IngestionPipelineFixture : IDisposable
 			new ReconciliationService(
 				context,
 				new PaymentCandidateResolver(context, Options.Create(new PaymentOptions())),
-				Callbacks.Notifier,
-				_timeProvider,
 				TestOptions.Reconciliation(),
 				TestOptions.Deployment(mode)
 			),
-			new NotificationSourceVerificationService(
+			new MailboxVerificationService(
 				context,
 				_timeProvider,
-				NullLogger<NotificationSourceVerificationService>.Instance
+				NullLogger<MailboxVerificationService>.Instance
 			),
 			new ForwardingConfirmationService(
 				context,
 				_timeProvider,
 				NullLogger<ForwardingConfirmationService>.Instance
 			),
-			resolver,
+			new MailboxInbox(context, _timeProvider, TestOptions.Ingest()),
 			NullLogger<EmailIngestionPipeline>.Instance
 		);
 	}

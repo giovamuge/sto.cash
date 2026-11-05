@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation"
 import { getFormatter, getTranslations } from "next-intl/server"
+import { formatMoment, formatMoney } from "@/lib/format"
+import { Detail, SectionNote } from "@/components/ui/section-parts"
 import { SubmitButton } from "@/components/submit-button"
 
 import { changeScheduleAction } from "@/app/(app)/payments/actions"
@@ -9,7 +11,7 @@ import { ConfirmSubmit } from "@/components/confirm-submit"
 import { ButtonLink } from "@/components/ui/button"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { Section } from "@/components/ui/section"
-import { FormSuccess } from "@/components/ui/field"
+import { FormError, FormSuccess } from "@/components/ui/field"
 import { ApiError } from "@/lib/api/client"
 import { listPayoutAccounts } from "@/lib/api/payouts"
 import {
@@ -27,32 +29,36 @@ export default async function SchedulePage({
 	searchParams,
 }: {
 	params: Promise<{ id: string }>
-	searchParams: Promise<{ created?: string }>
+	searchParams: Promise<{ created?: string; failed?: string }>
 }) {
 	const t = await getTranslations("recurring")
 	const format = await getFormatter()
-	const [{ id }, { created }] = await Promise.all([
+	const [{ id }, { created, failed }] = await Promise.all([
 		params,
 		searchParams,
 	])
 
-	const schedule = await getSchedule(id).catch((error) => {
+	// The instalments need only the id, so they are read with the schedule,
+	// not after it. An unknown schedule has no instalments either: a 404 from
+	// either read is the same answer.
+	const [schedule, occurrences, accounts] = await Promise.all([
+		getSchedule(id),
+		listScheduleOccurrences(id),
+		listPayoutAccounts().catch(() => []),
+	]).catch((error) => {
 		if (error instanceof ApiError && error.isNotFound) {
 			notFound()
 		}
 		throw error
 	})
-	const [occurrences, accounts] = await Promise.all([
-		listScheduleOccurrences(id),
-		listPayoutAccounts().catch(() => []),
-	])
 
-	const amount = format.number(schedule.amount, {
-		style: "currency",
-		currency: schedule.currency,
-	})
+	const amount = formatMoney(
+		format,
+		schedule.amount,
+		schedule.currency,
+	)
 	const date = (value: string) =>
-		format.dateTime(new Date(value), { dateStyle: "long" })
+		formatMoment(format, value, "long")
 
 	return (
 		<>
@@ -80,6 +86,9 @@ export default async function SchedulePage({
 					</ButtonLink>
 				</div>
 
+				<FormError
+					messageKey={failed ? "common.genericError" : null}
+				/>
 				{created ? (
 					<FormSuccess>
 						✓{" "}
@@ -96,40 +105,35 @@ export default async function SchedulePage({
 
 				<Section title={t("plan").toUpperCase()}>
 					<dl className="grid gap-x-6 gap-y-3 p-4 sm:grid-cols-3">
-						<Row
-							label={t("nextDue")}
-							value={
-								schedule.nextDueDate
-									? date(schedule.nextDueDate)
-									: "—"
-							}
-						/>
-						<Row
-							label={t("progress")}
-							value={
-								schedule.occurrences
-									? t("ofTotal", {
-											done: schedule.generatedCount,
-											total: schedule.occurrences,
-										})
-									: t("openEnded", {
-											done: schedule.generatedCount,
-										})
-							}
-						/>
-						<Row
-							label={t("emails")}
-							value={
-								schedule.payerEmail
-									? t("emailsTo", {
-											email: schedule.payerEmail,
-										})
-									: t("emailsOff")
-							}
-						/>
+						<Detail label={t("nextDue")}>
+							{schedule.nextDueDate
+								? date(schedule.nextDueDate)
+								: "—"}
+						</Detail>
+						<Detail label={t("progress")}>
+							{schedule.occurrences
+								? t("ofTotal", {
+										done: schedule.generatedCount,
+										total: schedule.occurrences,
+									})
+								: t("openEnded", {
+										done: schedule.generatedCount,
+									})}
+						</Detail>
+						<Detail label={t("emails")}>
+							{schedule.payerEmail
+								? t("emailsTo", {
+										email: schedule.payerEmail,
+									})
+								: t("emailsOff")}
+						</Detail>
 					</dl>
 					{schedule.status === "Ended" ? null : (
-						<div className="flex flex-wrap gap-2 border-t-2 border-dashed border-paper-400 bg-paper-200 p-4">
+						<SectionNote
+							as="div"
+							inset
+							className="flex flex-wrap gap-2"
+						>
 							<form action={changeScheduleAction}>
 								<input
 									type="hidden"
@@ -164,21 +168,12 @@ export default async function SchedulePage({
 								confirm={t("endConfirm")}
 								keep={t("keep")}
 							/>
-						</div>
+						</SectionNote>
 					)}
 				</Section>
 
 				<Ledger payments={occurrences} accounts={accounts} />
 			</PageBody>
 		</>
-	)
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-	return (
-		<div>
-			<dt className="micro-label">{label}</dt>
-			<dd className="mt-0.5 text-xs">{value}</dd>
-		</div>
 	)
 }

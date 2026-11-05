@@ -23,15 +23,3 @@ export function Card({
 		/>
 	)
 }
-
-export function CardTitle({
-	className,
-	...props
-}: React.HTMLAttributes<HTMLHeadingElement>) {
-	return (
-		<h2
-			className={cn("text-lg font-bold", className)}
-			{...props}
-		/>
-	)
-}

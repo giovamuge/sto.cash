@@ -27,12 +27,23 @@ public sealed partial class PayoutAccountService
 			return false;
 		}
 
+		// In two saves, the old default cleared before the new one is set: the
+		// database allows one default per owner, and one UPDATE at a time.
+		await using var transaction = await dbContext.Database.BeginTransactionAsync(
+			cancellationToken
+		);
 		foreach (var account in accounts)
 		{
-			account.MarkDefault(account.Id == accountId);
+			if (account.Id != accountId)
+			{
+				account.MarkDefault(false);
+			}
 		}
-
 		await dbContext.SaveChangesAsync(cancellationToken);
+
+		accounts.Single(account => account.Id == accountId).MarkDefault(true);
+		await dbContext.SaveChangesAsync(cancellationToken);
+		await transaction.CommitAsync(cancellationToken);
 		return true;
 	}
 
@@ -54,15 +65,30 @@ public sealed partial class PayoutAccountService
 			return false;
 		}
 
-		dbContext.PayoutAccounts.Remove(target);
-
-		if (target.IsDefault)
+		// The default goes before its heir is named: one default per owner.
+		await using (
+			var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken)
+		)
 		{
-			// ListAsync returns oldest first.
-			accounts.FirstOrDefault(account => account.Id != accountId)?.MarkDefault(true);
+			dbContext.PayoutAccounts.Remove(target);
+			await dbContext.SaveChangesAsync(cancellationToken);
+
+			if (target.IsDefault)
+			{
+				// ListAsync returns oldest first.
+				accounts.FirstOrDefault(account => account.Id != accountId)?.MarkDefault(true);
+				await dbContext.SaveChangesAsync(cancellationToken);
+			}
+
+			await transaction.CommitAsync(cancellationToken);
 		}
 
-		await dbContext.SaveChangesAsync(cancellationToken);
+		// The bank's source goes with its last account.
+		if (target.NotificationSourceId is { } source)
+		{
+			await removals.RemoveSourceIfUnwatchedAsync(ownerUserId, source, cancellationToken);
+		}
+
 		return true;
 	}
 }

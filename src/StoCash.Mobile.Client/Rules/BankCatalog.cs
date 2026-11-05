@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace StoCash.Mobile.Client.Rules;
 
 /// <summary>A starting point for connecting one bank's notifications.</summary>
@@ -11,36 +13,46 @@ public sealed record CatalogBank(
 );
 
 /// <summary>
-/// The same catalog as the web console's lib/banks/catalog.ts. Picking an entry
-/// pre-fills the form and nothing more: every field stays editable, and what is
-/// created is an ordinary source with no link back here, so a stale entry can
-/// be corrected before saving rather than becoming a wrong record.
+/// The console's bank catalog, which is the same file: web/lib/banks/catalog.json
+/// is compiled in as a resource rather than copied, so the console and the
+/// phone cannot offer different banks. Picking an entry pre-fills the form and
+/// nothing more: every field stays editable, and what is created is an
+/// ordinary source with no link back here, so a stale entry can be corrected
+/// before saving rather than becoming a wrong record.
+///
+/// Read with a JsonDocument on first use — no reflection, so it stays AOT-safe.
 /// </summary>
 public static class BankCatalog
 {
-	public static IReadOnlyList<CatalogBank> All { get; } =
-	[
-		new(
-			"intesa-sanpaolo",
-			"Intesa Sanpaolo",
-			"@intesasanpaolo.com",
-			["bonifico in entrata", "accredito"],
-			"Importo"
-		),
-		new("unicredit", "UniCredit", "@unicredit.it", ["bonifico", "accredito"], "Importo"),
-		new("fineco", "FinecoBank", "@finecobank.com", ["bonifico in entrata"], "Importo"),
-		new(
-			"poste-italiane",
-			"Poste Italiane / BancoPosta",
-			"@poste.it",
-			["accredito", "bonifico"],
-			"Importo"
-		),
-		new("revolut", "Revolut", "@revolut.com", ["received", "ricevuto"]),
-		new("n26", "N26", "@n26.com", ["received", "ricevuto"]),
-		new("paypal", "PayPal", "@paypal.it", ["hai ricevuto", "you received"]),
-		new("satispay", "Satispay", "@satispay.com", ["ricevuto"]),
-	];
+	private static readonly Lazy<IReadOnlyList<CatalogBank>> Entries = new(Load);
+
+	public static IReadOnlyList<CatalogBank> All => Entries.Value;
+
+	private static List<CatalogBank> Load()
+	{
+		using var stream =
+			typeof(BankCatalog).Assembly.GetManifestResourceStream(
+				"StoCash.Mobile.Client.bank-catalog.json"
+			) ?? throw new InvalidOperationException("The bank catalog is not embedded.");
+		using var document = JsonDocument.Parse(stream);
+
+		return
+		[
+			.. document
+				.RootElement.EnumerateArray()
+				.Select(bank => new CatalogBank(
+					bank.GetProperty("id").GetString()!,
+					bank.GetProperty("name").GetString()!,
+					bank.GetProperty("senderPattern").GetString()!,
+					[
+						.. bank.GetProperty("contentKeywords")
+							.EnumerateArray()
+							.Select(k => k.GetString()!),
+					],
+					bank.TryGetProperty("amountLabel", out var label) ? label.GetString() : null
+				)),
+		];
+	}
 
 	/// <summary>
 	/// The entry whose mail reports on this account, when it can be told: from

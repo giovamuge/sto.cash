@@ -86,7 +86,7 @@
 	}
 
 	.cta:hover {
-		@apply bg-ember text-white;
+		@apply bg-ember text-paper-50;
 		box-shadow: 3px 3px 0 theme(colors.ink.DEFAULT);
 	}
 
@@ -98,7 +98,7 @@
 	/* The inverse: ember fill, ink shadow. Used for share, which is an
 	   outbound action rather than a create. */
 	.cta-ember {
-		@apply border-3 border-ink bg-ember text-white transition-all duration-100 ease-out;
+		@apply border-3 border-ink bg-ember text-paper-50 transition-all duration-100 ease-out;
 		box-shadow: 3px 3px 0 theme(colors.ink.DEFAULT);
 	}
 

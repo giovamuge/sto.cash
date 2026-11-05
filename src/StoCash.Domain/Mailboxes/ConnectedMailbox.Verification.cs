@@ -29,27 +29,34 @@ public sealed partial class ConnectedMailbox
 	}
 
 	/// <summary>
-	/// Records Google's forwarding confirmation, so the code can be shown to
-	/// the person who has to paste it back into Gmail.
+	/// Records Google's forwarding confirmation, so its link (or, in the
+	/// older format, its code) can be shown to the person who has to confirm
+	/// it in Gmail.
 	///
 	/// This is the step that made a shared ingest address unworkable: Google
-	/// sends the code to the destination, and with one address for everybody
-	/// there was no way to tell whose setup it belonged to. Per mailbox, there
-	/// is.
+	/// sends the confirmation to the destination, and with one address for
+	/// everybody there was no way to tell whose setup it belonged to. Per
+	/// mailbox, there is.
+	///
+	/// Either half is enough. Google's current message carries only the link
+	/// — no code, in the subject or the body — and requiring a code is how a
+	/// real confirmation was absorbed and then shown to nobody.
 	///
 	/// Returns false when a confirmation is already recorded — a resend
-	/// carries the same code, and overwriting it with a later message is how a
-	/// stale one would replace the code the user is mid-way through pasting.
+	/// carries the same request, and overwriting it with a later message is
+	/// how a stale one would replace the one the user is mid-way through.
 	/// </summary>
-	public bool TryRecordForwardingConfirmation(string code, string? url, DateTimeOffset now)
+	public bool TryRecordForwardingConfirmation(string? code, string? url, DateTimeOffset now)
 	{
-		if (string.IsNullOrWhiteSpace(code) || ForwardingConfirmationCode is not null)
+		code = string.IsNullOrWhiteSpace(code) ? null : code;
+		url = string.IsNullOrWhiteSpace(url) ? null : url;
+		if ((code is null && url is null) || ForwardingConfirmationAt is not null)
 		{
 			return false;
 		}
 
 		ForwardingConfirmationCode = code;
-		ForwardingConfirmationUrl = string.IsNullOrWhiteSpace(url) ? null : url;
+		ForwardingConfirmationUrl = url;
 		ForwardingConfirmationAt = now;
 		return true;
 	}
@@ -65,19 +72,8 @@ public sealed partial class ConnectedMailbox
 	/// </summary>
 	public bool IsForwardingConfirmationOverdue(DateTimeOffset now, TimeSpan threshold) =>
 		State == EmailConnectionState.Pending
-		&& ForwardingConfirmationCode is null
+		&& ForwardingConfirmationAt is null
 		&& now - CreatedAt > threshold;
-
-	public bool MarkDisconnected()
-	{
-		if (State == EmailConnectionState.Disconnected)
-		{
-			return false;
-		}
-
-		State = EmailConnectionState.Disconnected;
-		return true;
-	}
 
 	/// <summary>
 	/// Derives the ingest local part for a mailbox that predates it: the rows

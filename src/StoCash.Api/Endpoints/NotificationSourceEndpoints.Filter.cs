@@ -1,12 +1,10 @@
 using System.Security.Claims;
-using Microsoft.EntityFrameworkCore;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.Abstractions;
 using StoCash.Application.Mailboxes;
 using StoCash.Application.NotificationSources;
 using StoCash.Email.Filters;
-using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Api.Endpoints;
 
@@ -33,24 +31,27 @@ public static partial class NotificationSourceEndpoints
 	private static async Task<IResult> GetFilterAsync(
 		Guid id,
 		ClaimsPrincipal principal,
-		StoCashDbContext db,
+		NotificationSourceQueries queries,
 		ConnectedMailboxService mailboxes,
 		MailFilterGeneratorRegistry generators,
-		IngestAddressFactory addresses
+		IngestAddressFactory addresses,
+		CancellationToken cancellationToken
 	)
 	{
 		var ownerUserId = principal.RequireUserId();
 
-		var source = await db.NotificationSources.SingleOrDefaultAsync(candidate =>
-			candidate.Id == id && candidate.OwnerUserId == ownerUserId
-		);
+		var source = await queries.GetAsync(ownerUserId, id, cancellationToken);
 
 		if (source is null)
 		{
 			return TypedResults.NotFound();
 		}
 
-		var mailbox = await mailboxes.GetAsync(ownerUserId, source.ConnectedMailboxId);
+		var mailbox = await mailboxes.GetAsync(
+			ownerUserId,
+			source.ConnectedMailboxId,
+			cancellationToken
+		);
 		if (mailbox is null)
 		{
 			return TypedResults.NotFound();
@@ -67,24 +68,5 @@ public static partial class NotificationSourceEndpoints
 		);
 
 		return TypedResults.Text(generator.Generate(request), generator.ContentType);
-	}
-
-	/// <summary>
-	/// The last onboarding step: the user says they have installed the filter,
-	/// and StoCash sends the probe that has to come back through it. Sending it
-	/// any earlier — at creation, as this used to — means sending it before a
-	/// filter exists to forward it.
-	/// </summary>
-	private static async Task<IResult> SendProbeAsync(
-		Guid id,
-		ClaimsPrincipal principal,
-		NotificationSourceService service
-	)
-	{
-		var source = await service.SendProbeAsync(principal.RequireUserId(), id);
-
-		return source is null
-			? TypedResults.NotFound()
-			: TypedResults.Ok(NotificationSourceResponse.FromDomain(source));
 	}
 }

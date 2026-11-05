@@ -61,10 +61,12 @@ public sealed class UserSession
 
 	/// <summary>
 	/// Extends an active session on use, never past its absolute ceiling.
-	/// Returns whether anything changed, so a caller can skip the write when
-	/// the session was already touched moments ago.
+	/// Returns whether the change is worth saving: only when the deadline
+	/// moves by at least <paramref name="resolution"/>. Any later request
+	/// moves it a little, so without the floor every authenticated request
+	/// would also be a write — on SQLite's one writer, which the worker needs.
 	/// </summary>
-	public bool Slide(DateTimeOffset now, TimeSpan idleLifetime)
+	public bool Slide(DateTimeOffset now, TimeSpan idleLifetime, TimeSpan resolution)
 	{
 		if (!IsActive(now))
 		{
@@ -72,7 +74,7 @@ public sealed class UserSession
 		}
 
 		var extended = Earliest(now + idleLifetime, AbsoluteExpiresAt);
-		if (extended <= ExpiresAt)
+		if (extended - ExpiresAt < resolution)
 		{
 			LastSeenAt = now;
 			return false;

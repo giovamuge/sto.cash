@@ -22,8 +22,6 @@ public class ReconciliationServiceAmountFallbackTests : IDisposable
 		_sut = new ReconciliationService(
 			_database.Context,
 			new PaymentCandidateResolver(_database.Context, options),
-			TestCallbackNotifier.Unused(),
-			_timeProvider,
 			TestOptions.Reconciliation(),
 			TestOptions.Deployment()
 		);
@@ -116,8 +114,6 @@ public class ReconciliationServiceAmountFallbackTests : IDisposable
 		var sut = new ReconciliationService(
 			_database.Context,
 			new PaymentCandidateResolver(_database.Context, options),
-			TestCallbackNotifier.Unused(),
-			_timeProvider,
 			TestOptions.Reconciliation(),
 			TestOptions.Deployment()
 		);

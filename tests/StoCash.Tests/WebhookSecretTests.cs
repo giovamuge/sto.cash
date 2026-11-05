@@ -23,7 +23,7 @@ public sealed class WebhookSecretTests(StoCashHostFactory factory)
 	public async Task An_account_starts_with_no_signing_key()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 
 		var response = await SendAsync(client, HttpMethod.Get, "/webhooks/secret", session);
 		response.EnsureSuccessStatusCode();
@@ -38,7 +38,7 @@ public sealed class WebhookSecretTests(StoCashHostFactory factory)
 	public async Task Rotating_issues_a_key_and_reports_only_its_preview_afterwards()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 
 		var issued = await RotateAsync(client, session);
 		Assert.StartsWith("whsec_", issued.Secret, StringComparison.Ordinal);
@@ -61,7 +61,7 @@ public sealed class WebhookSecretTests(StoCashHostFactory factory)
 	public async Task Rotating_again_returns_a_different_key()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 
 		var first = await RotateAsync(client, session);
 		var second = await RotateAsync(client, session);
@@ -87,8 +87,8 @@ public sealed class WebhookSecretTests(StoCashHostFactory factory)
 	{
 		var client = factory.CreateClient();
 
-		var mine = await RotateAsync(client, await SignedInSessionAsync(client));
-		var theirs = await RotateAsync(client, await SignedInSessionAsync(client));
+		var mine = await RotateAsync(client, await SignedInSessionAsync(client, factory));
+		var theirs = await RotateAsync(client, await SignedInSessionAsync(client, factory));
 
 		Assert.NotEqual(mine.Secret, theirs.Secret);
 	}

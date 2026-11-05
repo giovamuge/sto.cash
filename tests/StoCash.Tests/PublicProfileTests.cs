@@ -50,7 +50,11 @@ public sealed class PublicProfileTests(StoCashHostFactory factory)
 	public async Task An_open_profile_is_readable_by_anyone()
 	{
 		var client = factory.CreateClient();
-		var slug = await PublishAsync(client, await SignedInSessionAsync(client), UniqueSlug());
+		var slug = await PublishAsync(
+			client,
+			await SignedInSessionAsync(client, factory),
+			UniqueSlug()
+		);
 
 		var view = await client.GetFromJsonAsync<ProfilePayload>($"/u/{slug}");
 
@@ -62,7 +66,7 @@ public sealed class PublicProfileTests(StoCashHostFactory factory)
 	public async Task A_code_closes_the_page_until_it_is_typed()
 	{
 		var client = factory.CreateClient();
-		var session = await SignedInSessionAsync(client);
+		var session = await SignedInSessionAsync(client, factory);
 		var slug = await PublishAsync(client, session, UniqueSlug());
 
 		var set = await SendAsync(
@@ -91,9 +95,13 @@ public sealed class PublicProfileTests(StoCashHostFactory factory)
 	public async Task A_taken_slug_is_a_conflict_not_a_takeover()
 	{
 		var client = factory.CreateClient();
-		var slug = await PublishAsync(client, await SignedInSessionAsync(client), UniqueSlug());
+		var slug = await PublishAsync(
+			client,
+			await SignedInSessionAsync(client, factory),
+			UniqueSlug()
+		);
 
-		var other = await SignedInSessionAsync(client);
+		var other = await SignedInSessionAsync(client, factory);
 		var availability = await SendAsync(
 			client,
 			HttpMethod.Get,

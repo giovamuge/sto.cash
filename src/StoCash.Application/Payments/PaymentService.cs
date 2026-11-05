@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using StoCash.Application.Configuration;
+using StoCash.Application.Security;
+using StoCash.Application.Validation;
 using StoCash.Domain.Payments;
 using StoCash.Infrastructure.Persistence;
 
@@ -19,8 +21,6 @@ public sealed partial class PaymentService(
 	IOptions<PaymentOptions> options
 )
 {
-	private const int MaxTokenGenerationAttempts = 5;
-
 	/// <summary>
 	/// Cached as static delegates so routing a review action through the
 	/// shared helper below costs no closure allocation per call.
@@ -34,6 +34,34 @@ public sealed partial class PaymentService(
 		payment,
 		now
 	) => payment.DismissReview(now);
+
+	/// <summary>The same, with input a domain guard refuses returned as a result instead of thrown.</summary>
+	public Task<Validated<Payment>> TryCreateAsync(
+		Guid ownerUserId,
+		decimal amount,
+		string currency,
+		string? expectedPayerIban = null,
+		string? callbackUrl = null,
+		Guid? payoutAccountId = null,
+		string? payerName = null,
+		string? description = null,
+		PaymentCollection? collection = null,
+		CancellationToken cancellationToken = default
+	) =>
+		Validated.RunAsync(() =>
+			CreateAsync(
+				ownerUserId,
+				amount,
+				currency,
+				expectedPayerIban,
+				callbackUrl,
+				payoutAccountId,
+				payerName,
+				description,
+				collection,
+				cancellationToken
+			)
+		);
 
 	public async Task<Payment> CreateAsync(
 		Guid ownerUserId,
@@ -116,31 +144,25 @@ public sealed partial class PaymentService(
 			return PaymentReviewOutcome.NotFound();
 		}
 
-		if (!transition(payment, timeProvider.GetUtcNow()))
-		{
-			return PaymentReviewOutcome.NotAwaitingReview(payment);
-		}
-
-		await dbContext.SaveChangesAsync(cancellationToken);
-		return PaymentReviewOutcome.Applied(payment);
+		// Judged again against the current row when the worker changed it
+		// meanwhile: confirming a payment it has just settled is no longer a
+		// review to apply, and says so.
+		var now = timeProvider.GetUtcNow();
+		return await dbContext.SaveResolvingConflictsAsync(
+			payment,
+			() => transition(payment, now),
+			cancellationToken
+		)
+			? PaymentReviewOutcome.Applied(payment)
+			: PaymentReviewOutcome.NotAwaitingReview(payment);
 	}
 
-	private async Task<string> GenerateUniqueTokenAsync(CancellationToken cancellationToken)
-	{
-		for (var attempt = 0; attempt < MaxTokenGenerationAttempts; attempt++)
-		{
-			var candidate = PaymentTokenGenerator.Generate();
-			var exists = await dbContext.Payments.AnyAsync(
-				payment => payment.Token == candidate,
-				cancellationToken
-			);
-
-			if (!exists)
-			{
-				return candidate;
-			}
-		}
-
-		throw new InvalidOperationException("Failed to generate a unique payment token.");
-	}
+	private Task<string> GenerateUniqueTokenAsync(CancellationToken cancellationToken) =>
+		UniqueCode.GenerateAsync(
+			PaymentTokenGenerator.Generate,
+			(candidate, ct) =>
+				dbContext.Payments.AnyAsync(payment => payment.Token == candidate, ct),
+			"payment token",
+			cancellationToken
+		);
 }

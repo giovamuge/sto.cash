@@ -7,7 +7,7 @@ namespace StoCash.Infrastructure.Persistence.Auth;
 /// Reads and writes in-flight external sign-ins, found by the digest of the
 /// state value the provider echoes back.
 /// </summary>
-public sealed class OAuthAuthorizationStateStore(SqliteConnectionFactory connections)
+public sealed partial class OAuthAuthorizationStateStore(SqliteConnectionFactory connections)
 {
 	private const string Columns =
 		"Id, Provider, StateHash, CodeVerifier, ReturnUrl, CreatedAt, ExpiresAt, ConsumedAt, "
@@ -48,44 +48,6 @@ public sealed class OAuthAuthorizationStateStore(SqliteConnectionFactory connect
 
 		AddParameters(command, state);
 		await command.ExecuteNonQueryAsync(cancellationToken);
-	}
-
-	public async Task UpdateAsync(
-		OAuthAuthorizationState state,
-		CancellationToken cancellationToken = default
-	)
-	{
-		await using var connection = await connections.OpenAsync(cancellationToken);
-		await using var command = connection.CreateCommand();
-
-		command.CommandText = """
-			UPDATE OAuthAuthorizationStates SET ConsumedAt = $consumedAt WHERE Id = $id;
-			""";
-
-		AddParameters(command, state);
-		await command.ExecuteNonQueryAsync(cancellationToken);
-	}
-
-	/// <summary>
-	/// Clears attempts that expired without ever coming back. Nothing depends
-	/// on them, and an abandoned sign-in is the common case — most of these
-	/// rows are never read again.
-	/// </summary>
-	public async Task<int> DeleteExpiredAsync(
-		DateTimeOffset now,
-		CancellationToken cancellationToken = default
-	)
-	{
-		await using var connection = await connections.OpenAsync(cancellationToken);
-		await using var command = connection.CreateCommand();
-
-		// `<=`, not `<`: OAuthAuthorizationState.IsRedeemable treats an attempt
-		// as dead at ExpiresAt, so the sweep uses the same boundary rather
-		// than leaving a row that is already unusable.
-		command.CommandText = "DELETE FROM OAuthAuthorizationStates WHERE ExpiresAt <= $now;";
-		command.Parameters.AddWithValue("$now", SqliteValues.FromTimestamp(now));
-
-		return await command.ExecuteNonQueryAsync(cancellationToken);
 	}
 
 	private static void AddParameters(SqliteCommand command, OAuthAuthorizationState state)

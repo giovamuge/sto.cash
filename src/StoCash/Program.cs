@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using StoCash.Api.Authentication;
 using StoCash.Api.Endpoints;
@@ -16,15 +15,14 @@ DotEnvLoader.Load();
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.ConfigureHttpJsonOptions(options =>
-	options.SerializerOptions.Converters.Add(new JsonStringEnumConverter())
-);
+builder.Services.AddStoCashJson();
 
 builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddStoCashAuthentication();
 
 builder.Services.AddStoCashEdge(builder.Configuration);
+builder.Services.AddStoCashProblems();
 
 // One call per layer: each assembly owns its own registrations.
 builder.Services.AddStoCashInfrastructure(builder.Configuration.GetConnectionString("Default"));
@@ -32,24 +30,50 @@ builder.Services.AddStoCashApplication(builder.Configuration);
 builder.Services.AddStoCashEmail(builder.Configuration);
 builder.Services.AddStoCashIdentity(builder.Configuration);
 
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+if (builder.Environment.IsDevelopment())
+{
+	builder.Services.AddStoCashDevelopmentEmail();
+
+	// Swashbuckle reflects over every endpoint and contract; it is a
+	// development tool and is neither registered nor mapped anywhere else.
+	builder.Services.AddEndpointsApiExplorer();
+	builder.Services.AddSwaggerGen();
+}
 
 var app = builder.Build();
 
 // The API owns the schema: the worker never migrates, so a scheduled run can
 // never race a deployment.
+//
+// A stop signal during this block ends it between statements rather than
+// killing the process mid-migration: the host's own console lifetime is not
+// registered until app.Run(), so nothing else would hear it. Each migration is
+// transactional, so the database stays at the last one fully applied and the
+// next start resumes from there.
+const int ExitStoppedDuringStartup = 143; // 128 + SIGTERM, what a signalled process reports
+using (var shutdown = new ShutdownSignal())
 using (var scope = app.Services.CreateScope())
 {
-	var db = scope.ServiceProvider.GetRequiredService<StoCashDbContext>();
-	var connections = scope.ServiceProvider.GetRequiredService<SqliteConnectionFactory>();
-	await StoCashDatabaseInitializer.InitializeAsync(db, connections);
+	try
+	{
+		var db = scope.ServiceProvider.GetRequiredService<StoCashDbContext>();
+		var connections = scope.ServiceProvider.GetRequiredService<SqliteConnectionFactory>();
+		await StoCashDatabaseInitializer.InitializeAsync(db, connections, shutdown.Token);
 
-	// Mailboxes the migration built out of the old per-source MailboxAddress
-	// have no ingest address yet: SQL could not derive one. A no-op once done.
-	await scope.ServiceProvider.GetRequiredService<IngestAddressBackfill>().RunAsync();
+		// Mailboxes the migration built out of the old per-source MailboxAddress
+		// have no ingest address yet: SQL could not derive one. A no-op once done.
+		await scope
+			.ServiceProvider.GetRequiredService<IngestAddressBackfill>()
+			.RunAsync(shutdown.Token);
+	}
+	catch (OperationCanceledException) when (shutdown.Token.IsCancellationRequested)
+	{
+		app.Logger.LogWarning("Stopped while starting up; the next start resumes from here");
+		return ExitStoppedDuringStartup;
+	}
 }
 
+app.UseStoCashProblems();
 app.UseStoCashEdge();
 
 app.UseAuthentication();
@@ -60,6 +84,7 @@ app.MapPublicPaymentEndpoints();
 app.MapPublicProfileEndpoints();
 app.MapAuthEndpoints();
 app.MapAccountEndpoints();
+app.MapSummaryEndpoints();
 app.MapExternalAuthEndpoints();
 app.MapApiKeyEndpoints();
 app.MapWebhookEndpoints();
@@ -82,5 +107,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.Run();
+return 0;
 
 public partial class Program;

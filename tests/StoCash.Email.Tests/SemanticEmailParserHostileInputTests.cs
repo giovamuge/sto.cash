@@ -90,4 +90,41 @@ public class SemanticEmailParserHostileInputTests
 
 		Assert.Null(notification?.Amount);
 	}
+
+	/// <summary>
+	/// Each of these made one pass rescan the rest of the text from every
+	/// position it failed at. Bounded in time rather than in count: the point
+	/// is that the run finishes, and a quadratic pass over this much markup
+	/// takes minutes.
+	/// </summary>
+	[Theory]
+	[InlineData("<style>")]
+	[InlineData("<script x>")]
+	[InlineData("<")]
+	public void Parse_FinishesQuicklyOnMarkupThatNeverCloses(string repeated)
+	{
+		var body =
+			"<div>Hai ricevuto un bonifico di 10,00 EUR</div>"
+			+ string.Concat(Enumerable.Repeat(repeated, 40_000));
+
+		var elapsed = System.Diagnostics.Stopwatch.StartNew();
+		var notification = SemanticParserFixture.Parse(body);
+		elapsed.Stop();
+
+		Assert.True(elapsed.Elapsed < TimeSpan.FromSeconds(5), $"took {elapsed.Elapsed}");
+		Assert.Equal(10.00m, notification?.Amount);
+	}
+
+	[Fact]
+	public void Parse_ReadsOnlyTheFirstPartOfAnOversizedBody()
+	{
+		var body = "Hai ricevuto un bonifico di 10,00 EUR\n" + new string('x', 5 * 1024 * 1024);
+
+		var elapsed = System.Diagnostics.Stopwatch.StartNew();
+		var notification = SemanticParserFixture.Parse(body);
+		elapsed.Stop();
+
+		Assert.True(elapsed.Elapsed < TimeSpan.FromSeconds(5), $"took {elapsed.Elapsed}");
+		Assert.Equal(10.00m, notification?.Amount);
+	}
 }

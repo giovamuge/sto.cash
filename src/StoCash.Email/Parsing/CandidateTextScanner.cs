@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using StoCash.Application.Messaging;
+using StoCash.Email.Parsing.Text;
 
 namespace StoCash.Email.Parsing;
 
@@ -11,21 +12,26 @@ namespace StoCash.Email.Parsing;
 /// same statement as the token), while IBAN and debtor are searched across
 /// every text independently — unlike the causale, they typically appear only
 /// in an attached contabile even when the amount is in the body.
+///
+/// Each text is read up to <see cref="TextBounds.MaxChars"/>.
 /// </summary>
 internal static class CandidateTextScanner
 {
 	internal static List<string> Collect(EmailMessage message)
 	{
-		var texts = new List<string>(2 + message.AttachmentTexts.Count) { message.Body };
+		var texts = new List<string>(2 + message.AttachmentTexts.Count)
+		{
+			TextBounds.Clip(message.Body),
+		};
 
 		if (!string.IsNullOrEmpty(message.Subject))
 		{
-			texts.Add(message.Subject);
+			texts.Add(TextBounds.Clip(message.Subject));
 		}
 
 		for (var index = 0; index < message.AttachmentTexts.Count; index++)
 		{
-			texts.Add(message.AttachmentTexts[index]);
+			texts.Add(TextBounds.Clip(message.AttachmentTexts[index]));
 		}
 
 		return texts;

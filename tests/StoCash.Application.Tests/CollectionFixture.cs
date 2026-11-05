@@ -11,11 +11,12 @@ namespace StoCash.Application.Tests;
 /// </summary>
 internal sealed class CollectionFixture : IAsyncDisposable
 {
-	private readonly SqliteTestDatabase _database = new();
+	private readonly SqliteTestDatabase _database;
 	private readonly SqliteAuthTestDatabase _auth;
 
 	private CollectionFixture(SqliteAuthTestDatabase auth)
 	{
+		_database = new SqliteTestDatabase(Saves);
 		_auth = auth;
 		var users = new UserStore(auth.Connections);
 		var collection = Options.Create(new CollectionOptions());
@@ -63,6 +64,7 @@ internal sealed class CollectionFixture : IAsyncDisposable
 	internal FakeTimeProvider Time { get; } =
 		new(new DateTimeOffset(2026, 3, 1, 8, 0, 0, TimeSpan.Zero));
 	internal FakeEmailSender Mail { get; } = new();
+	internal SaveCounter Saves { get; } = new();
 	internal PaymentService Payments { get; }
 	internal ScheduleService Schedules { get; }
 	internal CollectionRunner Runner { get; }

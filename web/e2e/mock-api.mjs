@@ -28,7 +28,21 @@ const account = {
 	revolutHandle: "giuliar",
 	isDefault: true,
 	supportsSepaQr: true,
+	notificationSourceId: "s1",
 	createdAt: at(-720),
+}
+
+// A second account at another bank, watched on the same email.
+const finecoAccount = {
+	...account,
+	id: "a2",
+	displayName: "Conto Fineco",
+	iban: "IT02A0301503200000003517230",
+	payPalHandle: null,
+	revolutHandle: null,
+	isDefault: false,
+	notificationSourceId: "s2",
+	createdAt: at(-710),
 }
 
 const payment = (id, token, amount, status, extra = {}) => ({
@@ -80,20 +94,147 @@ const mailbox = {
 	forwardingConfirmationCode: null,
 	forwardingConfirmationUrl: null,
 	forwardingBlocked: false,
+	probeKeywords: ["bonifico in ingresso"],
 	createdAt: at(-700),
 	verifiedAt: at(-699),
 }
 
+// Half way through the setup: Google's confirmation has arrived — a link and no
+// code, as Google sends it today — and the sto.cash inbox shows it next to what
+// came through afterwards.
+const pendingMailbox = {
+	...mailbox,
+	id: "m2",
+	state: "Pending",
+	forwardingConfirmationCode: null,
+	forwardingConfirmationUrl:
+		"https://mail-settings.google.com/mail/vf-ANGjdJ8-example",
+	verifiedAt: null,
+}
+
+const inbox = [
+	{
+		id: "i3",
+		connectedMailboxId: "m1",
+		from: "notifiche@intesasanpaolo.com",
+		subject: "Bonifico in entrata",
+		receivedAt: at(-2),
+		kind: "Notification",
+		outcome: "Matched",
+		paymentId: "p3",
+		notificationSourceId: "s1",
+		body: null,
+	},
+	{
+		id: "i2",
+		connectedMailboxId: "m1",
+		from: "notifiche@intesasanpaolo.com",
+		subject: "Il tuo estratto conto è disponibile",
+		receivedAt: at(-30),
+		kind: "Unreadable",
+		outcome: null,
+		paymentId: null,
+		notificationSourceId: "s1",
+		body: null,
+	},
+	// A filter catching mail no linked bank sends: flagged in the inbox.
+	{
+		id: "i4",
+		connectedMailboxId: "m1",
+		from: "offerte@negozio.example",
+		subject: "Saldi di fine stagione",
+		receivedAt: at(-40),
+		kind: "Unreadable",
+		outcome: null,
+		paymentId: null,
+		notificationSourceId: null,
+		body: null,
+	},
+	{
+		id: "i1",
+		connectedMailboxId: "m2",
+		from: "forwarding-noreply@google.com",
+		subject:
+			"(Conferma inoltro Gmail - Posta ricevuta da giulia@gmail.com)",
+		receivedAt: at(-45),
+		kind: "ProviderMessage",
+		outcome: null,
+		paymentId: null,
+		notificationSourceId: null,
+		body: "giulia@gmail.com ha richiesto l'inoltro automatico della posta al tuo indirizzo.\n\nFai clic sul link di seguito per confermare la richiesta:\n\nhttps://mail-settings.google.com/mail/vf-ANGjdJ8-example",
+	},
+]
+
+const source = (
+	id,
+	mailboxId,
+	displayName,
+	senderPattern,
+	extra,
+) => ({
+	id,
+	connectedMailboxId: mailboxId,
+	displayName,
+	senderPattern,
+	contentKeywords: [],
+	filterFormat: "Gmail",
+	state: "Connected",
+	amountLabel: null,
+	ibanLabel: null,
+	debtorLabel: null,
+	createdAt: at(-700),
+	verifiedAt: at(-699),
+	firstNotificationAt: null,
+	...extra,
+})
+
+// One bank already receiving, one connected and still waiting for its first
+// real notification, and one left on the half-set-up email by no account.
+const sources = [
+	source("s1", "m1", "Intesa Sanpaolo", "@intesasanpaolo.com", {
+		firstNotificationAt: at(-600),
+	}),
+	source("s2", "m1", "FinecoBank", "@finecobank.com"),
+	source("s3", "m2", "UniCredit", "@unicredit.it", {
+		state: "Pending",
+		verifiedAt: null,
+	}),
+]
+
+const paymentsByStatus = Object.fromEntries(
+	["Pending", "Paid", "Failed", "Expired", "NeedsReview"].map(
+		(status) => [
+			status,
+			payments.filter((p) => p.status === status).length,
+		],
+	),
+)
+
 const routes = {
+	"GET /me/summary": {
+		payments: payments.length,
+		paymentsByStatus,
+		needingReview: paymentsByStatus.NeedsReview,
+		payoutAccounts: 2,
+		connectedMailboxes: 2,
+	},
+	"GET /connected-mailboxes/inbox": inbox,
+	"GET /connected-mailboxes/m1": mailbox,
+	"GET /connected-mailboxes/m1/inbox": inbox,
+	"GET /connected-mailboxes/m2": pendingMailbox,
+	"GET /connected-mailboxes/m2/inbox": inbox,
 	"GET /auth/me": user,
 	"GET /auth/providers": ["Google"],
 	"GET /ingestion/status": {
 		lastIngestedAt: at(-0.2),
 		deploymentMode: "Cloud",
 	},
-	"GET /payout-accounts": [account],
-	"GET /notification-sources": [],
-	"GET /connected-mailboxes": [mailbox],
+	"GET /payout-accounts": [account, finecoAccount],
+	"GET /notification-sources": sources,
+	"GET /notification-sources/s1/templates": [],
+	"GET /connected-mailboxes/m1/filter":
+		"<?xml version='1.0' encoding='UTF-8'?><feed/>",
+	"GET /connected-mailboxes": [mailbox, pendingMailbox],
 	"GET /schedules": [],
 	"GET /payments/p1": payments[0],
 	"GET /payments/p1/activity": [

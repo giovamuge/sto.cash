@@ -20,12 +20,16 @@ public static partial class ConnectedMailboxEndpoints
 	{
 		var group = app.MapGroup("/connected-mailboxes")
 			.WithTags("Connected Mailboxes")
-			.RequireAuthorization();
+			.RequireAuthorization()
+			.RequireScope(ApiScopes.Mailboxes);
 
 		group.MapPost("/", CreateAsync);
 		group.MapGet("/", ListAsync);
 		group.MapGet("/{id:guid}", GetAsync);
 		MapDirect(group);
+		MapInbox(group);
+		MapSetup(group);
+		MapProbe(group);
 
 		return app;
 	}
@@ -55,36 +59,34 @@ public static partial class ConnectedMailboxEndpoints
 		IngestAddressFactory addresses,
 		IOptions<IngestOptions> options,
 		IOptions<DeploymentOptions> deployment,
-		TimeProvider timeProvider
+		TimeProvider timeProvider,
+		CancellationToken cancellationToken
 	)
 	{
 		// SelfHosted attributes nothing by address, so it needs no key.
 		if (deployment.Value.Mode == DeploymentMode.Cloud && !addresses.IsConfigured)
 		{
-			return TypedResults.Problem(
+			return ApiProblem.Create(
+				StatusCodes.Status501NotImplemented,
+				"ingest_not_configured",
 				"This deployment issues no ingest addresses: Ingest__Domain and "
-					+ "Ingest__ServerKey are not configured.",
-				statusCode: StatusCodes.Status501NotImplemented
+					+ "Ingest__ServerKey are not configured."
 			);
 		}
 
-		try
-		{
-			var mailbox = await service.CreateAsync(
-				principal.RequireUserId(),
-				request.Address,
-				request.Provider
-			);
+		var created = await service.TryCreateAsync(
+			principal.RequireUserId(),
+			request.Address,
+			request.Provider,
+			cancellationToken
+		);
 
-			return TypedResults.Created(
-				$"/connected-mailboxes/{mailbox.Id}",
-				Render(mailbox, addresses, options, timeProvider)
-			);
-		}
-		catch (ArgumentException ex)
-		{
-			return TypedResults.BadRequest(new { error = ex.Message });
-		}
+		return created.IsValid
+			? TypedResults.Created(
+				$"/connected-mailboxes/{created.Value!.Id}",
+				Render(created.Value, addresses, options, timeProvider)
+			)
+			: ApiProblem.Invalid(created.Problem);
 	}
 
 	private static async Task<IResult> ListAsync(
@@ -92,13 +94,14 @@ public static partial class ConnectedMailboxEndpoints
 		ConnectedMailboxService service,
 		IngestAddressFactory addresses,
 		IOptions<IngestOptions> options,
-		TimeProvider timeProvider
+		TimeProvider timeProvider,
+		CancellationToken cancellationToken
 	)
 	{
-		var mailboxes = await service.ListAsync(principal.RequireUserId());
+		var mailboxes = await service.ListAsync(principal.RequireUserId(), cancellationToken);
 
 		return TypedResults.Ok(
-			mailboxes.Select(mailbox => Render(mailbox, addresses, options, timeProvider))
+			mailboxes.Select(mailbox => Render(mailbox, addresses, options, timeProvider)).ToArray()
 		);
 	}
 
@@ -108,10 +111,11 @@ public static partial class ConnectedMailboxEndpoints
 		ConnectedMailboxService service,
 		IngestAddressFactory addresses,
 		IOptions<IngestOptions> options,
-		TimeProvider timeProvider
+		TimeProvider timeProvider,
+		CancellationToken cancellationToken
 	)
 	{
-		var mailbox = await service.GetAsync(principal.RequireUserId(), id);
+		var mailbox = await service.GetAsync(principal.RequireUserId(), id, cancellationToken);
 
 		return mailbox is null
 			? TypedResults.NotFound()

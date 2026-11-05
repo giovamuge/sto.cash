@@ -1,15 +1,14 @@
-using StoCash.Domain.Notifications;
 using StoCash.Mobile.Ui.Components;
 using StoCash.Mobile.Ui.Localization;
 
 namespace StoCash.Mobile.Views;
 
-/// <summary>The filter file, handed to the share sheet.</summary>
+/// <summary>The mailbox's one filter file, handed to the share sheet.</summary>
 internal sealed partial class ConnectScreen
 {
-	private async Task ShareFilterAsync(Guid sourceId)
+	private async Task ShareFilterAsync(Guid mailboxId)
 	{
-		var filter = await model.Api.GetSourceFilterAsync(sourceId);
+		var filter = await model.Api.GetMailboxFilterAsync(mailboxId);
 		if (filter is null)
 		{
 			Render("common.genericError");

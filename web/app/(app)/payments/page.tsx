@@ -7,7 +7,9 @@ import { ButtonLink } from "@/components/ui/button"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { pillClasses } from "@/components/ui/pill"
 import { listPayments } from "@/lib/api/payments"
+import { PageLinks } from "@/components/page-links"
 import { listPayoutAccounts } from "@/lib/api/payouts"
+import { getSummary } from "@/lib/api/summary"
 import type { PaymentStatus } from "@/lib/api/types"
 
 const FILTERS = [
@@ -21,10 +23,10 @@ const FILTERS = [
 export default async function PaymentsPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ status?: string }>
+	searchParams: Promise<{ status?: string; cursor?: string }>
 }) {
 	const t = await getTranslations("payments")
-	const { status } = await searchParams
+	const { status, cursor } = await searchParams
 
 	const active = FILTERS.includes(
 		status as (typeof FILTERS)[number],
@@ -32,16 +34,14 @@ export default async function PaymentsPage({
 		? (status as PaymentStatus)
 		: undefined
 
-	// The unfiltered list is already read by the layout for the sidebar
-	// counts, and `cache` makes this second read free.
-	const [payments, accounts, all] = await Promise.all([
-		listPayments(active),
+	// One page of the list; the review count is the summary the layout
+	// already read, and `cache` makes it free.
+	const [page, accounts, summary] = await Promise.all([
+		listPayments({ status: active, cursor }),
 		listPayoutAccounts(),
-		listPayments(),
+		getSummary().catch(() => null),
 	])
-	const toReview = all.filter(
-		(payment) => payment.status === "NeedsReview",
-	).length
+	const toReview = summary?.needingReview ?? 0
 
 	return (
 		<>
@@ -110,7 +110,24 @@ export default async function PaymentsPage({
 					})}
 				</nav>
 
-				<Ledger payments={payments} accounts={accounts} />
+				<Ledger payments={page.items} accounts={accounts} />
+				<PageLinks
+					next={page.next}
+					paged={Boolean(cursor)}
+					href={(next) => {
+						const query = new URLSearchParams()
+						if (active) {
+							query.set("status", active)
+						}
+						if (next) {
+							query.set("cursor", next)
+						}
+						const text = query.toString()
+						return text
+							? `/payments?${text}`
+							: "/payments"
+					}}
+				/>
 			</PageBody>
 		</>
 	)

@@ -1,10 +1,10 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 
 import * as auth from "@/lib/api/auth"
+import { revalidateViews } from "@/lib/revalidate"
 import { endSession } from "@/lib/session"
 import { routing, type Locale } from "@/i18n/routing"
 
@@ -51,5 +51,5 @@ export async function setLocaleAction(formData: FormData) {
 		sameSite: "lax",
 	})
 
-	revalidatePath("/", "layout")
+	revalidateViews()
 }

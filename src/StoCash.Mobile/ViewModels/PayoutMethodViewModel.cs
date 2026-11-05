@@ -48,6 +48,10 @@ internal sealed class PayoutMethodViewModel(StoCashApiClient api)
 		{
 			return "common.unavailableBody";
 		}
+		catch (ApiException failure) when (failure.IsEmailNotVerified)
+		{
+			return "common.verifyEmailRequired";
+		}
 		catch (ApiException)
 		{
 			return "payoutMethods.invalid";

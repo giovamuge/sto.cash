@@ -80,44 +80,6 @@ internal sealed partial class AccountScreen(
 		);
 	}
 
-	/// <summary>
-	/// Whether payments into this account are recognised on their own — by
-	/// reading the notifications its bank or service emails. Off, the row sets
-	/// it up for this account; on, it opens the bank whose emails are read.
-	/// </summary>
-	private View Detection(PayoutAccountResponse account)
-	{
-		var detection = model.DetectionFor(account.Id);
-		var connected = model.ConnectedSourceFor(account.Id);
-		return Rows.Group(
-			null,
-			connected is not null
-				? Strings.Web(
-					"payoutMethods.detection.on",
-					("sources", string.Join(", ", detection.Connected))
-				)
-				: Strings.Web("payoutMethods.detection.off"),
-			Rows.Row(
-				Strings.Web("payoutMethods.detection.title"),
-				trailing: PayoutAccountsScreen.State(detection),
-				tapped: () =>
-				{
-					if (connected is not null)
-					{
-						var screen = source();
-						screen.SourceId = connected.Id;
-						_ = Nav.PushAsync(this, Chrome.Detail(screen));
-						return;
-					}
-
-					var flow = connect();
-					flow.Start(accountId: account.Id);
-					_ = Nav.PushAsync(this, Chrome.Detail(flow));
-				}
-			)
-		);
-	}
-
 	private Task EditAsync(PayoutAccountResponse account, PayoutKind kind)
 	{
 		var page = sheet();
