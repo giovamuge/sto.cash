@@ -328,7 +328,19 @@ const routes = {
 // Paths the API fails on, so the error boundary has something to catch.
 const failing = new Set(["/payments/p-broken"])
 
-function respond(method, path, query) {
+// An owner part way through setting up (the home screen's checklist): the
+// second account is watched by no bank and there is no personal link yet.
+const SETUP_TOKEN = "st_e2e_setup"
+
+function respond(method, path, query, token) {
+	if (token === SETUP_TOKEN && method === "GET") {
+		if (path === "/payout-accounts") {
+			return [account, { ...finecoAccount, notificationSourceId: null }]
+		}
+		if (path === "/profile") {
+			return undefined
+		}
+	}
 	if (method === "GET" && path === "/payments") {
 		const status = query.get("status")
 		return status
@@ -351,6 +363,7 @@ createServer((request, response) => {
 		request.method,
 		url.pathname,
 		url.searchParams,
+		request.headers.authorization?.replace(/^Bearer /, ""),
 	)
 
 	if (body === undefined) {

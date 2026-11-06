@@ -17,7 +17,7 @@ export type NavCounts = {
 }
 
 /**
- * The console's spine: four sections, as in the design. The one number an
+ * The console's spine: five sections, as in the design. The one number an
  * owner must not miss, the payments waiting for a person, is the only badge,
  * and it sits on Payments, which is where they are resolved.
  *
@@ -40,6 +40,7 @@ export async function Sidebar({
 	const who = user.displayName || user.email
 
 	const links: NavLink[] = [
+		{ href: "/", label: t("home"), icon: "home" },
 		{
 			href: "/payments",
 			label: t("payments"),
@@ -70,7 +71,7 @@ export async function Sidebar({
 				className="hidden flex-col gap-4.5 border-r-2 border-ink bg-paper-50 px-3 py-4 nav:sticky nav:top-0 nav:flex nav:h-dvh"
 			>
 				<Link
-					href="/payments"
+					href="/"
 					aria-label="sto.cash"
 					className="flex min-h-8.5 items-center gap-2.5 px-1 no-underline hover:text-ink"
 				>

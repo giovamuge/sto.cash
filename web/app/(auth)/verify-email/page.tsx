@@ -41,7 +41,7 @@ export default async function VerifyEmailPage({
 			) : null}
 
 			{outcome === "verified" ? (
-				<ButtonLink href="/payments" size="lg" className="w-full">
+				<ButtonLink href="/" size="lg" className="w-full">
 					{t("continue")} →
 				</ButtonLink>
 			) : (

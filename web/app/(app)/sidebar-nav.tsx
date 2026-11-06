@@ -26,6 +26,7 @@ function useIsActive() {
 	const pathname = usePathname()
 	return (link: NavLink) =>
 		[link.href, ...(link.also ?? [])].some(
+			// Home is "/": "//" never prefixes a path, so it is current only there.
 			(href) => pathname === href || pathname.startsWith(`${href}/`),
 		)
 }

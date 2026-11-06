@@ -102,7 +102,7 @@ export function proxy(request: NextRequest) {
 		!matches(pathname, ["/verify-email"])
 	) {
 		const url = request.nextUrl.clone()
-		url.pathname = "/payments"
+		url.pathname = "/"
 		url.search = ""
 		return NextResponse.redirect(url)
 	}

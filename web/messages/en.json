@@ -4,6 +4,7 @@
 		"tagline": "Reconcile bank transfers from the emails you already receive."
 	},
 	"nav": {
+		"home": "Home",
 		"payments": "Payments",
 		"payoutMethods": "Accounts",
 		"settings": "Settings",
@@ -186,8 +187,6 @@
 		"emptyFilter": "No requests in this view.",
 		"reviewHint": "Credits that could belong to more than one request: you confirm them.",
 		"filterLabel": "Filter by status",
-		"greeting": "Hi, {name}",
-		"greetingPlain": "Hi",
 		"statPending": "Pending · {count, plural, one {# request} other {# requests}}",
 		"statCollected": "Collected · 30 days",
 		"unnamed": "Unnamed",
@@ -846,29 +845,49 @@
 	},
 	"home": {
 		"title": "Home",
-		"toCollect": "To collect",
-		"collected": "Collected · 30 days",
-		"requests": "Requests",
-		"recurring": "Recurring",
-		"seeAll": "See all",
-		"addCard": "Add an account",
-		"addCardHint": "Bank, PayPal, Revolut or Satispay",
-		"openCount": "{count, plural, one {# open} other {# open}}",
-		"noRequests": "No requests yet.",
-		"noRecurring": "No recurring requests.",
-		"actions": {
-			"newRequest": "New request",
-			"addAccount": "Add account",
-			"shareLink": "Your link"
-		},
 		"greeting": "Hi, {name}",
 		"greetingPlain": "Hi",
-		"paidCount": "{count, plural, one {# paid} other {# paid}}",
-		"connection": {
-			"on": "Connected",
-			"pending": "Finish setup",
-			"off": "Not connected"
-		}
+		"newRequest": "New request",
+		"todoTitle": "To do",
+		"todoProgress": "{done} of {total} done",
+		"todo": {
+			"verifyEmail": {
+				"title": "Confirm your email",
+				"hint": "We sent you a link; you need it to get back into your account.",
+				"action": "Send again"
+			},
+			"account": {
+				"title": "Add an account",
+				"hint": "Where you want to be paid: IBAN, PayPal, Revolut or Satispay.",
+				"action": "Add"
+			},
+			"mailbox": {
+				"title": "Connect your email",
+				"hint": "So payments are recognised automatically.",
+				"action": "Connect",
+				"resumeHint": "You have a connection half done: finish it to recognise payments automatically.",
+				"resume": "Resume"
+			},
+			"recognition": {
+				"title": "{count, plural, one {Turn on recognition for # account} other {Turn on recognition for # accounts}}",
+				"hint": "Tell sto.cash which bank sends the emails for these accounts.",
+				"action": "Turn on"
+			},
+			"link": {
+				"title": "Create your personal link",
+				"hint": "One permanent address to send to anyone who has to pay you.",
+				"action": "Create"
+			}
+		},
+		"accountsTitle": "Accounts",
+		"seeAll": "See all",
+		"accountsMore": "{count, plural, one {+# more account} other {+# more accounts}}",
+		"addAccount": "Add account",
+		"linkTitle": "Your link",
+		"copyLink": "Copy your personal link",
+		"manage": "Manage",
+		"requestsTitle": "Requests",
+		"seeAllRequests": "See all"
 	},
 	"profile": {
 		"createHint": "One page with every way to pay you, to share.",

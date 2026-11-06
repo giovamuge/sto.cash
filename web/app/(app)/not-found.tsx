@@ -21,7 +21,7 @@ export default async function NotFound() {
 						{t("notFoundBody")}
 					</p>
 				</div>
-				<ButtonLink href="/payments" variant="outline">
+				<ButtonLink href="/" variant="outline">
 					{t("home")}
 				</ButtonLink>
 			</Card>

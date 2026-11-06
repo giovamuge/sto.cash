@@ -55,5 +55,5 @@ export async function GET(
 
 	await startSession(result.token)
 
-	return NextResponse.redirect(new URL("/payments", request.nextUrl.origin))
+	return NextResponse.redirect(new URL("/", request.nextUrl.origin))
 }

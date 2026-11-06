@@ -106,7 +106,7 @@ describe("signed in", () => {
 	it.each(["/signin", "/signup"])(
 		"sends %s back to the app",
 		(pathname) => {
-			expect(destination(pathname, true)).toBe("/payments")
+			expect(destination(pathname, true)).toBe("/")
 		},
 	)
 
@@ -146,7 +146,7 @@ describe("a session the API has rejected", () => {
 	})
 
 	it("still bounces an ordinary visit to sign-in", () => {
-		expect(destination("/signin", true)).toBe("/payments")
+		expect(destination("/signin", true)).toBe("/")
 	})
 })
 

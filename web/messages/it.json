@@ -4,6 +4,7 @@
 		"tagline": "Riconcilia i bonifici dalle email che ricevi già."
 	},
 	"nav": {
+		"home": "Home",
 		"payments": "Pagamenti",
 		"payoutMethods": "Conti",
 		"settings": "Impostazioni",
@@ -186,8 +187,6 @@
 		"emptyFilter": "Nessuna richiesta in questa vista.",
 		"reviewHint": "Accrediti che potrebbero essere di più richieste: confermali tu.",
 		"filterLabel": "Filtra per stato",
-		"greeting": "Ciao, {name}",
-		"greetingPlain": "Ciao",
 		"statPending": "In attesa · {count, plural, one {# richiesta} other {# richieste}}",
 		"statCollected": "Incassato · 30 giorni",
 		"unnamed": "Senza nome",
@@ -846,29 +845,49 @@
 	},
 	"home": {
 		"title": "Home",
-		"toCollect": "Da incassare",
-		"collected": "Incassato · 30 giorni",
-		"requests": "Richieste",
-		"recurring": "Ricorrenti",
-		"seeAll": "Vedi tutte",
-		"addCard": "Aggiungi un conto",
-		"addCardHint": "Banca, PayPal, Revolut o Satispay",
-		"openCount": "{count, plural, one {# aperta} other {# aperte}}",
-		"noRequests": "Ancora nessuna richiesta.",
-		"noRecurring": "Nessuna ricorrente.",
-		"actions": {
-			"newRequest": "Nuova richiesta",
-			"addAccount": "Aggiungi conto",
-			"shareLink": "Il tuo link"
-		},
 		"greeting": "Ciao, {name}",
 		"greetingPlain": "Ciao",
-		"paidCount": "{count, plural, one {# incassata} other {# incassate}}",
-		"connection": {
-			"on": "Connesso",
-			"pending": "Da completare",
-			"off": "Da collegare"
-		}
+		"newRequest": "Nuova richiesta",
+		"todoTitle": "Da completare",
+		"todoProgress": "{done} di {total} fatti",
+		"todo": {
+			"verifyEmail": {
+				"title": "Conferma la tua email",
+				"hint": "Ti abbiamo scritto un link: serve per recuperare l'accesso.",
+				"action": "Invia di nuovo"
+			},
+			"account": {
+				"title": "Aggiungi un conto",
+				"hint": "Dove vuoi ricevere i soldi: IBAN, PayPal, Revolut o Satispay.",
+				"action": "Aggiungi"
+			},
+			"mailbox": {
+				"title": "Collega la tua email",
+				"hint": "Così i pagamenti vengono riconosciuti in automatico.",
+				"action": "Collega",
+				"resumeHint": "Hai un collegamento a metà: finiscilo per riconoscere i pagamenti in automatico.",
+				"resume": "Riprendi"
+			},
+			"recognition": {
+				"title": "{count, plural, one {Attiva il riconoscimento su # conto} other {Attiva il riconoscimento su # conti}}",
+				"hint": "Dì a sto.cash da quale banca arrivano le email di questi conti.",
+				"action": "Attiva"
+			},
+			"link": {
+				"title": "Crea il tuo link personale",
+				"hint": "Un indirizzo fisso da mandare a chiunque debba pagarti.",
+				"action": "Crea"
+			}
+		},
+		"accountsTitle": "Conti",
+		"seeAll": "Vedi tutti",
+		"accountsMore": "{count, plural, one {+# altro conto} other {+# altri conti}}",
+		"addAccount": "Aggiungi conto",
+		"linkTitle": "Il tuo link",
+		"copyLink": "Copia il tuo link personale",
+		"manage": "Gestisci",
+		"requestsTitle": "Richieste",
+		"seeAllRequests": "Vedi tutte"
 	},
 	"profile": {
 		"createHint": "Una pagina con tutti i modi per pagarti, da condividere.",

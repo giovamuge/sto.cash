@@ -14,7 +14,7 @@ export type ViewArea =
 type View = { path: string; type?: "page" | "layout" }
 
 /**
- * The console layout: the sidebar counters (GET /me/summary) which every area is counted in. Every change refreshes it.
+ * The console layout (Home included): the sidebar counters (GET /me/summary) which every area is counted in. Every change refreshes it.
  */
 const CONSOLE: View = { path: "/", type: "layout" }
 
