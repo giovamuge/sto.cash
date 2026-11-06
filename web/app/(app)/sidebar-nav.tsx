@@ -122,7 +122,7 @@ export function BottomNav({
 							href={link.href}
 							aria-current={active ? "page" : undefined}
 							className={cn(
-								"flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-tile px-0.5 py-1.5 text-xs no-underline hover:text-ink",
+								"flex flex-auto flex-col items-center gap-0.5 rounded-tile px-1 py-1.5 text-xs no-underline hover:text-ink",
 								active
 									? "bg-nav-on font-bold"
 									: "font-medium",
@@ -135,7 +135,7 @@ export function BottomNav({
 								/>
 								{link.badge ? <Dot /> : null}
 							</span>
-							<span className="max-w-full truncate">
+							<span className="whitespace-nowrap">
 								{link.label}
 							</span>
 							{link.badge ? (

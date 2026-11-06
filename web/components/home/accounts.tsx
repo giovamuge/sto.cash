@@ -47,7 +47,7 @@ export async function Accounts({
 					</Link>
 				) : null}
 			</div>
-			<ul className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4.5">
+			<ul className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4.5">
 				{accounts.slice(0, SHOWN).map((account) => (
 					<li key={account.id} className="flex">
 						<AccountCard
