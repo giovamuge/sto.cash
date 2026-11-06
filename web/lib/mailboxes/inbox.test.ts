@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+	groupOf,
 	isUnrecognised,
 	matchesSender,
 	verdictOf,
@@ -122,5 +123,22 @@ describe("matchesSender", () => {
 		["@", "noreply@bank.example", false],
 	])("%s vs %s is %s", (pattern, from, expected) => {
 		expect(matchesSender(pattern, from)).toBe(expected)
+	})
+})
+
+describe("groupOf", () => {
+	it.each([
+		[{ kind: "Notification", outcome: "Matched" }, "payments"],
+		[{ kind: "Notification", outcome: "Ambiguous" }, "review"],
+		[
+			{ kind: "Notification", outcome: "NotATransaction" },
+			"ignored",
+		],
+		[{ kind: "Notification", outcome: null }, "ignored"],
+		[{ kind: "Unreadable", outcome: null }, "ignored"],
+		[{ kind: "ProviderMessage", outcome: null }, "setup"],
+		[{ kind: "VerificationProbe", outcome: null }, "setup"],
+	] as const)("puts %j in %s", (entry, group) => {
+		expect(groupOf(entry)).toBe(group)
 	})
 })

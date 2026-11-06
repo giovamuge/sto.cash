@@ -40,7 +40,7 @@ export async function StepVerify({
 			: (["filter", "rule", "spam"] as const)
 
 	return (
-		<div className="flex flex-col gap-5 p-4 sm:p-6">
+		<div className="flex flex-col gap-5">
 			<div className="flex flex-col items-center gap-4 text-center">
 				<span className="anim-blink text-display text-moss-700">
 					●

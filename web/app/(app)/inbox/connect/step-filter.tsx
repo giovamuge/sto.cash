@@ -28,7 +28,7 @@ export async function StepFilter({
 		.map((source) => source.senderPattern)
 
 	return (
-		<div className="flex flex-col gap-5 p-4 sm:p-6">
+		<div className="flex flex-col gap-5">
 			<ol className="flex list-decimal flex-col gap-3 pl-5 text-body">
 				<li>{t("manual.create")}</li>
 				<li>

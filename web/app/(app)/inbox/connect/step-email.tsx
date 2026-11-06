@@ -36,10 +36,7 @@ export function StepEmail({
 	const [chosen, setChosen] = useState(false)
 
 	return (
-		<form
-			action={action}
-			className="flex flex-col gap-5 p-4 sm:p-6"
-		>
+		<form action={action} className="flex flex-col gap-5">
 			{account ? (
 				<input type="hidden" name="account" value={account} />
 			) : null}

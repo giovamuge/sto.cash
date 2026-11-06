@@ -18,7 +18,7 @@ export async function StepDone({
 	const t = await getTranslations("connect.done")
 
 	return (
-		<div className="flex flex-col items-center gap-4 p-6 text-center">
+		<div className="flex flex-col items-center gap-4 py-2 text-center">
 			<span className="anim-pop flex h-16 w-16 items-center justify-center rounded-full border-2 border-ink bg-moss text-display-sm text-ink">
 				✓
 			</span>

@@ -3,9 +3,8 @@ import { getTranslations } from "next-intl/server"
 
 import { InboxRows } from "@/components/inbox-rows"
 import { LoadFailed } from "@/components/ui/load-failed"
-import { Section } from "@/components/ui/section"
-import { SectionNote } from "@/components/ui/section-parts"
-import { SectionSkeleton } from "@/components/ui/skeleton"
+import { MailPart, MailPartTitle } from "@/components/mail/parts"
+import { Bone } from "@/components/ui/skeleton"
 import { getMailboxInbox } from "@/lib/api/connected-mailboxes"
 import type { PayoutAccount } from "@/lib/api/payouts"
 import type {
@@ -37,7 +36,7 @@ type Mailbox = Pick<
 export function MailboxInbox(props: InboxProps) {
 	// A call of its own: the page around it should not wait for it.
 	return (
-		<Suspense fallback={<SectionSkeleton />}>
+		<Suspense fallback={<InboxFallback />}>
 			<InboxSection {...props} />
 		</Suspense>
 	)
@@ -65,23 +64,26 @@ async function InboxSection({
 
 	if (entries === null) {
 		return (
-			<Section title={t("title")}>
+			<MailPart>
+				<MailPartTitle>{t("title")}</MailPartTitle>
 				<LoadFailed />
-			</Section>
+			</MailPart>
 		)
 	}
 
 	return (
-		<Section
-			title={t("title")}
-			aside={
-				<span className="font-normal">
-					{t("count", { count: entries.length })}
-				</span>
-			}
-		>
+		<MailPart>
+			<MailPartTitle
+				aside={
+					<span className="text-meta text-ink-600">
+						{t("count", { count: entries.length })}
+					</span>
+				}
+			>
+				{t("title")}
+			</MailPartTitle>
 			{entries.length === 0 ? (
-				<p className="p-4 text-meta text-ink-700">
+				<p className="border-t-1.5 border-paper-300 py-3 text-meta text-ink-700">
 					{mailbox.ingestAddress
 						? t("empty", {
 								address: mailbox.ingestAddress,
@@ -98,7 +100,17 @@ async function InboxSection({
 					accounts={accounts}
 				/>
 			)}
-			<SectionNote>{t("privacy")}</SectionNote>
-		</Section>
+			<p className="border-t-1.5 border-paper-300 pt-2.5 text-meta text-ink-700">
+				{t("privacy")}
+			</p>
+		</MailPart>
+	)
+}
+
+function InboxFallback() {
+	return (
+		<MailPart>
+			<Bone className="h-16 w-full" />
+		</MailPart>
 	)
 }
