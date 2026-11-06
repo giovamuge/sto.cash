@@ -76,6 +76,7 @@ export function QuickAdd({
 					initialValue={choice.value}
 					defaultHolder={defaultHolder}
 					onDone={close}
+					onCancel={close}
 				/>
 			</div>
 		)

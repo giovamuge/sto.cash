@@ -27,6 +27,7 @@ export function ConfirmSubmit({
 	confirm,
 	keep,
 	size = "sm",
+	triggerClassName,
 }: {
 	action: RowAction
 	fields: Record<string, string>
@@ -35,6 +36,8 @@ export function ConfirmSubmit({
 	confirm: string
 	keep: string
 	size?: ButtonProps["size"]
+	/** Extra classes for the button that asks, e.g. red text for a removal. */
+	triggerClassName?: string
 }) {
 	const [asking, setAsking] = useState(false)
 	const [state, run] = useRowAction(action)
@@ -60,6 +63,7 @@ export function ConfirmSubmit({
 				variant="ghost"
 				size={size}
 				aria-label={accessibleLabel}
+				className={triggerClassName}
 				onClick={ask}
 			>
 				{label}

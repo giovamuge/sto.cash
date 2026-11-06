@@ -1,62 +1,82 @@
 import { getTranslations } from "next-intl/server"
 
-import { deleteAccountAndLeaveAction } from "@/app/(app)/payout-methods/[id]/actions"
-import { setDefaultPayoutAccountAction } from "@/app/(app)/payout-methods/actions"
+import { DataRow, SettingRow } from "@/app/(app)/payout-methods/[id]/data-row"
 import { EditableAccount } from "@/app/(app)/payout-methods/editable-account"
+import { setDefaultPayoutAccountAction } from "@/app/(app)/payout-methods/actions"
 import { ActionForm } from "@/components/action-form"
-import { ConfirmSubmit } from "@/components/confirm-submit"
-import { SubmitButton } from "@/components/submit-button"
-import { Tag } from "@/components/ui/pill"
+import { CopyButton } from "@/components/copy-button"
+import { Switch } from "@/components/ui/switch"
 import type { PayoutAccount } from "@/lib/api/payouts"
 import { formatIban } from "@/lib/banks/iban"
 import { displayKindOf, handleOf } from "@/lib/payouts/method"
 
 /**
- * What the list used to offer on each row, now on the account's own page:
- * edit in place, make default, remove. The same server actions as before.
+ * The account's own facts and its default setting, as the design's "Dati del
+ * conto": editing in place and making it the default are the same server
+ * actions as before. The default switch only turns on — another account takes
+ * the place when it is made the default.
  */
 export async function AccountManager({
 	account,
 }: {
 	account: PayoutAccount
 }) {
-	const t = await getTranslations("payoutMethods")
+	const t = await getTranslations("account")
+	const common = await getTranslations("common")
+	const kind = displayKindOf(account)
+	const identifier = account.iban
+		? formatIban(account.iban)
+		: (handleOf(account) ?? "")
 
 	return (
-		<EditableAccount
-			account={account}
-			kind={displayKindOf(account)}
-			actions={
-				<>
-					{account.isDefault ? null : (
-						<ActionForm action={setDefaultPayoutAccountAction}>
-							<input type="hidden" name="id" value={account.id} />
-							<SubmitButton variant="ghost" size="xs">
-								☆ {t("makeDefault")}
-							</SubmitButton>
-						</ActionForm>
-					)}
-					<span className="flex-1" />
-					<ConfirmSubmit
-						action={deleteAccountAndLeaveAction}
-						fields={{ id: account.id }}
-						label={t("remove")}
-						confirm={t("removeConfirm")}
-						keep={t("keep")}
-						size="xs"
+		<EditableAccount account={account} kind={kind}>
+			<div>
+				<DataRow label={t("row.name")}>{account.displayName}</DataRow>
+				{account.holderName ? (
+					<DataRow label={t("row.holder")}>
+						{account.holderName}
+					</DataRow>
+				) : null}
+				<DataRow
+					label={account.iban ? t("row.iban") : t("row.handle")}
+					mono
+					action={
+						<CopyButton
+							value={identifier}
+							label={common("copy")}
+							copiedLabel={common("copied")}
+							accessibleLabel={common("copyNamed", {
+								name: account.iban
+									? t("row.iban")
+									: t("row.handle"),
+							})}
+							variant="ghost"
+							size="xs"
+						/>
+					}
+				>
+					{identifier}
+				</DataRow>
+				{account.bic ? (
+					<DataRow label={t("row.bic")} mono>
+						{account.bic}
+					</DataRow>
+				) : null}
+			</div>
+
+			<ActionForm action={setDefaultPayoutAccountAction}>
+				<input type="hidden" name="id" value={account.id} />
+				<SettingRow
+					title={t("default.title")}
+					hint={t("default.hint")}
+				>
+					<Switch
+						checked={account.isDefault}
+						locked={account.isDefault}
+						label={t("default.title")}
 					/>
-				</>
-			}
-		>
-			<div className="flex flex-wrap items-center gap-2">
-				<span className="text-lead font-bold">
-					{account.displayName}
-				</span>
-				{account.isDefault ? <Tag>★ {t("default")}</Tag> : null}
-			</div>
-			<div className="break-all font-mono text-meta font-bold">
-				{account.iban ? formatIban(account.iban) : handleOf(account)}
-			</div>
+				</SettingRow>
+			</ActionForm>
 		</EditableAccount>
 	)
 }

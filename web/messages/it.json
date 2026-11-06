@@ -268,13 +268,11 @@
 	},
 	"payoutMethods": {
 		"title": "Conti",
-		"subtitle": "Dove ricevi i soldi. Chi paga vede solo questi.",
-		"empty": "Nessun conto ancora. Incolla qui sopra il tuo IBAN o un link di pagamento.",
-		"yourAccounts": "I tuoi conti",
+		"empty": "Nessun conto ancora. Aggiungi il tuo IBAN o un link di pagamento.",
 		"default": "Predefinito",
 		"makeDefault": "Rendi predefinito",
 		"edit": "Modifica",
-		"remove": "Elimina",
+		"remove": "Rimuovi conto",
 		"removeConfirm": "Eliminare questo conto?",
 		"keep": "No, tienilo",
 		"openLink": "Apri il link per verificarlo",
@@ -285,7 +283,6 @@
 		"ibanWrongDigits": "IBAN non valido: controlla le cifre.",
 		"holderName": "Intestatario",
 		"bic": "BIC / SWIFT",
-		"bicToggle": "Serve anche il BIC? (solo per bonifici dall'estero)",
 		"paypalHandle": "Link o nome utente PayPal",
 		"paypalHandleHint": "Il tuo paypal.me, oppure solo il nome utente.",
 		"paypalPlaceholder": "paypal.me/mariorossi",
@@ -297,22 +294,15 @@
 		"satispayPlaceholder": "@mariorossi",
 		"invalid": "Controlla i dati: servono IBAN corretto e intestatario.",
 		"kind": {
-			"iban": "Banca",
+			"iban": "Bonifico",
 			"paypal": "PayPal",
 			"revolut": "Revolut",
 			"satispay": "Satispay"
 		},
 		"add": {
 			"title": "Aggiungi un conto",
-			"submit": "Salva conto",
+			"submit": "Aggiungi conto",
 			"choose": "Chi paga vede solo questi conti."
-		},
-		"quick": {
-			"label": "Incolla IBAN o link",
-			"placeholder": "IT60 X054… oppure paypal.me/… revolut.me/…",
-			"hint": "Banca, PayPal, Revolut o Satispay vengono riconosciuti da soli. Oppure scegli qui sotto.",
-			"unrecognised": "Tipo non riconosciuto: sceglilo qui sotto.",
-			"continue": "Continua con {method}"
 		},
 		"detection": {
 			"off": "Non rilevato: segnerai tu i pagamenti.",
@@ -324,10 +314,10 @@
 			"setup": "Da completare",
 			"disconnected": "Scollegato",
 			"short": {
-				"off": "Manuale",
-				"setup": "Da finire",
-				"waiting": "Automatico",
-				"receiving": "Automatico",
+				"off": "Da configurare",
+				"setup": "Da completare",
+				"waiting": "In attesa di verifica",
+				"receiving": "Riconoscimento attivo",
 				"disconnected": "Scollegato"
 			}
 		},
@@ -344,32 +334,42 @@
 		},
 		"ibanPlaceholder": "IT60 X054 2811 1010 0000 0123 456",
 		"holderPlaceholder": "Mario Rossi",
-		"bicPlaceholder": "BPMOIT22XXX"
+		"bicPlaceholder": "BPMOIT22XXX",
+		"eyebrow": "Dove ricevi i soldi",
+		"addAccount": "Aggiungi conto",
+		"displayNamePlaceholder": "es. Conto business",
+		"new": {
+			"title": "Nuovo conto",
+			"type": "Tipo"
+		},
+		"quick": {
+			"label": "Incolla IBAN o link",
+			"placeholder": "IT60 X054… oppure paypal.me/… revolut.me/…",
+			"hint": "Banca, PayPal, Revolut o Satispay vengono riconosciuti da soli. Oppure scegli qui sotto.",
+			"unrecognised": "Tipo non riconosciuto: sceglilo qui sotto.",
+			"continue": "Continua con {method}"
+		}
 	},
 	"account": {
-		"subtitle": "Dove arrivano i soldi, e se sto.cash se ne accorge da solo.",
-		"back": "Torna ai conti",
-		"manage": "Conto",
 		"detection": {
-			"title": "Rilevamento automatico",
-			"on": "Le notifiche della banca per questo conto arrivano su <email></email>.",
-			"off": "Non rilevato: segnerai tu i pagamenti. Scegli l'email su cui la banca ti scrive e sto.cash li riconoscerà da solo.",
+			"title": "Riconoscimento automatico",
+			"off": "Non ancora attivo: i pagamenti su questo conto vanno confermati a mano.",
 			"mailbox": "L'email su cui ti scrive la banca",
 			"bank": "Banca o servizio",
 			"bankHint": "Non riusciamo a dedurlo dal conto: scegli chi ti manda le notifiche.",
 			"bankPlaceholder": "Scegli…",
-			"enable": "Attiva rilevamento",
+			"enable": "Attiva riconoscimento",
 			"incomplete": "Scegli l'email e la banca.",
-			"connectEmail": "Collega un'email",
+			"connectEmail": "Attiva riconoscimento",
 			"shared": "Le notifiche di questa banca non dicono su quale conto arrivano: lo stesso rilevamento vale anche per {accounts}.",
 			"finish": "Completa l'email",
-			"disable": "Disattiva rilevamento",
+			"disable": "Smetti di riconoscere queste email",
 			"disableConfirm": "Poi, se non serve più, togli tu il filtro dalla tua posta: sto.cash non può farlo.",
 			"keep": "No",
 			"status": {
 				"setup": "Da completare",
-				"waiting": "In attesa della prima notifica",
-				"receiving": "Riceve notifiche",
+				"waiting": "In attesa di verifica",
+				"receiving": "Attivo",
 				"disconnected": "Scollegato"
 			},
 			"statusHint": {
@@ -377,7 +377,8 @@
 				"waiting": "Inoltro e filtro funzionano. Manca la prima notifica vera della banca: arriverà col prossimo movimento.",
 				"receiving": "Le notifiche della banca arrivano: i pagamenti su questo conto si chiudono da soli.",
 				"disconnected": "L'email a cui è collegato è scollegata: i pagamenti non vengono rilevati."
-			}
+			},
+			"lead": "Inoltri a sto.cash le email di accredito della banca: le leggiamo e segniamo come pagate le richieste giuste, senza accedere alla tua casella."
 		},
 		"templates": {
 			"title": "Formati di notifica",
@@ -390,6 +391,20 @@
 			"noPlaceholder": "Il testo deve contenere almeno un segnaposto.",
 			"namePlaceholder": "Bonifico SEPA",
 			"bodyPlaceholder": "Importo: {amount}\nIBAN ordinante: {iban}\nCausale: {token}"
+		},
+		"data": "Dati del conto",
+		"edit": "Modifica",
+		"share": "Condividi",
+		"row": {
+			"name": "Nome",
+			"holder": "Intestatario",
+			"iban": "IBAN",
+			"bic": "BIC",
+			"handle": "Handle"
+		},
+		"default": {
+			"title": "Conto predefinito",
+			"hint": "Proposto per primo nelle nuove richieste"
 		}
 	},
 	"request": {

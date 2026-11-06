@@ -268,13 +268,11 @@
 	},
 	"payoutMethods": {
 		"title": "Accounts",
-		"subtitle": "Where your money arrives. Payers see only these.",
-		"empty": "No account yet. Paste your IBAN or a payment link above.",
-		"yourAccounts": "Your accounts",
+		"empty": "No account yet. Add your IBAN or a payment link.",
 		"default": "Default",
 		"makeDefault": "Set as default",
 		"edit": "Edit",
-		"remove": "Remove",
+		"remove": "Remove account",
 		"removeConfirm": "Remove this account?",
 		"keep": "No, keep it",
 		"openLink": "Open the link to check it",
@@ -285,7 +283,6 @@
 		"ibanWrongDigits": "Invalid IBAN: check the digits.",
 		"holderName": "Account holder",
 		"bic": "BIC / SWIFT",
-		"bicToggle": "Need a BIC too? (only for transfers from abroad)",
 		"paypalHandle": "PayPal link or username",
 		"paypalHandleHint": "Your paypal.me link, or just the username.",
 		"paypalPlaceholder": "paypal.me/mariorossi",
@@ -297,22 +294,15 @@
 		"satispayPlaceholder": "@mariorossi",
 		"invalid": "Check the details: a valid IBAN and a holder are needed.",
 		"kind": {
-			"iban": "Bank",
+			"iban": "Bank transfer",
 			"paypal": "PayPal",
 			"revolut": "Revolut",
 			"satispay": "Satispay"
 		},
 		"add": {
 			"title": "Add an account",
-			"submit": "Save account",
+			"submit": "Add account",
 			"choose": "Payers see only these accounts."
-		},
-		"quick": {
-			"label": "Paste an IBAN or a link",
-			"placeholder": "IT60 X054… or paypal.me/… revolut.me/…",
-			"hint": "Bank, PayPal, Revolut or Satispay is recognised on its own. Or pick below.",
-			"unrecognised": "Type not recognised: pick it below.",
-			"continue": "Continue with {method}"
 		},
 		"detection": {
 			"off": "Not detected: you mark payments yourself.",
@@ -324,10 +314,10 @@
 			"setup": "To finish",
 			"disconnected": "Disconnected",
 			"short": {
-				"off": "Manual",
-				"setup": "Unfinished",
-				"waiting": "Automatic",
-				"receiving": "Automatic",
+				"off": "Not set up",
+				"setup": "To finish",
+				"waiting": "Awaiting verification",
+				"receiving": "Recognition on",
 				"disconnected": "Disconnected"
 			}
 		},
@@ -344,32 +334,42 @@
 		},
 		"ibanPlaceholder": "IT60 X054 2811 1010 0000 0123 456",
 		"holderPlaceholder": "Jane Doe",
-		"bicPlaceholder": "BPMOIT22XXX"
+		"bicPlaceholder": "BPMOIT22XXX",
+		"eyebrow": "Where you get paid",
+		"addAccount": "Add account",
+		"displayNamePlaceholder": "e.g. Business account",
+		"new": {
+			"title": "New account",
+			"type": "Type"
+		},
+		"quick": {
+			"label": "Paste an IBAN or a link",
+			"placeholder": "IT60 X054… or paypal.me/… revolut.me/…",
+			"hint": "Bank, PayPal, Revolut or Satispay is recognised on its own. Or pick below.",
+			"unrecognised": "Type not recognised: pick it below.",
+			"continue": "Continue with {method}"
+		}
 	},
 	"account": {
-		"subtitle": "Where the money arrives, and whether sto.cash notices on its own.",
-		"back": "Back to accounts",
-		"manage": "Account",
 		"detection": {
-			"title": "Automatic detection",
-			"on": "The bank's notifications for this account arrive at <email></email>.",
-			"off": "Not detected: you mark payments yourself. Pick the email your bank writes to and sto.cash recognises them on its own.",
+			"title": "Automatic recognition",
+			"off": "Not active yet: payments into this account have to be confirmed by hand.",
 			"mailbox": "The email your bank writes to",
 			"bank": "Bank or service",
 			"bankHint": "We cannot tell from the account: pick who sends you the notifications.",
 			"bankPlaceholder": "Choose…",
-			"enable": "Turn on detection",
+			"enable": "Turn on recognition",
 			"incomplete": "Pick the email and the bank.",
-			"connectEmail": "Connect an email",
+			"connectEmail": "Turn on recognition",
 			"shared": "This bank's notifications do not say which account they are for: the same detection also covers {accounts}.",
 			"finish": "Finish the email",
-			"disable": "Turn off detection",
+			"disable": "Stop recognising these emails",
 			"disableConfirm": "Then, if no longer needed, remove the filter from your own mail: sto.cash cannot.",
 			"keep": "No",
 			"status": {
 				"setup": "To finish",
-				"waiting": "Waiting for the first notification",
-				"receiving": "Receiving notifications",
+				"waiting": "Awaiting verification",
+				"receiving": "Active",
 				"disconnected": "Disconnected"
 			},
 			"statusHint": {
@@ -377,7 +377,8 @@
 				"waiting": "Forwarding and filter work. The bank's first real notification is still to come: it arrives with the next transaction.",
 				"receiving": "The bank's notifications arrive: payments into this account close on their own.",
 				"disconnected": "The email it is linked to is disconnected: payments are not detected."
-			}
+			},
+			"lead": "You forward your bank's credit emails to sto.cash: we read them and mark the right requests as paid, without ever accessing your inbox."
 		},
 		"templates": {
 			"title": "Notification formats",
@@ -390,6 +391,20 @@
 			"noPlaceholder": "The text must contain at least one placeholder.",
 			"namePlaceholder": "SEPA transfer",
 			"bodyPlaceholder": "Amount: {amount}\nPayer IBAN: {iban}\nReference: {token}"
+		},
+		"data": "Account details",
+		"edit": "Edit",
+		"share": "Share",
+		"row": {
+			"name": "Name",
+			"holder": "Holder",
+			"iban": "IBAN",
+			"bic": "BIC",
+			"handle": "Handle"
+		},
+		"default": {
+			"title": "Default account",
+			"hint": "Offered first in new requests"
 		}
 	},
 	"request": {

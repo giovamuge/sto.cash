@@ -13,13 +13,13 @@ import { displayKindOf, handleOf } from "@/lib/payouts/method"
  */
 export type DetectionSummary = BankStatus | null
 
-const FILL = [
-	"bg-honey",
-	"bg-moss",
-	"bg-violet",
-	"bg-tangerine",
-	"bg-paper-50",
-] as const
+/** The card's colour is its type's, as in the design. */
+const FILL = {
+	iban: "bg-moss",
+	paypal: "bg-violet",
+	satispay: "bg-tangerine",
+	revolut: "bg-honey",
+} as const
 
 const TONE: Record<BankStatus, StatusTone> = {
 	receiving: "paid",
@@ -28,26 +28,30 @@ const TONE: Record<BankStatus, StatusTone> = {
 	disconnected: "closed",
 }
 
+/** "IT60 X054 •••• 3456": enough to tell accounts apart, not to be copied. */
+function maskIban(iban: string) {
+	const [first, second] = formatIban(iban).split(" ")
+	return `${first} ${second} •••• ${iban.replace(/\s/g, "").slice(-4)}`
+}
+
 /**
  * One account as a coloured tile that opens its page. Editing, making it the
  * default and removing it live on that page (AccountManager), where there is
- * room for the form. The fill cycles with the account's position; the text
- * stays ink on every one of them.
+ * room for the form. The fill is the type's own; the text stays ink on every
+ * one of them.
  */
 export async function AccountCard({
 	account,
 	detection,
-	index,
 }: {
 	account: PayoutAccount
 	detection: DetectionSummary
-	index: number
 }) {
 	const t = await getTranslations("payoutMethods")
 	const common = await getTranslations("common")
 	const kind = displayKindOf(account)
 	const number = account.iban
-		? formatIban(account.iban)
+		? maskIban(account.iban)
 		: (handleOf(account) ?? "")
 
 	return (
@@ -57,7 +61,7 @@ export async function AccountCard({
 				label: t(`kind.${kind}`),
 				name: account.displayName,
 			})}
-			className={`tile-card flex min-h-37.5 flex-col justify-between gap-3 rounded-card px-4 py-3.5 ${FILL[index % FILL.length]}`}
+			className={`tile-card flex min-h-37.5 w-full flex-col justify-between gap-3 rounded-card px-4 py-3.5 ${FILL[kind]}`}
 		>
 			<div className="flex items-start justify-between gap-2">
 				<span className="min-w-0 break-words text-title font-bold">

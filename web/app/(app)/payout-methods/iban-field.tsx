@@ -48,6 +48,17 @@ export function IbanField({
 
 	return (
 		<>
+			<Field label={t("holderName")} htmlFor={holderId}>
+				<Input
+					id={holderId}
+					name="holderName"
+					defaultValue={initialHolder}
+					placeholder={t("holderPlaceholder")}
+					autoComplete="name"
+					required
+				/>
+			</Field>
+
 			<Field label={t("iban")} htmlFor={ibanId}>
 				<Input
 					id={ibanId}
@@ -88,26 +99,10 @@ export function IbanField({
 				</p>
 			</Field>
 
-			<Field label={t("holderName")} htmlFor={holderId}>
-				<Input
-					id={holderId}
-					name="holderName"
-					defaultValue={initialHolder}
-					placeholder={t("holderPlaceholder")}
-					autoComplete="name"
-					required
-				/>
-			</Field>
-
-			<details className="text-meta">
-				<summary className="w-fit cursor-pointer font-bold text-ink-700">
-					{t("bicToggle")}
-				</summary>
 				<Field
 					label={t("bic")}
 					htmlFor={bicId}
 					optional={common("optional")}
-					className="mt-2"
 				>
 					<Input
 						id={bicId}
@@ -119,7 +114,6 @@ export function IbanField({
 						spellCheck={false}
 					/>
 				</Field>
-			</details>
 		</>
 	)
 }
