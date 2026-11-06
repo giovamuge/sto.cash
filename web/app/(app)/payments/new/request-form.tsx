@@ -86,7 +86,7 @@ export function RequestForm({
 			action={action}
 			onSubmit={submit}
 			noValidate
-			className="section-shell flex w-full max-w-[560px] flex-col gap-4.5 p-5.5"
+			className="section-shell flex w-full flex-col gap-4.5 p-5.5"
 		>
 			<h2 className="sr-only">{t("title")}</h2>
 			<Field

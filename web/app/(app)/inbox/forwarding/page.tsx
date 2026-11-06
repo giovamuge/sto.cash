@@ -36,8 +36,8 @@ export default async function ForwardingPage() {
 				back={{ href: "/inbox", label: t("back") }}
 			/>
 
-			<PageBody>
-				<MailSection className="max-w-[760px] px-5 pb-4 pt-5">
+			<PageBody width="narrow">
+				<MailSection className="px-5 pb-4 pt-5">
 					{addressed.map((mailbox, index) => (
 						<div
 							key={mailbox.id}

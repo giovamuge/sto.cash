@@ -83,11 +83,11 @@ export default async function MailboxPage({
 				back={{ href: "/inbox", label: t("backShort") }}
 			/>
 
-			<PageBody>
+			<PageBody width="narrow">
 				<FormError
 					messageKey={failed ? "common.genericError" : null}
 				/>
-				<MailSection className="max-w-[760px] px-5">
+				<MailSection className="px-5">
 					{unfinished ? (
 						<MailPart
 							rule={false}

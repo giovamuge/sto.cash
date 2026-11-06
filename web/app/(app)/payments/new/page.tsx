@@ -32,11 +32,10 @@ export default async function NewRequestPage({
 				back={{ href: "/payments", label: nav("payments") }}
 			/>
 
-			<PageBody>
+			<PageBody width="form">
 				{accounts.length === 0 ? (
 					<Section
 						title={t("firstAccount")}
-						className="max-w-[560px]"
 					>
 						<p className="px-4 pt-3 text-meta text-ink-600">
 							{t("needAccount")}

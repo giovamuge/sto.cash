@@ -53,7 +53,7 @@ export function NewAccount({
 		<section
 			aria-label={t("new.title")}
 			onPasteCapture={paste}
-			className="section-shell flex w-full max-w-[560px] flex-col gap-3.5 p-5.5"
+			className="section-shell flex w-full flex-col gap-3.5 p-5.5"
 		>
 			<div role="group" aria-labelledby="account-type">
 				<div

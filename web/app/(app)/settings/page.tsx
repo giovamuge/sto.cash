@@ -66,8 +66,8 @@ export default async function SettingsPage() {
 				title={t("title")}
 			/>
 
-			<PageBody>
-				<Section className="max-w-[760px] px-5 pb-4.5">
+			<PageBody width="narrow">
+				<Section className="px-5 pb-4.5">
 					<FormGroup first title={t("profile")}>
 						<FormRow label={t("displayName")} htmlFor="displayName">
 							<input

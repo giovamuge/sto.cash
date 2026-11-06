@@ -95,8 +95,8 @@ export default async function MessagePage({
 				back={{ href: "/inbox", label: t("back") }}
 			/>
 
-			<PageBody>
-				<MailSection className="flex max-w-[760px] flex-col gap-3.5 px-5 pb-5 pt-4.5">
+			<PageBody width="narrow">
+				<MailSection className="flex flex-col gap-3.5 px-5 pb-5 pt-4.5">
 					<div>
 						<h2 className="text-callout font-bold leading-snug">
 							{entry.subject ?? t("noSubject")}

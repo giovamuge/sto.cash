@@ -53,18 +53,31 @@ export function PageHeader({
 	)
 }
 
+/** How wide a page's column is: a list, a page of settings, or one form. */
+const BODY_WIDTH = {
+	wide: "max-w-[1000px]",
+	narrow: "max-w-[760px]",
+	form: "max-w-[560px]",
+} as const
+
 /**
- * Everything below the header: at most 1000px wide, 24px padding and 18px
- * between sections. The generous bottom padding keeps the last section clear
- * of the floating tab bar on a phone.
+ * Everything below the header: one column centred in the space beside the
+ * sidebar, 24px padding and 18px between sections. The width belongs to the
+ * column, never to a section inside it, so a narrow page stays centred
+ * instead of hugging the left edge. The generous bottom padding keeps the
+ * last section clear of the floating tab bar on a phone.
  */
 export function PageBody({
 	children,
+	width = "wide",
 }: {
 	children: React.ReactNode
+	width?: keyof typeof BODY_WIDTH
 }) {
 	return (
-		<div className="anim-stagger flex w-full max-w-[1000px] flex-col gap-4.5 p-6 pb-16">
+		<div
+			className={`anim-stagger mx-auto flex w-full flex-col gap-4.5 p-6 pb-16 ${BODY_WIDTH[width]}`}
+		>
 			{children}
 		</div>
 	)

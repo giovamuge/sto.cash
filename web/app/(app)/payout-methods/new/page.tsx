@@ -20,7 +20,7 @@ export default async function NewAccountPage() {
 				title={t("new.title")}
 			/>
 
-			<PageBody>
+			<PageBody width="form">
 				<NewAccount defaultHolder={user.displayName ?? undefined} />
 			</PageBody>
 		</>

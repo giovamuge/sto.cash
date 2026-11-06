@@ -65,7 +65,7 @@ export default async function ConnectEmailPage({
 					label: mailbox ? mailbox.address : t("back"),
 				}}
 			/>
-			<PageBody>
+			<PageBody width="narrow">
 				<FormError
 					messageKey={
 						params.failed === "tooMany"
@@ -75,7 +75,7 @@ export default async function ConnectEmailPage({
 								: null
 					}
 				/>
-				<MailSection className="max-w-[720px] px-5.5 pb-5 pt-2">
+				<MailSection className="px-5.5 pb-5 pt-2">
 					<ol>
 						{[...steps, "done" as const]
 							.filter(

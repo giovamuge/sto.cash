@@ -48,7 +48,7 @@ export default async function LinkPage({
 					label: nav("settings"),
 				}}
 			/>
-			<PageBody>
+			<PageBody width="narrow">
 				{saved ? (
 					<FormSuccess>✓ {t("saved")}</FormSuccess>
 				) : null}
@@ -57,7 +57,6 @@ export default async function LinkPage({
 					profile.isPublished ? (
 						<Suspense fallback={<SectionSkeleton />}>
 							<SharePanel
-								className="max-w-[760px]"
 								title={share("profileTitle")}
 								url={url}
 								subject={share("profileSubject", {
@@ -89,7 +88,7 @@ export default async function LinkPage({
 						/>
 					</Section>
 				) : (
-					<Section className="max-w-[760px] px-5 pb-4.5">
+					<Section className="px-5 pb-4.5">
 						{profile ? (
 							<FormGroup first title={t("profileTitle")}>
 								<AvatarField
