@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 
 import {
@@ -20,7 +21,6 @@ import { revokeApiKeyAction } from "@/app/(app)/settings/actions"
 import { ApiKeyForm } from "@/app/(app)/settings/api-key-form"
 import { PayoutPreview } from "@/app/(app)/settings/payout-preview"
 import { ProfileForm } from "@/app/(app)/settings/profile-form"
-import { PollStatus } from "@/components/poll-status"
 import { Avatar } from "@/components/ui/avatar"
 import { StatusLabel } from "@/components/ui/badge"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
@@ -44,7 +44,6 @@ export default async function SettingsPage() {
 			<PageHeader
 				title={t("title")}
 				subtitle={t("subtitle")}
-				aside={<PollStatus />}
 			/>
 
 			<PageBody>
@@ -77,6 +76,20 @@ export default async function SettingsPage() {
 							</div>
 						</div>
 						<ProfileForm user={user} />
+
+					<SectionRow className="flex items-center justify-between gap-3">
+						<div className="min-w-0">
+							<p className="text-meta font-bold">
+								{t("link.title")}
+							</p>
+							<p className="text-meta text-ink-600">
+								{t("link.hint")}
+							</p>
+						</div>
+						<Link href="/link" className="font-bold">
+							{t("link.open")} ›
+						</Link>
+					</SectionRow>
 
 					<SectionNote
 						as="div"

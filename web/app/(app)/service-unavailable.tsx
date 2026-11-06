@@ -40,7 +40,7 @@ export async function ServiceUnavailable() {
 				</div>
 
 				<div className="flex flex-wrap items-center gap-3">
-					<ButtonLink href="/">{t("retry")} →</ButtonLink>
+					<ButtonLink href="/payments">{t("retry")} →</ButtonLink>
 
 					<form action={signOutAction}>
 						<SubmitButton variant="outline">

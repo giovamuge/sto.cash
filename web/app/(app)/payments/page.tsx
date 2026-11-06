@@ -2,7 +2,6 @@ import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 
 import { Ledger } from "@/app/(app)/payments/ledger"
-import { PollStatus } from "@/components/poll-status"
 import { ButtonLink } from "@/components/ui/button"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { PaymentStats } from "@/app/(app)/payments/stats"
@@ -51,7 +50,6 @@ export default async function PaymentsPage({
 				subtitle={t("subtitle")}
 				aside={
 					<div className="flex flex-wrap items-center gap-3">
-						<PollStatus />
 						<ButtonLink href="/payments/new" size="lg">
 							+ {t("new")}
 						</ButtonLink>
@@ -62,7 +60,7 @@ export default async function PaymentsPage({
 			<PageBody>
 				{toReview > 0 ? (
 					<Link
-						href="/review"
+						href="/payments/review"
 						className="press flex items-center gap-3 rounded-card border-2 border-ink bg-paper-50 px-4 py-2.5 text-lead font-bold shadow-hard no-underline"
 					>
 						<span

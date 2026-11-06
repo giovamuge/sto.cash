@@ -9,7 +9,7 @@ import { RouteError } from "@/components/route-error"
 export default function ErrorPage({ retry }: { retry: () => void }) {
 	return (
 		<div className="px-6 md:px-8">
-			<RouteError retry={retry} home="/" />
+			<RouteError retry={retry} home="/payments" />
 		</div>
 	)
 }

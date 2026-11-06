@@ -62,7 +62,7 @@ export default async function AppLayout({
 	return (
 		<div
 			data-sidebar={sidebarOpen ? "open" : "closed"}
-			className="grid min-h-dvh grid-cols-1 nav:grid-cols-[248px_1fr] nav:data-[sidebar=closed]:grid-cols-[76px_1fr]"
+			className="grid min-h-dvh grid-cols-1 nav:grid-cols-[236px_1fr] nav:data-[sidebar=closed]:grid-cols-[72px_1fr]"
 		>
 			{/* First in the tab order, so a keyboard user can pass the sidebar. */}
 			<a href="#content" className="skip-link">
@@ -70,12 +70,7 @@ export default async function AppLayout({
 			</a>
 			<Sidebar
 				user={user}
-				counts={{
-					payments: counts?.payments ?? 0,
-					accounts: counts?.payoutAccounts ?? 0,
-					mailboxes: counts?.connectedMailboxes ?? 0,
-					review: counts?.needingReview ?? 0,
-				}}
+				counts={{ review: counts?.needingReview ?? 0 }}
 				open={sidebarOpen}
 			/>
 

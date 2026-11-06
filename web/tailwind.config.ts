@@ -36,6 +36,8 @@ const config: Config = {
 					600: "#b8361f", // review reason text
 					dot: "#f05a44", // review dot and count badge (never text)
 				},
+				focus: "#2563eb", // focus ring; 3:1 or more on white, paper and honey
+				"nav-on": "#e3edf7", // the current sidebar item
 				honey: "#ffc93c", // primary button, active nav, pending dot
 				tangerine: "#ff9a4d", // logo
 				violet: "#b9aaff", // avatar
@@ -103,6 +105,7 @@ const config: Config = {
 			},
 			// Every rule is 2px; 1.5px is the hairline between rows.
 			borderWidth: { 1.5: "1.5px" },
+			ringWidth: { 3: "3px" },
 			boxShadow: {
 				hard: "4px 4px 0 #111111",
 				"hard-lg": "5px 5px 0 #111111",

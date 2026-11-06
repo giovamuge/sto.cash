@@ -1,30 +1,57 @@
+import { Suspense } from "react"
 import { getTranslations } from "next-intl/server"
 
-import { signOutAction } from "@/app/(app)/actions"
-import { LanguageSwitcher } from "@/components/language-switcher"
-import { SubmitButton } from "@/components/submit-button"
+import { formatAge } from "@/lib/age"
+import { getIngestionStatus } from "@/lib/api/ingestion"
 
 /**
- * The console's foot: who it is, the language switcher and sign out. Only
- * facts the console knows — there is no system status here, because nothing
- * reports one.
+ * The console's foot: whether mail is still arriving, and the copyright.
+ *
+ * The reading is the mailbox checkpoint, which only advances when a message
+ * was actually processed — so it goes stale exactly when ingestion stalls, the
+ * failure it exists to surface. A payment stuck on Pending looks identical to
+ * one nobody has paid; this is the difference.
  */
-export async function Footer() {
-	const t = await getTranslations("nav")
-
+export function Footer() {
 	return (
 		<footer className="mt-auto flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-t-2 border-ink bg-paper-250 px-6 py-3.5 text-xs text-ink-700">
-			<span>
-				{t("tagline")} · © {new Date().getFullYear()} sto.cash
-			</span>
-			<div className="flex items-center gap-3">
-				<LanguageSwitcher />
-				<form action={signOutAction}>
-					<SubmitButton variant="ghost" size="xs">
-						{t("signOut")}
-					</SubmitButton>
-				</form>
-			</div>
+			<Suspense fallback={<Reading live={false} label="" />}>
+				<LastMail />
+			</Suspense>
+			<span>© {new Date().getFullYear()} sto.cash</span>
 		</footer>
+	)
+}
+
+async function LastMail() {
+	const t = await getTranslations("nav")
+	const age = await getTranslations("age")
+	const { lastIngestedAt } = await getIngestionStatus()
+
+	return (
+		<Reading
+			live={lastIngestedAt !== null}
+			label={
+				lastIngestedAt
+					? t("lastMail", {
+							age: formatAge(age, lastIngestedAt),
+						})
+					: t("noMailYet")
+			}
+		/>
+	)
+}
+
+function Reading({ live, label }: { live: boolean; label: string }) {
+	return (
+		<span className="flex items-center gap-2">
+			<span
+				aria-hidden="true"
+				className={`inline-block h-2 w-2 rounded-full border-1.5 border-ink ${
+					live ? "anim-blink bg-moss" : "bg-paper-500"
+				}`}
+			/>
+			{label}
+		</span>
 	)
 }

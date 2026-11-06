@@ -8,7 +8,6 @@ import { ReviewActions } from "@/app/(app)/payments/review-actions"
 import { PaymentActivity } from "@/app/(app)/payments/[id]/activity"
 import { CollectionPanel } from "@/app/(app)/payments/[id]/collection-panel"
 import { CopyButton } from "@/components/copy-button"
-import { PollStatus } from "@/components/poll-status"
 import { PaymentStatusBadge } from "@/components/ui/badge"
 import { ButtonLink } from "@/components/ui/button"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
@@ -74,7 +73,6 @@ export default async function PaymentPage({
 						.join(" · ") || undefined
 				}
 				back={{ href: "/payments", label: t("title") }}
-				aside={<PollStatus />}
 			/>
 
 			<PageBody>

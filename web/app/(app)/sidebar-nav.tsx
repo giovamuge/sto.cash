@@ -10,12 +10,9 @@ export type NavLink = {
 	href: string
 	label: string
 	icon: NavIconName
-	count?: number
-	/** Draws the count in the alert colour while it is non-zero. */
-	alert?: boolean
-	/** Left out of the phone's bar, which has room for five. */
-	desktopOnly?: boolean
-	/** An alert shown on the phone's bar instead of the count. */
+	/** Other places that belong to this section: it stays current in them. */
+	also?: readonly string[]
+	/** What needs a person here: a red count, or a dot where there is no room. */
 	badge?: number
 }
 
@@ -27,10 +24,10 @@ export type NavLink = {
  */
 function useIsActive() {
 	const pathname = usePathname()
-	return (href: string) =>
-		href === "/"
-			? pathname === "/"
-			: pathname === href || pathname.startsWith(`${href}/`)
+	return (link: NavLink) =>
+		[link.href, ...(link.also ?? [])].some(
+			(href) => pathname === href || pathname.startsWith(`${href}/`),
+		)
 }
 
 /** The red dot on an icon: something here needs a person. */
@@ -58,8 +55,8 @@ export function SidebarNav({
 	return (
 		<nav aria-label={label} className="flex flex-col gap-1">
 			{links.map((link) => {
-				const active = isActive(link.href)
-				const alerting = link.alert && (link.count ?? 0) > 0
+				const active = isActive(link)
+				const alerting = (link.badge ?? 0) > 0
 
 				return (
 					<Link
@@ -67,15 +64,15 @@ export function SidebarNav({
 						href={link.href}
 						aria-label={
 							alerting
-								? `${link.label} (${link.count})`
+								? `${link.label} (${link.badge})`
 								: link.label
 						}
 						aria-current={active ? "page" : undefined}
 						className={cn(
-							"nav-item relative flex items-center gap-2.5 rounded-tile border-2 p-1.5 text-body no-underline hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink",
+							"nav-item relative flex items-center gap-2.5 rounded-tile border-2 p-1.5 text-body no-underline hover:text-ink",
 							active
-								? "border-ink bg-honey font-bold"
-								: "border-transparent font-semibold hover:border-paper-500",
+								? "border-paper-500 bg-nav-on font-bold"
+								: "border-transparent font-medium hover:border-paper-500",
 						)}
 					>
 						<span className="relative flex h-7 w-7 shrink-0">
@@ -85,7 +82,7 @@ export function SidebarNav({
 							) : null}
 						</span>
 						<span className="nav-label flex-1">{link.label}</span>
-						<Count link={link} />
+						{alerting ? <Count value={link.badge ?? 0} /> : null}
 						<span aria-hidden="true" className="nav-tip">
 							{link.label}
 						</span>
@@ -115,9 +112,8 @@ export function BottomNav({
 			className="fixed inset-x-3 bottom-3 z-40 mb-[env(safe-area-inset-bottom)] flex gap-1 rounded-tabbar border-2 border-ink bg-paper-50 p-1.5 nav:hidden"
 		>
 			{links
-				.filter((link) => !link.desktopOnly)
 				.map((link) => {
-					const active = isActive(link.href)
+					const active = isActive(link)
 
 					return (
 						<Link
@@ -125,10 +121,10 @@ export function BottomNav({
 							href={link.href}
 							aria-current={active ? "page" : undefined}
 							className={cn(
-								"flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-tile px-0.5 py-1.5 text-xs no-underline hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink",
+								"flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-tile px-0.5 py-1.5 text-xs no-underline hover:text-ink",
 								active
-									? "bg-honey font-bold"
-									: "font-semibold",
+									? "bg-nav-on font-bold"
+									: "font-medium",
 							)}
 						>
 							<span className="relative flex">
@@ -153,23 +149,10 @@ export function BottomNav({
 	)
 }
 
-function Count({ link }: { link: NavLink }) {
-	if (link.count === undefined) {
-		return null
-	}
-
-	const alerting = link.alert && link.count > 0
-
+function Count({ value }: { value: number }) {
 	return (
-		<span
-			className={cn(
-				"nav-extra flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums",
-				alerting
-					? "bg-ember text-paper-50"
-					: "bg-paper-200 text-ink-700",
-			)}
-		>
-			{link.count}
+		<span className="nav-extra flex h-5 min-w-5 items-center justify-center rounded-full bg-ember px-1.5 text-2xs font-bold tabular-nums text-paper-50">
+			{value}
 		</span>
 	)
 }

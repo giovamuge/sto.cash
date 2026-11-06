@@ -17,7 +17,7 @@ import { cn } from "@/lib/cn"
  * - `ghost` is a bold underlined text button with no box at all.
  */
 const buttonVariants = cva(
-	"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-button border-2 font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper-100 disabled:pointer-events-none disabled:opacity-50",
+	"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-button border-2 font-bold disabled:pointer-events-none disabled:opacity-50",
 	{
 		variants: {
 			variant: {

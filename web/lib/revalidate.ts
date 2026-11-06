@@ -14,8 +14,7 @@ export type ViewArea =
 type View = { path: string; type?: "page" | "layout" }
 
 /**
- * The console layout: the sidebar counters (GET /me/summary) and, below it,
- * the Home. Every change refreshes it, because every area is counted there.
+ * The console layout: the sidebar counters (GET /me/summary) which every area is counted in. Every change refreshes it.
  */
 const CONSOLE: View = { path: "/", type: "layout" }
 
@@ -23,7 +22,7 @@ const VIEWS: Record<ViewArea, readonly View[]> = {
 	// A layout covers the list, the detail, the wizard and recurring requests.
 	payments: [
 		{ path: "/payments", type: "layout" },
-		{ path: "/review" },
+		{ path: "/payments/review" },
 	],
 	// The wizard offers the first account inline, the link page picks from
 	// them and settings previews them.

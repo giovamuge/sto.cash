@@ -13,6 +13,13 @@
 		@apply text-ink underline decoration-2 underline-offset-2;
 	}
 
+	/* One focus style for the whole console: the design's 3px outline, in blue so
+	   it reads on white, paper and honey alike. Inputs draw their own border. */
+	:focus-visible {
+		outline: 3px solid theme("colors.focus");
+		outline-offset: 2px;
+	}
+
 	a:hover {
 		@apply text-ember;
 	}
@@ -48,7 +55,7 @@
 	 * link rather than next/link: it moves focus within the page, not to a route.
 	 */
 	.skip-link {
-		@apply sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-button focus:border-2 focus:border-ink focus:bg-honey focus:px-4 focus:py-2 focus:text-body focus:font-bold focus:text-ink;
+		@apply sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-button focus:border-2 focus:bg-paper-50 focus:px-4 focus:py-2 focus:text-body focus:font-bold focus:text-ink;
 	}
 
 	/* The label above every field, and the caption of a detail. */

@@ -201,6 +201,30 @@ const sources = [
 	}),
 ]
 
+const profile = {
+	slug: "giulia",
+	displayName: "Giulia Rossi",
+	message: "Grazie!",
+	payoutAccountIds: ["a1"],
+	isPublished: true,
+	requiresPasscode: false,
+	updatedAt: at(-48),
+	hasAvatar: false,
+}
+
+const apiKeys = [
+	{
+		id: "k1",
+		name: "Contabilità",
+		keyPreview: "sk_live_4f2a",
+		scopes: ["payments"],
+		createdAt: at(-240),
+		expiresAt: null,
+		lastUsedAt: at(-3),
+		revokedAt: null,
+	},
+]
+
 const paymentsByStatus = Object.fromEntries(
 	["Pending", "Paid", "Failed", "Expired", "NeedsReview"].map(
 		(status) => [
@@ -239,6 +263,29 @@ const routes = {
 	"GET /connected-mailboxes/m2": pendingMailbox,
 	"GET /connected-mailboxes/m2/inbox": inbox,
 	"GET /auth/me": user,
+	"GET /profile": profile,
+	"GET /profile/slug-availability": {
+		slug: profile.slug,
+		available: true,
+		reason: "Yours",
+	},
+	"GET /api-keys": apiKeys,
+	"GET /u/giulia": {
+		slug: profile.slug,
+		displayName: profile.displayName,
+		message: profile.message,
+		methods: [
+			{
+				iban: account.iban,
+				holderName: account.holderName,
+				bic: null,
+				payPalHandle: account.payPalHandle,
+				satispayHandle: null,
+				revolutHandle: account.revolutHandle,
+			},
+		],
+		hasAvatar: false,
+	},
 	"GET /auth/providers": ["Google"],
 	"GET /ingestion/status": {
 		lastIngestedAt: at(-0.2),

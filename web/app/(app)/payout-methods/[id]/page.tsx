@@ -8,7 +8,6 @@ import { disableDetectionAction } from "@/app/(app)/payout-methods/[id]/actions"
 import { DetectionForm } from "@/app/(app)/payout-methods/[id]/detection-form"
 import { TemplateSection } from "@/app/(app)/payout-methods/[id]/template-section"
 import { ConfirmSubmit } from "@/components/confirm-submit"
-import { PollStatus } from "@/components/poll-status"
 import { BankStatusBadge } from "@/components/ui/badge"
 import { ButtonLink } from "@/components/ui/button"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
@@ -68,7 +67,6 @@ export default async function AccountPage({
 				title={account.displayName}
 				subtitle={t("subtitle")}
 				back={{ href: "/payout-methods", label: t("back") }}
-				aside={<PollStatus />}
 			/>
 
 			<PageBody>

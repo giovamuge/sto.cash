@@ -77,7 +77,7 @@ export function WhenFields({
 							className={pillClasses({
 								selected: repeat === option,
 								className:
-									"cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink has-[:focus-visible]:ring-offset-2",
+									"cursor-pointer has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-focus has-[:focus-visible]:ring-offset-2",
 							})}
 						>
 							<input

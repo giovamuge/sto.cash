@@ -69,30 +69,3 @@ export function PageBody({
 		</div>
 	)
 }
-
-/**
- * The mailbox heartbeat, shown beside the page title.
- *
- * It reports the checkpoint the IMAP receiver actually advanced, so it is a
- * fact rather than a decoration: when it stops moving, ingestion has stopped,
- * and that is precisely when someone needs to know.
- */
-export function PollIndicator({
-	label,
-	live,
-}: {
-	label: string
-	live: boolean
-}) {
-	return (
-		<div className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border-2 border-ink bg-paper-50 px-3.5 py-1.5 text-meta font-semibold">
-			<span
-				aria-hidden="true"
-				className={`inline-block h-2 w-2 rounded-full border-1.5 border-ink ${
-					live ? "anim-blink bg-moss" : "bg-paper-500"
-				}`}
-			/>
-			{label}
-		</div>
-	)
-}

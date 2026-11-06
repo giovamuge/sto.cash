@@ -40,11 +40,6 @@ export function SectionSkeleton() {
 	)
 }
 
-/** The place the mailbox heartbeat will be, so the header does not jump. */
-export function PollSkeleton() {
-	return <Bone className="h-8.5 w-44" />
-}
-
 /**
  * What a console route shows while its data is on the way: the page header and
  * as many empty sections as the page has. It is announced once, as a status,

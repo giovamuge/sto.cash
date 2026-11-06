@@ -12,24 +12,19 @@ import type { User } from "@/lib/api/types"
 import { LogoMark } from "@/components/ui/wordmark"
 
 export type NavCounts = {
-	payments: number
-	accounts: number
-	mailboxes: number
+	/** Payments the system left for a person to confirm. */
 	review: number
 }
 
 /**
- * The console's spine.
- *
- * Every destination carries its own count, which is what makes the sidebar a
- * status display rather than a menu: the review count is the one number an
- * owner must not miss, so it is the only one drawn in the alert colour, and
- * only while there is something in it.
+ * The console's spine: four sections, as in the design. The one number an
+ * owner must not miss, the payments waiting for a person, is the only badge,
+ * and it sits on Payments, which is where they are resolved.
  *
  * Wide screens get a white sidebar that collapses to icons (the shell's
  * `data-sidebar` attribute drives the width, the server reads the cookie so
  * there is no flash); below the `nav` breakpoint it gives way to a floating
- * tab bar.
+ * tab bar with the same four items.
  */
 export async function Sidebar({
 	user,
@@ -45,42 +40,25 @@ export async function Sidebar({
 	const who = user.displayName || user.email
 
 	const links: NavLink[] = [
-		{ href: "/", label: t("home"), icon: "home" },
 		{
 			href: "/payments",
 			label: t("payments"),
 			icon: "requests",
-			count: counts.payments,
 			badge: counts.review,
 		},
 		{
 			href: "/payout-methods",
 			label: t("payoutMethods"),
 			icon: "accounts",
-			count: counts.accounts,
+			also: ["/banks"],
 		},
+		{ href: "/inbox", label: t("inbox"), icon: "inbox" },
 		{
-			href: "/link",
-			label: t("link"),
-			icon: "link",
-			// The phone's bar is full; Home opens it.
-			desktopOnly: true,
+			href: "/settings",
+			label: t("settings"),
+			icon: "settings",
+			also: ["/link"],
 		},
-		{
-			href: "/inbox",
-			label: t("inbox"),
-			icon: "inbox",
-			count: counts.mailboxes,
-		},
-		{
-			href: "/review",
-			label: t("review"),
-			icon: "review",
-			count: counts.review,
-			alert: true,
-			desktopOnly: true,
-		},
-		{ href: "/settings", label: t("settings"), icon: "settings" },
 	]
 
 	return (
@@ -92,9 +70,9 @@ export async function Sidebar({
 				className="hidden flex-col gap-4.5 border-r-2 border-ink bg-paper-50 px-3 py-4 nav:sticky nav:top-0 nav:flex nav:h-dvh"
 			>
 				<Link
-					href="/"
+					href="/payments"
 					aria-label="sto.cash"
-					className="flex min-h-8.5 items-center gap-2.5 px-1 no-underline hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+					className="flex min-h-8.5 items-center gap-2.5 px-1 no-underline hover:text-ink"
 				>
 					<LogoMark className="h-8 w-8" />
 					<span className="nav-label text-display-xs font-bold leading-none tracking-display">
@@ -108,7 +86,7 @@ export async function Sidebar({
 					<Link
 						href="/settings"
 						aria-label={t("profile")}
-						className="nav-item relative flex items-center gap-2.5 rounded-tile border-2 border-transparent p-1.5 no-underline hover:border-ink hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+						className="nav-item relative flex items-center gap-2.5 rounded-tile border-2 border-transparent p-1.5 no-underline hover:border-ink hover:text-ink"
 					>
 						<Avatar name={who} size="xs" />
 						<span className="nav-label min-w-0">

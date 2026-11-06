@@ -4,19 +4,14 @@
 		"tagline": "Reconcile bank transfers from the emails you already receive."
 	},
 	"nav": {
-		"tagline": "Reconciliation console",
-		"payments": "Requests",
+		"payments": "Payments",
 		"payoutMethods": "Accounts",
-		"review": "Review",
 		"settings": "Settings",
-		"signOut": "Sign out",
-		"lastMail": "Last mail {age} ago",
-		"noMailYet": "NO MAIL YET",
-		"link": "Your link",
-		"home": "Home",
+		"lastMail": "Last email {age} ago",
+		"noMailYet": "No email yet",
 		"profile": "Profile",
 		"skipToContent": "Skip to content",
-		"inbox": "Inbox",
+		"inbox": "Mail",
 		"collapse": "Collapse sidebar",
 		"expand": "Expand sidebar",
 		"menu": "Main menu"
@@ -227,7 +222,12 @@
 		"developers": "Developers",
 		"developersHint": "Callback URL and API keys",
 		"callbackPlaceholder": "https://example.com/hook?token={token}",
-		"displayNameInvalid": "The name can't be longer than 70 characters."
+		"displayNameInvalid": "The name can't be longer than 70 characters.",
+		"link": {
+			"title": "Your link",
+			"hint": "The page where anyone can ask to pay you.",
+			"open": "Manage"
+		}
 	},
 	"pay": {
 		"kicker": "Payment request",

@@ -4,16 +4,11 @@
 		"tagline": "Riconcilia i bonifici dalle email che ricevi già."
 	},
 	"nav": {
-		"tagline": "Console di riconciliazione",
-		"payments": "Richieste",
+		"payments": "Pagamenti",
 		"payoutMethods": "Conti",
-		"review": "Da rivedere",
 		"settings": "Impostazioni",
-		"signOut": "Esci",
-		"lastMail": "Ultima mail {age} fa",
-		"noMailYet": "NESSUNA MAIL",
-		"link": "Il tuo link",
-		"home": "Home",
+		"lastMail": "Ultima email {age} fa",
+		"noMailYet": "Nessuna email ancora",
 		"profile": "Profilo",
 		"skipToContent": "Vai al contenuto",
 		"inbox": "Posta",
@@ -227,7 +222,12 @@
 		"developers": "Sviluppatori",
 		"developersHint": "URL di callback e chiavi API",
 		"callbackPlaceholder": "https://example.com/hook?token={token}",
-		"displayNameInvalid": "Il nome non può superare i 70 caratteri."
+		"displayNameInvalid": "Il nome non può superare i 70 caratteri.",
+		"link": {
+			"title": "Il tuo link",
+			"hint": "La pagina dove chiunque può chiederti di essere pagato.",
+			"open": "Gestisci"
+		}
 	},
 	"pay": {
 		"kicker": "Richiesta di pagamento",

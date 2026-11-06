@@ -7,7 +7,6 @@ import {
 } from "@/components/ui/section-parts"
 import { MailboxList } from "@/app/(app)/inbox/mailbox-list"
 import { InboxRows, type InboxRow } from "@/components/inbox-rows"
-import { PollStatus } from "@/components/poll-status"
 import { ButtonLink } from "@/components/ui/button"
 import { pillClasses } from "@/components/ui/pill"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
@@ -73,7 +72,6 @@ export default async function InboxPage({
 				subtitle={t("subtitle")}
 				aside={
 					<div className="flex flex-wrap items-center gap-3">
-						<PollStatus />
 						<ButtonLink href="/inbox/connect" size="lg">
 							+ {tMailbox("connect")}
 						</ButtonLink>

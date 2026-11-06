@@ -13,7 +13,6 @@ import {
 import { ConfirmSubmit } from "@/components/confirm-submit"
 import { AddressCard } from "@/components/ui/address-card"
 import { MailboxInbox } from "@/components/mailbox-inbox"
-import { PollStatus } from "@/components/poll-status"
 import { ConnectionStateBadge } from "@/components/ui/badge"
 import { ButtonLink } from "@/components/ui/button"
 import { FormError } from "@/components/ui/field"
@@ -79,7 +78,6 @@ export default async function MailboxPage({
 				title={mailbox.address}
 				subtitle={t("detailSubtitle")}
 				back={{ href: "/inbox", label: t("back") }}
-				aside={<PollStatus />}
 			/>
 
 			<PageBody>

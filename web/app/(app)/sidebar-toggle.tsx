@@ -44,7 +44,7 @@ export function SidebarToggle({
 			aria-label={label}
 			aria-expanded={open}
 			aria-controls="app-sidebar"
-			className="nav-item group/item relative flex w-full items-center gap-2.5 rounded-tile border-2 border-transparent px-2.5 py-1.5 text-meta font-semibold text-ink-600 hover:border-ink hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+			className="nav-item group/item relative flex w-full items-center gap-2.5 rounded-tile border-2 border-transparent px-2.5 py-1.5 text-meta font-semibold text-ink-600 hover:border-ink hover:text-ink"
 		>
 			<span
 				aria-hidden="true"

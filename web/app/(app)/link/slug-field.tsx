@@ -60,7 +60,7 @@ export function SlugField({
 
 	return (
 		<Field label={t("slug")} htmlFor="slug">
-			<div className="flex items-stretch overflow-hidden rounded-tile border-2 border-ink bg-paper-100 focus-within:ring-2 focus-within:ring-ink">
+			<div className="flex items-stretch overflow-hidden rounded-tile border-2 border-ink bg-paper-100 focus-within:ring-3 focus-within:ring-focus">
 				<span className="flex items-center bg-paper-200 px-2.5 font-mono text-meta text-ink-600">
 					{origin.replace(/^https?:\/\//, "")}/
 				</span>

@@ -67,7 +67,7 @@ export function PasscodeField({
 					aria-label={t("passcode.label")}
 					autoFocus
 					required
-					className="anim-pop h-14 w-full max-w-60 rounded-tile border-2 border-ink bg-paper-100 text-center font-mono text-display-sm font-extrabold tracking-code outline-none focus:ring-2 focus:ring-ink"
+					className="anim-pop h-14 w-full max-w-60 rounded-tile border-2 border-ink bg-paper-100 text-center font-mono text-display-sm font-extrabold tracking-code outline-none focus:ring-3 focus:ring-focus"
 				/>
 			) : null}
 
