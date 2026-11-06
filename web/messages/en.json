@@ -628,7 +628,9 @@
 			"openInbox": "Open the inbox",
 			"backToAccount": "Back to the account",
 			"linkAccounts": "Link accounts"
-		}
+		},
+		"title": "Connect a mailbox",
+		"back": "Mail"
 	},
 	"profilePage": {
 		"codeLabel": "Enter the security code",
@@ -810,7 +812,7 @@
 		"settings": "Settings"
 	},
 	"inbox": {
-		"title": "Your sto.cash inbox",
+		"title": "Received emails",
 		"count": "{count, plural, =0 {no messages} one {# message} other {# messages}}",
 		"empty": "Nothing yet. Whatever reaches {address} shows up here within seconds.",
 		"emptyNoAddress": "Nothing yet. Messages that arrive show up here within seconds.",
@@ -822,22 +824,41 @@
 		"toAccounts": "Go to accounts",
 		"noSubject": "(no subject)",
 		"kind": {
-			"ProviderMessage": "From your email provider",
-			"VerificationProbe": "Forwarding test arrived",
-			"Unreadable": "No payment found"
+			"ProviderMessage": "From provider",
+			"VerificationProbe": "Test",
+			"Unreadable": "Ignored",
+			"approve": "To approve"
 		},
 		"outcome": {
-			"settled": "Payment recognised",
-			"review": "Needs review",
-			"notATransaction": "Not a transaction",
-			"unmatched": "No matching request"
+			"settled": "Payment",
+			"review": "To verify",
+			"notATransaction": "Ignored",
+			"unmatched": "Ignored"
 		},
-		"openPayment": "Open the payment",
-		"openConfirmation": "Open the confirmation link",
+		"openPayment": "Open the request",
+		"openConfirmation": "Approve forwarding",
 		"readMessage": "Read the message",
-		"untrusted": "The message text as it arrived. To confirm forwarding, use only the button above.",
+		"untrusted": "The message text exactly as it arrived. To approve forwarding use only the button above.",
 		"privacy": "For bank notifications we keep only sender, subject and outcome, for 30 days. Your provider's message text is kept for 7 days.",
-		"unknownSender": "Unrecognised sender"
+		"unknownSender": "Unknown sender",
+		"ago": "{age} ago",
+		"open": "Open",
+		"messageTitle": "Email",
+		"back": "Mail",
+		"copyAddress": "Copy address",
+		"confirmText": "Your provider asked you to approve forwarding to sto.cash.",
+		"seeMailbox": "See the mailbox setup",
+		"orCode": "Or enter the code",
+		"note": {
+			"unknown": "We do not recognise this sender, so the email was ignored.",
+			"probe": "The forwarding test arrived: your filter and forwarding work.",
+			"unreadable": "We found no payment in this email, so it was ignored."
+		},
+		"fact": {
+			"from": "From",
+			"to": "Mailbox",
+			"received": "Received"
+		}
 	},
 	"email": {
 		"subtitle": "The emails sto.cash receives notifications from, each with its own inbox.",
@@ -882,20 +903,55 @@
 			"waiting": "Waiting for the first notification",
 			"receiving": "Receiving notifications",
 			"disconnected": "Disconnected"
+		},
+		"backShort": "Mail",
+		"provider": {
+			"Gmail": "Gmail",
+			"Outlook": "Outlook",
+			"Other": "Other mail",
+			"Sieve": "Sieve mail"
 		}
 	},
 	"inboxPage": {
-		"title": "Inbox",
+		"title": "Mail",
 		"subtitle": "The emails connected to sto.cash and everything they forward: what arrived and what was done with it.",
 		"filter": "Filter by email",
 		"all": "All",
-		"listTitle": "Forwarded emails",
+		"listTitle": "Received emails",
 		"empty": "Nothing yet. What you forward to sto.cash shows up here within seconds.",
-		"connect": "Connect an email"
+		"connect": "Connect an email",
+		"forwarding": "Forwarding address",
+		"manage": "Manage forwarding",
+		"manageFor": "Manage forwarding for {address}",
+		"viewLabel": "Filter received emails",
+		"view": {
+			"all": "All",
+			"payments": "Payments",
+			"review": "To verify",
+			"ignored": "Ignored",
+			"setup": "Forwarding"
+		},
+		"emptyView": "No emails in this view."
 	},
 	"age": {
 		"minutes": "{count}m",
 		"hours": "{count}h",
 		"days": "{count}d"
+	},
+	"forwarding": {
+		"title": "Forwarding address",
+		"back": "Mail",
+		"address": "Your forwarding address",
+		"addressFor": "Your forwarding address for {address}",
+		"copy": "Copy address",
+		"note": "Created by sto.cash just for you. You add it once in your mail as a forwarding address; it only receives the emails your accounts' filters decide to forward.",
+		"connected": "Connected mailboxes",
+		"add": "Connect a mailbox",
+		"none": "No mailbox yet: connect the one where your bank writes to you.",
+		"step1Title": "1 · Forwarding address",
+		"step1": "Where your mail can forward to. sto.cash provides it and you set it up once, here.",
+		"step2Title": "2 · Filter",
+		"step2": "Which emails to forward: only the credit ones. Set per account.",
+		"toAccounts": "Go to accounts"
 	}
 }

@@ -38,6 +38,12 @@ const SCREENS = [
 		signedIn: true,
 	},
 	{ name: "email", path: "/inbox/m1", signedIn: true },
+	{ name: "forwarding", path: "/inbox/forwarding", signedIn: true },
+	{
+		name: "message",
+		path: "/inbox/m2/messages/i1",
+		signedIn: true,
+	},
 	{ name: "accounts", path: "/payout-methods", signedIn: true },
 	{ name: "account", path: "/payout-methods/a1", signedIn: true },
 	{ name: "inbox", path: "/inbox", signedIn: true },

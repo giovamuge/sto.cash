@@ -7,10 +7,10 @@ import { StepEmail } from "@/app/(app)/inbox/connect/step-email"
 import { StepFilter } from "@/app/(app)/inbox/connect/step-filter"
 import { StepForward } from "@/app/(app)/inbox/connect/step-forward"
 import { StepVerify } from "@/app/(app)/inbox/connect/step-verify"
-import { ButtonLink } from "@/components/ui/button"
+import { MailSection } from "@/components/mail/parts"
+import { cn } from "@/lib/cn"
 import { FormError } from "@/components/ui/field"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
-import { Stepper } from "@/components/ui/stepper"
 import { getConnectedMailbox } from "@/lib/api/connected-mailboxes"
 import { getIngestionStatus } from "@/lib/api/ingestion"
 
@@ -59,21 +59,11 @@ export default async function ConnectEmailPage({
 	return (
 		<>
 			<PageHeader
-				title={t(`steps.${step}.title`)}
-				subtitle={t(`steps.${step}.subtitle`)}
-				aside={
-					<ButtonLink
-						href={
-							mailbox
-								? `/inbox/${mailbox.id}`
-								: "/inbox"
-						}
-						variant="ghost"
-						size="sm"
-					>
-						✕ {t("close")}
-					</ButtonLink>
-				}
+				title={t("title")}
+				back={{
+					href: mailbox ? `/inbox/${mailbox.id}` : "/inbox",
+					label: mailbox ? mailbox.address : t("back"),
+				}}
 			/>
 			<PageBody>
 				<FormError
@@ -85,53 +75,151 @@ export default async function ConnectEmailPage({
 								: null
 					}
 				/>
-				<section className="section-shell">
-					<Stepper
-						steps={steps.map((name) =>
-							t(`steps.${name}.label`),
-						)}
-						current={current}
-					/>
-					{step === "email" ? (
-						<StepEmail
-							account={params.account}
-							selfHosted={selfHosted}
-						/>
-					) : null}
-					{step === "forward" && mailbox ? (
-						<StepForward
-							mailbox={mailbox}
-							next={connectUrl({
-								...here,
-								confirmed: true,
+				<MailSection className="max-w-[720px] px-5.5 pb-5 pt-2">
+					<ol>
+						{[...steps, "done" as const]
+							.filter(
+								(name) =>
+									name !== "done" ||
+									step === "done",
+							)
+							.map((name, index, all) => {
+								const done = index < current
+								const active = index === current
+								return (
+									<li
+										key={name}
+										aria-current={
+											active
+												? "step"
+												: undefined
+										}
+										className={cn(
+											"flex gap-3.5 pb-1 pt-4",
+											index < all.length - 1 &&
+												"border-b-1.5 border-paper-300",
+										)}
+									>
+										<span
+											aria-hidden="true"
+											className={cn(
+												"flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-full border-2 border-ink text-meta font-bold",
+												done && "bg-moss",
+												active && "bg-honey",
+												!done &&
+													!active &&
+													"bg-paper-50",
+											)}
+										>
+											{done ? "✓" : index + 1}
+										</span>
+										<div className="min-w-0 flex-1 pb-3.5">
+											<h2
+												className={cn(
+													"text-title font-bold",
+													!active &&
+														"text-ink-600",
+												)}
+											>
+												{active
+													? t(
+															`steps.${name}.title`,
+														)
+													: t(
+															`steps.${name}.label`,
+														)}
+											</h2>
+											{active ? (
+												<p className="text-meta text-ink-600">
+													{t(
+														`steps.${name}.subtitle`,
+													)}
+												</p>
+											) : null}
+											{active ? (
+												<div className="mt-3">
+													{step ===
+													"email" ? (
+														<StepEmail
+															account={
+																params.account
+															}
+															selfHosted={
+																selfHosted
+															}
+														/>
+													) : null}
+													{step ===
+														"forward" &&
+													mailbox ? (
+														<StepForward
+															mailbox={
+																mailbox
+															}
+															next={connectUrl(
+																{
+																	...here,
+																	confirmed: true,
+																},
+															)}
+															retry={connectUrl(
+																here,
+															)}
+														/>
+													) : null}
+													{step ===
+														"filter" &&
+													mailbox ? (
+														<StepFilter
+															mailbox={
+																mailbox
+															}
+															account={
+																params.account
+															}
+														/>
+													) : null}
+													{step ===
+														"verify" &&
+													mailbox ? (
+														<StepVerify
+															mailbox={
+																mailbox
+															}
+															account={
+																params.account
+															}
+															sentAt={
+																sentAt
+															}
+															back={connectUrl(
+																{
+																	...here,
+																	confirmed: true,
+																},
+															)}
+														/>
+													) : null}
+													{step ===
+														"done" &&
+													mailbox ? (
+														<StepDone
+															mailbox={
+																mailbox
+															}
+															account={
+																params.account
+															}
+														/>
+													) : null}
+												</div>
+											) : null}
+										</div>
+									</li>
+								)
 							})}
-							retry={connectUrl(here)}
-						/>
-					) : null}
-					{step === "filter" && mailbox ? (
-						<StepFilter
-							mailbox={mailbox}
-							account={params.account}
-						/>
-					) : null}
-					{step === "verify" && mailbox ? (
-						<StepVerify
-							mailbox={mailbox}
-							account={params.account}
-							sentAt={sentAt}
-							back={connectUrl({
-								...here,
-								confirmed: true,
-							})}
-						/>
-					) : null}
-					{step === "done" && mailbox ? (
-						<StepDone
-							mailbox={mailbox}
-							account={params.account}
-						/>
-					) : null}
-				</section>
+					</ol>
+				</MailSection>
 			</PageBody>
 		</>
 	)

@@ -628,7 +628,9 @@
 			"openInbox": "Apri la casella",
 			"backToAccount": "Torna al conto",
 			"linkAccounts": "Collega i conti"
-		}
+		},
+		"title": "Collega una casella",
+		"back": "Posta"
 	},
 	"profilePage": {
 		"codeLabel": "Inserisci il codice di sicurezza",
@@ -810,7 +812,7 @@
 		"settings": "Impostazioni"
 	},
 	"inbox": {
-		"title": "La tua casella sto.cash",
+		"title": "Email ricevute",
 		"count": "{count, plural, =0 {nessun messaggio} one {# messaggio} other {# messaggi}}",
 		"empty": "Ancora niente. Quello che arriva a {address} compare qui entro pochi secondi.",
 		"emptyNoAddress": "Ancora niente. I messaggi che arrivano compaiono qui entro pochi secondi.",
@@ -822,22 +824,41 @@
 		"toAccounts": "Vai ai conti",
 		"noSubject": "(senza oggetto)",
 		"kind": {
-			"ProviderMessage": "Dal tuo provider di posta",
-			"VerificationProbe": "Prova di inoltro arrivata",
-			"Unreadable": "Nessun pagamento trovato"
+			"ProviderMessage": "Dal provider",
+			"VerificationProbe": "Verifica",
+			"Unreadable": "Ignorata",
+			"approve": "Da approvare"
 		},
 		"outcome": {
-			"settled": "Pagamento riconosciuto",
+			"settled": "Pagamento",
 			"review": "Da verificare",
-			"notATransaction": "Non è un movimento",
-			"unmatched": "Nessuna richiesta corrispondente"
+			"notATransaction": "Ignorata",
+			"unmatched": "Ignorata"
 		},
-		"openPayment": "Apri il pagamento",
-		"openConfirmation": "Apri il link di conferma",
+		"openPayment": "Apri la richiesta",
+		"openConfirmation": "Approva inoltro",
 		"readMessage": "Leggi il messaggio",
-		"untrusted": "Testo del messaggio così come è arrivato. Per confermare l'inoltro usa solo il pulsante qui sopra.",
+		"untrusted": "Testo del messaggio così come è arrivato. Per approvare l'inoltro usa solo il pulsante qui sopra.",
 		"privacy": "Delle notifiche bancarie conserviamo solo mittente, oggetto ed esito, per 30 giorni. Il testo dei messaggi del provider resta 7 giorni.",
-		"unknownSender": "Mittente non riconosciuto"
+		"unknownSender": "Non riconosciuto",
+		"ago": "{age} fa",
+		"open": "Apri",
+		"messageTitle": "Email",
+		"back": "Posta",
+		"copyAddress": "Copia indirizzo",
+		"confirmText": "Il tuo provider ha chiesto di approvare l'inoltro verso sto.cash.",
+		"seeMailbox": "Vedi configurazione della casella",
+		"orCode": "Oppure inserisci il codice",
+		"note": {
+			"unknown": "Non riconosciamo questo mittente, quindi l'email è stata ignorata.",
+			"probe": "La prova di inoltro è arrivata: filtro e inoltro funzionano.",
+			"unreadable": "Non abbiamo trovato un pagamento in questa email, quindi è stata ignorata."
+		},
+		"fact": {
+			"from": "Mittente",
+			"to": "Casella",
+			"received": "Ricevuta"
+		}
 	},
 	"email": {
 		"subtitle": "Le email da cui sto.cash riceve le notifiche, ognuna con la sua casella.",
@@ -882,6 +903,13 @@
 			"waiting": "In attesa della prima notifica",
 			"receiving": "Riceve notifiche",
 			"disconnected": "Scollegato"
+		},
+		"backShort": "Posta",
+		"provider": {
+			"Gmail": "Gmail",
+			"Outlook": "Outlook",
+			"Other": "Altra posta",
+			"Sieve": "Posta con Sieve"
 		}
 	},
 	"inboxPage": {
@@ -889,13 +917,41 @@
 		"subtitle": "Le email collegate a sto.cash e tutto quello che inoltrano: cosa è arrivato e cosa ne è stato fatto.",
 		"filter": "Filtra per email",
 		"all": "Tutte",
-		"listTitle": "Email inoltrate",
+		"listTitle": "Email ricevute",
 		"empty": "Ancora niente. Quello che inoltri a sto.cash compare qui entro pochi secondi.",
-		"connect": "Collega un'email"
+		"connect": "Collega un'email",
+		"forwarding": "Indirizzo di inoltro",
+		"manage": "Gestisci inoltro",
+		"manageFor": "Gestisci l'inoltro di {address}",
+		"viewLabel": "Filtra le email ricevute",
+		"view": {
+			"all": "Tutte",
+			"payments": "Pagamenti",
+			"review": "Da verificare",
+			"ignored": "Ignorate",
+			"setup": "Inoltro"
+		},
+		"emptyView": "Nessuna email in questa vista."
 	},
 	"age": {
 		"minutes": "{count} min",
 		"hours": "{count} h",
 		"days": "{count} g"
+	},
+	"forwarding": {
+		"title": "Indirizzo di inoltro",
+		"back": "Posta",
+		"address": "Il tuo indirizzo di inoltro",
+		"addressFor": "Il tuo indirizzo di inoltro per {address}",
+		"copy": "Copia indirizzo",
+		"note": "Creato da sto.cash solo per te. Lo aggiungi una volta nella tua posta come indirizzo di inoltro; riceve soltanto le email che il filtro di ogni conto decide di inoltrare.",
+		"connected": "Caselle collegate",
+		"add": "Collega una casella",
+		"none": "Nessuna casella ancora: collega quella dove ricevi le email della banca.",
+		"step1Title": "1 · Indirizzo di inoltro",
+		"step1": "Dove la tua posta può inoltrare. Lo fornisce sto.cash e si configura una volta sola, qui.",
+		"step2Title": "2 · Filtro",
+		"step2": "Quali email inoltrare: solo quelle di accredito. Si imposta per ogni conto.",
+		"toAccounts": "Vai ai conti"
 	}
 }

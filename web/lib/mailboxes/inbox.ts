@@ -111,3 +111,37 @@ export function isUnrecognised(
 		matchesSender(source.senderPattern, entry.from),
 	)
 }
+
+/** The views of the inbox list: what the owner filters a message by. */
+export type InboxGroup = "payments" | "review" | "ignored" | "setup"
+
+export const INBOX_GROUPS: readonly InboxGroup[] = [
+	"payments",
+	"review",
+	"ignored",
+	"setup",
+]
+
+/**
+ * Which view a message belongs to: a payment it settled, one waiting for the
+ * owner, the set-up traffic (Google's confirmation, the forwarding test), or
+ * everything else, which StoCash left alone.
+ */
+export function groupOf(
+	entry: Pick<InboxEntry, "kind" | "outcome">,
+): InboxGroup {
+	const verdict = verdictOf(entry)
+	if (verdict === "settled") {
+		return "payments"
+	}
+	if (verdict === "review") {
+		return "review"
+	}
+	if (
+		entry.kind === "ProviderMessage" ||
+		entry.kind === "VerificationProbe"
+	) {
+		return "setup"
+	}
+	return "ignored"
+}

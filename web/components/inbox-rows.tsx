@@ -1,19 +1,15 @@
-import Link from "next/link"
-import { getFormatter, getTranslations } from "next-intl/server"
+import { getTranslations } from "next-intl/server"
 
-import { ButtonLink } from "@/components/ui/button"
+import { MailRowLink } from "@/components/mail/parts"
 import { StatusLabel, type StatusTone } from "@/components/ui/badge"
-import {
-	RowIcon,
-	SectionRow,
-} from "@/components/ui/section-parts"
+import { RowIcon } from "@/components/ui/section-parts"
+import { formatAge } from "@/lib/age"
 import type { PayoutAccount } from "@/lib/api/payouts"
 import type {
 	ConnectedMailbox,
 	InboxEntry,
 	NotificationSource,
 } from "@/lib/api/types"
-import { formatMoment } from "@/lib/format"
 import { isUnrecognised, verdictOf } from "@/lib/mailboxes/inbox"
 import { linkIndex } from "@/lib/mailboxes/links"
 
@@ -27,16 +23,90 @@ export type InboxRow = { entry: InboxEntry; mailbox: Mailbox }
 
 type Translate = Awaited<ReturnType<typeof getTranslations<"inbox">>>
 
+type Look = {
+	glyph: string
+	tile: "honey" | "moss" | "violet" | "tangerine" | "paper"
+	tone: StatusTone
+	label: string
+}
+
+/** The address of one message: its page, which is where its text is read. */
+export function messageHref(row: InboxRow) {
+	return `/inbox/${row.mailbox.id}/messages/${row.entry.id}`
+}
+
 /**
- * The messages themselves, newest first as given. Shared by one email's inbox
- * and the page that lists every email's together, which names the email on
- * each row.
+ * How a message looks in a list: the glyph on its tile, and the dot and label
+ * that say what StoCash did with it. A notice from a sender none of the
+ * owner's banks writes from says so, since that is a filter catching the
+ * wrong mail.
+ */
+export function lookOf(
+	{ entry, mailbox }: InboxRow,
+	unknownSender: boolean,
+	t: Translate,
+): Look {
+	if (unknownSender) {
+		return {
+			glyph: "?",
+			tile: "paper",
+			tone: "review",
+			label: t("unknownSender"),
+		}
+	}
+	const verdict = verdictOf(entry)
+	if (verdict === "settled") {
+		return {
+			glyph: "€",
+			tile: "moss",
+			tone: "paid",
+			label: t("outcome.settled"),
+		}
+	}
+	if (verdict === "review") {
+		return {
+			glyph: "!",
+			tile: "tangerine",
+			tone: "review",
+			label: t("outcome.review"),
+		}
+	}
+	if (entry.kind === "ProviderMessage") {
+		return {
+			glyph: "✓",
+			tile: "honey",
+			tone: "pending",
+			label: mailbox.forwardingConfirmationUrl
+				? t("kind.approve")
+				: t("kind.ProviderMessage"),
+		}
+	}
+	if (entry.kind === "VerificationProbe") {
+		return {
+			glyph: "#",
+			tile: "violet",
+			tone: "paid",
+			label: t("kind.VerificationProbe"),
+		}
+	}
+	return {
+		glyph: "?",
+		tile: "paper",
+		tone: "closed",
+		label: verdict
+			? t(`outcome.${verdict}`)
+			: t("kind.Unreadable"),
+	}
+}
+
+/**
+ * The messages themselves, newest first as given: a row each, linking to the
+ * message. Shared by one email's inbox and the page that lists every email's
+ * together, which names the email on each row.
  *
- * A bank notice from a sender none of the owner's banks writes from is
- * flagged: that is a filter catching the wrong mail. A body is only ever a
- * provider's message and is untrusted — its From header can be forged — so it
- * is shown as plain text, and the one link offered is the mailbox's own
- * confirmation URL, which the API accepts only on Google's domains.
+ * A message's text is never shown here: only a provider's message keeps one,
+ * and it is untrusted — its From header can be forged — so the message page
+ * shows it as plain text.
  */
 export async function InboxRows({
 	rows,
@@ -52,132 +122,78 @@ export async function InboxRows({
 	showMailbox?: boolean
 }) {
 	const t = await getTranslations("inbox")
+	const age = await getTranslations("age")
 	const common = await getTranslations("common")
-	const format = await getFormatter()
 	const links = linkIndex({ accounts, sources })
 
 	return (
 		<ul>
-			{rows.map(({ entry, mailbox }) => {
+			{rows.map((row) => {
+				const { entry, mailbox } = row
+				const look = lookOf(
+					row,
+					isUnrecognised(
+						entry,
+						links.sourcesOn(mailbox.id),
+					),
+					t,
+				)
 				const origin = [
 					showMailbox ? mailbox.address : null,
 					accountsOf(entry, links),
+					entry.from,
 				]
 					.filter(Boolean)
 					.join(" · ")
-				const verdict = verdictOf(entry)
+				const subject = entry.subject ?? t("noSubject")
 
 				return (
-					<SectionRow
-						as="li"
-						key={entry.id}
-						className="flex flex-col gap-2"
-					>
-						<div className="flex items-start gap-3">
-							<RowIcon
-								tone={
-									verdict === "settled"
-										? "moss"
-										: "paper"
-								}
-							>
-								@
+					<li key={entry.id}>
+						<MailRowLink
+							href={messageHref(row)}
+							aria-label={common("named", {
+								label: t("open"),
+								name: subject,
+							})}
+						>
+							<RowIcon tone={look.tile}>
+								{look.glyph}
 							</RowIcon>
-							<div className="min-w-0 flex-1">
-								<p className="truncate text-title font-bold">
-									{entry.subject ?? t("noSubject")}
-								</p>
-								<p className="truncate text-meta text-ink-600">
-									{origin ? `${origin} · ` : null}
-									{entry.from} ·{" "}
-									{formatMoment(
-										format,
-										entry.receivedAt,
-										"brief",
-									)}
-								</p>
-							</div>
-							<div className="flex flex-col items-end gap-1">
-								{isUnrecognised(
-									entry,
-									links.sourcesOn(mailbox.id),
-								) ? (
-									<StatusLabel tone="review">
-										{t("unknownSender")}
-									</StatusLabel>
-								) : null}
-								<StatusLabel tone={toneOf(verdict)}>
-									{label(entry, t)}
+							<span className="min-w-0 flex-1">
+								<span className="block truncate text-lead font-bold">
+									{subject}
+								</span>
+								<span className="block truncate text-xs text-ink-600">
+									{origin}
+								</span>
+							</span>
+							<span className="flex flex-col items-end">
+								<span className="whitespace-nowrap text-xs text-ink-600">
+									{t("ago", {
+										age: formatAge(
+											age,
+											entry.receivedAt,
+										),
+									})}
+								</span>
+								<StatusLabel
+									tone={look.tone}
+									className="text-xs"
+								>
+									{look.label}
 								</StatusLabel>
-							</div>
-						</div>
-
-						{entry.paymentId ? (
-							<Link
-								href={`/payments/${entry.paymentId}`}
-								aria-label={common("named", {
-									label: t("openPayment"),
-									name: entry.subject ?? entry.from,
-								})}
-								className="w-fit pl-11 text-meta font-bold"
+							</span>
+							<span
+								aria-hidden="true"
+								className="font-bold text-ink-600"
 							>
-								{t("openPayment")} ›
-							</Link>
-						) : null}
-
-						{entry.kind === "ProviderMessage" ? (
-							<ProviderMessage
-								entry={entry}
-								confirmationUrl={
-									mailbox.forwardingConfirmationUrl
-								}
-								t={t}
-							/>
-						) : null}
-					</SectionRow>
+								›
+							</span>
+						</MailRowLink>
+					</li>
 				)
 			})}
 		</ul>
-	)
-}
-
-function ProviderMessage({
-	entry,
-	confirmationUrl,
-	t,
-}: {
-	entry: InboxEntry
-	confirmationUrl: string | null
-	t: Translate
-}) {
-	return (
-		<div className="flex flex-col gap-2">
-			{confirmationUrl ? (
-				<ButtonLink
-					href={confirmationUrl}
-					target="_blank"
-					rel="noopener noreferrer"
-					variant="honey"
-					size="sm"
-					className="w-fit"
-				>
-					{t("openConfirmation")} ↗
-				</ButtonLink>
-			) : null}
-			{entry.body ? (
-				<details>
-					<summary className="cursor-pointer text-meta font-bold">
-						{t("readMessage")}
-					</summary>
-					<p className="mt-2 text-meta text-ink-700">
-						{t("untrusted")}
-					</p>
-					<pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-tile bg-paper-150 p-3.5 font-mono text-meta">
-						{entry.body}
-					</pre>
-				</details>
-			) : null}
-		</div>
 	)
 }
 
@@ -197,23 +213,4 @@ function accountsOf(
 		.accountsOf(entry.notificationSourceId)
 		.map((account) => account.displayName)
 	return names.length > 0 ? names.join(", ") : null
-}
-
-function toneOf(verdict: ReturnType<typeof verdictOf>): StatusTone {
-	if (verdict === "settled") {
-		return "paid"
-	}
-	if (verdict === "review") {
-		return "review"
-	}
-	return "closed"
-}
-
-function label(entry: InboxEntry, t: Translate) {
-	const verdict = verdictOf(entry)
-	return verdict
-		? t(`outcome.${verdict}`)
-		: t(
-				`kind.${entry.kind as Exclude<InboxEntry["kind"], "Notification">}`,
-			)
 }

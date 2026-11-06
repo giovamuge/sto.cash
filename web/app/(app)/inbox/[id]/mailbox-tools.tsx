@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server"
 import { resendProbeAction } from "@/app/(app)/inbox/connect/actions"
 import { FilterInstructions } from "@/components/filter-instructions"
 import { SubmitButton } from "@/components/submit-button"
-import { Section } from "@/components/ui/section"
+import { MailPart, MailPartTitle } from "@/components/mail/parts"
 import { getMailboxFilter } from "@/lib/api/connected-mailboxes"
 import type {
 	ConnectedMailbox,
@@ -33,8 +33,9 @@ export async function MailboxTools({
 			: null
 
 	return (
-		<Section title={t("toolsTitle")}>
-			<div className="flex flex-col gap-5 p-4">
+		<MailPart>
+			<MailPartTitle>{t("toolsTitle")}</MailPartTitle>
+			<div className="flex flex-col gap-5">
 				<div className="flex flex-wrap items-center gap-3">
 					<p className="min-w-0 flex-1 text-meta text-ink-700">
 						{t("resendHint")}
@@ -50,8 +51,8 @@ export async function MailboxTools({
 						</SubmitButton>
 					</form>
 				</div>
-				<div className="flex flex-col gap-3 border-t-2 border-dashed border-paper-400 pt-4">
-					<h3 className="micro-label">
+				<div className="flex flex-col gap-3 border-t-1.5 border-paper-300 pt-4">
+					<h3 className="text-body font-bold">
 						{t("generateTitle")}
 					</h3>
 					{sources.length === 0 ||
@@ -77,6 +78,6 @@ export async function MailboxTools({
 					)}
 				</div>
 			</div>
-		</Section>
+		</MailPart>
 	)
 }

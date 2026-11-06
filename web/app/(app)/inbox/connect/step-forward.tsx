@@ -37,7 +37,7 @@ export async function StepForward({
 	const link = mailbox.forwardingConfirmationUrl
 
 	return (
-		<div className="flex flex-col gap-5 p-4 sm:p-6">
+		<div className="flex flex-col gap-5">
 			<ol className="flex list-decimal flex-col gap-3 pl-5 text-body">
 				<li>
 					{t("openSettings")}{" "}
@@ -181,7 +181,7 @@ async function ConfirmForwarding({
 	const t = await getTranslations("connect.forward")
 
 	return (
-		<div className="flex flex-col items-start gap-3 rounded-tile border-2 border-ink bg-paper-50 p-4 text-left">
+		<div className="flex flex-col items-start gap-3 border-t-2 border-ink pt-3 text-left">
 			<p className="micro-label">{t("declare.title")}</p>
 			<p className="text-meta">{t("declare.what")}</p>
 			<p className="text-meta">{t("declare.responsibility")}</p>
