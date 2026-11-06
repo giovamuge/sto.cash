@@ -2,25 +2,27 @@ import { Suspense } from "react"
 import { notFound } from "next/navigation"
 import { getFormatter, getTranslations } from "next-intl/server"
 
-import { formatMoment, formatMoney } from "@/lib/format"
-import { Detail, SectionNote } from "@/components/ui/section-parts"
-import { ReviewActions } from "@/app/(app)/payments/review-actions"
+import { markPaidAction } from "@/app/(app)/payments/actions"
 import { PaymentActivity } from "@/app/(app)/payments/[id]/activity"
 import { CollectionPanel } from "@/app/(app)/payments/[id]/collection-panel"
-import { CopyButton } from "@/components/copy-button"
+import { BlockSkeleton } from "@/app/(app)/payments/[id]/detail-block"
+import { Facts } from "@/app/(app)/payments/[id]/facts"
+import { PayLink } from "@/app/(app)/payments/[id]/pay-link"
+import { CheckMark } from "@/app/(app)/payments/check-mark"
+import { Panel } from "@/app/(app)/payments/panel"
+import { ReviewActions } from "@/app/(app)/payments/review-actions"
+import { ConfirmSubmit } from "@/components/confirm-submit"
 import { PaymentStatusBadge } from "@/components/ui/badge"
-import { ButtonLink } from "@/components/ui/button"
+import { FormError } from "@/components/ui/field"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
-import { Section } from "@/components/ui/section"
-import { SectionSkeleton } from "@/components/ui/skeleton"
 import { ApiError } from "@/lib/api/client"
 import {
 	getPayment,
 	getPaymentActivity,
 	getPaymentNotices,
 } from "@/lib/api/payments"
-import { SharePanel } from "@/components/share/share-panel"
-import { FormError, FormSuccess } from "@/components/ui/field"
+import { listPayoutAccounts } from "@/lib/api/payouts"
+import { formatMoney } from "@/lib/format"
 import { publicUrl } from "@/lib/public-url"
 
 export default async function PaymentPage({
@@ -32,18 +34,19 @@ export default async function PaymentPage({
 }) {
 	const t = await getTranslations("payments")
 	const share = await getTranslations("share")
-	const common = await getTranslations("common")
+	const collection = await getTranslations("collection")
 	const format = await getFormatter()
 	const [{ id }, { created, failed }] = await Promise.all([
 		params,
 		searchParams,
 	])
 
-	// The two secondary sections need only the id, so they start with the
+	// The two secondary parts need only the id, so they start with the
 	// payment instead of after it, and stream in behind it. A failed read is
-	// null, said as such in the section, so nothing here can reject unseen.
+	// null, said as such in the part, so nothing here can reject unseen.
 	const activity = getPaymentActivity(id).catch(() => null)
 	const notices = getPaymentNotices(id).catch(() => null)
+	const accounts = listPayoutAccounts().catch(() => [])
 
 	const payment = await getPayment(id).catch((error) => {
 		// A payment belonging to someone else answers 404 as well — the API
@@ -54,182 +57,117 @@ export default async function PaymentPage({
 		throw error
 	})
 
-	const amount = formatMoney(
-		format,
-		payment.amount,
-		payment.currency,
+	const account = (await accounts).find(
+		(candidate) => candidate.id === payment.payoutAccountId,
 	)
+	const amount = formatMoney(format, payment.amount, payment.currency)
+	const title = payment.payerName ?? payment.description ?? t("unnamed")
+	const pending = payment.status === "Pending"
+	const review = payment.status === "NeedsReview"
 
 	return (
 		<>
 			<PageHeader
-				title={payment.description ?? amount}
-				subtitle={
-					[
-						payment.description ? amount : null,
-						payment.payerName,
-					]
-						.filter(Boolean)
-						.join(" · ") || undefined
-				}
+				title={title}
 				back={{ href: "/payments", label: t("title") }}
 			/>
 
 			<PageBody>
-				<div className="flex flex-wrap gap-2">
-					{payment.status === "Pending" ? (
-						<ButtonLink
-							href={`/pay/${payment.token}`}
-							target="_blank"
-							rel="noopener noreferrer"
-							variant="share"
-							size="sm"
-						>
-							{t("openPayerPage")} →
-						</ButtonLink>
-					) : null}
-				</div>
-
 				<FormError
 					messageKey={failed ? "common.genericError" : null}
 				/>
 				{created ? (
-					<FormSuccess>✓ {t("createdBanner")}</FormSuccess>
+					<p
+						role="status"
+						className="flex items-center gap-2.5 font-bold"
+					>
+						<CheckMark />
+						{t("createdBanner")}
+					</p>
 				) : null}
 
-				{payment.status === "Pending" ? (
-					<Suspense fallback={<SectionSkeleton />}>
-						<SharePanel
-							title={share("requestTitle")}
-							url={publicUrl(`/pay/${payment.token}`)}
-							subject={share("requestSubject", {
-								amount,
-							})}
-							message={
-								payment.description
-									? share("requestMessageFor", {
-											amount,
-											description:
-												payment.description,
-										})
-									: share("requestMessage", {
-											amount,
-										})
-							}
-							hint={share("requestHint")}
-						/>
-					</Suspense>
-				) : null}
-
-				<Section
-					title={t("token")}
-					aside={
-						<PaymentStatusBadge
-							status={payment.status}
-							label={t(`statusLabel.${payment.status}`)}
-						/>
-					}
-				>
-					<div className="flex flex-wrap items-center gap-5 p-4">
+				<Panel srTitle={t("detailTitle")} className="px-5 pb-3.5 pt-5">
+					<div className="flex flex-wrap items-end justify-between gap-2.5">
 						<div>
-							<div className="micro-label">
-								{t("amount")}
-							</div>
-							<div className="text-display-xl font-bold tracking-amount tabular-nums">
+							<p className="text-display-xl font-bold leading-tight tracking-display tabular-nums">
 								{amount}
-							</div>
-						</div>
-						<div className="flex-1 border-l-2 border-ink pl-5">
-							<div className="micro-label">
-								{t("token")}
-							</div>
-							<div className="mt-1 flex flex-wrap items-center gap-3">
-								<code className="rounded-tile border-2 border-ink bg-paper-150 px-3 py-1.5 font-mono text-callout font-bold">
-									{payment.token}
-								</code>
-								<CopyButton
-									value={payment.token}
-									label={common("copy")}
-									copiedLabel={common("copied")}
-									accessibleLabel={common(
-										"copyNamed",
-										{
-											name: t("token"),
-										},
-									)}
+							</p>
+							<p className="mt-1.5 flex items-center gap-2 text-body">
+								<PaymentStatusBadge
+									status={payment.status}
+									label={t(`statusLabel.${payment.status}`)}
 								/>
-							</div>
-							<p className="mt-2 text-xs text-ink-700">
-								{t("tokenInstructions")}
+								<span className="text-ink-600">
+									· {title}
+								</span>
 							</p>
 						</div>
+						{review ? (
+							<ReviewActions id={payment.id} name={title} />
+						) : null}
+					</div>
+					{review ? (
+						<p className="mt-2.5 text-meta text-ember-600">
+							{t("review.explain")}
+						</p>
+					) : null}
+
+					<div className="mt-4.5 grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-x-8 border-t-2 border-ink pt-1.5">
+						<div>
+							<Facts payment={payment} account={account} />
+							{pending ? (
+								<div className="-ml-1 mt-3">
+									<ConfirmSubmit
+										action={markPaidAction}
+										fields={{ id: payment.id }}
+										label={t("markPaidManual")}
+										confirm={collection("markPaidConfirm")}
+										keep={collection("keep")}
+									/>
+								</div>
+							) : null}
+							{payment.status === "Paid" ? (
+								<p className="mt-3 text-meta text-ink-600">
+									{t("paidNote")}
+								</p>
+							) : null}
+						</div>
+						{pending ? (
+							<PayLink
+								url={publicUrl(`/pay/${payment.token}`)}
+								previewHref={`/pay/${payment.token}`}
+								subject={share("requestSubject", { amount })}
+								message={
+									payment.description
+										? share("requestMessageFor", {
+												amount,
+												description: payment.description,
+											})
+										: share("requestMessage", { amount })
+								}
+							/>
+						) : null}
 					</div>
 
-					<SectionNote
-						as="dl"
-						inset
-						className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4"
+					{/* A part with nothing to show renders nothing, so its
+					    placeholder is only worth drawing when it will not. */}
+					<Suspense
+						fallback={
+							pending || review || payment.dueDate ? (
+								<BlockSkeleton />
+							) : null
+						}
 					>
-						<Detail label={t("created")}>
-							{formatMoment(format, payment.createdAt)}
-						</Detail>
-						<Detail label={t("expires")}>
-							{formatMoment(format, payment.expiresAt)}
-						</Detail>
-						<Detail label={t("paidAt")}>
-							{payment.paidAt
-								? formatMoment(format, payment.paidAt)
-								: common("none")}
-						</Detail>
-						<Detail
-							label={t("expectedIban")}
-							mono={Boolean(payment.expectedPayerIban)}
-						>
-							{payment.expectedPayerIban ??
-								common("none")}
-						</Detail>
-					</SectionNote>
-				</Section>
+						<CollectionPanel
+							payment={payment}
+							notices={notices}
+						/>
+					</Suspense>
 
-				{payment.status === "NeedsReview" ? (
-					<Section
-						title={t("reviewStrip")}
-						tone="alert"
-						drop="ember"
-					>
-						<div className="flex flex-wrap items-center gap-4 p-4">
-							<p className="flex-1 text-xs">
-								{t("review.explain")}
-							</p>
-							<ReviewActions
-								id={payment.id}
-								name={payment.description ?? amount}
-								layout="panel"
-							/>
-						</div>
-					</Section>
-				) : null}
-
-				{/* A panel with nothing to show renders nothing, so its
-				    placeholder is only worth drawing when it will not. */}
-				<Suspense
-					fallback={
-						payment.status === "Pending" ||
-						payment.status === "NeedsReview" ||
-						payment.dueDate ? (
-							<SectionSkeleton />
-						) : null
-					}
-				>
-					<CollectionPanel
-						payment={payment}
-						notices={notices}
-					/>
-				</Suspense>
-
-				<Suspense fallback={<SectionSkeleton />}>
-					<PaymentActivity events={activity} />
-				</Suspense>
+					<Suspense fallback={<BlockSkeleton />}>
+						<PaymentActivity events={activity} />
+					</Suspense>
+				</Panel>
 			</PageBody>
 		</>
 	)
