@@ -1,4 +1,4 @@
-import { getTranslations } from "next-intl/server"
+import { getFormatter, getTranslations } from "next-intl/server"
 
 import { MethodTracker } from "@/app/pay/[token]/method-tracker"
 import { BankRows } from "@/components/payee/bank-rows"
@@ -7,6 +7,7 @@ import { DetailList } from "@/components/payee/detail-row"
 import { MethodPanel } from "@/components/payee/method-panel"
 import type { MethodTab } from "@/components/payee/method-tabs"
 import type { PublicPayee, PublicPayment } from "@/lib/api/public"
+import { formatMoney, formatPlainAmount } from "@/lib/format"
 import { renderEpcQrSvg } from "@/lib/pay/qr"
 
 /**
@@ -27,6 +28,7 @@ export async function bankTab({
 	iban: string
 }): Promise<MethodTab> {
 	const t = await getTranslations("pay")
+	const format = await getFormatter()
 	const qr =
 		payee.holderName &&
 		(await renderEpcQrSvg({
@@ -41,7 +43,15 @@ export async function bankTab({
 		id: "bank",
 		label: t("methodBank"),
 		panel: (
-			<MethodPanel qr={qr || null} caption={t("qrUnavailable")}>
+			<MethodPanel
+				qr={qr || null}
+				caption={t("qrUnavailable")}
+				hint={t("hintBank")}
+				note={t("noteBank", {
+					token: payment.token,
+					name: payee.holderName ?? t("thePayee"),
+				})}
+			>
 				<MethodTracker
 					token={payment.token}
 					method="SepaTransfer"
@@ -53,15 +63,24 @@ export async function bankTab({
 							bic={payee.bic}
 						/>
 						<CopyRow
+							label={t("amount")}
+							value={formatPlainAmount(
+								format,
+								payment.amount,
+							)}
+							display={formatMoney(
+								format,
+								payment.amount,
+								payment.currency,
+							)}
+							mono={false}
+						/>
+						<CopyRow
 							label={t("causale")}
 							value={payment.token}
 							emphasis="token"
 						/>
 					</DetailList>
-
-					<p className="text-center text-meta text-ink-600">
-						{t("causaleWarning")}
-					</p>
 				</MethodTracker>
 			</MethodPanel>
 		),

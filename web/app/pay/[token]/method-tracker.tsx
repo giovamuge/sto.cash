@@ -2,6 +2,8 @@
 
 import { useRef } from "react"
 
+import { buttonVariants } from "@/components/ui/button"
+
 /**
  * Reports which method the payer chose, then gets out of the way.
  *
@@ -67,7 +69,7 @@ export function MethodTracker({
 			target="_blank"
 			rel="noopener noreferrer"
 			onClick={report}
-			className="cta flex h-11 w-full items-center justify-center rounded-full text-xs font-bold tracking-button no-underline"
+			className={`${buttonVariants({ size: "lg" })} w-full no-underline`}
 		>
 			{label}
 		</a>

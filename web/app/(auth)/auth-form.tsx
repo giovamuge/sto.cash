@@ -54,10 +54,10 @@ export function AuthForm({
 	}, [])
 
 	return (
-		<form ref={form} action={formAction} className="space-y-4">
+		<form ref={form} action={formAction} className="flex flex-col gap-3.5">
 			{children}
 			<FormError messageKey={state.error} />
-			<SubmitButton className="w-full">
+			<SubmitButton size="lg" className="w-full">
 				{submitLabel}
 			</SubmitButton>
 		</form>

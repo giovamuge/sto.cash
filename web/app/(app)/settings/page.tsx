@@ -2,232 +2,305 @@ import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 
 import {
-	EmptyState,
-	SectionNote,
-	RowIcon,
-	SectionRow,
-} from "@/components/ui/section-parts"
-import { DateTime } from "@/components/date-time"
-import { SubmitButton } from "@/components/submit-button"
-import {
 	deleteAccountAction,
 	signOutAction,
 	signOutEverywhereAction,
 } from "@/app/(app)/actions"
-import { ActionForm } from "@/components/action-form"
-import { ConfirmSubmit } from "@/components/confirm-submit"
-import { LanguageSwitcher } from "@/components/language-switcher"
 import { revokeApiKeyAction } from "@/app/(app)/settings/actions"
 import { ApiKeyForm } from "@/app/(app)/settings/api-key-form"
 import { PayoutPreview } from "@/app/(app)/settings/payout-preview"
-import { ProfileForm } from "@/app/(app)/settings/profile-form"
-import { Avatar } from "@/components/ui/avatar"
+import {
+	PROFILE_FORM,
+	ProfileSave,
+} from "@/app/(app)/settings/profile-form"
+import { ActionForm } from "@/components/action-form"
+import { ConfirmSubmit } from "@/components/confirm-submit"
+import { CopyText } from "@/components/copy-text"
+import { DateTime } from "@/components/date-time"
+import { LanguageSwitcher } from "@/components/language-switcher"
+import { SubmitButton } from "@/components/submit-button"
 import { StatusLabel } from "@/components/ui/badge"
+import {
+	FormGroup,
+	FormNote,
+	FormRow,
+	dangerActionClasses,
+	rowInputClasses,
+	textActionClasses,
+} from "@/components/ui/form-rows"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { Section } from "@/components/ui/section"
-import { listApiKeys } from "@/lib/api/api-keys"
-import { listPayoutAccounts } from "@/lib/api/payouts"
 import { me } from "@/lib/api/auth"
+import { listApiKeys } from "@/lib/api/api-keys"
+import { listConnectedMailboxes } from "@/lib/api/connected-mailboxes"
+import { listPayoutAccounts } from "@/lib/api/payouts"
+import { getProfile } from "@/lib/api/profile"
+import { publicUrl } from "@/lib/public-url"
 
 export default async function SettingsPage() {
 	const t = await getTranslations("settings")
 	const common = await getTranslations("common")
 
-	const [user, keys, payoutAccounts] = await Promise.all([
-		me(),
-		listApiKeys(),
-		listPayoutAccounts(),
-	])
+	const [user, keys, payoutAccounts, profile, mailboxes] =
+		await Promise.all([
+			me(),
+			listApiKeys(),
+			listPayoutAccounts(),
+			getProfile(),
+			// Not having the address is no reason to lose the page.
+			listConnectedMailboxes().catch(() => []),
+		])
+
+	const link = profile
+		? publicUrl(`/${profile.slug}`).replace(/^https?:\/\//, "")
+		: null
+	const forwarding =
+		mailboxes.find((mailbox) => mailbox.ingestAddress)
+			?.ingestAddress ?? null
+	const activeKeys = keys.filter((key) => !key.revokedAt)
 
 	return (
 		<>
 			<PageHeader
+				eyebrow={t("eyebrow")}
 				title={t("title")}
-				subtitle={t("subtitle")}
 			/>
 
 			<PageBody>
-				<Section
-					title={t("profile")}
-					tone="action"
-					aside={
-						<StatusLabel
-							tone={
-								user.emailVerified
-									? "paid"
-									: "pending"
-							}
-						>
-							{user.emailVerified
-								? t("emailVerified")
-								: t("emailNotVerified")}
-						</StatusLabel>
-					}
-				>
-					<div className="flex items-center gap-3 border-b-1.5 border-paper-300 px-4 py-3.5">
-							<Avatar name={user.displayName} size="lg" />
-							<div className="min-w-0">
-								<p className="truncate text-title font-bold">
-									{user.displayName ?? user.email}
-								</p>
-								<p className="truncate text-meta text-ink-600">
-									{user.email}
-								</p>
-							</div>
-						</div>
-						<ProfileForm user={user} />
+				<Section className="max-w-[760px] px-5 pb-4.5">
+					<FormGroup first title={t("profile")}>
+						<FormRow label={t("displayName")} htmlFor="displayName">
+							<input
+								id="displayName"
+								name="displayName"
+								form={PROFILE_FORM}
+								defaultValue={user.displayName ?? ""}
+								autoComplete="name"
+								className={rowInputClasses}
+							/>
+						</FormRow>
 
-					<SectionRow className="flex items-center justify-between gap-3">
-						<div className="min-w-0">
-							<p className="text-meta font-bold">
-								{t("link.title")}
-							</p>
-							<p className="text-meta text-ink-600">
-								{t("link.hint")}
-							</p>
-						</div>
-						<Link href="/link" className="font-bold">
-							{t("link.open")} ›
-						</Link>
-					</SectionRow>
+						<FormRow label={t("email")}>
+							<span className="min-w-0 flex-1 basis-52 break-all px-2.5 font-semibold">
+								{user.email}
+							</span>
+							<StatusLabel
+								tone={
+									user.emailVerified
+										? "paid"
+										: "pending"
+								}
+							>
+								{user.emailVerified
+									? t("emailVerified")
+									: t("emailNotVerified")}
+							</StatusLabel>
+						</FormRow>
 
-					<SectionNote
-						as="div"
-						inset
-						className="flex flex-wrap items-center gap-3"
-					>
-						<LanguageSwitcher />
-						<span className="flex-1" />
-						<form action={signOutAction}>
-							<SubmitButton variant="outline" size="sm">
-								{t("signOut")}
-							</SubmitButton>
-						</form>
-						<form action={signOutEverywhereAction}>
-							<SubmitButton variant="danger" size="sm">
-								{t("signOutEverywhere")}
-							</SubmitButton>
-						</form>
-					</SectionNote>
-				</Section>
-
-				<PayoutPreview accounts={payoutAccounts} />
-
-				<Section
-					title={t("apiKeys.title")}
-					aside={
-						<span className="font-medium text-ink-600">
-							{keys.length}
-						</span>
-					}
-				>
-					<SectionRow
-						as="p"
-						className="text-meta text-ink-700"
-					>
-						{t("apiKeys.hint")}
-					</SectionRow>
-
-					{keys.length === 0 ? (
-						<EmptyState
-							compact
-							className="border-b border-paper-300"
-						>
-							{t("apiKeys.empty")}
-						</EmptyState>
-					) : (
-						<ul>
-							{keys.map((key) => (
-								<SectionRow
-									as="li"
-									key={key.id}
-									className="grid items-center gap-4 text-meta sm:grid-cols-[1fr_130px_130px_100px]"
-								>
-									<span className="flex items-center gap-3">
-										<RowIcon tone="violet">
-											{key.name
-												.slice(0, 1)
-												.toUpperCase()}
-										</RowIcon>
-										<span className="font-bold">
-											{key.name}
-										</span>
-										<code className="ml-2 font-mono text-meta text-ink-600">
-											{key.keyPreview}…
-										</code>
+						<FormRow label={t("personalLink")} className="py-2.5">
+							{link ? (
+								<>
+									<span className="min-w-0 flex-1 basis-40 break-all font-mono text-meta font-bold">
+										{link}
 									</span>
-									<span className="text-meta text-ink-600">
-										{t("apiKeys.created")}{" "}
+									<CopyText
+										value={publicUrl(
+											`/${profile?.slug}`,
+										)}
+										label={common("copy")}
+										copiedLabel={common("copied")}
+										accessibleLabel={common(
+											"copyNamed",
+											{ name: t("personalLink") },
+										)}
+									/>
+								</>
+							) : (
+								<span className="min-w-0 flex-1 basis-40 text-meta text-ink-600">
+									{t("noLink")}
+								</span>
+							)}
+							<Link
+								href="/link"
+								className={textActionClasses}
+							>
+								{t("manage")}
+								<span className="sr-only">
+									{" "}
+									{t("personalLink")}
+								</span>
+							</Link>
+						</FormRow>
+
+						{forwarding ? (
+							<FormRow
+								label={t("forwardingAddress")}
+								className="py-2.5"
+							>
+								<span className="min-w-0 flex-1 basis-40 break-all font-mono text-meta font-bold">
+									{forwarding}
+								</span>
+								<Link
+									href="/inbox"
+									className={textActionClasses}
+								>
+									{t("manage")}
+									<span className="sr-only">
+										{" "}
+										{t("forwardingAddress")}
+									</span>
+								</Link>
+								<CopyText
+									value={forwarding}
+									label={common("copy")}
+									copiedLabel={common("copied")}
+									accessibleLabel={common(
+										"copyNamed",
+										{ name: t("forwardingAddress") },
+									)}
+								/>
+							</FormRow>
+						) : null}
+
+						<FormRow label={common("language")}>
+							<LanguageSwitcher />
+						</FormRow>
+					</FormGroup>
+
+					<FormGroup title={t("webhook.title")}>
+						<FormRow
+							label={t("webhook.endpoint")}
+							htmlFor="defaultCallbackUrl"
+						>
+							<input
+								id="defaultCallbackUrl"
+								name="defaultCallbackUrl"
+								form={PROFILE_FORM}
+								type="url"
+								defaultValue={user.defaultCallbackUrl ?? ""}
+								placeholder={t("callbackPlaceholder", {
+									token: "{token}",
+								})}
+								autoComplete="off"
+								spellCheck={false}
+								aria-describedby="callback-hint"
+								className={`${rowInputClasses} font-mono text-meta sm:text-meta`}
+							/>
+						</FormRow>
+						<FormNote className="py-2" >
+							<span id="callback-hint">
+								{t("callbackUrlHint")}{" "}
+								{t("callbackPlaceholders")}{" "}
+								<code className="font-mono">
+									{"{token} {amount} {status}"}
+								</code>
+							</span>
+						</FormNote>
+						<ProfileSave />
+					</FormGroup>
+
+					<PayoutPreview accounts={payoutAccounts} />
+
+					<FormGroup title={t("apiKeys.title")}>
+						<FormNote>{t("apiKeys.hint")}</FormNote>
+						{activeKeys.length === 0 ? (
+							<FormNote>{t("apiKeys.empty")}</FormNote>
+						) : null}
+						{keys.map((key) => (
+							<div
+								key={key.id}
+								className="flex flex-wrap items-center gap-x-3.5 gap-y-1 border-t-1.5 border-paper-300 py-2.5"
+							>
+								<span className="min-w-0 flex-1 basis-44 break-all font-mono text-meta font-bold">
+									{key.name}{" "}
+									<span className="font-medium text-ink-600">
+										{key.keyPreview}…
+									</span>
+								</span>
+								<span className="text-xs text-ink-600">
+									{t("apiKeys.created")}{" "}
+									<DateTime
+										value={key.createdAt}
+										style="medium"
+									/>{" "}
+									· {t("apiKeys.lastUsed")}{" "}
+									{key.lastUsedAt ? (
 										<DateTime
-											value={key.createdAt}
+											value={key.lastUsedAt}
 											style="medium"
 										/>
-									</span>
-									<span className="text-meta text-ink-600">
-										{t("apiKeys.lastUsed")}{" "}
-										{key.lastUsedAt ? (
-											<DateTime
-												value={key.lastUsedAt}
-												style="medium"
-											/>
-										) : (
-											t("apiKeys.never")
-										)}
-									</span>
-									{key.revokedAt ? (
-										<StatusLabel tone="closed">
-											{t("apiKeys.revoked")}
-										</StatusLabel>
 									) : (
-										<ActionForm
-											action={
-												revokeApiKeyAction
-											}
-										>
-											<input
-												type="hidden"
-												name="id"
-												value={key.id}
-											/>
-											<SubmitButton
-												variant="outline"
-												size="xs"
-												aria-label={common(
-													"named",
-													{
-														label: t(
-															"apiKeys.revoke",
-														),
-														name: key.name,
-													},
-												)}
-												className="hover:border-ember-600 hover:bg-ember-600 hover:text-paper-50"
-											>
-												{t("apiKeys.revoke")}
-											</SubmitButton>
-										</ActionForm>
+										t("apiKeys.never")
 									)}
-								</SectionRow>
-							))}
-						</ul>
-					)}
+								</span>
+								{key.revokedAt ? (
+									<StatusLabel tone="closed">
+										{t("apiKeys.revoked")}
+									</StatusLabel>
+								) : (
+									<ActionForm action={revokeApiKeyAction}>
+										<input
+											type="hidden"
+											name="id"
+											value={key.id}
+										/>
+										<SubmitButton
+											variant="ghost"
+											size="xs"
+											aria-label={common("named", {
+												label: t("apiKeys.revoke"),
+												name: key.name,
+											})}
+											className="h-auto px-0 text-ember no-underline hover:text-ember-600"
+										>
+											{t("apiKeys.revoke")}
+										</SubmitButton>
+									</ActionForm>
+								)}
+							</div>
+						))}
+						<ApiKeyForm />
+					</FormGroup>
 
-					<ApiKeyForm />
-				</Section>
+					<FormGroup title={t("devices.title")}>
+						<form action={signOutEverywhereAction}>
+							<FormRow wide label={t("devices.hint")}>
+								<SubmitButton
+									variant="ghost"
+									size="xs"
+									className="h-auto px-0 text-ember no-underline hover:text-ember-600"
+								>
+									{t("signOutEverywhere")}
+								</SubmitButton>
+							</FormRow>
+						</form>
+					</FormGroup>
 
-				<Section title={t("deleteAccount.title")} tone="alert">
-					<div className="flex flex-col gap-3 p-4">
-						<p className="text-body text-ink-700">
-							{t("deleteAccount.hint")}
-						</p>
-						<ConfirmSubmit
-							action={deleteAccountAction}
-							fields={{}}
-							label={t("deleteAccount.submit")}
-							confirm={t("deleteAccount.confirm")}
-							keep={t("deleteAccount.keep")}
-						/>
-					</div>
+					<FormGroup title={t("deleteAccount.title")}>
+						<FormRow wide label={t("deleteAccount.hint")}>
+							<ConfirmSubmit
+								action={deleteAccountAction}
+								fields={{}}
+								label={t("deleteAccount.submit")}
+								confirm={t("deleteAccount.confirm")}
+								keep={t("deleteAccount.keep")}
+								triggerClassName="h-auto px-0 text-meta text-ember no-underline hover:text-ember-600"
+							/>
+						</FormRow>
+					</FormGroup>
+
+					<form
+						action={signOutAction}
+						className="mt-2 border-t-2 border-ink pt-4"
+					>
+						<SubmitButton
+							variant="ghost"
+							size="xs"
+							className={`${dangerActionClasses} h-auto px-0 text-body`}
+						>
+							{t("signOut")}
+						</SubmitButton>
+					</form>
 				</Section>
 			</PageBody>
 		</>

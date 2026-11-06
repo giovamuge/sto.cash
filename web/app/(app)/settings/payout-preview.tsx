@@ -1,8 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server"
 
-import { SectionRow } from "@/components/ui/section-parts"
+import { FormGroup, FormNote } from "@/components/ui/form-rows"
 import { pillClasses } from "@/components/ui/pill"
-import { Section } from "@/components/ui/section"
 import type { PayoutAccount } from "@/lib/api/payouts"
 import { formatIban } from "@/lib/banks/iban"
 import { payPalLink, satispayLink } from "@/lib/pay/links"
@@ -35,21 +34,16 @@ export async function PayoutPreview({
 	}
 
 	return (
-		<Section title={t("preview.title")}>
-			<SectionRow as="p" className="text-meta text-ink-700">
+		<FormGroup title={t("preview.title")}>
+			<FormNote>
 				{t("preview.hint", {
 					amount: formatPlainAmount(format, SAMPLE_AMOUNT),
 				})}
-			</SectionRow>
-			<div className="flex flex-col gap-3 p-4">
-				{accounts.map((account) => (
-					<AccountPreview
-						key={account.id}
-						account={account}
-					/>
-				))}
-			</div>
-		</Section>
+			</FormNote>
+			{accounts.map((account) => (
+				<AccountPreview key={account.id} account={account} />
+			))}
+		</FormGroup>
 	)
 }
 
@@ -72,7 +66,7 @@ async function AccountPreview({
 			: null
 
 	return (
-		<div className="rounded-tile border-2 border-ink bg-paper-100 p-3">
+		<div className="border-t-1.5 border-paper-300 py-3">
 			<h3 className="text-meta font-bold">
 				{account.displayName}
 			</h3>

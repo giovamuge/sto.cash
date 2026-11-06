@@ -2,9 +2,9 @@
 
 import { useTranslations } from "next-intl"
 
+import { FormGroup } from "@/components/ui/form-rows"
 import { MethodIcon } from "@/components/ui/method-icon"
 import type { PayoutMethodKind } from "@/lib/payouts/method"
-import { ChoiceCard } from "@/components/ui/choice-card"
 
 /** An account as the checklist shows it: named, and said in a few words. */
 export type ChecklistAccount = {
@@ -30,34 +30,35 @@ export function AccountChecklist({
 	const t = useTranslations("link")
 
 	return (
-		<fieldset className="flex flex-col gap-2">
-			<legend className="micro-label mb-1.5">
-				{t("accounts")}
-			</legend>
-			{accounts.map((account) => {
-				return (
-					<ChoiceCard
+		<fieldset>
+			<FormGroup title={t("accounts")}>
+				{accounts.map((account) => (
+					<label
 						key={account.id}
-						type="checkbox"
-						name="account"
-						value={account.id}
-						defaultChecked={
-							selected === null ||
-							selected.includes(account.id)
-						}
+						className="flex cursor-pointer items-center gap-3 border-t-1.5 border-paper-300 py-2.5 has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus"
 					>
 						<MethodIcon kind={account.kind} size="sm" />
 						<span className="min-w-0 flex-1">
-							<span className="block truncate text-meta font-bold">
+							<span className="block truncate text-body font-semibold">
 								{account.displayName}
 							</span>
-							<span className="block truncate text-meta text-ink-700">
+							<span className="block truncate text-meta text-ink-600">
 								{account.detail}
 							</span>
 						</span>
-					</ChoiceCard>
-				)
-			})}
+						<input
+							type="checkbox"
+							name="account"
+							value={account.id}
+							defaultChecked={
+								selected === null ||
+								selected.includes(account.id)
+							}
+							className="h-5 w-5 accent-ink"
+						/>
+					</label>
+				))}
+			</FormGroup>
 		</fieldset>
 	)
 }
