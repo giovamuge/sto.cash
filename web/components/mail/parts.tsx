@@ -1,3 +1,4 @@
+import { Bone } from "@/components/ui/skeleton"
 import Link from "next/link"
 
 import { cn } from "@/lib/cn"
@@ -73,5 +74,17 @@ export function MailPartTitle({
 			<h2 className="text-title font-bold">{children}</h2>
 			{aside}
 		</div>
+	)
+}
+
+/**
+ * A part still streaming in. Busy, so assistive tech (and the e2e baseline)
+ * knows the section is not finished yet.
+ */
+export function MailPartSkeleton() {
+	return (
+		<MailPart role="status" aria-busy="true">
+			<Bone className="h-16 w-full" />
+		</MailPart>
 	)
 }

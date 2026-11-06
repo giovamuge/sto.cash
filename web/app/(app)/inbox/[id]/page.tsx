@@ -14,6 +14,7 @@ import { ConfirmSubmit } from "@/components/confirm-submit"
 import { CopyButton } from "@/components/copy-button"
 import {
 	MailPart,
+	MailPartSkeleton,
 	MailPartTitle,
 	MailSection,
 	underlineLink,
@@ -22,7 +23,6 @@ import { MailboxInbox } from "@/components/mailbox-inbox"
 import { ConnectionStateBadge } from "@/components/ui/badge"
 import { FormError } from "@/components/ui/field"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
-import { Bone } from "@/components/ui/skeleton"
 import { ApiError } from "@/lib/api/client"
 import {
 	getConnectedMailbox,
@@ -194,13 +194,7 @@ export default async function MailboxPage({
 					/>
 
 					{direct ? null : (
-						<Suspense
-							fallback={
-								<MailPart>
-									<Bone className="h-16 w-full" />
-								</MailPart>
-							}
-						>
+						<Suspense fallback={<MailPartSkeleton />}>
 							<MailboxTools
 								mailbox={mailbox}
 								sources={sources}

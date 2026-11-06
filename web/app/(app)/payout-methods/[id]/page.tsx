@@ -89,7 +89,7 @@ export default async function AccountPage({
 						label={payout("remove")}
 						confirm={payout("removeConfirm")}
 						keep={payout("keep")}
-						triggerClassName="px-0 text-ember"
+						triggerClassName="px-0 text-ember-600"
 					/>
 				</div>
 			</PageBody>

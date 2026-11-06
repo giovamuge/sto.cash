@@ -3,8 +3,11 @@ import { getTranslations } from "next-intl/server"
 
 import { InboxRows } from "@/components/inbox-rows"
 import { LoadFailed } from "@/components/ui/load-failed"
-import { MailPart, MailPartTitle } from "@/components/mail/parts"
-import { Bone } from "@/components/ui/skeleton"
+import {
+	MailPart,
+	MailPartSkeleton,
+	MailPartTitle,
+} from "@/components/mail/parts"
 import { getMailboxInbox } from "@/lib/api/connected-mailboxes"
 import type { PayoutAccount } from "@/lib/api/payouts"
 import type {
@@ -36,7 +39,7 @@ type Mailbox = Pick<
 export function MailboxInbox(props: InboxProps) {
 	// A call of its own: the page around it should not wait for it.
 	return (
-		<Suspense fallback={<InboxFallback />}>
+		<Suspense fallback={<MailPartSkeleton />}>
 			<InboxSection {...props} />
 		</Suspense>
 	)
@@ -103,14 +106,6 @@ async function InboxSection({
 			<p className="border-t-1.5 border-paper-300 pt-2.5 text-meta text-ink-700">
 				{t("privacy")}
 			</p>
-		</MailPart>
-	)
-}
-
-function InboxFallback() {
-	return (
-		<MailPart>
-			<Bone className="h-16 w-full" />
 		</MailPart>
 	)
 }
