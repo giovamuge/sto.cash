@@ -7,6 +7,7 @@ import { QuickAdd } from "@/app/(app)/payout-methods/quick-add"
 import { SharePanel } from "@/components/share/share-panel"
 import { StatusLabel } from "@/components/ui/badge"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
+import { FormGroup, FormRow } from "@/components/ui/form-rows"
 import { Section } from "@/components/ui/section"
 import { SectionSkeleton } from "@/components/ui/skeleton"
 import { FormSuccess } from "@/components/ui/field"
@@ -29,6 +30,7 @@ export default async function LinkPage({
 }) {
 	const t = await getTranslations("link")
 	const share = await getTranslations("share")
+	const nav = await getTranslations("nav")
 	const [profile, accounts, user, { saved }] = await Promise.all([
 		getProfile(),
 		listPayoutAccounts(),
@@ -39,7 +41,13 @@ export default async function LinkPage({
 
 	return (
 		<>
-			<PageHeader title={t("title")} subtitle={t("subtitle")} />
+			<PageHeader
+				title={t("title")}
+				back={{
+					href: "/settings",
+					label: nav("settings"),
+				}}
+			/>
 			<PageBody>
 				{saved ? (
 					<FormSuccess>✓ {t("saved")}</FormSuccess>
@@ -49,6 +57,7 @@ export default async function LinkPage({
 					profile.isPublished ? (
 						<Suspense fallback={<SectionSkeleton />}>
 							<SharePanel
+								className="max-w-[760px]"
 								title={share("profileTitle")}
 								url={url}
 								subject={share("profileSubject", {
@@ -80,38 +89,38 @@ export default async function LinkPage({
 						/>
 					</Section>
 				) : (
-					<>
+					<Section className="max-w-[760px] px-5 pb-4.5">
 						{profile ? (
-							<AvatarField
-								hasAvatar={Boolean(profile.hasAvatar)}
-								name={profile.displayName}
-							/>
-						) : null}
-						{profile ? (
-							<div className="flex flex-wrap gap-4">
-								<StatusLabel
-									tone={
-										profile.isPublished
-											? "paid"
-											: "closed"
-									}
-								>
-									{profile.isPublished
-										? t("status.published")
-										: t("status.hidden")}
-								</StatusLabel>
-								<StatusLabel
-									tone={
-										profile.requiresPasscode
-											? "pending"
-											: "closed"
-									}
-								>
-									{profile.requiresPasscode
-										? t("status.protected")
-										: t("status.open")}
-								</StatusLabel>
-							</div>
+							<FormGroup first title={t("profileTitle")}>
+								<AvatarField
+									hasAvatar={Boolean(profile.hasAvatar)}
+									name={profile.displayName}
+								/>
+								<FormRow label={t("state")}>
+									<StatusLabel
+										tone={
+											profile.isPublished
+												? "paid"
+												: "closed"
+										}
+									>
+										{profile.isPublished
+											? t("status.published")
+											: t("status.hidden")}
+									</StatusLabel>
+									<StatusLabel
+										tone={
+											profile.requiresPasscode
+												? "pending"
+												: "closed"
+										}
+									>
+										{profile.requiresPasscode
+											? t("status.protected")
+											: t("status.open")}
+									</StatusLabel>
+								</FormRow>
+							</FormGroup>
 						) : null}
 						<ProfileForm
 							profile={profile}
@@ -132,9 +141,11 @@ export default async function LinkPage({
 								user.email.split("@")[0] ??
 								""
 							}
-							origin={publicUrl("/").slice(0, -1)}
+							host={publicUrl("/")
+								.replace(/^https?:\/\//, "")
+								.slice(0, -1)}
 						/>
-					</>
+					</Section>
 				)}
 			</PageBody>
 		</>

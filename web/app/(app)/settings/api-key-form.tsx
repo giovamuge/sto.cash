@@ -9,8 +9,13 @@ import {
 } from "@/app/(app)/settings/actions"
 import { CopyButton } from "@/components/copy-button"
 import { SubmitButton } from "@/components/submit-button"
-import { Field, FormError, Input } from "@/components/ui/field"
+import { FormError } from "@/components/ui/field"
+import {
+	FormRow,
+	rowInputClasses,
+} from "@/components/ui/form-rows"
 
+/** Name a key and create it; the secret is shown once, right under the list. */
 export function ApiKeyForm() {
 	const t = useTranslations("settings.apiKeys")
 	const common = useTranslations("common")
@@ -20,11 +25,11 @@ export function ApiKeyForm() {
 	)
 
 	return (
-		<div className="flex flex-col gap-3 p-4">
+		<>
 			{/* The secret exists on screen exactly once, so it is stated as
 			    loudly as the console states an issued token. */}
 			{state.secret ? (
-				<div className="anim-pop flex flex-wrap items-center gap-3 rounded-tile border-2 border-ink bg-honey p-3">
+				<div className="anim-pop flex flex-wrap items-center gap-3 border-t-1.5 border-paper-300 bg-honey px-3 py-3">
 					<div className="min-w-0 flex-1">
 						<p className="text-meta font-bold">
 							{t("secretOnce")}
@@ -44,28 +49,21 @@ export function ApiKeyForm() {
 				</div>
 			) : null}
 
-			<form
-				action={action}
-				className="flex flex-wrap items-end gap-3"
-			>
-				<Field
-					label={t("name")}
-					htmlFor="key-name"
-					className="min-w-[12rem] flex-1"
-				>
-					<Input
+			<form action={action}>
+				<FormRow label={t("name")} htmlFor="key-name">
+					<input
 						id="key-name"
 						name="name"
 						placeholder={t("namePlaceholder")}
 						required
+						className={rowInputClasses}
 					/>
-				</Field>
-				<SubmitButton variant="outline">
-					{`+ ${t("create")}`}
-				</SubmitButton>
+					<SubmitButton variant="outline" size="sm">
+						{`+ ${t("create")}`}
+					</SubmitButton>
+				</FormRow>
+				<FormError messageKey={state.error} />
 			</form>
-
-			<FormError messageKey={state.error} />
-		</div>
+		</>
 	)
 }

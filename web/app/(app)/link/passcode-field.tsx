@@ -3,7 +3,8 @@
 import { useState } from "react"
 import { useTranslations } from "next-intl"
 
-import { pillClasses } from "@/components/ui/pill"
+import { FormRow } from "@/components/ui/form-rows"
+import { pillClasses, segmentedClasses } from "@/components/ui/pill"
 
 type Mode = "keep" | "set" | "remove"
 
@@ -35,47 +36,56 @@ export function PasscodeField({
 				]
 
 	return (
-		<fieldset className="flex flex-col gap-3">
-			<legend className="micro-label mb-1.5">
-				{t("passcode.title")}
-			</legend>
-			<input type="hidden" name="passcodeMode" value={mode} />
-			<div className="flex flex-wrap gap-2">
-				{options.map((option) => (
-					<button
-						key={option.value}
-						type="button"
-						aria-pressed={mode === option.value}
-						onClick={() => setMode(option.value)}
-						className={pillClasses({
-							selected: mode === option.value,
-						})}
-					>
-						{option.label}
-					</button>
-				))}
-			</div>
+		<>
+			<FormRow
+				label={t("passcode.title")}
+				hintId="passcode-hint"
+				hint={
+					protectedNow
+						? t("passcode.protectedHint")
+						: t("passcode.openHint")
+				}
+			>
+				<input type="hidden" name="passcodeMode" value={mode} />
+				<div
+					role="group"
+					aria-label={t("passcode.title")}
+					aria-describedby="passcode-hint"
+					className={segmentedClasses("gap-0.5 p-0.5")}
+				>
+					{options.map((option) => (
+						<button
+							key={option.value}
+							type="button"
+							aria-pressed={mode === option.value}
+							onClick={() => setMode(option.value)}
+							className={pillClasses({
+								selected: mode === option.value,
+								className: "rounded-row px-3 py-0.5",
+							})}
+						>
+							{option.label}
+						</button>
+					))}
+				</div>
+			</FormRow>
 
 			{mode === "set" ? (
-				<input
-					name="passcode"
-					inputMode="numeric"
-					autoComplete="off"
-					pattern="[0-9]{6}"
-					maxLength={6}
-					placeholder="••••••"
-					aria-label={t("passcode.label")}
-					autoFocus
-					required
-					className="anim-pop h-14 w-full max-w-60 rounded-tile border-2 border-ink bg-paper-100 text-center font-mono text-display-sm font-extrabold tracking-code outline-none focus:ring-3 focus:ring-focus"
-				/>
+				<FormRow label={t("passcode.label")} htmlFor="passcode">
+					<input
+						id="passcode"
+						name="passcode"
+						inputMode="numeric"
+						autoComplete="off"
+						pattern="[0-9]{6}"
+						maxLength={6}
+						placeholder="••••••"
+						autoFocus
+						required
+						className="anim-pop h-11 w-48 rounded-row border-2 border-transparent bg-paper-150 text-center font-mono text-callout font-extrabold tracking-code outline-none focus:border-ink focus:bg-paper-50"
+					/>
+				</FormRow>
 			) : null}
-
-			<p className="text-meta text-ink-700">
-				{protectedNow
-					? t("passcode.protectedHint")
-					: t("passcode.openHint")}
-			</p>
-		</fieldset>
+		</>
 	)
 }

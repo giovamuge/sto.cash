@@ -53,26 +53,27 @@
 	},
 	"auth": {
 		"signIn": {
-			"title": "Sign in",
+			"title": "Welcome back",
 			"email": "Email",
 			"password": "Password",
 			"submit": "Sign in",
-			"noAccount": "No account yet?",
-			"signUpLink": "Create one",
 			"failed": "Wrong email or password.",
-			"accountDeleted": "Account deleted. All your data has been erased."
+			"accountDeleted": "Account deleted. All your data has been erased.",
+			"subtitle": "Sign in to see your payments.",
+			"emailPlaceholder": "you@example.com"
 		},
 		"signUp": {
-			"title": "Create an account",
+			"title": "Create your account",
 			"email": "Email",
 			"password": "Password",
-			"passwordHint": "At least 8 characters.",
-			"displayName": "Name",
+			"passwordHint": "At least 8 characters",
+			"displayName": "Full name",
 			"submit": "Create account",
-			"hasAccount": "Already have an account?",
-			"signInLink": "Sign in",
 			"emailTaken": "That email is already registered.",
-			"passwordTooWeak": "Password must be at least 8 characters."
+			"passwordTooWeak": "Password must be at least 8 characters.",
+			"subtitle": "Ask for payments with a link and let them record themselves when they arrive.",
+			"displayNamePlaceholder": "Jane Doe",
+			"emailPlaceholder": "you@example.com"
 		},
 		"providers": {
 			"divider": "or",
@@ -87,6 +88,18 @@
 			"resent": "If the address is registered, a new link is on its way.",
 			"banner": "Confirm your email to use every feature.",
 			"continue": "Go to sto.cash"
+		},
+		"frame": {
+			"newHere": "New here?",
+			"signUp": "Create an account",
+			"haveAccount": "Already have an account?",
+			"signIn": "Sign in",
+			"promise": "sto.cash never accesses your bank account or your mailbox.",
+			"copyright": "© {year} sto.cash"
+		},
+		"password": {
+			"show": "Show",
+			"hide": "Hide"
 		}
 	},
 	"payments": {
@@ -175,7 +188,6 @@
 	},
 	"settings": {
 		"title": "Settings",
-		"subtitle": "Profile, language, integrations and API keys.",
 		"email": "Email",
 		"displayName": "Name",
 		"displayNameHint": "The name payers will see.",
@@ -193,7 +205,7 @@
 			"hint": "For scripts and external services. The key is shown once.",
 			"name": "Name",
 			"create": "New key",
-			"empty": "No keys.",
+			"empty": "No active keys.",
 			"created": "Created",
 			"lastUsed": "Used",
 			"never": "never",
@@ -227,24 +239,35 @@
 			"title": "Your link",
 			"hint": "The page where anyone can ask to pay you.",
 			"open": "Manage"
+		},
+		"eyebrow": "Account and developers",
+		"personalLink": "Personal link",
+		"noLink": "You have not created it yet.",
+		"forwardingAddress": "Forwarding address",
+		"manage": "Manage",
+		"webhook": {
+			"title": "Webhook",
+			"endpoint": "Endpoint"
+		},
+		"devices": {
+			"title": "Devices",
+			"hint": "Ends the sessions open on every device, this one included."
 		}
 	},
 	"pay": {
 		"kicker": "Payment request",
 		"asksYouFor": "asks you for",
-		"ref": "Ref.",
+		"ref": "Reference",
 		"alreadyPaid": "This payment is already settled.",
 		"expires": "Valid until {date}.",
-		"indirectNotice": "This link does not confirm the payment with your provider — sto.cash recognises it from the notification email it receives after the transfer lands.",
 		"methodBank": "Bank · IBAN",
 		"iban": "Iban",
 		"holder": "Beneficiary",
 		"causale": "Reference",
-		"causaleWarning": "Enter exactly this reference on the transfer: without it the payment cannot be recognised automatically.",
 		"handle": "Handle",
 		"noteRef": "Note/ref.",
-		"open": "OPEN",
-		"pasteToken": "If possible, add the reference above as the payment note.",
+		"open": "Open",
+		"pasteToken": "If you can, add {token} as the payment note.",
 		"qrUnavailable": "No QR available for this method.",
 		"noMethods": "Whoever sent you this link has not configured an account yet.",
 		"amountToEnter": "Amount to enter",
@@ -252,7 +275,16 @@
 		"copyField": "Copy {field}",
 		"notFoundTitle": "Link not valid",
 		"notFoundBody": "This payment link does not exist or is no longer active. Ask whoever sent it for a new one.",
-		"bic": "BIC"
+		"bic": "BIC",
+		"footer": "sto.cash recognises the payment from the notification of {name}'s bank: it never touches your account and never sees your data.",
+		"thePayee": "the person who sent you the link",
+		"amount": "Amount",
+		"hintBank": "Scan the QR with your banking app: IBAN, amount and reference fill in by themselves.",
+		"hintBankProfile": "Scan the QR with your banking app: IBAN and account holder fill in by themselves.",
+		"hintLink": "Scan the QR or open the app below.",
+		"hintLinkAmount": "Scan the QR or open the app below: the amount is already set.",
+		"noteBank": "Write the reference {token} exactly: that is how {name} gets the confirmation automatically.",
+		"noteBankProfile": "The payment goes to {name}. You choose the amount in your banking app."
 	},
 	"activity": {
 		"title": "Link activity",
@@ -632,19 +664,20 @@
 	},
 	"profilePage": {
 		"codeLabel": "Enter the security code",
-		"open": "Open",
-		"lockedHint": "This page is protected. Whoever sent it to you also gave you a 6-digit code.",
+		"open": "Unlock",
+		"lockedHint": "Enter the security code you were given by the person who sent you the link to see the payment details.",
 		"errors": {
 			"wrong": "Wrong code. Try again.",
 			"locked": "Too many attempts. Try again in a few minutes.",
 			"unavailable": "Service unreachable, try again shortly.",
 			"invalid": "The code must be 6 digits."
 		},
-		"footer": "Page made with sto.cash — no middleman, the money goes straight to whoever receives it."
+		"footer": "sto.cash recognises the payment from the notification of {name}'s bank: it never touches your account and never sees your data.",
+		"thePayee": "the person who sent you the link",
+		"paying": "You are paying"
 	},
 	"link": {
 		"title": "Your link",
-		"subtitle": "One page with every way to pay you. For your bio, a chat or a QR.",
 		"firstAccount": "First add where to receive money",
 		"saved": "Saved.",
 		"hiddenNotice": "Page hidden: the link shows “not found”.",
@@ -710,7 +743,9 @@
 			"remove": "Remove photo",
 			"invalid": "Use a JPEG or PNG photo.",
 			"failed": "Couldn't save the photo. Try again."
-		}
+		},
+		"profileTitle": "Profile",
+		"state": "Status"
 	},
 	"recurring": {
 		"title": "Recurring",

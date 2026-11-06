@@ -53,26 +53,27 @@
 	},
 	"auth": {
 		"signIn": {
-			"title": "Accedi",
+			"title": "Bentornato",
 			"email": "Email",
 			"password": "Password",
 			"submit": "Accedi",
-			"noAccount": "Non hai un account?",
-			"signUpLink": "Registrati",
 			"failed": "Email o password non corretti.",
-			"accountDeleted": "Account eliminato. Tutti i tuoi dati sono stati cancellati."
+			"accountDeleted": "Account eliminato. Tutti i tuoi dati sono stati cancellati.",
+			"subtitle": "Accedi per vedere i tuoi pagamenti.",
+			"emailPlaceholder": "tu@esempio.com"
 		},
 		"signUp": {
-			"title": "Crea un account",
+			"title": "Crea il tuo account",
 			"email": "Email",
 			"password": "Password",
-			"passwordHint": "Almeno 8 caratteri.",
-			"displayName": "Nome",
+			"passwordHint": "Almeno 8 caratteri",
+			"displayName": "Nome e cognome",
 			"submit": "Crea account",
-			"hasAccount": "Hai già un account?",
-			"signInLink": "Accedi",
 			"emailTaken": "Questa email è già registrata.",
-			"passwordTooWeak": "La password deve avere almeno 8 caratteri."
+			"passwordTooWeak": "La password deve avere almeno 8 caratteri.",
+			"subtitle": "Chiedi pagamenti con un link e lascia che si segnino da soli quando arrivano.",
+			"displayNamePlaceholder": "Mario Rossi",
+			"emailPlaceholder": "tu@esempio.com"
 		},
 		"providers": {
 			"divider": "oppure",
@@ -87,6 +88,18 @@
 			"resent": "Se l'indirizzo è registrato, riceverai un nuovo link.",
 			"banner": "Conferma la tua email per usare tutte le funzioni.",
 			"continue": "Vai a sto.cash"
+		},
+		"frame": {
+			"newHere": "Nuovo qui?",
+			"signUp": "Crea un account",
+			"haveAccount": "Hai già un account?",
+			"signIn": "Accedi",
+			"promise": "sto.cash non accede mai al tuo conto né alla tua casella email.",
+			"copyright": "© {year} sto.cash"
+		},
+		"password": {
+			"show": "Mostra",
+			"hide": "Nascondi"
 		}
 	},
 	"payments": {
@@ -175,7 +188,6 @@
 	},
 	"settings": {
 		"title": "Impostazioni",
-		"subtitle": "Profilo, lingua, integrazioni e chiavi API.",
 		"email": "Email",
 		"displayName": "Nome",
 		"displayNameHint": "Il nome che vedrà chi paga.",
@@ -193,7 +205,7 @@
 			"hint": "Per script e servizi esterni. La chiave viene mostrata una volta sola.",
 			"name": "Nome",
 			"create": "Nuova chiave",
-			"empty": "Nessuna chiave.",
+			"empty": "Nessuna chiave attiva.",
 			"created": "Creata",
 			"lastUsed": "Usata",
 			"never": "mai",
@@ -227,24 +239,35 @@
 			"title": "Il tuo link",
 			"hint": "La pagina dove chiunque può chiederti di essere pagato.",
 			"open": "Gestisci"
+		},
+		"eyebrow": "Account e sviluppatori",
+		"personalLink": "Link personale",
+		"noLink": "Non l'hai ancora creato.",
+		"forwardingAddress": "Indirizzo di inoltro",
+		"manage": "Gestisci",
+		"webhook": {
+			"title": "Webhook",
+			"endpoint": "Endpoint"
+		},
+		"devices": {
+			"title": "Dispositivi",
+			"hint": "Chiude le sessioni aperte su tutti i dispositivi, questo compreso."
 		}
 	},
 	"pay": {
 		"kicker": "Richiesta di pagamento",
 		"asksYouFor": "ti chiede",
-		"ref": "Rif.",
+		"ref": "Causale",
 		"alreadyPaid": "Questo pagamento è già stato incassato.",
 		"expires": "Valido fino al {date}.",
-		"indirectNotice": "Questo link non conferma direttamente il pagamento presso il provider — sto.cash lo riconosce dalla notifica email che riceve dopo l'accredito.",
 		"methodBank": "Banca · IBAN",
 		"iban": "Iban",
 		"holder": "Beneficiario",
 		"causale": "Causale",
-		"causaleWarning": "Inserisci esattamente questa causale nel bonifico: senza di essa il pagamento non può essere riconosciuto automaticamente.",
 		"handle": "Handle",
 		"noteRef": "Nota/rif.",
-		"open": "APRI",
-		"pasteToken": "Se possibile, aggiungi il riferimento sopra come nota del pagamento.",
+		"open": "Apri",
+		"pasteToken": "Se puoi, aggiungi {token} come nota del pagamento.",
 		"qrUnavailable": "Nessun QR disponibile per questo metodo.",
 		"noMethods": "Chi ti ha inviato il link non ha ancora configurato un conto.",
 		"amountToEnter": "Importo da inserire",
@@ -252,7 +275,16 @@
 		"copyField": "Copia {field}",
 		"notFoundTitle": "Link non valido",
 		"notFoundBody": "Questo link di pagamento non esiste o non è più attivo. Chiedi a chi te l'ha inviato di mandartene uno nuovo.",
-		"bic": "BIC"
+		"bic": "BIC",
+		"footer": "sto.cash riconosce il pagamento dalla notifica della banca di {name}: non tocca il tuo conto e non vede i tuoi dati.",
+		"thePayee": "chi ti ha mandato il link",
+		"amount": "Importo",
+		"hintBank": "Inquadra il QR con l'app della tua banca: IBAN, importo e causale si compilano da soli.",
+		"hintBankProfile": "Inquadra il QR con l'app della tua banca: IBAN e intestatario si compilano da soli.",
+		"hintLink": "Inquadra il QR o apri l'app qui sotto.",
+		"hintLinkAmount": "Inquadra il QR o apri l'app qui sotto: l'importo è già impostato.",
+		"noteBank": "Scrivi esattamente la causale {token}: è così che {name} riceve la conferma in automatico.",
+		"noteBankProfile": "Il pagamento va a {name}. L'importo lo scegli tu nell'app della banca."
 	},
 	"activity": {
 		"title": "Attività del link",
@@ -632,19 +664,20 @@
 	},
 	"profilePage": {
 		"codeLabel": "Inserisci il codice di sicurezza",
-		"open": "Apri",
-		"lockedHint": "Questa pagina è protetta. Chi te l'ha mandata ti ha dato anche un codice di 6 cifre.",
+		"open": "Sblocca",
+		"lockedHint": "Inserisci il codice di sicurezza che ti ha dato chi ti ha mandato il link per vedere i dati di pagamento.",
 		"errors": {
 			"wrong": "Codice sbagliato. Riprova.",
 			"locked": "Troppi tentativi. Riprova tra qualche minuto.",
 			"unavailable": "Servizio non raggiungibile, riprova tra poco.",
 			"invalid": "Il codice deve essere di 6 cifre."
 		},
-		"footer": "Pagina creata con sto.cash — nessun intermediario, i soldi arrivano direttamente a chi li riceve."
+		"footer": "sto.cash riconosce il pagamento dalla notifica della banca di {name}: non tocca il tuo conto e non vede i tuoi dati.",
+		"thePayee": "chi ti ha mandato il link",
+		"paying": "Stai pagando"
 	},
 	"link": {
 		"title": "Il tuo link",
-		"subtitle": "Una pagina con tutti i modi per pagarti. Per la bio, una chat o un QR.",
 		"firstAccount": "Prima aggiungi dove ricevere i soldi",
 		"saved": "Salvato.",
 		"hiddenNotice": "Pagina nascosta: chi apre il link vede «non trovata».",
@@ -710,7 +743,9 @@
 			"remove": "Rimuovi foto",
 			"invalid": "Usa una foto JPEG o PNG.",
 			"failed": "Non è stato possibile salvare la foto. Riprova."
-		}
+		},
+		"profileTitle": "Profilo",
+		"state": "Stato"
 	},
 	"recurring": {
 		"title": "Ricorrenti",

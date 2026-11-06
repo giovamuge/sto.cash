@@ -15,18 +15,20 @@ export async function SharePanel({
 	message,
 	subject,
 	hint,
+	className,
 }: {
 	title: string
 	url: string
 	message: string
 	subject: string
 	hint?: string
+	className?: string
 }) {
 	const t = await getTranslations("share")
 	const qr = await renderLinkQrSvg(url)
 
 	return (
-		<Section title={title}>
+		<Section title={title} className={className}>
 			<div className="grid gap-5 p-4 sm:grid-cols-[1fr_auto]">
 				<div className="flex min-w-0 flex-col gap-3">
 					<a

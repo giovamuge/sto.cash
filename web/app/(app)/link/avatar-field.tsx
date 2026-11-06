@@ -8,6 +8,11 @@ import {
 	uploadAvatarAction,
 } from "@/app/(app)/link/actions"
 import { Avatar } from "@/components/ui/avatar"
+import {
+	FormRow,
+	dangerActionClasses,
+	textActionClasses,
+} from "@/components/ui/form-rows"
 
 const SIZE = 512
 
@@ -66,47 +71,44 @@ export function AvatarField({
 	}
 
 	return (
-		<div className="flex items-center gap-4">
+		<FormRow label={t("title")} className="py-2.5">
 			<Avatar
 				name={name}
-				size="lg"
+				size="md"
 				src={
 					hasAvatar
 						? `/link/avatar?v=${version}`
 						: undefined
 				}
 			/>
-			<div className="flex flex-col items-start gap-1">
-				<span className="micro-label">{t("title")}</span>
-				<div className="flex gap-3 text-body font-bold">
+			<div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+				<button
+					type="button"
+					disabled={pending}
+					className={`${textActionClasses} disabled:opacity-50`}
+					onClick={() => input.current?.click()}
+				>
+					{hasAvatar ? t("change") : t("add")}
+				</button>
+				{hasAvatar ? (
 					<button
 						type="button"
 						disabled={pending}
-						className="text-ember underline-offset-2 hover:underline disabled:opacity-50"
-						onClick={() => input.current?.click()}
+						className={`${dangerActionClasses} disabled:opacity-50`}
+						onClick={remove}
 					>
-						{hasAvatar ? t("change") : t("add")}
+						{t("remove")}
 					</button>
-					{hasAvatar ? (
-						<button
-							type="button"
-							disabled={pending}
-							className="text-ink-700 underline-offset-2 hover:underline disabled:opacity-50"
-							onClick={remove}
-						>
-							{t("remove")}
-						</button>
-					) : null}
-				</div>
-				{error ? (
-					<p
-						role="alert"
-						className="text-meta font-bold text-ember-600"
-					>
-						{error}
-					</p>
 				) : null}
 			</div>
+			{error ? (
+				<p
+					role="alert"
+					className="basis-full text-meta font-bold text-ember-600 sm:pl-[162px]"
+				>
+					{error}
+				</p>
+			) : null}
 			<input
 				ref={input}
 				type="file"
@@ -120,7 +122,7 @@ export function AvatarField({
 					}
 				}}
 			/>
-		</div>
+		</FormRow>
 	)
 }
 

@@ -59,7 +59,7 @@ export default async function PayPage({
 					{t("kicker")}
 				</span>
 			}
-			footer={t("indirectNotice")}
+			footer={t("footer", { name: holder ?? t("thePayee") })}
 		>
 			{/* Who, how much, for what — read top to bottom in one glance. */}
 			<div className="flex items-center gap-3">

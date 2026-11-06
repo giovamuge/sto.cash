@@ -31,8 +31,11 @@ const HANDLES: readonly {
  */
 export async function ProfileMethods({
 	methods,
+	name,
 }: {
 	methods: readonly PublicPayee[]
+	/** Who is paid, for the instruction under each method. */
+	name: string
 }) {
 	const t = await getTranslations("pay")
 	const tabs: MethodTab[] = []
@@ -51,7 +54,12 @@ export async function ProfileMethods({
 				id: `iban-${index}`,
 				label: bank?.name ?? t("methodBank"),
 				panel: (
-					<MethodPanel qr={qr} caption={t("qrUnavailable")}>
+					<MethodPanel
+						qr={qr}
+						caption={t("qrUnavailable")}
+						hint={t("hintBankProfile")}
+						note={t("noteBankProfile", { name })}
+					>
 						<DetailList>
 							<BankRows
 								holderName={payee.holderName}
@@ -79,6 +87,7 @@ export async function ProfileMethods({
 					<MethodPanel
 						qr={await renderLinkQrSvg(href)}
 						caption={t("qrUnavailable")}
+						hint={t("hintLink")}
 					>
 						<ButtonLink
 							href={href}
@@ -87,7 +96,7 @@ export async function ProfileMethods({
 							size="lg"
 							className="w-full"
 						>
-							{t("open")} {handle.label} →
+							{t("open")} {handle.label} ↗
 						</ButtonLink>
 					</MethodPanel>
 				),

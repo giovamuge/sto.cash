@@ -11,7 +11,7 @@ export default async function PayNotFound() {
 	const t = await getTranslations("pay")
 
 	return (
-		<PublicCard footer={t("indirectNotice")}>
+		<PublicCard footer={t("footer", { name: t("thePayee") })}>
 			<div className="section-shell flex flex-col gap-2 p-6 text-center">
 				<h1 className="text-display-xs font-bold tracking-display">
 					{t("notFoundTitle")}
