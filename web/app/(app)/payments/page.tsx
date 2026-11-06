@@ -12,7 +12,6 @@ import {
 import { PageLinks } from "@/components/page-links"
 import { ButtonLink } from "@/components/ui/button"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
-import { me } from "@/lib/api/auth"
 import { listPayments } from "@/lib/api/payments"
 import { listPayoutAccounts } from "@/lib/api/payouts"
 import { getSummary } from "@/lib/api/summary"
@@ -32,23 +31,16 @@ export default async function PaymentsPage({
 
 	// One page of the list; the counts are the summary the layout already
 	// read, and `cache` makes it free.
-	const [page, accounts, summary, user] = await Promise.all([
+	const [page, accounts, summary] = await Promise.all([
 		listPayments({ status: active, cursor }),
 		listPayoutAccounts(),
 		getSummary().catch(() => null),
-		me().catch(() => null),
 	])
 	const toReview = summary?.needingReview ?? 0
-	const firstName = user?.displayName?.trim().split(/\s+/)[0]
 
 	return (
 		<>
 			<PageHeader
-				eyebrow={
-					firstName
-						? t("greeting", { name: firstName })
-						: t("greetingPlain")
-				}
 				title={t("title")}
 				aside={
 					<ButtonLink href="/payments/new">

@@ -5,11 +5,27 @@ import { cn } from "@/lib/cn"
  * icon library in the bundle. Each is a small coloured illustration with a
  * 3-unit ink stroke on a 48-unit grid, filled from the palette's classes.
  */
-export type NavIconName = "requests" | "accounts" | "inbox" | "settings"
+export type NavIconName = "home" | "requests" | "accounts" | "inbox" | "settings"
 
 const FILL = "stroke-ink"
 
 const PATHS: Record<NavIconName, React.ReactNode> = {
+	// Home: the house.
+	home: (
+		<>
+			<path
+				d="M8 22 V40 A2 2 0 0 0 10 42 H38 A2 2 0 0 0 40 40 V22"
+				className="fill-moss"
+				strokeLinejoin="round"
+			/>
+			<path
+				d="M4 24 L24 6 L44 24 Z"
+				className="fill-honey"
+				strokeLinejoin="round"
+			/>
+			<rect x="19" y="29" width="10" height="13" rx="2.5" className="fill-paper-50" />
+		</>
+	),
 	// Requests: the coin.
 	requests: (
 		<>

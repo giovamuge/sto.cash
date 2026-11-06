@@ -14,6 +14,7 @@ const SCREENS = [
 		path: "/pay/PAYNOTEXIST",
 		signedIn: false,
 	},
+	{ name: "home", path: "/", signedIn: true, token: "st_e2e_setup" },
 	{ name: "payments", path: "/payments", signedIn: true },
 	{ name: "review", path: "/payments/review", signedIn: true },
 	{ name: "settings", path: "/settings", signedIn: true },
@@ -73,7 +74,7 @@ for (const screen of SCREENS) {
 			await context.addCookies([
 				{
 					name: "stocash_session",
-					value: "st_e2e",
+					value: "token" in screen ? screen.token : "st_e2e",
 					url: baseURL!,
 				},
 			])
