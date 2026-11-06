@@ -90,9 +90,9 @@
 		}
 	},
 	"payments": {
-		"title": "Requests",
+		"title": "Payments",
 		"subtitle": "Ask for money with a link. When the payment arrives, the request closes itself.",
-		"reviewTitle": "Review queue",
+		"reviewTitle": "To verify",
 		"reviewSubtitle": "Payments that could match more than one request, or were read with little certainty. You confirm the right one: sto.cash never guesses.",
 		"reviewStrip": "Manual confirmation",
 		"empty": "No requests yet. Create one: it takes ten seconds.",
@@ -103,15 +103,15 @@
 		"account": "Account",
 		"payerName": "Payer",
 		"payerNamePlaceholder": "Who owes this? e.g. Marco B.",
-		"token": "Token",
+		"token": "Reference",
 		"status": "State",
 		"age": "Age",
 		"actions": "Actions",
 		"created": "Created",
 		"createdAgo": "Created {age} ago",
 		"expires": "Expires",
-		"paidAt": "Paid",
-		"expectedIban": "payer's IBAN",
+		"paidAt": "Paid on",
+		"expectedIban": "Payer's IBAN",
 		"expectedIbanHint": "Recording it lets a notification with no token still match.",
 		"create": "Create",
 		"advancedShow": "Advanced: currency, IBAN ▾",
@@ -129,7 +129,7 @@
 			"all": "All",
 			"Pending": "Pending",
 			"Paid": "Paid",
-			"NeedsReview": "Needs review",
+			"NeedsReview": "To verify",
 			"Expired": "Expired"
 		},
 		"statusLabel": {
@@ -137,41 +137,55 @@
 			"Paid": "Paid",
 			"Failed": "Failed",
 			"Expired": "Expired",
-			"NeedsReview": "Needs review"
+			"NeedsReview": "To verify"
 		},
 		"review": {
 			"explain": "More than one request matches this payment: you choose.",
 			"confirm": "Confirm paid",
-			"dismiss": "Dismiss",
-			"empty": "Queue empty. Ambiguous fallback matches land here instead of being guessed.",
+			"dismiss": "Not this one",
+			"empty": "No payment is waiting for your confirmation.",
 			"precedence": {
 				"title": "How we match payments",
 				"token": {
-					"title": "0 · Token",
-					"body": "Exact, unconditional. Never produces review."
+					"title": "Reference",
+					"body": "The exact code in the transfer reference: a certain match, never sent to verification."
 				},
 				"iban": {
-					"title": "1 · IBAN",
-					"body": "Opt-in expected payer IBAN. One candidate only."
+					"title": "Payer's IBAN",
+					"body": "If you entered it and only one request has that IBAN."
 				},
 				"window": {
-					"title": "2 · Amount and window",
-					"body": "Same amount, currency, inside the fallback match window."
+					"title": "Amount and time",
+					"body": "Same amount and currency inside the matching window, with a single candidate."
 				},
 				"review": {
-					"title": "3 · Review",
-					"body": "More than one candidate. Flag, do not guess."
+					"title": "Up to you",
+					"body": "More than one candidate? We flag it here instead of guessing."
 				}
-			}
+			},
+			"emptyTitle": "All clear"
 		},
 		"new": "New request",
-		"ledgerTitle": "Your requests",
-		"createdBanner": "Request created. Now send it to whoever owes you.",
-		"reviewBanner": "{count, plural, one {# payment to confirm} other {# payments to confirm}}",
+		"ledgerTitle": "Requests",
+		"createdBanner": "Request created. Share the link or the reference with whoever has to pay.",
+		"reviewBanner": "{count, plural, one {# payment to verify} other {# payments to verify}}",
 		"recurringLink": "Recurring",
-		"emptyFilter": "Nothing here.",
-		"reviewHint": "Tap to confirm them",
-		"filterLabel": "Filter by status"
+		"emptyFilter": "No requests in this view.",
+		"reviewHint": "Credits that could belong to more than one request: you confirm them.",
+		"filterLabel": "Filter by status",
+		"greeting": "Hi, {name}",
+		"greetingPlain": "Hi",
+		"statPending": "Pending · {count, plural, one {# request} other {# requests}}",
+		"statCollected": "Collected · 30 days",
+		"unnamed": "Unnamed",
+		"reviewGo": "Verify",
+		"description": "What for",
+		"payLink": "Payment link",
+		"preview": "Preview",
+		"markPaidManual": "Mark as paid by hand",
+		"paidNote": "Recognised from the bank's email notification or confirmed by you: an indirect signal, not confirmation from the provider.",
+		"detailTitle": "Request details",
+		"ago": "{age} ago"
 	},
 	"settings": {
 		"title": "Settings",
@@ -403,21 +417,21 @@
 			"who": "Who pays",
 			"share": "Send"
 		},
-		"amount": "How much you're owed",
+		"amount": "Amount",
 		"currency": "Currency",
 		"description": "What for",
 		"descriptionHint": "The payer sees it.",
 		"descriptionPlaceholder": "Saturday dinner, March rent…",
 		"next": "Next",
 		"change": "change",
-		"payerName": "Who owes it",
+		"payerName": "Who pays",
 		"payerNameHint": "Just for you: the payer never sees it.",
-		"payerNamePlaceholder": "Luca",
-		"account": "Where you receive",
+		"payerNamePlaceholder": "e.g. Marco B.",
+		"account": "Receive on",
 		"advanced": "Know the payer's IBAN? It helps recognise the transfer",
-		"expectedIban": "payer's IBAN",
-		"expectedIbanHint": "Recognises the transfer when the reference is missing.",
-		"create": "Create and share",
+		"expectedIban": "Payer's IBAN",
+		"expectedIbanHint": "Helps matching when the reference is missing.",
+		"create": "Create request",
 		"repeat": {
 			"label": "When",
 			"once": "Once",
@@ -463,7 +477,9 @@
 		"ibanPrompt": "Helps recognise the transfer when the reference is missing.",
 		"payerEmailPlaceholder": "jane@example.com",
 		"amountPlaceholder": "0.00",
-		"expectedIbanPlaceholder": "IT60X0542811101000000123456"
+		"expectedIbanPlaceholder": "IT60X0542811101000000123456",
+		"optionsShow": "More options: currency, due date, email and payer's IBAN",
+		"optionsHide": "Fewer options"
 	},
 	"share": {
 		"requestTitle": "Link to send",
@@ -716,7 +732,7 @@
 		"title": "Recurring",
 		"subtitle": "Rent, shared subscriptions, monthly fees: every due date becomes a request with its own link, sent automatically.",
 		"new": "New request",
-		"back": "Requests",
+		"back": "Payments",
 		"empty": "No recurring requests. Pick “Every month” in a new request.",
 		"untitled": "Recurring request",
 		"every": {
@@ -744,7 +760,9 @@
 		"resume": "Resume",
 		"end": "End",
 		"endConfirm": "No new instalments will be created. Confirm?",
-		"keep": "No"
+		"keep": "No",
+		"instalments": "Requests issued",
+		"noInstalments": "No requests issued yet."
 	},
 	"collection": {
 		"title": "Due date and reminders",

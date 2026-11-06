@@ -1,8 +1,7 @@
 import { getTranslations } from "next-intl/server"
 
-import { RequestWizard } from "@/app/(app)/payments/new/request-wizard"
+import { RequestForm } from "@/app/(app)/payments/new/request-form"
 import { QuickAdd } from "@/app/(app)/payout-methods/quick-add"
-import { ButtonLink } from "@/components/ui/button"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { Section } from "@/components/ui/section"
 import { me } from "@/lib/api/auth"
@@ -19,6 +18,7 @@ export default async function NewRequestPage({
 	searchParams: Promise<{ account?: string }>
 }) {
 	const t = await getTranslations("request")
+	const nav = await getTranslations("nav")
 	const [accounts, user, { account }] = await Promise.all([
 		listPayoutAccounts(),
 		me(),
@@ -29,33 +29,24 @@ export default async function NewRequestPage({
 		<>
 			<PageHeader
 				title={t("title")}
-				subtitle={
-					accounts.length === 0
-						? t("needAccount")
-						: t("subtitle")
-				}
-				aside={
-					<ButtonLink
-						href="/payments"
-						variant="ghost"
-						size="sm"
-					>
-						✕ {t("close")}
-					</ButtonLink>
-				}
+				back={{ href: "/payments", label: nav("payments") }}
 			/>
 
 			<PageBody>
 				{accounts.length === 0 ? (
-					<Section title={t("firstAccount")} tone="action">
+					<Section
+						title={t("firstAccount")}
+						className="max-w-[560px]"
+					>
+						<p className="px-4 pt-3 text-meta text-ink-600">
+							{t("needAccount")}
+						</p>
 						<QuickAdd
-							defaultHolder={
-								user.displayName ?? undefined
-							}
+							defaultHolder={user.displayName ?? undefined}
 						/>
 					</Section>
 				) : (
-					<RequestWizard
+					<RequestForm
 						accounts={accounts}
 						defaultAccountId={account}
 					/>

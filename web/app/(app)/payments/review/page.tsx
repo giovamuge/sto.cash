@@ -1,16 +1,15 @@
+import Link from "next/link"
 import { getFormatter, getTranslations } from "next-intl/server"
 
-import {
-	EmptyState,
-	RowIcon,
-	SectionRow,
-} from "@/components/ui/section-parts"
+import { CheckMark } from "@/app/(app)/payments/check-mark"
+import { Panel } from "@/app/(app)/payments/panel"
 import { ReviewActions } from "@/app/(app)/payments/review-actions"
+import { HowWeMatch } from "@/app/(app)/payments/review/how-we-match"
 import { PageLinks } from "@/components/page-links"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
-import { Section } from "@/components/ui/section"
 import { formatAge } from "@/lib/age"
 import { listPayments } from "@/lib/api/payments"
+import { listPayoutAccounts } from "@/lib/api/payouts"
 import { formatMoney } from "@/lib/format"
 
 /**
@@ -31,73 +30,104 @@ export default async function ReviewPage({
 	const format = await getFormatter()
 	const { cursor } = await searchParams
 
-	const page = await listPayments({ status: "NeedsReview", cursor })
+	const [page, accounts] = await Promise.all([
+		listPayments({ status: "NeedsReview", cursor }),
+		listPayoutAccounts().catch(() => []),
+	])
 	const payments = page.items
+	const accountName = new Map(
+		accounts.map((account) => [account.id, account.displayName]),
+	)
 
 	return (
 		<>
 			<PageHeader
 				title={t("reviewTitle")}
-				subtitle={t("reviewSubtitle")}
 				back={{ href: "/payments", label: nav("payments") }}
 			/>
 
 			<PageBody>
-				<Section
-					title={t("reviewStrip")}
-					tone="alert"
-					drop="ember"
-				>
+				<Panel srTitle={t("reviewTitle")} className="pt-1">
 					{payments.length === 0 ? (
-						<EmptyState>{t("review.empty")}</EmptyState>
+						<div className="flex items-center gap-3.5 border-b-1.5 border-paper-300 py-6">
+							<CheckMark size={44} />
+							<div>
+								<p className="text-callout font-bold">
+									{t("review.emptyTitle")}
+								</p>
+								<p className="text-meta text-ink-600">
+									{t("review.empty")}
+								</p>
+							</div>
+						</div>
 					) : (
-						payments.map((payment) => (
-							<SectionRow
-								key={payment.id}
-								className="grid items-center gap-5 p-4 sm:grid-cols-[1fr_220px]"
-							>
-								<div className="flex items-start gap-3">
-									<RowIcon tone="tangerine">
-										!
-									</RowIcon>
-									<div>
-										<div className="text-lead font-bold">
-											<span className="font-mono">
-												{payment.token}
-											</span>{" "}
-											·{" "}
-											{formatMoney(
-												format,
-												payment.amount,
-												payment.currency,
-											)}
-										</div>
-										<p className="mt-1 text-meta text-ink-700">
-											{t("review.explain")}
-										</p>
-										<p className="mt-1 text-meta text-ink-600">
-											{t("createdAgo", {
-												age: formatAge(
-													age,
-													payment.createdAt,
-												),
-											})}
-										</p>
-									</div>
-								</div>
-								<ReviewActions
-									id={payment.id}
-									name={
-										payment.description ??
-										payment.payerName ??
-										payment.token
-									}
-									layout="fill"
-								/>
-							</SectionRow>
-						))
+						<ul>
+							{payments.map((payment) => {
+								const title =
+									payment.payerName ??
+									payment.description ??
+									t("unnamed")
+								const account = payment.payoutAccountId
+									? accountName.get(
+											payment.payoutAccountId,
+										)
+									: undefined
+								return (
+									<li
+										key={payment.id}
+										className="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-b-1.5 border-paper-300 py-3.5"
+									>
+										<Link
+											href={`/payments/${payment.id}`}
+											className="min-w-0 flex-[1_1_280px] no-underline"
+										>
+											<span className="flex flex-wrap items-baseline gap-x-2.5">
+												<span className="text-display-xs font-bold tracking-title tabular-nums">
+													{formatMoney(
+														format,
+														payment.amount,
+														payment.currency,
+													)}
+												</span>
+												<span className="font-semibold">
+													{title}
+												</span>
+												<span className="text-meta text-ink-600">
+													<span className="font-mono">
+														{payment.token}
+													</span>
+													{[
+														account,
+														t("ago", {
+															age: formatAge(
+																age,
+																payment.createdAt,
+															),
+														}),
+													]
+														.filter(Boolean)
+														.map(
+															(part) =>
+																` · ${part}`,
+														)
+														.join("")}
+												</span>
+											</span>
+											<span className="mt-1 block text-meta text-ember-600">
+												{t("review.explain")}
+											</span>
+										</Link>
+										<ReviewActions
+											id={payment.id}
+											name={title}
+										/>
+									</li>
+								)
+							})}
+						</ul>
 					)}
-				</Section>
+					<HowWeMatch />
+				</Panel>
 				<PageLinks
 					next={page.next}
 					paged={Boolean(cursor)}
@@ -107,53 +137,7 @@ export default async function ReviewPage({
 							: "/payments/review"
 					}
 				/>
-
-				<MatchPrecedence />
 			</PageBody>
 		</>
-	)
-}
-
-/**
- * Why a row is here rather than settled. The tiers are the reconciliation
- * rules themselves, in order, with the one that produced this queue drawn last
- * and in the inverse fill — it is the outcome, not another attempt.
- */
-async function MatchPrecedence() {
-	const t = await getTranslations("payments.review.precedence")
-
-	const tiers = [
-		{ key: "token", tone: "bg-honey" },
-		{ key: "iban", tone: "bg-paper-50" },
-		{ key: "window", tone: "bg-paper-50" },
-		{ key: "review", tone: "bg-ink text-paper-100" },
-	] as const
-
-	return (
-		<details className="group rounded-section border-2 border-ink bg-paper-50 p-4">
-			<summary className="flex cursor-pointer items-center justify-between gap-3">
-				<h2 className="text-title font-bold tracking-title">
-					{t("title")}
-				</h2>
-				<span
-					aria-hidden="true"
-					className="font-bold group-open:rotate-90"
-				>
-					›
-				</span>
-			</summary>
-			<div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-				{tiers.map((tier) => (
-					<div
-						key={tier.key}
-						className={`rounded-tile border-2 border-ink p-3 text-meta ${tier.tone}`}
-					>
-						<strong>{t(`${tier.key}.title`)}</strong>
-						<br />
-						{t(`${tier.key}.body`)}
-					</div>
-				))}
-			</div>
-		</details>
 	)
 }

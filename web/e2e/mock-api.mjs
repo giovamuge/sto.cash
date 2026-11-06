@@ -303,6 +303,9 @@ const routes = {
 		{ kind: "Opened", method: null, occurredAt: at(-1.5) },
 	],
 	"GET /payments/p1/notices": [],
+	"GET /payments/p2": payments[1],
+	"GET /payments/p2/activity": [],
+	"GET /payments/p2/notices": [],
 	"GET /pay/PAYX7K29Q4M": {
 		token: "PAYX7K29Q4M",
 		amount: 45,

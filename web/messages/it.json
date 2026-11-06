@@ -90,9 +90,9 @@
 		}
 	},
 	"payments": {
-		"title": "Richieste",
+		"title": "Pagamenti",
 		"subtitle": "Chiedi soldi con un link. Quando il pagamento arriva, la richiesta si chiude da sola.",
-		"reviewTitle": "Da rivedere",
+		"reviewTitle": "Da verificare",
 		"reviewSubtitle": "Pagamenti arrivati che potrebbero corrispondere a più richieste, o letti con poca sicurezza. Conferma tu quello giusto: sto.cash non tira mai a indovinare.",
 		"reviewStrip": "Conferma manuale",
 		"empty": "Nessuna richiesta ancora. Creane una: ci vogliono dieci secondi.",
@@ -103,14 +103,14 @@
 		"account": "Conto",
 		"payerName": "Nominativo",
 		"payerNamePlaceholder": "Chi paga? es. Marco B.",
-		"token": "Token",
+		"token": "Causale",
 		"status": "Stato",
 		"age": "Età",
 		"actions": "Azioni",
-		"created": "Creato",
+		"created": "Creata",
 		"createdAgo": "Creato {age} fa",
 		"expires": "Scade",
-		"paidAt": "Incassato",
+		"paidAt": "Pagata il",
 		"expectedIban": "IBAN di chi paga",
 		"expectedIbanHint": "Se lo indichi, una notifica senza token può comunque essere abbinata.",
 		"create": "Crea",
@@ -126,52 +126,66 @@
 		"openPayerPage": "Apri la pagina di pagamento",
 		"noMethods": "Aggiungi prima un conto",
 		"filter": {
-			"all": "Tutti",
+			"all": "Tutte",
 			"Pending": "In attesa",
-			"Paid": "Incassati",
+			"Paid": "Pagate",
 			"NeedsReview": "Da verificare",
-			"Expired": "Scaduti"
+			"Expired": "Scadute"
 		},
 		"statusLabel": {
 			"Pending": "In attesa",
-			"Paid": "Incassato",
-			"Failed": "Fallito",
-			"Expired": "Scaduto",
+			"Paid": "Pagata",
+			"Failed": "Fallita",
+			"Expired": "Scaduta",
 			"NeedsReview": "Da verificare"
 		},
 		"review": {
 			"explain": "Più richieste corrispondono a questo pagamento: scegli tu.",
-			"confirm": "Conferma incassato",
-			"dismiss": "Rifiuta",
-			"empty": "Coda vuota. Gli abbinamenti ambigui del fallback finiscono qui invece di essere indovinati.",
+			"confirm": "Conferma pagato",
+			"dismiss": "Non è questo",
+			"empty": "Nessun pagamento aspetta una tua conferma.",
 			"precedence": {
 				"title": "Come abbiniamo i pagamenti",
 				"token": {
-					"title": "0 · Token",
-					"body": "Esatto, incondizionato. Non genera mai una revisione."
+					"title": "Causale",
+					"body": "Il codice esatto nella causale: abbinamento certo, mai in verifica."
 				},
 				"iban": {
-					"title": "1 · IBAN",
-					"body": "IBAN atteso del pagante, opzionale. Un solo candidato."
+					"title": "IBAN di chi paga",
+					"body": "Se l'hai indicato e c'è una sola richiesta con quell'IBAN."
 				},
 				"window": {
-					"title": "2 · Importo e finestra",
-					"body": "Stesso importo, stessa valuta, entro la finestra di abbinamento."
+					"title": "Importo e tempo",
+					"body": "Stesso importo e valuta entro la finestra di abbinamento, con un solo candidato."
 				},
 				"review": {
-					"title": "3 · Revisione",
-					"body": "Più di un candidato. Segnala, non indovinare."
+					"title": "A te",
+					"body": "Più candidati? Lo segnaliamo qui invece di indovinare."
 				}
-			}
+			},
+			"emptyTitle": "Tutto in ordine"
 		},
 		"new": "Nuova richiesta",
-		"ledgerTitle": "Le tue richieste",
-		"createdBanner": "Richiesta creata. Ora mandala a chi deve pagarti.",
-		"reviewBanner": "{count, plural, one {# pagamento da confermare} other {# pagamenti da confermare}}",
+		"ledgerTitle": "Richieste",
+		"createdBanner": "Richiesta creata. Condividi il link o la causale con chi deve pagare.",
+		"reviewBanner": "{count, plural, one {# pagamento da verificare} other {# pagamenti da verificare}}",
 		"recurringLink": "Ricorrenti",
-		"emptyFilter": "Niente qui.",
-		"reviewHint": "Tocca per confermarli",
-		"filterLabel": "Filtra per stato"
+		"emptyFilter": "Nessuna richiesta in questa vista.",
+		"reviewHint": "Accrediti che potrebbero essere di più richieste: confermali tu.",
+		"filterLabel": "Filtra per stato",
+		"greeting": "Ciao, {name}",
+		"greetingPlain": "Ciao",
+		"statPending": "In attesa · {count, plural, one {# richiesta} other {# richieste}}",
+		"statCollected": "Incassato · 30 giorni",
+		"unnamed": "Senza nome",
+		"reviewGo": "Verifica",
+		"description": "Per cosa",
+		"payLink": "Link di pagamento",
+		"preview": "Anteprima",
+		"markPaidManual": "Segna come pagato a mano",
+		"paidNote": "Riconosciuto dalla notifica email della banca o confermato da te: un segnale indiretto, non una conferma del provider.",
+		"detailTitle": "Dettaglio richiesta",
+		"ago": "{age} fa"
 	},
 	"settings": {
 		"title": "Impostazioni",
@@ -403,21 +417,21 @@
 			"who": "Chi paga",
 			"share": "Invia"
 		},
-		"amount": "Quanto ti devono",
+		"amount": "Importo",
 		"currency": "Valuta",
 		"description": "Per cosa",
 		"descriptionHint": "Lo vede chi paga.",
 		"descriptionPlaceholder": "Cena di sabato, affitto di marzo…",
 		"next": "Avanti",
 		"change": "modifica",
-		"payerName": "Chi deve pagare",
+		"payerName": "Chi paga",
 		"payerNameHint": "Solo per te: chi paga non lo vede.",
-		"payerNamePlaceholder": "Luca",
-		"account": "Dove ricevi",
+		"payerNamePlaceholder": "es. Marco B.",
+		"account": "Ricevi su",
 		"advanced": "Conosci l'IBAN di chi paga? Aiuta a riconoscere il bonifico",
 		"expectedIban": "IBAN di chi paga",
-		"expectedIbanHint": "Serve a riconoscere il bonifico se manca la causale.",
-		"create": "Crea e condividi",
+		"expectedIbanHint": "Aiuta l'abbinamento se manca la causale.",
+		"create": "Crea richiesta",
 		"repeat": {
 			"label": "Quando",
 			"once": "Una volta",
@@ -463,7 +477,9 @@
 		"ibanPrompt": "Aiuta a riconoscere il bonifico se manca la causale.",
 		"payerEmailPlaceholder": "luca@example.com",
 		"amountPlaceholder": "0,00",
-		"expectedIbanPlaceholder": "IT60X0542811101000000123456"
+		"expectedIbanPlaceholder": "IT60X0542811101000000123456",
+		"optionsShow": "Altre opzioni: valuta, scadenza, email e IBAN di chi paga",
+		"optionsHide": "Meno opzioni"
 	},
 	"share": {
 		"requestTitle": "Link da inviare",
@@ -716,7 +732,7 @@
 		"title": "Ricorrenti",
 		"subtitle": "Affitti, abbonamenti condivisi, quote mensili: ogni scadenza diventa una richiesta con il suo link, inviata in automatico.",
 		"new": "Nuova richiesta",
-		"back": "Richieste",
+		"back": "Pagamenti",
 		"empty": "Nessuna ricorrente. Scegli «Ogni mese» in una nuova richiesta.",
 		"untitled": "Richiesta ricorrente",
 		"every": {
@@ -744,7 +760,9 @@
 		"resume": "Riprendi",
 		"end": "Termina",
 		"endConfirm": "Nessuna nuova scadenza verrà creata. Confermi?",
-		"keep": "No"
+		"keep": "No",
+		"instalments": "Richieste emesse",
+		"noInstalments": "Nessuna richiesta emessa ancora."
 	},
 	"collection": {
 		"title": "Scadenza e promemoria",

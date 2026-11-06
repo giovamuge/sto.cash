@@ -25,6 +25,11 @@ const SCREENS = [
 	},
 	{ name: "signup", path: "/signup", signedIn: false },
 	{ name: "payment", path: "/payments/p1", signedIn: true },
+	{
+		name: "payment-review",
+		path: "/payments/p2",
+		signedIn: true,
+	},
 	{ name: "request", path: "/payments/new", signedIn: true },
 	{ name: "connect", path: "/inbox/connect", signedIn: true },
 	{

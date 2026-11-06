@@ -14,7 +14,7 @@ export async function PaymentStats({
 }: {
 	summary: OwnerSummary | null
 }) {
-	const t = await getTranslations("home")
+	const t = await getTranslations("payments")
 	const format = await getFormatter()
 
 	if (!summary) {
@@ -23,32 +23,25 @@ export async function PaymentStats({
 
 	const stats = [
 		{
-			key: "toCollect",
-			label: t("toCollect"),
-			total: summary.toCollect[0],
-			count: t("openCount", {
+			key: "pending",
+			label: t("statPending", {
 				count: summary.paymentsByStatus.Pending,
 			}),
+			total: summary.toCollect[0],
 		},
 		{
 			key: "collected",
-			label: t("collected"),
+			label: t("statCollected"),
 			total: summary.collected[0],
-			count: t("paidCount", {
-				count: summary.collected.reduce(
-					(sum, item) => sum + item.count,
-					0,
-				),
-			}),
 		},
 	]
 
 	return (
-		<dl className="flex flex-wrap gap-x-9 gap-y-3 rounded-section border-2 border-ink bg-paper-50 px-4 py-3.5">
+		<dl className="flex flex-wrap gap-x-9 gap-y-2 pb-3.5 pt-3">
 			{stats.map((stat) => (
 				<div key={stat.key}>
 					<dt className="text-meta font-semibold text-ink-600">
-						{stat.label} · {stat.count}
+						{stat.label}
 					</dt>
 					<dd className="text-stat font-bold leading-tight tracking-display tabular-nums">
 						{formatMoney(
