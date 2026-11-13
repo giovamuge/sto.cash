@@ -23,6 +23,8 @@ public static partial class MauiProgram
 			s.GetRequiredService<ISessionStore>(),
 			Flow(s)
 		));
+		// A fresh one each time: a link asked for earlier is not this visit's state.
+		services.AddTransient(s => new ForgotPasswordViewModel(Api(s)));
 
 		// One per tab: each section keeps its own state while the app runs.
 		services.AddScoped(s => new PaymentsViewModel(Api(s), Flow(s)));

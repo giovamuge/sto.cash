@@ -1,4 +1,3 @@
-using StoCash.Mobile.Services;
 using StoCash.Mobile.Ui;
 using StoCash.Mobile.Ui.Components;
 using StoCash.Mobile.Ui.Localization;
@@ -22,7 +21,7 @@ namespace StoCash.Mobile.Views;
 internal sealed class SignInScreen(
 	SignInViewModel model,
 	Func<RegisterScreen> register,
-	PublicLinks links
+	Func<ForgotPasswordScreen> forgotPassword
 ) : Screen
 {
 	protected override View Build()
@@ -76,11 +75,9 @@ internal sealed class SignInScreen(
 		);
 		signUp.HorizontalOptions = LayoutOptions.Center;
 
-		// The reset itself happens on the console's page: the link arrives by
-		// email and opens in a browser either way.
 		var forgot = Buttons.Plain(
 			Strings.Get(Strings.AuthForgotPassword),
-			new Command(() => _ = Launcher.Default.OpenAsync(links.ForgotPassword))
+			new Command(async () => await Nav.PushAsync(this, Chrome.Detail(forgotPassword())))
 		);
 		forgot.HorizontalOptions = LayoutOptions.Center;
 
