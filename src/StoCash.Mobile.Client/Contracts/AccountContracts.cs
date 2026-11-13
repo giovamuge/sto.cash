@@ -71,6 +71,8 @@ public sealed record EnableDetectionRequest(
 
 public sealed record RegisterRequest(string Email, string Password, string? DisplayName);
 
+public sealed record ForgotPasswordRequest(string Email);
+
 /// <summary>
 /// One real notification a user pasted at onboarding, with {{amount}},
 /// {{iban}} and {{token}} marking where those values appear in it. A bank

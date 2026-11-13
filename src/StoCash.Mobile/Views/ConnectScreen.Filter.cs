@@ -46,7 +46,7 @@ internal sealed partial class ConnectScreen
 			Children =
 			{
 				Rows.Group(
-					null,
+					Strings.Web("connect.filter.parts.create"),
 					model.Sources.Count > 0
 						? Strings.Web(
 							"connect.filter.manual.senders",
@@ -67,10 +67,9 @@ internal sealed partial class ConnectScreen
 					Instruction(3, Strings.Web("connect.filter.manual.match")),
 					Instruction(4, Strings.Web("connect.filter.manual.spam"))
 				),
-				Typography.Footnote($"🔒 {Strings.Web("connect.filter.privacy")}"),
 				Rows.RadioGroup<FilterMode>(
-					Strings.Web("connect.filter.mode.legend"),
-					null,
+					Strings.Web("connect.filter.parts.test"),
+					Strings.Web("connect.filter.parts.testHint"),
 					[Option(FilterMode.Keywords, "keywords"), Option(FilterMode.Sender, "sender")],
 					_filterMode,
 					chosen =>
@@ -81,6 +80,22 @@ internal sealed partial class ConnectScreen
 				),
 			},
 		};
+
+		// The ready-made filter belongs with the instructions it replaces.
+		if (mailbox.Provider == FilterFormat.Gmail && model.Sources.Count > 0)
+		{
+			step.Children.Insert(
+				1,
+				Rows.Group(
+					null,
+					Strings.Get(Strings.ConnectDesktopOnly),
+					Rows.Action(
+						$"{Strings.Web("connect.filter.optionalDownload")} {Strings.Web("connect.filter.gmail.downloadButton")}",
+						() => _ = ShareFilterAsync(mailbox.Id)
+					)
+				)
+			);
+		}
 
 		step.Children.Add(
 			_filterMode == FilterMode.Keywords
@@ -116,20 +131,6 @@ internal sealed partial class ConnectScreen
 				})
 			)
 		);
-
-		if (mailbox.Provider == FilterFormat.Gmail && model.Sources.Count > 0)
-		{
-			step.Children.Add(
-				Rows.Group(
-					null,
-					Strings.Get(Strings.ConnectDesktopOnly),
-					Rows.Action(
-						$"{Strings.Web("connect.filter.optionalDownload")} {Strings.Web("connect.filter.gmail.downloadButton")}",
-						() => _ = ShareFilterAsync(mailbox.Id)
-					)
-				)
-			);
-		}
 
 		return step;
 	}

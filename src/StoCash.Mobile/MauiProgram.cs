@@ -110,6 +110,7 @@ public static partial class MauiProgram
 
 		Factory<SignInScreen>(services);
 		Factory<RegisterScreen>(services);
+		Factory<ForgotPasswordScreen>(services);
 		Factory<PaymentsScreen>(services);
 		Factory<HomeScreen>(services);
 		Factory<PayoutAccountsScreen>(services);
