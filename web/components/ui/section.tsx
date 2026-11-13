@@ -101,7 +101,10 @@ export function OutputSection({
 			)}
 		>
 			<div className="flex items-center justify-between gap-3 border-b-1.5 border-paper-100/30 px-4 py-3.5">
-				<h2 className="text-title font-bold tracking-title" id={titleId}>
+				<h2
+					className="text-title font-bold tracking-title"
+					id={titleId}
+				>
 					{title}
 				</h2>
 				{aside}

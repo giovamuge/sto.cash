@@ -57,7 +57,8 @@ export default async function AppLayout({
 
 	const counts = await summary
 	const sidebarOpen =
-		(await cookies()).get(SIDEBAR_COOKIE)?.value !== SIDEBAR_CLOSED
+		(await cookies()).get(SIDEBAR_COOKIE)?.value !==
+		SIDEBAR_CLOSED
 
 	return (
 		<div

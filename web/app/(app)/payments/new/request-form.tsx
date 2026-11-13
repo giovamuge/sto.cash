@@ -70,7 +70,9 @@ export function RequestForm({
 	const amountError =
 		showErrors && !amountValid ? t("errors.amount") : undefined
 	const dueDateError =
-		showErrors && !dueDateValid ? t("errors.firstDate") : undefined
+		showErrors && !dueDateValid
+			? t("errors.firstDate")
+			: undefined
 
 	function submit(event: React.FormEvent<HTMLFormElement>) {
 		if (amountValid && dueDateValid) {
@@ -107,10 +109,14 @@ export function RequestForm({
 						id="amount"
 						name="amount"
 						value={amount}
-						onChange={(event) => setAmount(event.target.value)}
+						onChange={(event) =>
+							setAmount(event.target.value)
+						}
 						aria-invalid={amountError ? true : undefined}
 						aria-describedby={
-							amountError ? fieldErrorId("amount") : undefined
+							amountError
+								? fieldErrorId("amount")
+								: undefined
 						}
 						// Not type="number": it refuses the comma an Italian
 						// keyboard produces. The action parses both.
@@ -179,7 +185,9 @@ export function RequestForm({
 			{/* Kept mounted while folded, so what was typed is still sent. */}
 			<div
 				id="more-options"
-				className={optionsOpen ? "flex flex-col gap-4.5" : "hidden"}
+				className={
+					optionsOpen ? "flex flex-col gap-4.5" : "hidden"
+				}
 			>
 				<SegmentedRadios
 					name="currency"

@@ -14,5 +14,8 @@ internal sealed class PublicLinks(string origin)
 
 	public string Payment(string token) => $"{_origin}/pay/{Uri.EscapeDataString(token)}";
 
+	/// <summary>Where a forgotten password is reset: the console's page, in the browser.</summary>
+	public string ForgotPassword => $"{_origin}/forgot-password";
+
 	public string Profile(string slug) => $"{_origin}/{Uri.EscapeDataString(slug)}";
 }

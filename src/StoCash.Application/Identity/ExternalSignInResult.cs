@@ -27,4 +27,14 @@ public enum ExternalSignInResult
 	/// refused rather than linked.
 	/// </summary>
 	UnverifiedEmailCollision = 4,
+
+	/// <summary>
+	/// The address belongs to an account somebody registered with a password
+	/// and never proved. The provider vouches for the person signing in now,
+	/// so that account was never theirs to keep: joining it would hand them an
+	/// account whose password, sessions, API keys and mailboxes a stranger
+	/// chose. <see cref="OAuthFlowService"/> removes it before signing in, so
+	/// this is only ever seen by a caller that skipped that step.
+	/// </summary>
+	UnprovenAccountCollision = 5,
 }

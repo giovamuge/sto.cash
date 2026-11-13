@@ -37,6 +37,13 @@ public static class CredentialToken
 	public const string EmailVerificationPrefix = "ev_";
 
 	/// <summary>
+	/// Single-use token carried by a password reset link. Whoever holds it
+	/// chooses the account's next password, so it is hashed at rest like the
+	/// rest and lives for an hour, not a day.
+	/// </summary>
+	public const string PasswordResetPrefix = "pr_";
+
+	/// <summary>
 	/// The <c>state</c> parameter of an external sign-in. It travels through
 	/// the browser, so it is stored as a digest like the rest.
 	/// </summary>

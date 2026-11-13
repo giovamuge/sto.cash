@@ -99,21 +99,21 @@ export function IbanField({
 				</p>
 			</Field>
 
-				<Field
-					label={t("bic")}
-					htmlFor={bicId}
-					optional={common("optional")}
-				>
-					<Input
-						id={bicId}
-						name="bic"
-						defaultValue={initialBic}
-						placeholder={t("bicPlaceholder")}
-						className="font-token uppercase"
-						autoComplete="off"
-						spellCheck={false}
-					/>
-				</Field>
+			<Field
+				label={t("bic")}
+				htmlFor={bicId}
+				optional={common("optional")}
+			>
+				<Input
+					id={bicId}
+					name="bic"
+					defaultValue={initialBic}
+					placeholder={t("bicPlaceholder")}
+					className="font-token uppercase"
+					autoComplete="off"
+					spellCheck={false}
+				/>
+			</Field>
 		</>
 	)
 }

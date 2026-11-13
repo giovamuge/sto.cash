@@ -61,7 +61,9 @@
 			"failed": "Wrong email or password.",
 			"accountDeleted": "Account deleted. All your data has been erased.",
 			"subtitle": "Sign in to see your payments.",
-			"emailPlaceholder": "you@example.com"
+			"emailPlaceholder": "you@example.com",
+			"forgotPassword": "Forgot your password?",
+			"passwordReset": "Password updated. Sign in with the new one."
 		},
 		"signUp": {
 			"title": "Create your account",
@@ -88,7 +90,28 @@
 			"resend": "Send again",
 			"resent": "If the address is registered, a new link is on its way.",
 			"banner": "Confirm your email to use every feature.",
-			"continue": "Go to sto.cash"
+			"continue": "Go to sto.cash",
+			"pendingTo": "We sent a link to {email}. Open it to confirm the address.",
+			"spam": "Cannot find it? Check your spam folder, or have it sent again.",
+			"later": "Continue, I will confirm later"
+		},
+		"forgotPassword": {
+			"title": "Forgot your password",
+			"subtitle": "Enter your account's email and we will send you a link to choose a new one.",
+			"email": "Email",
+			"emailPlaceholder": "you@example.com",
+			"submit": "Send the link",
+			"sent": "If the address is registered, a link valid for one hour is on its way.",
+			"backToSignIn": "Back to sign in"
+		},
+		"resetPassword": {
+			"title": "Choose a new password",
+			"subtitle": "After saving you will need to sign in again on every device.",
+			"password": "New password",
+			"passwordHint": "At least 8 characters",
+			"submit": "Save password",
+			"invalid": "This link is invalid, already used, or expired.",
+			"askAgain": "Ask for a new link"
 		},
 		"frame": {
 			"newHere": "New here?",
@@ -435,7 +458,8 @@
 			"delete": "Delete",
 			"noPlaceholder": "The text must contain at least one placeholder.",
 			"namePlaceholder": "SEPA transfer",
-			"bodyPlaceholder": "Amount: {amount}\nPayer IBAN: {iban}\nReference: {token}"
+			"bodyPlaceholder": "Amount: {amount}\nPayer IBAN: {iban}\nReference: {token}",
+			"when": "Advanced: only needed when a notification is not read on its own."
 		},
 		"data": "Account details",
 		"edit": "Edit",
@@ -619,10 +643,12 @@
 			"retry": "Try again",
 			"otherEmail": "Use another email",
 			"declare": {
-				"title": "What you are confirming",
+				"title": "What you are confirming, in full",
 				"what": "You declare that you added the address above in Gmail as a forwarding destination and confirmed it with Google's link. sto.cash cannot check this from here.",
-				"responsibility": "You decide what you forward: forward only payment notifications, never all your mail. If the confirmation did not happen, the verification email will not arrive and payments will not be detected."
-			}
+				"responsibility": "You decide what you forward: forward only payment notifications, never all your mail. If the confirmation did not happen, the verification email will not arrive and payments will not be detected.",
+				"short": "By going on you declare that you confirmed forwarding on Google. Forward only payment notifications, never all your mail."
+			},
+			"seeInbox": "Received emails"
 		},
 		"filter": {
 			"gmail": {
@@ -644,12 +670,12 @@
 			"manual": {
 				"create": "In your mail, create a new filter (or rule).",
 				"forward": "Action: forward to this address.",
-				"match": "Condition: choose how to recognise payment notifications — by words (e.g. “bonifico in ingresso”) or by sender.",
+				"match": "Condition: the words (e.g. \"incoming transfer\") or the sender that identify payment notifications.",
 				"senders": "Senders already set up on this email: {senders}",
 				"spam": "If your mail offers it, turn on “Never send it to Spam”: a notification filed as spam is not forwarded."
 			},
 			"mode": {
-				"legend": "how your filter recognises notifications",
+				"legend": "How your filter recognises notifications",
 				"keywords": {
 					"name": "By words in the text",
 					"hint": "The verification email will contain the same words, so it passes your real filter."
@@ -667,9 +693,14 @@
 			"keywordsTooLong": "At most 5 lines, each up to 60 characters.",
 			"tooMany": "Too many sends in a row: wait a minute and try again.",
 			"send": "Send verification email",
-			"optionalDownload": "Would you rather import a ready-made filter? Optional:",
+			"optionalDownload": "On Gmail you can also import a ready-made filter:",
 			"manualRule": "Create a forwarding rule in your mailbox with these criteria:",
-			"ruleName": "Filter rule"
+			"ruleName": "Filter rule",
+			"parts": {
+				"create": "Create the filter in your mail",
+				"test": "Test the filter",
+				"testHint": "We send you an email built to pass your filter: tell us how it recognises notifications."
+			}
 		},
 		"verify": {
 			"waiting": "Waiting for the test email to reach your sto.cash inbox.",

@@ -11,8 +11,10 @@ import { CopyableValue } from "@/components/copyable-value"
  * email's sto.cash address only the payment notifications, never to spam.
  * Then the test goes out, built to pass the rule they describe here.
  *
- * A generated Gmail filter is still offered, as an option, once there are
- * banks on the email to put in it; importing it is not required.
+ * Two parts, each under its own heading, because they happen in two places:
+ * the rule is written in the owner's mail, the test is sent from here. A
+ * generated Gmail filter is still offered beside the instructions, as an
+ * option, once there are banks on the email to put in it.
  */
 export async function StepFilter({
 	mailbox,
@@ -29,6 +31,9 @@ export async function StepFilter({
 
 	return (
 		<div className="flex flex-col gap-5">
+			<h3 className="text-body font-bold">
+				{t("parts.create")}
+			</h3>
 			<ol className="flex list-decimal flex-col gap-3 pl-5 text-body">
 				<li>{t("manual.create")}</li>
 				<li>
@@ -57,18 +62,8 @@ export async function StepFilter({
 				<li>{t("manual.spam")}</li>
 			</ol>
 
-			<p className="rounded-tile bg-paper-200 px-3 py-2 text-meta text-ink-700">
-				🔒 {t("privacy")}
-			</p>
-
-			<ProbeForm
-				mailboxId={mailbox.id}
-				account={account}
-				keywords={mailbox.probeKeywords}
-			/>
-
 			{mailbox.provider === "Gmail" && senders.length > 0 ? (
-				<p className="flex flex-wrap items-center gap-2 border-t-2 border-dashed border-paper-400 pt-4 text-meta text-ink-700">
+				<p className="flex flex-wrap items-center gap-2 text-meta text-ink-700">
 					{t("optionalDownload")}
 					<ButtonLink
 						href={`/inbox/${mailbox.id}/filter`}
@@ -80,6 +75,21 @@ export async function StepFilter({
 					</ButtonLink>
 				</p>
 			) : null}
+
+			<div className="flex flex-col gap-1 border-t-2 border-ink pt-4">
+				<h3 className="text-body font-bold">
+					{t("parts.test")}
+				</h3>
+				<p className="text-meta text-ink-700">
+					{t("parts.testHint")}
+				</p>
+			</div>
+
+			<ProbeForm
+				mailboxId={mailbox.id}
+				account={account}
+				keywords={mailbox.probeKeywords}
+			/>
 		</div>
 	)
 }

@@ -41,7 +41,9 @@ export default async function AccountsPage() {
 			<PageBody>
 				{accounts.length === 0 ? (
 					<Section>
-						<EmptyState action={add}>{t("empty")}</EmptyState>
+						<EmptyState action={add}>
+							{t("empty")}
+						</EmptyState>
 					</Section>
 				) : (
 					<ul className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4.5">
@@ -49,7 +51,9 @@ export default async function AccountsPage() {
 							<li key={account.id} className="flex">
 								<AccountCard
 									account={account}
-									detection={links.statusOf(account)}
+									detection={links.statusOf(
+										account,
+									)}
 								/>
 							</li>
 						))}

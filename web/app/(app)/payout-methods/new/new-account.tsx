@@ -36,7 +36,10 @@ export function NewAccount({
 
 	function paste(event: React.ClipboardEvent<HTMLElement>) {
 		const target = event.target as HTMLInputElement
-		if (target.name !== "iban" && !target.name?.endsWith("Handle")) {
+		if (
+			target.name !== "iban" &&
+			!target.name?.endsWith("Handle")
+		) {
 			return
 		}
 

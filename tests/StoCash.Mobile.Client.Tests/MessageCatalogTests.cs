@@ -28,8 +28,8 @@ public class MessageCatalogTests
 		);
 
 	[Theory]
-	[InlineData(1, "1 pagamento da confermare")]
-	[InlineData(3, "3 pagamenti da confermare")]
+	[InlineData(1, "1 pagamento da verificare")]
+	[InlineData(3, "3 pagamenti da verificare")]
 	public void Plurals_pick_their_branch(int count, string expected) =>
 		Assert.Equal(
 			expected,

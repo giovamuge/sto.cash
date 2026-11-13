@@ -61,7 +61,9 @@
 			"failed": "Email o password non corretti.",
 			"accountDeleted": "Account eliminato. Tutti i tuoi dati sono stati cancellati.",
 			"subtitle": "Accedi per vedere i tuoi pagamenti.",
-			"emailPlaceholder": "tu@esempio.com"
+			"emailPlaceholder": "tu@esempio.com",
+			"forgotPassword": "Password dimenticata?",
+			"passwordReset": "Password aggiornata. Accedi con quella nuova."
 		},
 		"signUp": {
 			"title": "Crea il tuo account",
@@ -88,7 +90,28 @@
 			"resend": "Invia di nuovo",
 			"resent": "Se l'indirizzo è registrato, riceverai un nuovo link.",
 			"banner": "Conferma la tua email per usare tutte le funzioni.",
-			"continue": "Vai a sto.cash"
+			"continue": "Vai a sto.cash",
+			"pendingTo": "Abbiamo inviato un link a {email}. Aprilo per confermare l'indirizzo.",
+			"spam": "Non lo trovi? Guarda nello spam, oppure fattelo inviare di nuovo.",
+			"later": "Continua, confermo dopo"
+		},
+		"forgotPassword": {
+			"title": "Password dimenticata",
+			"subtitle": "Scrivi l'email del tuo account: ti mandiamo un link per sceglierne una nuova.",
+			"email": "Email",
+			"emailPlaceholder": "tu@esempio.com",
+			"submit": "Invia il link",
+			"sent": "Se l'indirizzo è registrato, riceverai un link valido per un'ora.",
+			"backToSignIn": "Torna ad accedere"
+		},
+		"resetPassword": {
+			"title": "Scegli una nuova password",
+			"subtitle": "Dopo il salvataggio dovrai accedere di nuovo su tutti i dispositivi.",
+			"password": "Nuova password",
+			"passwordHint": "Almeno 8 caratteri",
+			"submit": "Salva la password",
+			"invalid": "Il link non è valido, è già stato usato o è scaduto.",
+			"askAgain": "Chiedi un nuovo link"
 		},
 		"frame": {
 			"newHere": "Nuovo qui?",
@@ -435,7 +458,8 @@
 			"delete": "Elimina",
 			"noPlaceholder": "Il testo deve contenere almeno un segnaposto.",
 			"namePlaceholder": "Bonifico SEPA",
-			"bodyPlaceholder": "Importo: {amount}\nIBAN ordinante: {iban}\nCausale: {token}"
+			"bodyPlaceholder": "Importo: {amount}\nIBAN ordinante: {iban}\nCausale: {token}",
+			"when": "Avanzato: serve solo se una notifica non viene letta da sola."
 		},
 		"data": "Dati del conto",
 		"edit": "Modifica",
@@ -619,10 +643,12 @@
 			"retry": "Riprova",
 			"otherEmail": "Usa un'altra email",
 			"declare": {
-				"title": "Cosa stai confermando",
+				"title": "Cosa stai confermando, per esteso",
 				"what": "Dichiari di aver aggiunto in Gmail l'indirizzo qui sopra come destinazione di inoltro e di averlo confermato con il link di Google. sto.cash non può verificarlo da qui.",
-				"responsibility": "Sei tu a decidere cosa inoltri: inoltra solo le notifiche dei pagamenti, mai tutta la posta. Se la conferma non è avvenuta, l'email di verifica non arriverà e i pagamenti non verranno rilevati."
-			}
+				"responsibility": "Sei tu a decidere cosa inoltri: inoltra solo le notifiche dei pagamenti, mai tutta la posta. Se la conferma non è avvenuta, l'email di verifica non arriverà e i pagamenti non verranno rilevati.",
+				"short": "Premendo dichiari di aver confermato l'inoltro su Google. Inoltra solo le notifiche dei pagamenti, mai tutta la posta."
+			},
+			"seeInbox": "Email ricevute"
 		},
 		"filter": {
 			"gmail": {
@@ -644,12 +670,12 @@
 			"manual": {
 				"create": "Nella tua posta crea un filtro (o regola) nuovo.",
 				"forward": "Azione: inoltra a questo indirizzo.",
-				"match": "Condizione: scegli tu come riconoscere le notifiche dei pagamenti — per parole (es. «bonifico in ingresso») o per mittente.",
+				"match": "Condizione: le parole (es. «bonifico in ingresso») o il mittente che riconoscono le notifiche dei pagamenti.",
 				"senders": "Mittenti già configurati su questa email: {senders}",
 				"spam": "Se la tua posta lo prevede, attiva «Non inviare mai a Spam»: una notifica finita in spam non viene inoltrata."
 			},
 			"mode": {
-				"legend": "come il tuo filtro riconosce le notifiche",
+				"legend": "Come il tuo filtro riconosce le notifiche",
 				"keywords": {
 					"name": "Per parole nel testo",
 					"hint": "L'email di verifica conterrà le stesse parole, quindi passa dal tuo filtro vero."
@@ -667,9 +693,14 @@
 			"keywordsTooLong": "Al massimo 5 righe, ognuna fino a 60 caratteri.",
 			"tooMany": "Troppi invii ravvicinati: aspetta un minuto e riprova.",
 			"send": "Invia email di verifica",
-			"optionalDownload": "Preferisci importare un filtro già pronto? Facoltativo:",
+			"optionalDownload": "Su Gmail puoi anche importare un filtro già pronto:",
 			"manualRule": "Crea nella tua casella una regola di inoltro con questi criteri:",
-			"ruleName": "Regola del filtro"
+			"ruleName": "Regola del filtro",
+			"parts": {
+				"create": "Crea il filtro nella tua posta",
+				"test": "Prova il filtro",
+				"testHint": "Ti mandiamo un'email fatta per passare dal tuo filtro: dicci come riconosce le notifiche."
+			}
 		},
 		"verify": {
 			"waiting": "In attesa che la mail di prova arrivi nella tua casella sto.cash.",

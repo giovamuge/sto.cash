@@ -16,6 +16,12 @@ public sealed class AuthOptions
 	public TimeSpan EmailVerificationLifetime { get; set; } = TimeSpan.FromHours(24);
 
 	/// <summary>
+	/// Shorter than a verification link on purpose: this one chooses the
+	/// account's password, and it is asked for by someone who is waiting for it.
+	/// </summary>
+	public TimeSpan PasswordResetLifetime { get; set; } = TimeSpan.FromHours(1);
+
+	/// <summary>
 	/// How coarsely last-use is tracked for sessions and API keys. Without a
 	/// floor, every authenticated request would also be a write; a few minutes
 	/// is precise enough to spot an unused key and cheap enough to be free.

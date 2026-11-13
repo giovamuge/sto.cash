@@ -13,7 +13,8 @@ import type { BankStatus } from "@/lib/mailboxes/bank-status"
  * is moss, waiting is honey, anything asking for a person is the review red,
  * and anything closed without settling is grey or ink.
  */
-export type StatusTone = "paid" | "pending" | "review" | "closed" | "failed"
+export type StatusTone =
+	"paid" | "pending" | "review" | "closed" | "failed"
 
 const DOT_TONE: Record<StatusTone, string> = {
 	paid: "bg-moss",
@@ -114,7 +115,9 @@ export function PaymentStatusBadge({
 	status: PaymentStatus
 	label: string
 }) {
-	return <StatusLabel tone={PAYMENT_TONE[status]}>{label}</StatusLabel>
+	return (
+		<StatusLabel tone={PAYMENT_TONE[status]}>{label}</StatusLabel>
+	)
 }
 
 export function ConnectionStateBadge({
@@ -124,7 +127,11 @@ export function ConnectionStateBadge({
 	state: EmailConnectionState
 	label: string
 }) {
-	return <StatusLabel tone={CONNECTION_TONE[state]}>{label}</StatusLabel>
+	return (
+		<StatusLabel tone={CONNECTION_TONE[state]}>
+			{label}
+		</StatusLabel>
+	)
 }
 
 export function BankStatusBadge({

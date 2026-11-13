@@ -42,7 +42,9 @@ export async function handleTab({
 			<MethodPanel
 				qr={qr}
 				caption={t("qrUnavailable")}
-				hint={amountInLink ? t("hintLinkAmount") : t("hintLink")}
+				hint={
+					amountInLink ? t("hintLinkAmount") : t("hintLink")
+				}
 				note={t("pasteToken", { token: payment.token })}
 			>
 				<DetailList>
@@ -75,7 +77,6 @@ export async function handleTab({
 					href={href}
 					label={`${t("open")} ${label} ↗`}
 				/>
-
 			</MethodPanel>
 		),
 	}

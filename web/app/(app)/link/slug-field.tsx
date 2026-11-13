@@ -70,7 +70,8 @@ export function SlugField({
 					className={
 						status === "available" || status === "current"
 							? "font-bold text-moss-700"
-							: status === "taken" || status === "invalid"
+							: status === "taken" ||
+								  status === "invalid"
 								? "font-bold text-ember-600"
 								: undefined
 					}

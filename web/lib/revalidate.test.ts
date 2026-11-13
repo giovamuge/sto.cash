@@ -56,6 +56,9 @@ describe("revalidateViews", () => {
 	it("revalidates every view of the area", () => {
 		revalidateViews("profile")
 		expect(revalidatePath).toHaveBeenCalledWith("/", "layout")
-		expect(revalidatePath).toHaveBeenCalledWith("/link", undefined)
+		expect(revalidatePath).toHaveBeenCalledWith(
+			"/link",
+			undefined,
+		)
 	})
 })

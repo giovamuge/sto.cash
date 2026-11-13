@@ -1,6 +1,9 @@
 import { getTranslations } from "next-intl/server"
 
-import { DataRow, SettingRow } from "@/app/(app)/payout-methods/[id]/data-row"
+import {
+	DataRow,
+	SettingRow,
+} from "@/app/(app)/payout-methods/[id]/data-row"
 import { EditableAccount } from "@/app/(app)/payout-methods/editable-account"
 import { setDefaultPayoutAccountAction } from "@/app/(app)/payout-methods/actions"
 import { ActionForm } from "@/components/action-form"
@@ -31,14 +34,18 @@ export async function AccountManager({
 	return (
 		<EditableAccount account={account} kind={kind}>
 			<div>
-				<DataRow label={t("row.name")}>{account.displayName}</DataRow>
+				<DataRow label={t("row.name")}>
+					{account.displayName}
+				</DataRow>
 				{account.holderName ? (
 					<DataRow label={t("row.holder")}>
 						{account.holderName}
 					</DataRow>
 				) : null}
 				<DataRow
-					label={account.iban ? t("row.iban") : t("row.handle")}
+					label={
+						account.iban ? t("row.iban") : t("row.handle")
+					}
 					mono
 					action={
 						<CopyButton

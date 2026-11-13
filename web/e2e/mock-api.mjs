@@ -335,7 +335,10 @@ const SETUP_TOKEN = "st_e2e_setup"
 function respond(method, path, query, token) {
 	if (token === SETUP_TOKEN && method === "GET") {
 		if (path === "/payout-accounts") {
-			return [account, { ...finecoAccount, notificationSourceId: null }]
+			return [
+				account,
+				{ ...finecoAccount, notificationSourceId: null },
+			]
 		}
 		if (path === "/profile") {
 			return undefined

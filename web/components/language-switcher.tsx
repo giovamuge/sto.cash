@@ -29,7 +29,9 @@ export async function LanguageSwitcher() {
 					new Intl.DisplayNames([locale], {
 						type: "language",
 					}).of(locale) ?? locale
-				const name = named.charAt(0).toLocaleUpperCase(locale) + named.slice(1)
+				const name =
+					named.charAt(0).toLocaleUpperCase(locale) +
+					named.slice(1)
 
 				return (
 					<button

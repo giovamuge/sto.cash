@@ -1,3 +1,4 @@
+using StoCash.Mobile.Services;
 using StoCash.Mobile.Ui;
 using StoCash.Mobile.Ui.Components;
 using StoCash.Mobile.Ui.Localization;
@@ -18,7 +19,11 @@ namespace StoCash.Mobile.Views;
 /// the number of elements on a page" rule in .NET MAUI's performance guidance
 /// almost word for word. The form itself is one grid — see Forms.Page.
 /// </summary>
-internal sealed class SignInScreen(SignInViewModel model, Func<RegisterScreen> register) : Screen
+internal sealed class SignInScreen(
+	SignInViewModel model,
+	Func<RegisterScreen> register,
+	PublicLinks links
+) : Screen
 {
 	protected override View Build()
 	{
@@ -71,6 +76,14 @@ internal sealed class SignInScreen(SignInViewModel model, Func<RegisterScreen> r
 		);
 		signUp.HorizontalOptions = LayoutOptions.Center;
 
+		// The reset itself happens on the console's page: the link arrives by
+		// email and opens in a browser either way.
+		var forgot = Buttons.Plain(
+			Strings.Get(Strings.AuthForgotPassword),
+			new Command(() => _ = Launcher.Default.OpenAsync(links.ForgotPassword))
+		);
+		forgot.HorizontalOptions = LayoutOptions.Center;
+
 		var cta = Buttons.Cta($"{Strings.Get(Strings.AuthSignIn)}", model.SubmitCommand);
 
 		var page = Forms.Page(
@@ -81,6 +94,7 @@ internal sealed class SignInScreen(SignInViewModel model, Func<RegisterScreen> r
 			Inputs.Reveal(password),
 			error,
 			cta,
+			forgot,
 			signUp
 		);
 

@@ -29,7 +29,9 @@ export async function Ledger({
 	const t = await getTranslations("payments")
 	const age = await getTranslations("age")
 	const format = await getFormatter()
-	const byId = new Map(accounts.map((account) => [account.id, account]))
+	const byId = new Map(
+		accounts.map((account) => [account.id, account]),
+	)
 
 	if (payments.length === 0) {
 		return (
@@ -78,7 +80,12 @@ export async function Ledger({
 								</span>
 								{[
 									account?.displayName,
-									t("ago", { age: formatAge(age, payment.createdAt) }),
+									t("ago", {
+										age: formatAge(
+											age,
+											payment.createdAt,
+										),
+									}),
 								]
 									.filter(Boolean)
 									.map((part) => ` · ${part}`)
@@ -95,7 +102,9 @@ export async function Ledger({
 							</span>
 							<PaymentStatusBadge
 								status={payment.status}
-								label={t(`statusLabel.${payment.status}`)}
+								label={t(
+									`statusLabel.${payment.status}`,
+								)}
 							/>
 						</div>
 						<span

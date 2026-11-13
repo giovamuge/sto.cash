@@ -57,10 +57,15 @@ export default async function AccountPage({
 	return (
 		<>
 			<PageHeader
-				back={{ href: "/payout-methods", label: payout("title") }}
+				back={{
+					href: "/payout-methods",
+					label: payout("title"),
+				}}
 				title={account.displayName}
 				aside={
-					<ButtonLink href="/link">{t("share")} ↗</ButtonLink>
+					<ButtonLink href="/link">
+						{t("share")} ↗
+					</ButtonLink>
 				}
 			/>
 

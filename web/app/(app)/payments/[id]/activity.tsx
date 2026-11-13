@@ -37,7 +37,9 @@ export async function PaymentActivity({
 						>
 							<span className="font-bold">
 								{t(event.kind)}
-								{event.method ? ` — ${t(event.method)}` : ""}
+								{event.method
+									? ` — ${t(event.method)}`
+									: ""}
 							</span>
 							<DateTime
 								value={event.occurredAt}

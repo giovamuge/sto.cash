@@ -12,7 +12,10 @@ import { FormError } from "@/components/ui/field"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { ApiError } from "@/lib/api/client"
 import { listPayoutAccounts } from "@/lib/api/payouts"
-import { getSchedule, listScheduleOccurrences } from "@/lib/api/schedules"
+import {
+	getSchedule,
+	listScheduleOccurrences,
+} from "@/lib/api/schedules"
 import { formatMoment, formatMoney } from "@/lib/format"
 
 /**
@@ -48,8 +51,13 @@ export default async function SchedulePage({
 		throw error
 	})
 
-	const amount = formatMoney(format, schedule.amount, schedule.currency)
-	const date = (value: string) => formatMoment(format, value, "long")
+	const amount = formatMoney(
+		format,
+		schedule.amount,
+		schedule.currency,
+	)
+	const date = (value: string) =>
+		formatMoment(format, value, "long")
 	const title =
 		schedule.payerName ?? schedule.description ?? t("untitled")
 
@@ -57,7 +65,9 @@ export default async function SchedulePage({
 		{
 			key: "nextDue",
 			label: t("nextDue"),
-			value: schedule.nextDueDate ? date(schedule.nextDueDate) : "—",
+			value: schedule.nextDueDate
+				? date(schedule.nextDueDate)
+				: "—",
 		},
 		{
 			key: "progress",
@@ -82,7 +92,10 @@ export default async function SchedulePage({
 		<>
 			<PageHeader
 				title={title}
-				back={{ href: "/payments/recurring", label: t("title") }}
+				back={{
+					href: "/payments/recurring",
+					label: t("title"),
+				}}
 			/>
 			<PageBody>
 				<FormError
@@ -105,17 +118,24 @@ export default async function SchedulePage({
 					</p>
 				) : null}
 
-				<Panel srTitle={t("plan")} className="px-5 pb-3.5 pt-5">
+				<Panel
+					srTitle={t("plan")}
+					className="px-5 pb-3.5 pt-5"
+				>
 					<div className="flex flex-wrap items-end justify-between gap-2.5">
 						<div>
 							<p className="text-display-xl font-bold leading-tight tracking-display tabular-nums">
 								{amount}
 							</p>
 							<p className="mt-1.5 flex items-center gap-2 text-body">
-								<ScheduleStatusBadge status={schedule.status} />
+								<ScheduleStatusBadge
+									status={schedule.status}
+								/>
 								<span className="text-ink-600">
-									· {t(`every.${schedule.frequency}`)}
-									{schedule.description && schedule.payerName
+									·{" "}
+									{t(`every.${schedule.frequency}`)}
+									{schedule.description &&
+									schedule.payerName
 										? ` · ${schedule.description}`
 										: ""}
 								</span>
@@ -133,12 +153,16 @@ export default async function SchedulePage({
 										type="hidden"
 										name="change"
 										value={
-											schedule.status === "Active"
+											schedule.status ===
+											"Active"
 												? "pause"
 												: "resume"
 										}
 									/>
-									<SubmitButton variant="outline" size="sm">
+									<SubmitButton
+										variant="outline"
+										size="sm"
+									>
 										{schedule.status === "Active"
 											? t("pause")
 											: t("resume")}
@@ -146,7 +170,10 @@ export default async function SchedulePage({
 								</form>
 								<ConfirmSubmit
 									action={changeScheduleAction}
-									fields={{ id: schedule.id, change: "end" }}
+									fields={{
+										id: schedule.id,
+										change: "end",
+									}}
 									label={t("end")}
 									confirm={t("endConfirm")}
 									keep={t("keep")}
@@ -171,7 +198,10 @@ export default async function SchedulePage({
 						))}
 					</dl>
 
-					<section aria-labelledby="instalments-title" className="mt-4">
+					<section
+						aria-labelledby="instalments-title"
+						className="mt-4"
+					>
 						<h2
 							id="instalments-title"
 							className="pb-2 text-title font-bold"

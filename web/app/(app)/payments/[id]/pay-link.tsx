@@ -25,7 +25,7 @@ export async function PayLink({
 	const qr = await renderLinkQrSvg(url)
 
 	return (
-		<div className="flex items-start gap-4 py-3">
+		<div className="flex flex-col gap-4 py-3 sm:flex-row sm:items-start">
 			{qr ? (
 				<div
 					className="w-28 shrink-0 overflow-hidden rounded-tile border-2 border-ink bg-paper-50 [&_svg]:h-auto [&_svg]:w-full"

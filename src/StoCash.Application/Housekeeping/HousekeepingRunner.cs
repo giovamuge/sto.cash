@@ -7,7 +7,7 @@ namespace StoCash.Application.Housekeeping;
 /// <summary>
 /// The things that would otherwise grow for ever, tidied once per run: requests
 /// nobody paid in time are marked Expired, and the sessions, sign-in attempts
-/// and verification links that ran out are removed.
+/// verification links and reset links that ran out are removed.
 ///
 /// Like every recurring job it does its work once and returns; when it runs
 /// is the operating system's business (the worker's timer), never this
@@ -19,6 +19,7 @@ public sealed class HousekeepingRunner(
 	UserSessionStore sessions,
 	OAuthAuthorizationStateStore signInAttempts,
 	EmailVerificationTokenStore verifications,
+	PasswordResetTokenStore resets,
 	TimeProvider timeProvider,
 	ILogger<HousekeepingRunner> logger
 )
@@ -33,16 +34,19 @@ public sealed class HousekeepingRunner(
 			await payments.ExpireOverdueAsync(cancellationToken),
 			await sessions.DeleteExpiredAsync(now, cancellationToken),
 			await signInAttempts.DeleteExpiredAsync(now, cancellationToken),
-			await verifications.DeleteExpiredAsync(now, cancellationToken)
+			await verifications.DeleteExpiredAsync(now, cancellationToken),
+			await resets.DeleteExpiredAsync(now, cancellationToken)
 		);
 
 		logger.LogInformation(
 			"Housekeeping: {Expired} request(s) marked expired; removed {Sessions} session(s), "
-				+ "{Attempts} sign-in attempt(s), {Links} verification link(s)",
+				+ "{Attempts} sign-in attempt(s), {Links} verification link(s), "
+				+ "{Resets} reset link(s)",
 			outcome.PaymentsExpired,
 			outcome.SessionsRemoved,
 			outcome.SignInAttemptsRemoved,
-			outcome.VerificationLinksRemoved
+			outcome.VerificationLinksRemoved,
+			outcome.ResetLinksRemoved
 		);
 
 		return outcome;

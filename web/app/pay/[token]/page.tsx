@@ -66,7 +66,9 @@ export default async function PayPage({
 				<Avatar name={holder} size="lg" />
 				<div>
 					{holder ? (
-						<div className="text-title font-bold">{holder}</div>
+						<div className="text-title font-bold">
+							{holder}
+						</div>
 					) : null}
 					<div className="text-meta text-ink-600">
 						{t("asksYouFor")}

@@ -4,7 +4,13 @@ import { isProfilePath } from "@/lib/app-routes"
 import { SESSION_COOKIE, SESSION_EXPIRED } from "@/lib/session"
 
 /** Reachable by someone who is signing in and has no session yet. */
-const AUTH_ROUTES = ["/signin", "/signup", "/verify-email"]
+const AUTH_ROUTES = [
+	"/signin",
+	"/signup",
+	"/verify-email",
+	"/forgot-password",
+	"/reset-password",
+]
 
 /**
  * Reachable by someone who will never have a session at all.
@@ -99,7 +105,9 @@ export function proxy(request: NextRequest) {
 		signedIn &&
 		isAuthRoute &&
 		!repudiated &&
-		!matches(pathname, ["/verify-email"])
+		// A reset link is opened from an email, on whatever device it lands:
+		// one still holding a session must reach it too.
+		!matches(pathname, ["/verify-email", "/reset-password"])
 	) {
 		const url = request.nextUrl.clone()
 		url.pathname = "/"

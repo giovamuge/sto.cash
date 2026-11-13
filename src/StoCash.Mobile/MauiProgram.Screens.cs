@@ -12,7 +12,8 @@ public static partial class MauiProgram
 	{
 		services.AddScoped(s => new SignInScreen(
 			s.GetRequiredService<SignInViewModel>(),
-			s.GetRequiredService<Func<RegisterScreen>>()
+			s.GetRequiredService<Func<RegisterScreen>>(),
+			s.GetRequiredService<PublicLinks>()
 		));
 
 		services.AddScoped(s => new RegisterScreen(s.GetRequiredService<RegisterViewModel>()));

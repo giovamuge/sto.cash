@@ -5,5 +5,6 @@ public sealed record HousekeepingOutcome(
 	int PaymentsExpired,
 	int SessionsRemoved,
 	int SignInAttemptsRemoved,
-	int VerificationLinksRemoved
+	int VerificationLinksRemoved,
+	int ResetLinksRemoved
 );

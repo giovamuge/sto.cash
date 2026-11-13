@@ -23,7 +23,8 @@ export async function CollectionPanel({
 	const t = await getTranslations("collection")
 	const notices = await pending
 	const payable =
-		payment.status === "Pending" || payment.status === "NeedsReview"
+		payment.status === "Pending" ||
+		payment.status === "NeedsReview"
 
 	if (!payable && notices?.length === 0 && !payment.dueDate) {
 		return null
@@ -38,7 +39,10 @@ export async function CollectionPanel({
 							{t("dueDate")}
 						</span>
 						<strong>
-							<DateTime value={payment.dueDate} style="long" />
+							<DateTime
+								value={payment.dueDate}
+								style="long"
+							/>
 						</strong>
 					</p>
 				) : null}
@@ -54,7 +58,9 @@ export async function CollectionPanel({
 
 				<p className="text-ink-700">
 					{payment.remindersEnabled && payment.payerEmail
-						? t("remindersOn", { email: payment.payerEmail })
+						? t("remindersOn", {
+								email: payment.payerEmail,
+							})
 						: t("remindersOff")}
 				</p>
 
@@ -63,7 +69,9 @@ export async function CollectionPanel({
 				) : notices.length > 0 ? (
 					<ol className="flex flex-col gap-1.5 border-l-2 border-ink pl-3">
 						{notices.map((notice) => (
-							<li key={`${notice.kind}-${notice.sentAt}`}>
+							<li
+								key={`${notice.kind}-${notice.sentAt}`}
+							>
 								<span className="font-bold">
 									{t(`kind.${notice.kind}`)}
 								</span>{" "}

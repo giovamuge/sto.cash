@@ -21,6 +21,8 @@ public static partial class AuthEndpoints
 		group
 			.MapPost("/resend-verification", ResendVerificationAsync)
 			.RequireRateLimiting(RateLimitPolicy);
+		group.MapPost("/forgot-password", ForgotPasswordAsync).RequireRateLimiting(RateLimitPolicy);
+		group.MapPost("/reset-password", ResetPasswordAsync).RequireRateLimiting(RateLimitPolicy);
 
 		group.MapPost("/sign-out", SignOutAsync).RequireAuthorization();
 		group.MapPost("/sign-out-everywhere", SignOutEverywhereAsync).RequireAuthorization();

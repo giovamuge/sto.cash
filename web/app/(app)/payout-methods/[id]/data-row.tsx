@@ -21,7 +21,9 @@ export function DataRow({
 }) {
 	return (
 		<div className="flex items-center gap-3 border-t-1.5 border-paper-300 py-2.5">
-			<span className="w-28 shrink-0 text-meta text-ink-600">{label}</span>
+			<span className="w-28 shrink-0 text-meta text-ink-600">
+				{label}
+			</span>
 			<span
 				className={cn(
 					"min-w-0 flex-1 truncate text-meta font-semibold",

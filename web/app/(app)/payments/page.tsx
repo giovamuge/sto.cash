@@ -25,7 +25,9 @@ export default async function PaymentsPage({
 	const t = await getTranslations("payments")
 	const { status, cursor } = await searchParams
 
-	const active = FILTERS.includes(status as (typeof FILTERS)[number])
+	const active = FILTERS.includes(
+		status as (typeof FILTERS)[number],
+	)
 		? (status as PaymentStatus)
 		: undefined
 
@@ -50,7 +52,9 @@ export default async function PaymentsPage({
 			/>
 
 			<PageBody>
-				{toReview > 0 ? <ReviewBanner count={toReview} /> : null}
+				{toReview > 0 ? (
+					<ReviewBanner count={toReview} />
+				) : null}
 
 				<Panel labelledBy="requests-title">
 					<PaymentStats summary={summary} />
@@ -61,7 +65,10 @@ export default async function PaymentsPage({
 						>
 							{t("ledgerTitle")}
 						</h2>
-						<StatusFilter active={active} summary={summary} />
+						<StatusFilter
+							active={active}
+							summary={summary}
+						/>
 					</div>
 					<Ledger
 						payments={page.items}
