@@ -7,7 +7,7 @@ import type { FormState } from "@/lib/form"
 import { ApiError } from "@/lib/api/client"
 import * as auth from "@/lib/api/auth"
 import { safeRedirectPath } from "@/lib/safe-redirect"
-import { startSession } from "@/lib/session"
+import { endSession, startSession } from "@/lib/session"
 
 /**
  * Server Actions for the credential flows.
@@ -95,6 +95,78 @@ export async function signUpAction(
 	}
 
 	redirect("/verify-email")
+}
+
+const forgotSchema = z.object({
+	email: z.string().trim().min(1).email(),
+})
+
+const resetSchema = z.object({
+	token: z.string().min(1),
+	password: z.string().min(8),
+})
+
+/**
+ * Asks for a reset link. Lands on the same "check your inbox" screen whether
+ * or not the address has an account: the API will not say, and neither does
+ * this.
+ */
+export async function forgotPasswordAction(
+	_previous: FormState,
+	formData: FormData,
+): Promise<FormState> {
+	const parsed = forgotSchema.safeParse({
+		email: formData.get("email"),
+	})
+
+	if (!parsed.success) {
+		return { error: "common.genericError" }
+	}
+
+	try {
+		await auth.forgotPassword(parsed.data.email)
+	} catch {
+		return { error: "common.genericError" }
+	}
+
+	redirect("/forgot-password?sent=1")
+}
+
+/**
+ * Chooses the new password. The reset ends every session of the account, so
+ * the cookie this browser may still hold is dropped with them and the owner
+ * signs in with the password they just chose.
+ */
+export async function resetPasswordAction(
+	_previous: FormState,
+	formData: FormData,
+): Promise<FormState> {
+	const parsed = resetSchema.safeParse({
+		token: formData.get("token"),
+		password: formData.get("password"),
+	})
+
+	if (!parsed.success) {
+		return { error: "auth.signUp.passwordTooWeak" }
+	}
+
+	try {
+		await auth.resetPassword(parsed.data)
+	} catch (error) {
+		if (
+			error instanceof ApiError &&
+			error.code === "password_too_weak"
+		) {
+			return { error: "auth.signUp.passwordTooWeak" }
+		}
+		if (error instanceof ApiError && error.status === 400) {
+			return { error: "auth.resetPassword.invalid" }
+		}
+		return { error: "common.genericError" }
+	}
+
+	await endSession()
+	redirect("/signin?reset=1")
 }
 
 /**

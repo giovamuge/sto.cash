@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 
 import { AuthForm } from "@/app/(auth)/auth-form"
@@ -12,10 +13,14 @@ import { availableProviders } from "@/lib/api/auth"
 export default async function SignInPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ next?: string; deleted?: string }>
+	searchParams: Promise<{
+		next?: string
+		deleted?: string
+		reset?: string
+	}>
 }) {
 	const t = await getTranslations("auth.signIn")
-	const { next, deleted } = await searchParams
+	const { next, deleted, reset } = await searchParams
 
 	// A provider that is not configured is absent from this list, so the UI
 	// only ever offers buttons that will actually work.
@@ -30,6 +35,15 @@ export default async function SignInPage({
 					className="rounded-tile border-2 border-ink bg-paper-200 p-3 text-body"
 				>
 					{t("accountDeleted")}
+				</p>
+			) : null}
+
+			{reset ? (
+				<p
+					role="status"
+					className="rounded-tile border-2 border-ink bg-paper-200 p-3 text-body"
+				>
+					{t("passwordReset")}
 				</p>
 			) : null}
 
@@ -57,6 +71,13 @@ export default async function SignInPage({
 					placeholder="••••••••"
 				/>
 			</AuthForm>
+
+			<Link
+				href="/forgot-password"
+				className="text-center text-meta font-semibold text-ink-600 hover:text-ink"
+			>
+				{t("forgotPassword")}
+			</Link>
 
 			<ProviderButtons providers={providers} />
 		</Card>

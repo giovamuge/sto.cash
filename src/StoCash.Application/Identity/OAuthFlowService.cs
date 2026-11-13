@@ -17,6 +17,7 @@ public sealed class OAuthFlowService(
 	ExternalAuthProviderRegistry registry,
 	OAuthAuthorizationStateStore states,
 	ExternalSignInService signInService,
+	AccountDeletionService accounts,
 	TimeProvider timeProvider,
 	IOptions<OAuthOptions> options
 )
@@ -81,9 +82,28 @@ public sealed class OAuthFlowService(
 			cancellationToken
 		);
 
-		return identity is null
-			? ExternalSignInOutcome.Failed(ExternalSignInResult.ProviderRejected)
-			: await signInService.SignInAsync(identity.Value, pending.ReturnUrl, cancellationToken);
+		if (identity is null)
+		{
+			return ExternalSignInOutcome.Failed(ExternalSignInResult.ProviderRejected);
+		}
+
+		// An account opened on this address by someone who never proved it
+		// goes, whole, before its proven owner signs in: nothing a stranger
+		// set up — password, keys, mailboxes — may be waiting inside.
+		var unproven = await signInService.FindUnprovenHolderAsync(
+			identity.Value,
+			cancellationToken
+		);
+		if (unproven is { } squatted)
+		{
+			await accounts.DeleteAsync(squatted, cancellationToken);
+		}
+
+		return await signInService.SignInAsync(
+			identity.Value,
+			pending.ReturnUrl,
+			cancellationToken
+		);
 	}
 
 	/// <summary>

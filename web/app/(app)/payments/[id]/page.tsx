@@ -60,8 +60,13 @@ export default async function PaymentPage({
 	const account = (await accounts).find(
 		(candidate) => candidate.id === payment.payoutAccountId,
 	)
-	const amount = formatMoney(format, payment.amount, payment.currency)
-	const title = payment.payerName ?? payment.description ?? t("unnamed")
+	const amount = formatMoney(
+		format,
+		payment.amount,
+		payment.currency,
+	)
+	const title =
+		payment.payerName ?? payment.description ?? t("unnamed")
 	const pending = payment.status === "Pending"
 	const review = payment.status === "NeedsReview"
 
@@ -86,7 +91,10 @@ export default async function PaymentPage({
 					</p>
 				) : null}
 
-				<Panel srTitle={t("detailTitle")} className="px-5 pb-3.5 pt-5">
+				<Panel
+					srTitle={t("detailTitle")}
+					className="px-5 pb-3.5 pt-5"
+				>
 					<div className="flex flex-wrap items-end justify-between gap-2.5">
 						<div>
 							<p className="text-display-xl font-bold leading-tight tracking-display tabular-nums">
@@ -95,7 +103,9 @@ export default async function PaymentPage({
 							<p className="mt-1.5 flex items-center gap-2 text-body">
 								<PaymentStatusBadge
 									status={payment.status}
-									label={t(`statusLabel.${payment.status}`)}
+									label={t(
+										`statusLabel.${payment.status}`,
+									)}
 								/>
 								<span className="text-ink-600">
 									· {title}
@@ -103,7 +113,10 @@ export default async function PaymentPage({
 							</p>
 						</div>
 						{review ? (
-							<ReviewActions id={payment.id} name={title} />
+							<ReviewActions
+								id={payment.id}
+								name={title}
+							/>
 						) : null}
 					</div>
 					{review ? (
@@ -114,14 +127,19 @@ export default async function PaymentPage({
 
 					<div className="mt-4.5 grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-x-8 border-t-2 border-ink pt-1.5">
 						<div>
-							<Facts payment={payment} account={account} />
+							<Facts
+								payment={payment}
+								account={account}
+							/>
 							{pending ? (
 								<div className="-ml-1 mt-3">
 									<ConfirmSubmit
 										action={markPaidAction}
 										fields={{ id: payment.id }}
 										label={t("markPaidManual")}
-										confirm={collection("markPaidConfirm")}
+										confirm={collection(
+											"markPaidConfirm",
+										)}
 										keep={collection("keep")}
 									/>
 								</div>
@@ -133,19 +151,37 @@ export default async function PaymentPage({
 							) : null}
 						</div>
 						{pending ? (
-							<PayLink
-								url={publicUrl(`/pay/${payment.token}`)}
-								previewHref={`/pay/${payment.token}`}
-								subject={share("requestSubject", { amount })}
-								message={
-									payment.description
-										? share("requestMessageFor", {
-												amount,
-												description: payment.description,
-											})
-										: share("requestMessage", { amount })
-								}
-							/>
+							// What a request waiting to be paid is for: on
+							// a phone, where the two columns stack, the
+							// link comes before the facts about it.
+							<div className="order-first sm:order-none">
+								<PayLink
+									url={publicUrl(
+										`/pay/${payment.token}`,
+									)}
+									previewHref={`/pay/${payment.token}`}
+									subject={share("requestSubject", {
+										amount,
+									})}
+									message={
+										payment.description
+											? share(
+													"requestMessageFor",
+													{
+														amount,
+														description:
+															payment.description,
+													},
+												)
+											: share(
+													"requestMessage",
+													{
+														amount,
+													},
+												)
+									}
+								/>
+							</div>
 						) : null}
 					</div>
 

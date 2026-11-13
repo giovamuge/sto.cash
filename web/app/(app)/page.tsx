@@ -31,18 +31,31 @@ const LATEST = 10
 export default async function HomePage() {
 	const t = await getTranslations("home")
 
-	const [user, page, accounts, summary, mailboxes, sources, profile] =
-		await Promise.all([
-			me(),
-			listPayments({ limit: LATEST }),
-			listPayoutAccounts(),
-			getSummary().catch(() => null),
-			listConnectedMailboxes().catch(() => undefined),
-			listNotificationSources().catch(() => undefined),
-			getProfile().catch(() => undefined),
-		])
+	const [
+		user,
+		page,
+		accounts,
+		summary,
+		mailboxes,
+		sources,
+		profile,
+	] = await Promise.all([
+		me(),
+		listPayments({ limit: LATEST }),
+		listPayoutAccounts(),
+		getSummary().catch(() => null),
+		listConnectedMailboxes().catch(() => undefined),
+		listNotificationSources().catch(() => undefined),
+		getProfile().catch(() => undefined),
+	])
 
-	const todo = todoOf({ user, accounts, mailboxes, sources, profile })
+	const todo = todoOf({
+		user,
+		accounts,
+		mailboxes,
+		sources,
+		profile,
+	})
 	const toReview = summary?.needingReview ?? 0
 	const firstName = user.displayName?.trim().split(/\s+/)[0]
 
@@ -63,7 +76,9 @@ export default async function HomePage() {
 			/>
 
 			<PageBody>
-				{todo.missing.length > 0 ? <Checklist todo={todo} /> : null}
+				{todo.missing.length > 0 ? (
+					<Checklist todo={todo} />
+				) : null}
 
 				<Accounts
 					accounts={accounts}
@@ -72,10 +87,14 @@ export default async function HomePage() {
 				/>
 
 				{profile?.isPublished ? (
-					<PersonalLink url={publicUrl(`/${profile.slug}`)} />
+					<PersonalLink
+						url={publicUrl(`/${profile.slug}`)}
+					/>
 				) : null}
 
-				{toReview > 0 ? <ReviewBanner count={toReview} /> : null}
+				{toReview > 0 ? (
+					<ReviewBanner count={toReview} />
+				) : null}
 
 				<Panel labelledBy="requests-title">
 					<div className="flex flex-wrap items-center justify-between gap-2.5 py-3">
@@ -85,11 +104,17 @@ export default async function HomePage() {
 						>
 							{t("requestsTitle")}
 						</h2>
-						<Link href="/payments" className={textActionClasses}>
+						<Link
+							href="/payments"
+							className={textActionClasses}
+						>
 							{t("seeAllRequests")} ›
 						</Link>
 					</div>
-					<Ledger payments={page.items} accounts={accounts} />
+					<Ledger
+						payments={page.items}
+						accounts={accounts}
+					/>
 				</Panel>
 			</PageBody>
 		</>

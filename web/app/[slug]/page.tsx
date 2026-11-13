@@ -57,7 +57,10 @@ export default async function ProfilePage({
 		<PublicCard
 			aside={
 				<span className="font-mono text-meta font-semibold text-ink-600">
-					{publicUrl(`/${slug}`).replace(/^https?:\/\//, "")}
+					{publicUrl(`/${slug}`).replace(
+						/^https?:\/\//,
+						"",
+					)}
 				</span>
 			}
 			footer={t("footer", {

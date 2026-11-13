@@ -54,7 +54,11 @@ export function AuthForm({
 	}, [])
 
 	return (
-		<form ref={form} action={formAction} className="flex flex-col gap-3.5">
+		<form
+			ref={form}
+			action={formAction}
+			className="flex flex-col gap-3.5"
+		>
 			{children}
 			<FormError messageKey={state.error} />
 			<SubmitButton size="lg" className="w-full">

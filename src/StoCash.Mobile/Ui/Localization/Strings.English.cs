@@ -31,6 +31,7 @@ internal static partial class Strings
 		[AuthSignUp] = "Create account",
 		[AuthHaveAccount] = "Already have an account? Sign in",
 		[AuthNoAccount] = "No account yet? Sign up",
+		[AuthForgotPassword] = "Forgot your password?",
 		[AuthEmailTaken] = "That address is already registered.",
 		[AuthPasswordTooShort] = "The password needs at least 8 characters.",
 		[AuthDisplayName] = "name (optional)",

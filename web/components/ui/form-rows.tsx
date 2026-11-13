@@ -85,7 +85,9 @@ export function FormRow({
 				{...(htmlFor ? { htmlFor } : {})}
 				className={cn(
 					"text-meta text-ink-600",
-					wide ? "min-w-0 flex-1 basis-60" : "sm:flex-[0_0_150px]",
+					wide
+						? "min-w-0 flex-1 basis-60"
+						: "sm:flex-[0_0_150px]",
 				)}
 			>
 				{label}

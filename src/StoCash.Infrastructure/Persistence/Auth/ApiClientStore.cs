@@ -88,6 +88,29 @@ public sealed class ApiClientStore(SqliteConnectionFactory connections)
 		await command.ExecuteNonQueryAsync(cancellationToken);
 	}
 
+	/// <summary>
+	/// Ends every key an account holds, in one statement: what a password
+	/// reset needs, since whoever had the old password could have minted one.
+	/// </summary>
+	public async Task<int> RevokeAllForOwnerAsync(
+		Guid ownerUserId,
+		DateTimeOffset now,
+		CancellationToken cancellationToken = default
+	)
+	{
+		await using var connection = await connections.OpenAsync(cancellationToken);
+		await using var command = connection.CreateCommand();
+
+		command.CommandText = """
+			UPDATE ApiClients SET RevokedAt = $revokedAt
+			WHERE OwnerUserId = $ownerUserId AND RevokedAt IS NULL;
+			""";
+		command.Parameters.AddWithValue("$ownerUserId", SqliteValues.FromGuid(ownerUserId));
+		command.Parameters.AddWithValue("$revokedAt", SqliteValues.FromTimestamp(now));
+
+		return await command.ExecuteNonQueryAsync(cancellationToken);
+	}
+
 	private static void AddParameters(SqliteCommand command, ApiClient client)
 	{
 		command.Parameters.AddWithValue("$id", SqliteValues.FromGuid(client.Id));

@@ -31,6 +31,7 @@ internal static partial class Strings
 	public const string AuthSignUp = "auth.signUp";
 	public const string AuthHaveAccount = "auth.haveAccount";
 	public const string AuthNoAccount = "auth.noAccount";
+	public const string AuthForgotPassword = "auth.forgotPassword";
 	public const string AuthEmailTaken = "auth.emailTaken";
 	public const string AuthPasswordTooShort = "auth.passwordTooShort";
 	public const string AuthDisplayName = "auth.displayName";
@@ -112,6 +113,7 @@ internal static partial class Strings
 		[AuthSignUp] = "Crea account",
 		[AuthHaveAccount] = "Hai già un account? Entra",
 		[AuthNoAccount] = "Non hai un account? Registrati",
+		[AuthForgotPassword] = "Password dimenticata?",
 		[AuthEmailTaken] = "Questo indirizzo è già registrato.",
 		[AuthPasswordTooShort] = "La password deve avere almeno 8 caratteri.",
 		[AuthDisplayName] = "nome (facoltativo)",

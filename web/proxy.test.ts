@@ -78,12 +78,15 @@ describe("signed out", () => {
 		expect(destination(pathname)).toBeNull()
 	})
 
-	it.each(["/signin", "/signup", "/verify-email"])(
-		"lets a visitor reach %s",
-		(pathname) => {
-			expect(destination(pathname)).toBeNull()
-		},
-	)
+	it.each([
+		"/signin",
+		"/signup",
+		"/verify-email",
+		"/forgot-password",
+		"/reset-password",
+	])("lets a visitor reach %s", (pathname) => {
+		expect(destination(pathname)).toBeNull()
+	})
 
 	it("remembers where the visitor was headed", () => {
 		const location = proxy(request("/banks")).headers.get(
@@ -103,7 +106,7 @@ describe("signed in", () => {
 		},
 	)
 
-	it.each(["/signin", "/signup"])(
+	it.each(["/signin", "/signup", "/forgot-password"])(
 		"sends %s back to the app",
 		(pathname) => {
 			expect(destination(pathname, true)).toBe("/")
@@ -113,6 +116,11 @@ describe("signed in", () => {
 	// Verifying an address is something a signed-in user does.
 	it("still allows verify-email", () => {
 		expect(destination("/verify-email", true)).toBeNull()
+	})
+
+	// The emailed link may land on a device that still holds a session.
+	it("still allows reset-password", () => {
+		expect(destination("/reset-password", true)).toBeNull()
 	})
 })
 

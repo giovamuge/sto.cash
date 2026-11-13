@@ -10,11 +10,12 @@ function noop() {
 }
 
 /**
- * The ways a payment link leaves the console. Copying is the loud one (honey,
- * hard shadow); the rest are the design's underlined text links. The phone's
- * share sheet is offered only where the browser has one, which is known after
- * hydration — rendering a button that does nothing on desktop would be worse
- * than rendering it late.
+ * The ways a payment link leaves the console. One of them is loud (honey,
+ * hard shadow): the phone's share sheet where the browser has one — that is
+ * how a link is sent from a phone — and copying everywhere else. The rest are
+ * the design's underlined text links. Whether there is a share sheet is known
+ * only after hydration — rendering a button that does nothing on desktop
+ * would be worse than rendering it late.
  */
 export function PayLinkActions({
 	url,
@@ -39,34 +40,39 @@ export function PayLinkActions({
 }) {
 	const canShare = useSyncExternalStore(
 		noop,
-		() => typeof navigator !== "undefined" && "share" in navigator,
+		() =>
+			typeof navigator !== "undefined" && "share" in navigator,
 		() => false,
 	)
 	const text = `${message} ${url}`
 
 	return (
 		<div className="flex flex-wrap items-center gap-x-3.5 gap-y-2">
-			<CopyButton
-				value={url}
-				label={labels.copy}
-				copiedLabel={labels.copied}
-				variant="cta"
-				size="sm"
-			/>
 			{canShare ? (
 				<Button
 					type="button"
-					variant="ghost"
+					variant="cta"
 					size="sm"
 					onClick={() =>
 						navigator
-							.share({ title: subject, text: message, url })
+							.share({
+								title: subject,
+								text: message,
+								url,
+							})
 							.catch(() => undefined)
 					}
 				>
 					{labels.share}
 				</Button>
 			) : null}
+			<CopyButton
+				value={url}
+				label={labels.copy}
+				copiedLabel={labels.copied}
+				variant={canShare ? "ghost" : "cta"}
+				size="sm"
+			/>
 			<ButtonLink
 				href={`https://wa.me/?text=${encodeURIComponent(text)}`}
 				target="_blank"

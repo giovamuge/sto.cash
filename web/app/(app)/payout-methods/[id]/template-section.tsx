@@ -4,12 +4,17 @@ import { getTranslations } from "next-intl/server"
 import { deleteTemplateAction } from "@/app/(app)/payout-methods/[id]/actions"
 import { SubmitButton } from "@/components/submit-button"
 import { TemplateForm } from "@/app/(app)/payout-methods/[id]/template-form"
+import { Disclosure } from "@/components/ui/disclosure"
 import type { ExtractionTemplate } from "@/lib/api/types"
 
 /**
  * Notification formats for one sender. A bank sends structurally different
  * messages — an instant transfer does not look like a SEPA one — and each
  * template teaches the parser one of those shapes.
+ *
+ * Almost nobody needs one — the parser reads most notifications unaided — so
+ * the section stays closed until its owner opens it, and arrives open only
+ * when it already holds a format.
  */
 export async function TemplateSection({
 	sourceId,
@@ -22,8 +27,20 @@ export async function TemplateSection({
 	const common = await getTranslations("common")
 
 	return (
-		<div className="mt-5.5 border-t-2 border-ink pt-5.5">
-			<h2 className="text-title font-bold">{t("title")}</h2>
+		<Disclosure
+			className="mt-5.5 border-t-2 border-ink pt-2.5"
+			open={templates.length > 0}
+			title={
+				<span>
+					<h2 className="text-title font-bold">
+						{t("title")}
+					</h2>
+					<span className="block text-meta font-normal text-ink-600">
+						{t("when")}
+					</span>
+				</span>
+			}
+		>
 			<p className="mt-0.5 max-w-[62ch] text-meta text-ink-600">
 				{t("hint")}
 			</p>
@@ -71,6 +88,6 @@ export async function TemplateSection({
 			)}
 
 			<TemplateForm sourceId={sourceId} />
-		</div>
+		</Disclosure>
 	)
 }

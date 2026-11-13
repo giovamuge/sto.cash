@@ -5,11 +5,7 @@ import { revalidatePath } from "next/cache"
  * action says what it did and not which pages happen to display the result.
  */
 export type ViewArea =
-	| "payments"
-	| "accounts"
-	| "mailboxes"
-	| "profile"
-	| "settings"
+	"payments" | "accounts" | "mailboxes" | "profile" | "settings"
 
 type View = { path: string; type?: "page" | "layout" }
 

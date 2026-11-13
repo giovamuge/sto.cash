@@ -1,5 +1,7 @@
 import { getTranslations } from "next-intl/server"
 
+import { Disclosure } from "@/components/ui/disclosure"
+
 const TIERS = ["token", "iban", "window", "review"] as const
 
 /**
@@ -11,14 +13,7 @@ export async function HowWeMatch() {
 	const t = await getTranslations("payments.review.precedence")
 
 	return (
-		<details className="group">
-			<summary className="flex cursor-pointer items-center justify-between py-3 text-body font-bold">
-				{t("title")}
-				<span aria-hidden="true">
-					<span className="group-open:hidden">▾</span>
-					<span className="hidden group-open:inline">▴</span>
-				</span>
-			</summary>
+		<Disclosure title={t("title")}>
 			<ol className="mb-2.5 flex list-decimal flex-col gap-1.5 pl-5 text-meta">
 				{TIERS.map((tier) => (
 					<li key={tier}>
@@ -27,6 +22,6 @@ export async function HowWeMatch() {
 					</li>
 				))}
 			</ol>
-		</details>
+		</Disclosure>
 	)
 }

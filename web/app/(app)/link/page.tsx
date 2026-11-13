@@ -90,9 +90,14 @@ export default async function LinkPage({
 				) : (
 					<Section className="px-5 pb-4.5">
 						{profile ? (
-							<FormGroup first title={t("profileTitle")}>
+							<FormGroup
+								first
+								title={t("profileTitle")}
+							>
 								<AvatarField
-									hasAvatar={Boolean(profile.hasAvatar)}
+									hasAvatar={Boolean(
+										profile.hasAvatar,
+									)}
 									name={profile.displayName}
 								/>
 								<FormRow label={t("state")}>

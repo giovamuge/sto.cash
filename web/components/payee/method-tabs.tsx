@@ -38,7 +38,8 @@ export function MethodTabs({ tabs }: { tabs: readonly MethodTab[] }) {
 							onClick={() => setSelected(tab.id)}
 							className={pillClasses({
 								selected: tab.id === selected,
-								className: "min-h-11 flex-1 px-4 py-0",
+								className:
+									"min-h-11 flex-1 px-4 py-0",
 							})}
 						>
 							{tab.label}

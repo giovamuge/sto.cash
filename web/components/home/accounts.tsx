@@ -35,7 +35,10 @@ export async function Accounts({
 	return (
 		<section aria-labelledby="accounts-title">
 			<div className="flex flex-wrap items-baseline justify-between gap-2.5 pb-3">
-				<h2 id="accounts-title" className="text-title font-bold">
+				<h2
+					id="accounts-title"
+					className="text-title font-bold"
+				>
 					{t("accountsTitle")}
 				</h2>
 				{accounts.length > 0 ? (
@@ -58,13 +61,19 @@ export async function Accounts({
 				))}
 				{hidden > 0 ? (
 					<li className="flex">
-						<Link href="/payout-methods" className={tileClasses}>
+						<Link
+							href="/payout-methods"
+							className={tileClasses}
+						>
 							{t("accountsMore", { count: hidden })}
 						</Link>
 					</li>
 				) : null}
 				<li className="flex">
-					<Link href="/payout-methods/new" className={tileClasses}>
+					<Link
+						href="/payout-methods/new"
+						className={tileClasses}
+					>
 						+ {t("addAccount")}
 					</Link>
 				</li>

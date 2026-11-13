@@ -27,7 +27,8 @@ function useIsActive() {
 	return (link: NavLink) =>
 		[link.href, ...(link.also ?? [])].some(
 			// Home is "/": "//" never prefixes a path, so it is current only there.
-			(href) => pathname === href || pathname.startsWith(`${href}/`),
+			(href) =>
+				pathname === href || pathname.startsWith(`${href}/`),
 		)
 }
 
@@ -77,13 +78,20 @@ export function SidebarNav({
 						)}
 					>
 						<span className="relative flex h-7 w-7 shrink-0">
-							<NavIcon name={link.icon} className="h-7 w-7" />
+							<NavIcon
+								name={link.icon}
+								className="h-7 w-7"
+							/>
 							{alerting ? (
 								<Dot className="hidden [[data-sidebar=closed]_&]:block" />
 							) : null}
 						</span>
-						<span className="nav-label flex-1">{link.label}</span>
-						{alerting ? <Count value={link.badge ?? 0} /> : null}
+						<span className="nav-label flex-1">
+							{link.label}
+						</span>
+						{alerting ? (
+							<Count value={link.badge ?? 0} />
+						) : null}
 						<span aria-hidden="true" className="nav-tip">
 							{link.label}
 						</span>
@@ -112,40 +120,39 @@ export function BottomNav({
 			aria-label={label}
 			className="fixed inset-x-3 bottom-3 z-40 mb-[env(safe-area-inset-bottom)] flex gap-1 rounded-tabbar border-2 border-ink bg-paper-50 p-1.5 nav:hidden"
 		>
-			{links
-				.map((link) => {
-					const active = isActive(link)
+			{links.map((link) => {
+				const active = isActive(link)
 
-					return (
-						<Link
-							key={link.href}
-							href={link.href}
-							aria-current={active ? "page" : undefined}
-							className={cn(
-								"flex flex-auto flex-col items-center gap-0.5 rounded-tile px-1 py-1.5 text-xs no-underline hover:text-ink",
-								active
-									? "bg-nav-on font-bold"
-									: "font-medium",
-							)}
-						>
-							<span className="relative flex">
-								<NavIcon
-									name={link.icon}
-									className="h-6.5 w-6.5"
-								/>
-								{link.badge ? <Dot /> : null}
+				return (
+					<Link
+						key={link.href}
+						href={link.href}
+						aria-current={active ? "page" : undefined}
+						className={cn(
+							"flex flex-auto flex-col items-center gap-0.5 rounded-tile px-1 py-1.5 text-xs no-underline hover:text-ink",
+							active
+								? "bg-nav-on font-bold"
+								: "font-medium",
+						)}
+					>
+						<span className="relative flex">
+							<NavIcon
+								name={link.icon}
+								className="h-6.5 w-6.5"
+							/>
+							{link.badge ? <Dot /> : null}
+						</span>
+						<span className="whitespace-nowrap">
+							{link.label}
+						</span>
+						{link.badge ? (
+							<span className="sr-only">
+								{link.badge}
 							</span>
-							<span className="whitespace-nowrap">
-								{link.label}
-							</span>
-							{link.badge ? (
-								<span className="sr-only">
-									{link.badge}
-								</span>
-							) : null}
-						</Link>
-					)
-				})}
+						) : null}
+					</Link>
+				)
+			})}
 		</nav>
 	)
 }

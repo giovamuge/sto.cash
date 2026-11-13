@@ -29,7 +29,9 @@ export function AccountOptions({
 
 	return (
 		<fieldset>
-			<legend className="micro-label mb-1">{t("account")}</legend>
+			<legend className="micro-label mb-1">
+				{t("account")}
+			</legend>
 			{accounts.map((account) => (
 				<label
 					key={account.id}

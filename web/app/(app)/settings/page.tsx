@@ -61,15 +61,15 @@ export default async function SettingsPage() {
 
 	return (
 		<>
-			<PageHeader
-				eyebrow={t("eyebrow")}
-				title={t("title")}
-			/>
+			<PageHeader eyebrow={t("eyebrow")} title={t("title")} />
 
 			<PageBody width="narrow">
 				<Section className="px-5 pb-4.5">
 					<FormGroup first title={t("profile")}>
-						<FormRow label={t("displayName")} htmlFor="displayName">
+						<FormRow
+							label={t("displayName")}
+							htmlFor="displayName"
+						>
 							<input
 								id="displayName"
 								name="displayName"
@@ -97,7 +97,10 @@ export default async function SettingsPage() {
 							</StatusLabel>
 						</FormRow>
 
-						<FormRow label={t("personalLink")} className="py-2.5">
+						<FormRow
+							label={t("personalLink")}
+							className="py-2.5"
+						>
 							{link ? (
 								<>
 									<span className="min-w-0 flex-1 basis-40 break-all font-mono text-meta font-bold">
@@ -111,7 +114,11 @@ export default async function SettingsPage() {
 										copiedLabel={common("copied")}
 										accessibleLabel={common(
 											"copyNamed",
-											{ name: t("personalLink") },
+											{
+												name: t(
+													"personalLink",
+												),
+											},
 										)}
 									/>
 								</>
@@ -156,7 +163,11 @@ export default async function SettingsPage() {
 									copiedLabel={common("copied")}
 									accessibleLabel={common(
 										"copyNamed",
-										{ name: t("forwardingAddress") },
+										{
+											name: t(
+												"forwardingAddress",
+											),
+										},
 									)}
 								/>
 							</FormRow>
@@ -177,17 +188,22 @@ export default async function SettingsPage() {
 								name="defaultCallbackUrl"
 								form={PROFILE_FORM}
 								type="url"
-								defaultValue={user.defaultCallbackUrl ?? ""}
-								placeholder={t("callbackPlaceholder", {
-									token: "{token}",
-								})}
+								defaultValue={
+									user.defaultCallbackUrl ?? ""
+								}
+								placeholder={t(
+									"callbackPlaceholder",
+									{
+										token: "{token}",
+									},
+								)}
 								autoComplete="off"
 								spellCheck={false}
 								aria-describedby="callback-hint"
 								className={`${rowInputClasses} font-mono text-meta sm:text-meta`}
 							/>
 						</FormRow>
-						<FormNote className="py-2" >
+						<FormNote className="py-2">
 							<span id="callback-hint">
 								{t("callbackUrlHint")}{" "}
 								{t("callbackPlaceholders")}{" "}
@@ -238,7 +254,9 @@ export default async function SettingsPage() {
 										{t("apiKeys.revoked")}
 									</StatusLabel>
 								) : (
-									<ActionForm action={revokeApiKeyAction}>
+									<ActionForm
+										action={revokeApiKeyAction}
+									>
 										<input
 											type="hidden"
 											name="id"
@@ -247,10 +265,15 @@ export default async function SettingsPage() {
 										<SubmitButton
 											variant="ghost"
 											size="xs"
-											aria-label={common("named", {
-												label: t("apiKeys.revoke"),
-												name: key.name,
-											})}
+											aria-label={common(
+												"named",
+												{
+													label: t(
+														"apiKeys.revoke",
+													),
+													name: key.name,
+												},
+											)}
 											className="h-auto px-0 text-ember no-underline hover:text-ember-600"
 										>
 											{t("apiKeys.revoke")}

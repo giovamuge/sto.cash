@@ -4,7 +4,7 @@ import { SubmitButton } from "@/components/submit-button"
 import { AuthTitle } from "@/app/(auth)/auth-title"
 import { ButtonLink } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { verifyEmail } from "@/lib/api/auth"
+import { me, verifyEmail } from "@/lib/api/auth"
 import { resendVerificationAction } from "@/app/(auth)/actions"
 
 /**
@@ -31,9 +31,27 @@ export default async function VerifyEmailPage({
 		)
 	}
 
+	// Whose inbox to look in: known only to someone signed in, which is who
+	// lands here after signing up.
+	const email =
+		outcome === "pending"
+			? await me().then(
+					(user) => user.email,
+					() => null,
+				)
+			: null
+
 	return (
 		<Card className="flex w-full max-w-[400px] flex-col gap-3.5 px-6 py-6.5">
-			<AuthTitle title={t("title")} subtitle={t(outcome)} />
+			<AuthTitle
+				title={t("title")}
+				subtitle={
+					email ? t("pendingTo", { email }) : t(outcome)
+				}
+			/>
+			{outcome === "pending" ? (
+				<p className="text-meta text-ink-600">{t("spam")}</p>
+			) : null}
 			{resent && outcome === "pending" ? (
 				<p role="status" className="text-body font-bold">
 					{t("resent")}
@@ -45,15 +63,27 @@ export default async function VerifyEmailPage({
 					{t("continue")} →
 				</ButtonLink>
 			) : (
-				<form action={resendVerificationAction}>
-					<SubmitButton
-						variant="outline"
-						size="lg"
-						className="w-full"
-					>
-						{t("resend")}
-					</SubmitButton>
-				</form>
+				<>
+					<form action={resendVerificationAction}>
+						<SubmitButton
+							variant="outline"
+							size="lg"
+							className="w-full"
+						>
+							{t("resend")}
+						</SubmitButton>
+					</form>
+					{email ? (
+						<ButtonLink
+							href="/"
+							variant="ghost"
+							size="sm"
+							className="self-center"
+						>
+							{t("later")} →
+						</ButtonLink>
+					) : null}
+				</>
 			)}
 		</Card>
 	)

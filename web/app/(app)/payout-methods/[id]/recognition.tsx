@@ -39,7 +39,9 @@ export async function Recognition({
 	const t = await getTranslations("account.detection")
 	const status = source ? bankStatus(source, mailbox) : null
 	const sender = source
-		? [source.senderPattern, ...source.contentKeywords].join(" + ")
+		? [source.senderPattern, ...source.contentKeywords].join(
+				" + ",
+			)
 		: ""
 
 	return (
@@ -52,7 +54,11 @@ export async function Recognition({
 			{source && status ? (
 				<>
 					<Link
-						href={mailbox ? `/inbox/${mailbox.id}` : "/inbox"}
+						href={
+							mailbox
+								? `/inbox/${mailbox.id}`
+								: "/inbox"
+						}
 						className="-mx-1.5 mt-2 flex items-center gap-3 rounded-row border-t-1.5 border-paper-300 px-1.5 py-3 no-underline hover:bg-paper-150"
 					>
 						<span className="min-w-0 flex-1">
@@ -79,7 +85,9 @@ export async function Recognition({
 					</p>
 					{sharedWith.length > 0 ? (
 						<p className="mt-2 text-meta text-ink-600">
-							{t("shared", { accounts: sharedWith.join(", ") })}
+							{t("shared", {
+								accounts: sharedWith.join(", "),
+							})}
 						</p>
 					) : null}
 					<div className="flex flex-wrap items-center gap-x-4.5 gap-y-2.5 pt-3.5">
@@ -121,7 +129,9 @@ export async function Recognition({
 								id: bank.id,
 								label: bank.name,
 							}))}
-							suggestedBank={suggestCatalogBank(account)}
+							suggestedBank={suggestCatalogBank(
+								account,
+							)}
 						/>
 					) : (
 						<ButtonLink

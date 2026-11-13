@@ -41,16 +41,12 @@ vi.mock("@/lib/api/profile", () => ({
 	checkSlug: vi.fn(),
 }))
 
-const { updateProfileAction } = await import(
-	"@/app/(app)/settings/profile-actions"
-)
+const { updateProfileAction } =
+	await import("@/app/(app)/settings/profile-actions")
 const { unlockAction } = await import("@/app/[slug]/actions")
-const { createPaymentAction } = await import(
-	"@/app/(app)/payments/actions"
-)
-const { saveProfileAction } = await import(
-	"@/app/(app)/link/actions"
-)
+const { createPaymentAction } =
+	await import("@/app/(app)/payments/actions")
+const { saveProfileAction } = await import("@/app/(app)/link/actions")
 
 function form(fields: Record<string, string | string[]>) {
 	const data = new FormData()
@@ -98,7 +94,8 @@ describe("updateProfileAction", () => {
 		const result = await updateProfileAction(
 			{},
 			form({
-				defaultCallbackUrl: "https://example.com/hook/{token}",
+				defaultCallbackUrl:
+					"https://example.com/hook/{token}",
 			}),
 		)
 		expect(result.saved).toBe(true)

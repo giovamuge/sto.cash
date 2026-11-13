@@ -10,7 +10,13 @@ import { useTranslations } from "next-intl"
  */
 export function AuthHeaderLink() {
 	const t = useTranslations("auth.frame")
-	const signUp = usePathname() === "/signup"
+	const pathname = usePathname()
+	const signUp = pathname === "/signup"
+
+	// Confirming an address is done by someone who already has an account.
+	if (pathname === "/verify-email") {
+		return null
+	}
 
 	return (
 		<span className="text-meta text-ink-600">

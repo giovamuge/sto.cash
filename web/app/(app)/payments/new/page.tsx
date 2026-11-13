@@ -34,14 +34,14 @@ export default async function NewRequestPage({
 
 			<PageBody width="form">
 				{accounts.length === 0 ? (
-					<Section
-						title={t("firstAccount")}
-					>
+					<Section title={t("firstAccount")}>
 						<p className="px-4 pt-3 text-meta text-ink-600">
 							{t("needAccount")}
 						</p>
 						<QuickAdd
-							defaultHolder={user.displayName ?? undefined}
+							defaultHolder={
+								user.displayName ?? undefined
+							}
 						/>
 					</Section>
 				) : (

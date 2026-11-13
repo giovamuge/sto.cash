@@ -47,7 +47,9 @@ export async function Checklist({ todo }: { todo: Todo }) {
 							key={item.id}
 							className="grid grid-cols-[34px_minmax(0,1fr)_auto] items-center gap-3 border-t-1.5 border-paper-300 py-2.5"
 						>
-							<RowIcon tone={mark.tone}>{mark.glyph}</RowIcon>
+							<RowIcon tone={mark.tone}>
+								{mark.glyph}
+							</RowIcon>
 							<div className="min-w-0">
 								<div className="text-lead font-bold">
 									{t(`todo.${item.id}.title`, {
@@ -75,13 +77,16 @@ export async function Checklist({ todo }: { todo: Todo }) {
 									›
 								</Link>
 							) : (
-								<form action={resendVerificationAction}>
+								<form
+									action={resendVerificationAction}
+								>
 									<SubmitButton
 										variant="ghost"
 										size="xs"
 										className="text-meta"
 									>
-										{t("todo.verifyEmail.action")} ›
+										{t("todo.verifyEmail.action")}{" "}
+										›
 									</SubmitButton>
 								</form>
 							)}

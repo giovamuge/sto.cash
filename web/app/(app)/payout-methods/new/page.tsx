@@ -21,7 +21,9 @@ export default async function NewAccountPage() {
 			/>
 
 			<PageBody width="form">
-				<NewAccount defaultHolder={user.displayName ?? undefined} />
+				<NewAccount
+					defaultHolder={user.displayName ?? undefined}
+				/>
 			</PageBody>
 		</>
 	)

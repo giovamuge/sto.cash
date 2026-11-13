@@ -21,7 +21,10 @@ export function TemplateForm({ sourceId }: { sourceId: string }) {
 	)
 
 	return (
-		<form action={action} className="space-y-3 border-t-1.5 border-paper-300 pt-3.5">
+		<form
+			action={action}
+			className="space-y-3 border-t-1.5 border-paper-300 pt-3.5"
+		>
 			<input type="hidden" name="sourceId" value={sourceId} />
 
 			<Field label={t("name")} htmlFor="template-name">

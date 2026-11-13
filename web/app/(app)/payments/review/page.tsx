@@ -67,11 +67,12 @@ export default async function ReviewPage({
 									payment.payerName ??
 									payment.description ??
 									t("unnamed")
-								const account = payment.payoutAccountId
-									? accountName.get(
-											payment.payoutAccountId,
-										)
-									: undefined
+								const account =
+									payment.payoutAccountId
+										? accountName.get(
+												payment.payoutAccountId,
+											)
+										: undefined
 								return (
 									<li
 										key={payment.id}
@@ -94,7 +95,9 @@ export default async function ReviewPage({
 												</span>
 												<span className="text-meta text-ink-600">
 													<span className="font-mono">
-														{payment.token}
+														{
+															payment.token
+														}
 													</span>
 													{[
 														account,
@@ -105,7 +108,9 @@ export default async function ReviewPage({
 															),
 														}),
 													]
-														.filter(Boolean)
+														.filter(
+															Boolean,
+														)
 														.map(
 															(part) =>
 																` · ${part}`,
