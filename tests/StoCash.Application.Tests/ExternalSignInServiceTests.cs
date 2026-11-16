@@ -76,16 +76,50 @@ public class ExternalSignInServiceTests : IAsyncLifetime
 	}
 
 	[Fact]
-	public async Task A_verified_address_claims_the_account_that_already_holds_it()
+	public async Task A_verified_address_claims_the_proven_account_that_already_holds_it()
 	{
 		var existing = User.Register("anna@example.com", "Anna", "hash", Now);
+		existing.TryVerifyEmail("anna@example.com", Now);
 		await _users.AddAsync(existing);
 
 		var outcome = await _sut.SignInAsync(Identity(emailVerified: true), null);
 
 		Assert.Equal(ExternalSignInResult.Success, outcome.Result);
 		Assert.Equal(existing.Id, outcome.User!.Id);
-		Assert.True(outcome.User.IsEmailVerified);
+	}
+
+	/// <summary>
+	/// Pre-hijacking: a stranger registers Anna's address with their own
+	/// password and waits. When Anna arrives through Google she must not be
+	/// joined to it — its password and sessions would still be the stranger's.
+	/// The flow removes such an account first; reached without that, the
+	/// sign-in is refused rather than linked.
+	/// </summary>
+	[Fact]
+	public async Task An_account_nobody_proved_is_never_adopted()
+	{
+		var squatted = User.Register("anna@example.com", "Mallory", "hash", Now);
+		await _users.AddAsync(squatted);
+
+		Assert.Equal(squatted.Id, await _sut.FindUnprovenHolderAsync(Identity()));
+
+		var outcome = await _sut.SignInAsync(Identity(), null);
+
+		Assert.Equal(ExternalSignInResult.UnprovenAccountCollision, outcome.Result);
+		Assert.Null(outcome.SessionToken);
+		Assert.Null(await _logins.FindAsync(AuthProvider.Google, "google-1"));
+	}
+
+	[Fact]
+	public async Task A_guest_or_a_proven_account_is_not_an_unproven_holder()
+	{
+		await _users.AddAsync(User.Guest("guest@example.com", Now));
+		var proven = User.Register("anna@example.com", "Anna", "hash", Now);
+		proven.TryVerifyEmail("anna@example.com", Now);
+		await _users.AddAsync(proven);
+
+		Assert.Null(await _sut.FindUnprovenHolderAsync(Identity(email: "guest@example.com")));
+		Assert.Null(await _sut.FindUnprovenHolderAsync(Identity()));
 	}
 
 	/// <summary>

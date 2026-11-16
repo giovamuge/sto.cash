@@ -31,10 +31,7 @@ export async function StatusFilter({
 	const t = await getTranslations("payments")
 
 	return (
-		<nav
-			aria-label={t("filterLabel")}
-			className={SEGMENT_TRACK}
-		>
+		<nav aria-label={t("filterLabel")} className={SEGMENT_TRACK}>
 			{FILTERS.map((filter) => {
 				const selected =
 					filter === "all" ? !active : filter === active

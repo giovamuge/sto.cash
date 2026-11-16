@@ -73,6 +73,30 @@ export function resendVerification(email: string) {
 	})
 }
 
+/**
+ * Always accepted, whether or not the address has an account — the same
+ * silence as resendVerification, for the same reason.
+ */
+export function forgotPassword(email: string) {
+	return apiFetch<void>("/auth/forgot-password", {
+		method: "POST",
+		body: { email },
+		anonymous: true,
+	})
+}
+
+/** Chooses the new password with the emailed token; ends every session. */
+export function resetPassword(input: {
+	token: string
+	password: string
+}) {
+	return apiFetch<void>("/auth/reset-password", {
+		method: "POST",
+		body: input,
+		anonymous: true,
+	})
+}
+
 export function verifyEmail(token: string) {
 	return apiFetch<{ status: string; message: string }>(
 		`/auth/verify-email?token=${encodeURIComponent(token)}`,

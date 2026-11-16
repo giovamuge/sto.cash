@@ -18,5 +18,6 @@ public static partial class AuthSchema
 		new SqlMigration("20260812_0003_AddDefaultCallbackUrl", AddDefaultCallbackUrl),
 		new SqlMigration("20260904_0004_AddWebhookSecret", AddWebhookSecret),
 		new SqlMigration("20260930_0005_AddOAuthPurpose", AddOAuthPurpose),
+		new SqlMigration("20261113_0006_CreatePasswordResetTokens", CreatePasswordResetTokens),
 	];
 }

@@ -45,6 +45,8 @@ public static class ProfileSlug
 			"terms",
 			"u",
 			"verify-email",
+			"forgot-password",
+			"reset-password",
 			"www",
 		],
 		StringComparer.Ordinal

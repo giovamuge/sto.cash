@@ -10,10 +10,7 @@ import {
 import { CopyButton } from "@/components/copy-button"
 import { SubmitButton } from "@/components/submit-button"
 import { FormError } from "@/components/ui/field"
-import {
-	FormRow,
-	rowInputClasses,
-} from "@/components/ui/form-rows"
+import { FormRow, rowInputClasses } from "@/components/ui/form-rows"
 
 /** Name a key and create it; the secret is shown once, right under the list. */
 export function ApiKeyForm() {

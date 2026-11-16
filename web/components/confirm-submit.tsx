@@ -1,7 +1,10 @@
 "use client"
 
 import { useId, useRef, useState } from "react"
-import { useRowAction, type RowAction } from "@/components/action-form"
+import {
+	useRowAction,
+	type RowAction,
+} from "@/components/action-form"
 import { SubmitButton } from "@/components/submit-button"
 import { FormError } from "@/components/ui/field"
 

@@ -46,7 +46,11 @@ export function PasscodeField({
 						: t("passcode.openHint")
 				}
 			>
-				<input type="hidden" name="passcodeMode" value={mode} />
+				<input
+					type="hidden"
+					name="passcodeMode"
+					value={mode}
+				/>
 				<div
 					role="group"
 					aria-label={t("passcode.title")}
@@ -71,7 +75,10 @@ export function PasscodeField({
 			</FormRow>
 
 			{mode === "set" ? (
-				<FormRow label={t("passcode.label")} htmlFor="passcode">
+				<FormRow
+					label={t("passcode.label")}
+					htmlFor="passcode"
+				>
 					<input
 						id="passcode"
 						name="passcode"

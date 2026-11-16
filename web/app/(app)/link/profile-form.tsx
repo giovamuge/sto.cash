@@ -152,7 +152,9 @@ export function ProfileForm({
 									type="checkbox"
 									name="isPublished"
 									value="on"
-									defaultChecked={profile.isPublished}
+									defaultChecked={
+										profile.isPublished
+									}
 									className="h-5 w-5 accent-ink"
 								/>
 								{t("published")}
@@ -170,7 +172,9 @@ export function ProfileForm({
 			>
 				<FormGroup title={t("row.access")}>
 					<PasscodeField
-						hasPasscode={profile?.requiresPasscode ?? false}
+						hasPasscode={
+							profile?.requiresPasscode ?? false
+						}
 					/>
 				</FormGroup>
 			</StepPanel>

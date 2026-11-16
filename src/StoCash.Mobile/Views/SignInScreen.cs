@@ -18,7 +18,11 @@ namespace StoCash.Mobile.Views;
 /// the number of elements on a page" rule in .NET MAUI's performance guidance
 /// almost word for word. The form itself is one grid — see Forms.Page.
 /// </summary>
-internal sealed class SignInScreen(SignInViewModel model, Func<RegisterScreen> register) : Screen
+internal sealed class SignInScreen(
+	SignInViewModel model,
+	Func<RegisterScreen> register,
+	Func<ForgotPasswordScreen> forgotPassword
+) : Screen
 {
 	protected override View Build()
 	{
@@ -71,6 +75,12 @@ internal sealed class SignInScreen(SignInViewModel model, Func<RegisterScreen> r
 		);
 		signUp.HorizontalOptions = LayoutOptions.Center;
 
+		var forgot = Buttons.Plain(
+			Strings.Get(Strings.AuthForgotPassword),
+			new Command(async () => await Nav.PushAsync(this, Chrome.Detail(forgotPassword())))
+		);
+		forgot.HorizontalOptions = LayoutOptions.Center;
+
 		var cta = Buttons.Cta($"{Strings.Get(Strings.AuthSignIn)}", model.SubmitCommand);
 
 		var page = Forms.Page(
@@ -81,6 +91,7 @@ internal sealed class SignInScreen(SignInViewModel model, Func<RegisterScreen> r
 			Inputs.Reveal(password),
 			error,
 			cta,
+			forgot,
 			signUp
 		);
 

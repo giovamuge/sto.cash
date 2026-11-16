@@ -23,7 +23,10 @@ export function Panel({
 	return (
 		<section
 			aria-labelledby={srTitle ? titleId : labelledBy}
-			className={cn("section-shell px-4.5 pb-2 pt-1.5", className)}
+			className={cn(
+				"section-shell px-4.5 pb-2 pt-1.5",
+				className,
+			)}
 		>
 			{srTitle ? (
 				<h2 id={titleId} className="sr-only">

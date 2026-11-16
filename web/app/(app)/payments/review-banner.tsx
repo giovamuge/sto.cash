@@ -34,7 +34,12 @@ export async function ReviewBanner({ count }: { count: number }) {
 					strokeWidth="4.5"
 					strokeLinecap="round"
 				/>
-				<circle cx="24" cy="34" r="2.8" className="fill-paper-50" />
+				<circle
+					cx="24"
+					cy="34"
+					r="2.8"
+					className="fill-paper-50"
+				/>
 			</svg>
 			<span className="min-w-0 flex-1">
 				<span className="block text-lead font-bold">

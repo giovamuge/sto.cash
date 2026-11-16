@@ -100,7 +100,9 @@ export function DueDateField({
 				type="date"
 				min={today}
 				value={dueDate}
-				onChange={(event) => onDueDateChange(event.target.value)}
+				onChange={(event) =>
+					onDueDateChange(event.target.value)
+				}
 			/>
 		</Field>
 	)

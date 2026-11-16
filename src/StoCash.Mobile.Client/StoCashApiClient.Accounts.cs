@@ -38,6 +38,28 @@ public sealed partial class StoCashApiClient
 			.ConfigureAwait(false);
 	}
 
+	/// <summary>
+	/// Asks for a reset link. Accepted whether or not the address has an
+	/// account — the API will not say — so there is nothing to read back.
+	/// </summary>
+	public async Task ForgotPasswordAsync(
+		string email,
+		CancellationToken cancellationToken = default
+	)
+	{
+		using var response = await SendAsync(
+				HttpMethod.Post,
+				"/auth/forgot-password",
+				JsonContent.Create(
+					new ForgotPasswordRequest(email),
+					StoCashJsonContext.Default.ForgotPasswordRequest
+				),
+				authenticated: false,
+				cancellationToken
+			)
+			.ConfigureAwait(false);
+	}
+
 	public async Task<UserResponse> MeAsync(CancellationToken cancellationToken = default)
 	{
 		var response = await SendAsync(HttpMethod.Get, "/auth/me", null, true, cancellationToken)

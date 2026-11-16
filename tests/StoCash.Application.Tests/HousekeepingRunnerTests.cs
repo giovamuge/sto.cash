@@ -26,7 +26,7 @@ public sealed class HousekeepingRunnerTests : IAsyncLifetime
 
 		var outcome = await Runner().RunOnceAsync();
 
-		Assert.Equal(new HousekeepingOutcome(1, 1, 1, 1), outcome);
+		Assert.Equal(new HousekeepingOutcome(1, 1, 1, 1, 1), outcome);
 	}
 
 	[Fact]
@@ -37,7 +37,7 @@ public sealed class HousekeepingRunnerTests : IAsyncLifetime
 
 		var outcome = await Runner().RunOnceAsync();
 
-		Assert.Equal(new HousekeepingOutcome(0, 0, 0, 0), outcome);
+		Assert.Equal(new HousekeepingOutcome(0, 0, 0, 0, 0), outcome);
 	}
 
 	private async Task SeedAsync()
@@ -78,6 +78,13 @@ public sealed class HousekeepingRunnerTests : IAsyncLifetime
 				.Verification
 		);
 
+		await new PasswordResetTokenStore(_auth.Connections).AddAsync(
+			PasswordResetToken.Issue(owner.Id, Now.AddHours(-3), TimeSpan.FromHours(1)).Reset
+		);
+		await new PasswordResetTokenStore(_auth.Connections).AddAsync(
+			PasswordResetToken.Issue(owner.Id, Now, TimeSpan.FromHours(1)).Reset
+		);
+
 		_database.Context.Payments.Add(
 			Payment.Create(
 				owner.Id,
@@ -100,6 +107,7 @@ public sealed class HousekeepingRunnerTests : IAsyncLifetime
 			new UserSessionStore(_auth.Connections),
 			new OAuthAuthorizationStateStore(_auth.Connections),
 			new EmailVerificationTokenStore(_auth.Connections),
+			new PasswordResetTokenStore(_auth.Connections),
 			_time,
 			NullLogger<HousekeepingRunner>.Instance
 		);

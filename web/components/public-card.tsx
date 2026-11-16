@@ -38,7 +38,11 @@ export async function PublicCard({
 
 			<footer className="flex flex-wrap justify-between gap-x-4 gap-y-1.5 border-t-2 border-ink bg-paper-250 px-5 py-3.5 text-xs text-ink-700">
 				<p className="max-w-[60ch] text-pretty">{footer}</p>
-				<p>{t("copyright", { year: new Date().getFullYear() })}</p>
+				<p>
+					{t("copyright", {
+						year: new Date().getFullYear(),
+					})}
+				</p>
 			</footer>
 		</div>
 	)

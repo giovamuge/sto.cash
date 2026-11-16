@@ -83,6 +83,8 @@ public static class ApplicationServiceCollectionExtensions
 
 		services.AddScoped<VerificationLinkSender>();
 		services.AddScoped<EmailVerificationService>();
+		services.AddScoped<PasswordResetLinkSender>();
+		services.AddScoped<PasswordResetService>();
 		services.AddScoped<UserProfileService>();
 		services.AddScoped<UserRegistrationService>();
 		services.AddScoped<UserSignInService>();

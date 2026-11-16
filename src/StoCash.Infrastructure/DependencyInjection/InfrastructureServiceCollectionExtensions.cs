@@ -32,6 +32,7 @@ public static class InfrastructureServiceCollectionExtensions
 		services.AddScoped<UserSessionStore>();
 		services.AddScoped<ApiClientStore>();
 		services.AddScoped<EmailVerificationTokenStore>();
+		services.AddScoped<PasswordResetTokenStore>();
 		services.AddScoped<OAuthAuthorizationStateStore>();
 
 		// How far each watched folder has been read; scoped because it touches the DbContext.

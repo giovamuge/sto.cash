@@ -89,4 +89,20 @@ public class SignInTests
 			StubHttp.Client(handler).SignInAsync("demo@sto.cash", "demo12345678")
 		);
 	}
+
+	/// <summary>
+	/// Asking for a reset link: the address as the API reads it, and — like
+	/// sign-in — never a session the phone may still be holding.
+	/// </summary>
+	[Fact]
+	public async Task ForgotPassword_SendsTheAddressWithoutASession()
+	{
+		var handler = new StubHttp(HttpStatusCode.Accepted);
+
+		await StubHttp.Client(handler, token: "st_old").ForgotPasswordAsync("demo@sto.cash");
+
+		Assert.Equal("/auth/forgot-password", handler.LastRequest!.RequestUri!.AbsolutePath);
+		Assert.Equal("{\"email\":\"demo@sto.cash\"}", handler.LastBody);
+		Assert.Null(handler.LastRequest.Headers.Authorization);
+	}
 }

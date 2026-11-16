@@ -26,9 +26,7 @@ export async function ProviderButtons({
 		<div className="flex flex-col gap-3.5">
 			<div className="flex items-center gap-2.5 text-xs text-ink-600">
 				<span className="h-1.5 flex-1 border-t-1.5 border-paper-300" />
-				<span>
-					{t("divider")}
-				</span>
+				<span>{t("divider")}</span>
 				<span className="h-1.5 flex-1 border-t-1.5 border-paper-300" />
 			</div>
 

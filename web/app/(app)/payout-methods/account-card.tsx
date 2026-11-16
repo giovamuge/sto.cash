@@ -81,7 +81,9 @@ export async function AccountCard({
 					/>
 					{t(`detection.short.${detection ?? "off"}`)}
 				</span>
-				{account.isDefault ? <span>★ {t("default")}</span> : null}
+				{account.isDefault ? (
+					<span>★ {t("default")}</span>
+				) : null}
 			</div>
 		</Link>
 	)

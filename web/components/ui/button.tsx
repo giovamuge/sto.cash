@@ -41,7 +41,14 @@ const buttonVariants = cva(
 		compoundVariants: [
 			// Small buttons travel 3px, not 4px.
 			{
-				variant: ["cta", "share", "honey", "outline", "success", "danger"],
+				variant: [
+					"cta",
+					"share",
+					"honey",
+					"outline",
+					"success",
+					"danger",
+				],
 				size: ["sm", "xs"],
 				className: "shadow-hard-sm [--press:3px]",
 			},

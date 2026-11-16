@@ -2,7 +2,10 @@
 
 import { useState } from "react"
 
-import { SIDEBAR_CLOSED, SIDEBAR_COOKIE } from "@/app/(app)/sidebar-state"
+import {
+	SIDEBAR_CLOSED,
+	SIDEBAR_COOKIE,
+} from "@/app/(app)/sidebar-state"
 
 const YEAR_SECONDS = 365 * 24 * 60 * 60
 
@@ -53,7 +56,9 @@ export function SidebarToggle({
 				{open ? "«" : "»"}
 			</span>
 			<span className="nav-label">{collapseLabel}</span>
-			<span aria-hidden="true" className="nav-tip">{label}</span>
+			<span aria-hidden="true" className="nav-tip">
+				{label}
+			</span>
 		</button>
 	)
 }

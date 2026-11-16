@@ -1,4 +1,3 @@
-using StoCash.Mobile.Ui;
 using StoCash.Mobile.Ui.Components;
 using StoCash.Mobile.Ui.Localization;
 using StoCash.Mobile.Ui.Navigation;
@@ -52,7 +51,6 @@ internal sealed partial class ConnectScreen
 					: Notices.Info(Strings.Web("connect.forward.waiting"))
 			);
 			step.Children.Add(Declaration(Strings.Web("connect.forward.alreadyConfirmed")));
-			step.Children.Add(Inbox());
 			return step;
 		}
 
@@ -70,15 +68,16 @@ internal sealed partial class ConnectScreen
 			)
 		);
 		step.Children.Add(Declaration(Strings.Web("connect.forward.done")));
-		step.Children.Add(Inbox());
 		return step;
 	}
 
 	/// <summary>
 	/// Going on is the owner's word that Google's confirmation is done: nothing
 	/// on sto.cash's side can see it. So what it declares, and whose the
-	/// responsibility is, are said before the button — the primary one, since it
-	/// is the way forward.
+	/// responsibility is, are said before the button — in one sentence, as on
+	/// the console — and in full under it for whoever wants the whole wording.
+	/// Google's message is shown above the moment it arrives; everything else
+	/// the address received is in Mail, not in the way here.
 	/// </summary>
 	private View Declaration(string label) =>
 		new VerticalStackLayout
@@ -86,13 +85,14 @@ internal sealed partial class ConnectScreen
 			Spacing = 12,
 			Children =
 			{
+				Typography.Footnote(Strings.Web("connect.forward.declare.short")),
+				Buttons.Cta($"{label} →", Confirmed()),
 				Rows.Group(
 					Strings.Web("connect.forward.declare.title"),
 					Strings.Web("connect.forward.provenLater"),
 					Rows.Row(Strings.Web("connect.forward.declare.what")),
 					Rows.Row(Strings.Web("connect.forward.declare.responsibility"))
 				),
-				Buttons.Cta($"{label} →", Confirmed()),
 			},
 		};
 

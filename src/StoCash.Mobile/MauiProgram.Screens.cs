@@ -12,7 +12,11 @@ public static partial class MauiProgram
 	{
 		services.AddScoped(s => new SignInScreen(
 			s.GetRequiredService<SignInViewModel>(),
-			s.GetRequiredService<Func<RegisterScreen>>()
+			s.GetRequiredService<Func<RegisterScreen>>(),
+			s.GetRequiredService<Func<ForgotPasswordScreen>>()
+		));
+		services.AddTransient(s => new ForgotPasswordScreen(
+			s.GetRequiredService<ForgotPasswordViewModel>()
 		));
 
 		services.AddScoped(s => new RegisterScreen(s.GetRequiredService<RegisterViewModel>()));

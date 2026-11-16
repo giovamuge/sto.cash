@@ -235,7 +235,9 @@ async function readError(
 						? payload.title
 						: null,
 			code:
-				typeof payload?.code === "string" ? payload.code : null,
+				typeof payload?.code === "string"
+					? payload.code
+					: null,
 		}
 	} catch {
 		return { detail: null, code: null }
