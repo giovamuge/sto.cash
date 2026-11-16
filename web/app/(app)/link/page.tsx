@@ -5,8 +5,9 @@ import { AvatarField } from "@/app/(app)/link/avatar-field"
 import { ProfileForm } from "@/app/(app)/link/profile-form"
 import { QuickAdd } from "@/app/(app)/payout-methods/quick-add"
 import { SharePanel } from "@/components/share/share-panel"
-import { Badge } from "@/components/ui/badge"
+import { StatusLabel } from "@/components/ui/badge"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
+import { FormGroup, FormRow } from "@/components/ui/form-rows"
 import { Section } from "@/components/ui/section"
 import { SectionSkeleton } from "@/components/ui/skeleton"
 import { FormSuccess } from "@/components/ui/field"
@@ -29,6 +30,7 @@ export default async function LinkPage({
 }) {
 	const t = await getTranslations("link")
 	const share = await getTranslations("share")
+	const nav = await getTranslations("nav")
 	const [profile, accounts, user, { saved }] = await Promise.all([
 		getProfile(),
 		listPayoutAccounts(),
@@ -39,8 +41,14 @@ export default async function LinkPage({
 
 	return (
 		<>
-			<PageHeader title={t("title")} subtitle={t("subtitle")} />
-			<PageBody>
+			<PageHeader
+				title={t("title")}
+				back={{
+					href: "/settings",
+					label: nav("settings"),
+				}}
+			/>
+			<PageBody width="narrow">
 				{saved ? (
 					<FormSuccess>✓ {t("saved")}</FormSuccess>
 				) : null}
@@ -65,17 +73,14 @@ export default async function LinkPage({
 							/>
 						</Suspense>
 					) : (
-						<p className="rounded-tile border-2 border-ink bg-paper-200 px-3 py-2 text-xs font-bold">
+						<p className="rounded-tile border-2 border-dashed border-paper-400 bg-paper-150 px-3 py-2 text-meta font-bold">
 							{t("hiddenNotice")}
 						</p>
 					)
 				) : null}
 
 				{accounts.length === 0 ? (
-					<Section
-						title={t("firstAccount").toUpperCase()}
-						tone="action"
-					>
+					<Section title={t("firstAccount")} tone="action">
 						<QuickAdd
 							defaultHolder={
 								user.displayName ?? undefined
@@ -83,34 +88,38 @@ export default async function LinkPage({
 						/>
 					</Section>
 				) : (
-					<>
+					<Section className="px-5 pb-4.5">
 						{profile ? (
-							<AvatarField
-								hasAvatar={Boolean(profile.hasAvatar)}
-								name={profile.displayName}
-							/>
-						) : null}
-						{profile ? (
-							<div className="flex flex-wrap gap-2">
-								<Badge
-									className={
-										profile.isPublished
-											? "bg-moss text-paper-50"
-											: "bg-ink text-paper-100"
-									}
-								>
-									{(profile.isPublished
-										? t("status.published")
-										: t("status.hidden")
-									).toUpperCase()}
-								</Badge>
-								<Badge className="bg-paper-50 text-ink">
-									{(profile.requiresPasscode
-										? t("status.protected")
-										: t("status.open")
-									).toUpperCase()}
-								</Badge>
-							</div>
+							<FormGroup first title={t("profileTitle")}>
+								<AvatarField
+									hasAvatar={Boolean(profile.hasAvatar)}
+									name={profile.displayName}
+								/>
+								<FormRow label={t("state")}>
+									<StatusLabel
+										tone={
+											profile.isPublished
+												? "paid"
+												: "closed"
+										}
+									>
+										{profile.isPublished
+											? t("status.published")
+											: t("status.hidden")}
+									</StatusLabel>
+									<StatusLabel
+										tone={
+											profile.requiresPasscode
+												? "pending"
+												: "closed"
+										}
+									>
+										{profile.requiresPasscode
+											? t("status.protected")
+											: t("status.open")}
+									</StatusLabel>
+								</FormRow>
+							</FormGroup>
 						) : null}
 						<ProfileForm
 							profile={profile}
@@ -131,9 +140,11 @@ export default async function LinkPage({
 								user.email.split("@")[0] ??
 								""
 							}
-							origin={publicUrl("/").slice(0, -1)}
+							host={publicUrl("/")
+								.replace(/^https?:\/\//, "")
+								.slice(0, -1)}
 						/>
-					</>
+					</Section>
 				)}
 			</PageBody>
 		</>

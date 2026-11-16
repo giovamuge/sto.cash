@@ -16,7 +16,7 @@ export function Card({
 	return (
 		<div
 			className={cn(
-				"rounded-section border-3 border-ink bg-paper-50 p-5",
+				"rounded-section border-2 border-ink bg-paper-50 p-5",
 				className,
 			)}
 			{...props}

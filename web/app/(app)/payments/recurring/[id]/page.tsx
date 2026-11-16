@@ -1,23 +1,19 @@
 import { notFound } from "next/navigation"
 import { getFormatter, getTranslations } from "next-intl/server"
-import { formatMoment, formatMoney } from "@/lib/format"
-import { Detail, SectionNote } from "@/components/ui/section-parts"
-import { SubmitButton } from "@/components/submit-button"
 
 import { changeScheduleAction } from "@/app/(app)/payments/actions"
+import { CheckMark } from "@/app/(app)/payments/check-mark"
 import { Ledger } from "@/app/(app)/payments/ledger"
+import { Panel } from "@/app/(app)/payments/panel"
 import { ScheduleStatusBadge } from "@/app/(app)/payments/recurring/schedule-status"
 import { ConfirmSubmit } from "@/components/confirm-submit"
-import { ButtonLink } from "@/components/ui/button"
+import { SubmitButton } from "@/components/submit-button"
+import { FormError } from "@/components/ui/field"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
-import { Section } from "@/components/ui/section"
-import { FormError, FormSuccess } from "@/components/ui/field"
 import { ApiError } from "@/lib/api/client"
 import { listPayoutAccounts } from "@/lib/api/payouts"
-import {
-	getSchedule,
-	listScheduleOccurrences,
-} from "@/lib/api/schedules"
+import { getSchedule, listScheduleOccurrences } from "@/lib/api/schedules"
+import { formatMoment, formatMoney } from "@/lib/format"
 
 /**
  * One recurring request: what it asks for, when next, and every instalment
@@ -52,46 +48,52 @@ export default async function SchedulePage({
 		throw error
 	})
 
-	const amount = formatMoney(
-		format,
-		schedule.amount,
-		schedule.currency,
-	)
-	const date = (value: string) =>
-		formatMoment(format, value, "long")
+	const amount = formatMoney(format, schedule.amount, schedule.currency)
+	const date = (value: string) => formatMoment(format, value, "long")
+	const title =
+		schedule.payerName ?? schedule.description ?? t("untitled")
+
+	const facts = [
+		{
+			key: "nextDue",
+			label: t("nextDue"),
+			value: schedule.nextDueDate ? date(schedule.nextDueDate) : "—",
+		},
+		{
+			key: "progress",
+			label: t("progress"),
+			value: schedule.occurrences
+				? t("ofTotal", {
+						done: schedule.generatedCount,
+						total: schedule.occurrences,
+					})
+				: t("openEnded", { done: schedule.generatedCount }),
+		},
+		{
+			key: "emails",
+			label: t("emails"),
+			value: schedule.payerEmail
+				? t("emailsTo", { email: schedule.payerEmail })
+				: t("emailsOff"),
+		},
+	]
 
 	return (
 		<>
 			<PageHeader
-				title={schedule.description ?? t("untitled")}
-				subtitle={[
-					amount,
-					t(`every.${schedule.frequency}`),
-					schedule.payerName,
-				]
-					.filter(Boolean)
-					.join(" · ")}
-				aside={
-					<ScheduleStatusBadge status={schedule.status} />
-				}
+				title={title}
+				back={{ href: "/payments/recurring", label: t("title") }}
 			/>
 			<PageBody>
-				<div>
-					<ButtonLink
-						href="/payments/recurring"
-						variant="outline"
-						size="sm"
-					>
-						← {t("title")}
-					</ButtonLink>
-				</div>
-
 				<FormError
 					messageKey={failed ? "common.genericError" : null}
 				/>
 				{created ? (
-					<FormSuccess>
-						✓{" "}
+					<p
+						role="status"
+						className="flex items-center gap-2.5 font-bold"
+					>
+						<CheckMark />
 						{occurrences.length > 0
 							? t("createdIssued")
 							: t("createdLater", {
@@ -100,79 +102,89 @@ export default async function SchedulePage({
 											schedule.firstDueDate,
 									),
 								})}
-					</FormSuccess>
+					</p>
 				) : null}
 
-				<Section title={t("plan").toUpperCase()}>
-					<dl className="grid gap-x-6 gap-y-3 p-4 sm:grid-cols-3">
-						<Detail label={t("nextDue")}>
-							{schedule.nextDueDate
-								? date(schedule.nextDueDate)
-								: "—"}
-						</Detail>
-						<Detail label={t("progress")}>
-							{schedule.occurrences
-								? t("ofTotal", {
-										done: schedule.generatedCount,
-										total: schedule.occurrences,
-									})
-								: t("openEnded", {
-										done: schedule.generatedCount,
-									})}
-						</Detail>
-						<Detail label={t("emails")}>
-							{schedule.payerEmail
-								? t("emailsTo", {
-										email: schedule.payerEmail,
-									})
-								: t("emailsOff")}
-						</Detail>
-					</dl>
-					{schedule.status === "Ended" ? null : (
-						<SectionNote
-							as="div"
-							inset
-							className="flex flex-wrap gap-2"
-						>
-							<form action={changeScheduleAction}>
-								<input
-									type="hidden"
-									name="id"
-									value={schedule.id}
+				<Panel srTitle={t("plan")} className="px-5 pb-3.5 pt-5">
+					<div className="flex flex-wrap items-end justify-between gap-2.5">
+						<div>
+							<p className="text-display-xl font-bold leading-tight tracking-display tabular-nums">
+								{amount}
+							</p>
+							<p className="mt-1.5 flex items-center gap-2 text-body">
+								<ScheduleStatusBadge status={schedule.status} />
+								<span className="text-ink-600">
+									· {t(`every.${schedule.frequency}`)}
+									{schedule.description && schedule.payerName
+										? ` · ${schedule.description}`
+										: ""}
+								</span>
+							</p>
+						</div>
+						{schedule.status === "Ended" ? null : (
+							<div className="flex flex-wrap items-center gap-2.5">
+								<form action={changeScheduleAction}>
+									<input
+										type="hidden"
+										name="id"
+										value={schedule.id}
+									/>
+									<input
+										type="hidden"
+										name="change"
+										value={
+											schedule.status === "Active"
+												? "pause"
+												: "resume"
+										}
+									/>
+									<SubmitButton variant="outline" size="sm">
+										{schedule.status === "Active"
+											? t("pause")
+											: t("resume")}
+									</SubmitButton>
+								</form>
+								<ConfirmSubmit
+									action={changeScheduleAction}
+									fields={{ id: schedule.id, change: "end" }}
+									label={t("end")}
+									confirm={t("endConfirm")}
+									keep={t("keep")}
 								/>
-								<input
-									type="hidden"
-									name="change"
-									value={
-										schedule.status === "Active"
-											? "pause"
-											: "resume"
-									}
-								/>
-								<SubmitButton
-									variant="outline"
-									size="sm"
-								>
-									{schedule.status === "Active"
-										? t("pause")
-										: t("resume")}
-								</SubmitButton>
-							</form>
-							<ConfirmSubmit
-								action={changeScheduleAction}
-								fields={{
-									id: schedule.id,
-									change: "end",
-								}}
-								label={t("end")}
-								confirm={t("endConfirm")}
-								keep={t("keep")}
-							/>
-						</SectionNote>
-					)}
-				</Section>
+							</div>
+						)}
+					</div>
 
-				<Ledger payments={occurrences} accounts={accounts} />
+					<dl className="mt-4.5 border-t-2 border-ink pt-1.5">
+						{facts.map((fact) => (
+							<div
+								key={fact.key}
+								className="flex items-center gap-3 border-b-1.5 border-paper-300 py-2.5"
+							>
+								<dt className="w-24 shrink-0 text-meta text-ink-600">
+									{fact.label}
+								</dt>
+								<dd className="min-w-0 flex-1 text-meta font-semibold">
+									{fact.value}
+								</dd>
+							</div>
+						))}
+					</dl>
+
+					<section aria-labelledby="instalments-title" className="mt-4">
+						<h2
+							id="instalments-title"
+							className="pb-2 text-title font-bold"
+						>
+							{t("instalments")}
+						</h2>
+						<Ledger
+							payments={occurrences}
+							accounts={accounts}
+							empty={t("noInstalments")}
+						/>
+					</section>
+				</Panel>
 			</PageBody>
 		</>
 	)

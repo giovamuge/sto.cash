@@ -7,96 +7,48 @@ import {
 	updateProfileAction,
 	type UserProfileState,
 } from "@/app/(app)/settings/profile-actions"
-import { SubmitButton } from "@/components/submit-button"
-import {
-	Field,
-	FormError,
-	FormSuccess,
-	Input,
-} from "@/components/ui/field"
-import type { User } from "@/lib/api/types"
-import { NoteBox } from "@/components/ui/section-parts"
+import { Button } from "@/components/ui/button"
+import { FormError, FormSuccess } from "@/components/ui/field"
+
+export const PROFILE_FORM = "profile-form"
 
 /**
- * The account's own details, editable in place.
+ * The form behind the profile rows. Its inputs sit in the page's rows (name,
+ * webhook endpoint) and join it through the `form` attribute, so the section
+ * keeps one continuous list of rows while a single action saves them together.
+ * This renders the empty form, its Save button and the outcome.
  *
- * The email address is shown but not editable: changing it invalidates the
- * verification that proves the address belongs to this person, so it needs a
- * flow that re-proves it rather than a text field that quietly desyncs the two.
+ * The email address is not editable: changing it invalidates the verification
+ * that proves the address belongs to this person, so it needs a flow that
+ * re-proves it rather than a text field that quietly desyncs the two.
  */
-export function ProfileForm({ user }: { user: User }) {
+export function ProfileSave() {
 	const t = useTranslations("settings")
 	const common = useTranslations("common")
-	const [state, action] = useActionState<
+	const [state, action, pending] = useActionState<
 		UserProfileState,
 		FormData
 	>(updateProfileAction, {})
 
 	return (
 		<form
+			id={PROFILE_FORM}
 			action={action}
-			className="flex flex-col gap-3.5 px-4 py-4.5"
+			className="flex flex-col gap-2.5 border-t-1.5 border-paper-300 py-3"
 		>
-			<div className="grid gap-3.5 sm:grid-cols-2">
-				<Field
-					label={t("displayName")}
-					hint={t("displayNameHint")}
-					htmlFor="displayName"
-					optional={common("optional")}
-				>
-					<Input
-						id="displayName"
-						name="displayName"
-						defaultValue={user.displayName ?? ""}
-						autoComplete="name"
-					/>
-				</Field>
-
-				<Field label={t("email")} htmlFor="email">
-					<Input
-						id="email"
-						value={user.email}
-						readOnly
-						disabled
-						className="bg-paper-200"
-					/>
-				</Field>
-			</div>
-
-			<Field
-				label={t("callbackUrl")}
-				hint={t("callbackUrlHint")}
-				htmlFor="defaultCallbackUrl"
-				optional={common("optional")}
-			>
-				<Input
-					id="defaultCallbackUrl"
-					name="defaultCallbackUrl"
-					type="url"
-					defaultValue={user.defaultCallbackUrl ?? ""}
-					placeholder={t("callbackPlaceholder", {
-						token: "{token}",
-					})}
-					autoComplete="off"
-					spellCheck={false}
-					className="font-token"
-				/>
-			</Field>
-
-			<NoteBox as="p" className="px-3 py-2 text-xs">
-				{t("callbackPlaceholders")}{" "}
-				<code className="font-mono">
-					{"{token} {amount} {status}"}
-				</code>
-			</NoteBox>
-
 			<FormError messageKey={state.error} />
 			<FormSuccess>
 				{state.saved ? t("saved") : null}
 			</FormSuccess>
-
 			<div className="flex justify-end">
-				<SubmitButton>{common("save")}</SubmitButton>
+				<Button
+					type="submit"
+					size="sm"
+					disabled={pending}
+					aria-busy={pending || undefined}
+				>
+					{common("save")}
+				</Button>
 			</div>
 		</form>
 	)

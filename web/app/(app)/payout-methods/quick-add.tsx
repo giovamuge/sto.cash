@@ -76,6 +76,7 @@ export function QuickAdd({
 					initialValue={choice.value}
 					defaultHolder={defaultHolder}
 					onDone={close}
+					onCancel={close}
 				/>
 			</div>
 		)
@@ -122,7 +123,7 @@ export function QuickAdd({
 								value: detected.value,
 							})
 						}
-						className="press anim-pop flex w-fit items-center gap-2 rounded-full border-2 border-ink bg-honey py-1 pl-1 pr-3 text-xs font-bold"
+						className="press anim-pop flex w-fit items-center gap-2 rounded-full border-2 border-ink bg-honey py-1 pl-1 pr-3 text-meta font-bold"
 					>
 						<MethodIcon kind={detected.kind} size="sm" />
 						{t("quick.continue", {
@@ -132,7 +133,7 @@ export function QuickAdd({
 					</button>
 				) : (
 					<p
-						className="text-xs text-ink-600"
+						className="text-meta text-ink-600"
 						aria-live="polite"
 					>
 						{unrecognised
@@ -148,10 +149,10 @@ export function QuickAdd({
 						key={kind}
 						type="button"
 						onClick={() => open({ kind })}
-						className="press flex items-center gap-3 rounded-tile border-2 border-ink bg-paper-50 p-3 text-left hover:bg-honey"
+						className="press flex items-center gap-3 rounded-button border-2 border-ink bg-paper-50 p-3 text-left shadow-hard-sm hover:bg-honey"
 					>
 						<MethodIcon kind={kind} size="sm" />
-						<span className="text-xs font-bold">
+						<span className="text-meta font-bold">
 							{t(`kind.${kind}`)}
 						</span>
 					</button>

@@ -44,7 +44,7 @@ export function DetectionForm({
 				{mailboxes.map((mailbox, index) => (
 					<ChoiceCard
 						key={mailbox.id}
-						className="text-sm"
+						className="text-body"
 						name="mailbox"
 						value={mailbox.id}
 						defaultChecked={index === 0}

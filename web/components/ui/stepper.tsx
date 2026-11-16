@@ -13,7 +13,7 @@ export function Stepper({
 	current: number
 }) {
 	return (
-		<ol className="flex items-center gap-2 border-b-3 border-ink bg-paper-200 px-4 py-3">
+		<ol className="flex items-center gap-2 border-b-1.5 border-paper-300 bg-paper-100 px-4 py-3">
 			{steps.map((label, index) => {
 				const done = index < current
 				const active = index === current
@@ -27,7 +27,7 @@ export function Stepper({
 						<span
 							className={cn(
 								"flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-ink text-xs font-bold",
-								done && "bg-moss text-paper-50",
+								done && "bg-moss text-ink",
 								active && "bg-honey",
 								!done &&
 									!active &&

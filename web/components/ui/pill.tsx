@@ -18,10 +18,21 @@ export function pillClasses({
 	className,
 }: { selected?: boolean; className?: string } = {}) {
 	return cn(
-		"press rounded-full border-2 border-ink px-3 py-1.5 text-xs font-bold no-underline",
+		"rounded-tile border-2 px-3 py-1.5 text-meta font-bold no-underline transition-colors duration-100 hover:text-ink",
 		selected
-			? "bg-ink text-paper-100"
-			: "bg-paper-50 hover:bg-honey",
+			? "border-ink bg-paper-50 text-ink"
+			: "border-transparent bg-paper-200 text-ink-700 hover:border-ink",
+		className,
+	)
+}
+
+/**
+ * The track a row of pills sits in: a segmented control. Wrap the pills in an
+ * element carrying these classes; the chosen pill is the white one.
+ */
+export function segmentedClasses(className?: string) {
+	return cn(
+		"inline-flex flex-wrap gap-1 rounded-tile border-2 border-ink bg-paper-200 p-1",
 		className,
 	)
 }
@@ -37,7 +48,7 @@ export function Tag({
 	return (
 		<span
 			className={cn(
-				"rounded-full border-2 border-ink bg-honey px-2 py-0.5 text-xs font-bold text-ink",
+				"rounded-full border-2 border-ink bg-honey px-2 py-0.5 text-meta font-bold text-ink",
 				className,
 			)}
 		>

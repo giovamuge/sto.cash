@@ -17,7 +17,7 @@ describe("viewsFor", () => {
 		expect(viewsFor(["payments"])).toEqual([
 			CONSOLE,
 			{ path: "/payments", type: "layout" },
-			{ path: "/review" },
+			{ path: "/payments/review" },
 		])
 	})
 

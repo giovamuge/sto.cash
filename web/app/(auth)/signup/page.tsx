@@ -1,8 +1,9 @@
-import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 
 import { AuthForm } from "@/app/(auth)/auth-form"
 import { signUpAction } from "@/app/(auth)/actions"
+import { AuthTitle } from "@/app/(auth)/auth-title"
+import { PasswordField } from "@/app/(auth)/password-field"
 import { ProviderButtons } from "@/app/(auth)/provider-buttons"
 import { Card } from "@/components/ui/card"
 import { Field, Input } from "@/components/ui/field"
@@ -14,37 +15,10 @@ export default async function SignUpPage() {
 	const providers = await availableProviders().catch(() => [])
 
 	return (
-		<Card className="space-y-5">
-			<h2 className="text-display-xs font-extrabold">
-				{t("title")}
-			</h2>
+		<Card className="flex w-full max-w-[440px] flex-col gap-3.5 px-6 py-6.5">
+			<AuthTitle title={t("title")} subtitle={t("subtitle")} />
 
 			<AuthForm action={signUpAction} submitLabel={t("submit")}>
-				<Field label={t("email")} htmlFor="email">
-					<Input
-						id="email"
-						name="email"
-						type="email"
-						autoComplete="email"
-						required
-					/>
-				</Field>
-
-				<Field
-					label={t("password")}
-					hint={t("passwordHint")}
-					htmlFor="password"
-				>
-					<Input
-						id="password"
-						name="password"
-						type="password"
-						autoComplete="new-password"
-						minLength={8}
-						required
-					/>
-				</Field>
-
 				<Field
 					label={t("displayName")}
 					htmlFor="displayName"
@@ -54,18 +28,30 @@ export default async function SignUpPage() {
 						id="displayName"
 						name="displayName"
 						autoComplete="name"
+						placeholder={t("displayNamePlaceholder")}
 					/>
 				</Field>
+
+				<Field label={t("email")} htmlFor="email">
+					<Input
+						id="email"
+						name="email"
+						type="email"
+						autoComplete="email"
+						placeholder={t("emailPlaceholder")}
+						required
+					/>
+				</Field>
+
+				<PasswordField
+					label={t("password")}
+					autoComplete="new-password"
+					placeholder={t("passwordHint")}
+					minLength={8}
+				/>
 			</AuthForm>
 
 			<ProviderButtons providers={providers} />
-
-			<p className="text-center text-sm">
-				{t("hasAccount")}{" "}
-				<Link href="/signin" className="font-bold underline">
-					{t("signInLink")}
-				</Link>
-			</p>
 		</Card>
 	)
 }

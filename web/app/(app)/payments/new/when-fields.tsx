@@ -3,8 +3,8 @@
 import { useSyncExternalStore, type Ref } from "react"
 import { useTranslations } from "next-intl"
 
+import { SegmentedRadios } from "@/app/(app)/payments/new/segmented-radios"
 import { Field, Input } from "@/components/ui/field"
-import { pillClasses } from "@/components/ui/pill"
 
 export const REPEATS = [
 	"once",
@@ -37,111 +37,96 @@ function useToday(): string | undefined {
 	)
 }
 
-/**
- * When: once or again and again, and by which date. For a one-off request the
- * date is optional — "entro il" — and is what reminders are timed from; for a
- * repeating one it is the first due date, and every later one follows from it.
- * Controlled by the wizard, which must validate it before leaving the step:
- * a required field in a hidden step blocks submission without saying why.
- */
-export function WhenFields({
+/** Once, or again and again. */
+export function RepeatField({
 	repeat,
 	onRepeatChange,
-	dueDate,
-	onDueDateChange,
-	dueDateError,
-	dueDateRef,
 }: {
 	repeat: Repeat
 	onRepeatChange: (repeat: Repeat) => void
+}) {
+	const t = useTranslations("request")
+
+	return (
+		<SegmentedRadios
+			name="repeat"
+			legend={t("repeat.label")}
+			options={REPEATS.map((value) => ({
+				value,
+				label: t(`repeat.${value}`),
+			}))}
+			value={repeat}
+			onChange={onRepeatChange}
+		/>
+	)
+}
+
+/**
+ * The date. For a one-off request it is optional — "entro il" — and is what
+ * reminders are timed from; for a repeating one it is the first due date, and
+ * every later one follows from it. Controlled by the form, which must validate
+ * it before submitting: a required field that is hidden blocks submission
+ * without saying why.
+ */
+export function DueDateField({
+	recurring,
+	dueDate,
+	onDueDateChange,
+	error,
+	inputRef,
+}: {
+	recurring: boolean
 	dueDate: string
 	onDueDateChange: (date: string) => void
-	dueDateError?: string
-	dueDateRef?: Ref<HTMLInputElement>
+	error?: string
+	inputRef?: Ref<HTMLInputElement>
 }) {
 	const t = useTranslations("request")
 	const common = useTranslations("common")
-	const recurring = repeat !== "once"
 	const today = useToday()
 
 	return (
-		<>
-			<fieldset className="flex flex-col gap-1.5">
-				<legend className="micro-label mb-1.5">
-					{t("repeat.label")}
-				</legend>
-				<div className="flex flex-wrap gap-2">
-					{REPEATS.map((option) => (
-						<label
-							key={option}
-							className={pillClasses({
-								selected: repeat === option,
-								className:
-									"cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink has-[:focus-visible]:ring-offset-2",
-							})}
-						>
-							<input
-								type="radio"
-								name="repeat"
-								value={option}
-								checked={repeat === option}
-								onChange={() =>
-									onRepeatChange(option)
-								}
-								className="sr-only"
-							/>
-							{t(`repeat.${option}`)}
-						</label>
-					))}
-				</div>
-			</fieldset>
+		<Field
+			label={recurring ? t("firstDate") : t("dueDate")}
+			hint={recurring ? t("firstDateHint") : t("dueDateHint")}
+			htmlFor="dueDate"
+			error={error}
+			optional={recurring ? undefined : common("optional")}
+		>
+			<Input
+				ref={inputRef}
+				id="dueDate"
+				name="dueDate"
+				type="date"
+				min={today}
+				value={dueDate}
+				onChange={(event) => onDueDateChange(event.target.value)}
+			/>
+		</Field>
+	)
+}
 
-			<div className="grid gap-4 sm:grid-cols-2">
-				<Field
-					label={recurring ? t("firstDate") : t("dueDate")}
-					hint={
-						recurring
-							? t("firstDateHint")
-							: t("dueDateHint")
-					}
-					htmlFor="dueDate"
-					error={dueDateError}
-					optional={
-						recurring ? undefined : common("optional")
-					}
-				>
-					<Input
-						ref={dueDateRef}
-						id="dueDate"
-						name="dueDate"
-						type="date"
-						min={today}
-						value={dueDate}
-						onChange={(event) =>
-							onDueDateChange(event.target.value)
-						}
-					/>
-				</Field>
+/** How many times a repeating request is issued; empty means until stopped. */
+export function OccurrencesField() {
+	const t = useTranslations("request")
+	const common = useTranslations("common")
 
-				{recurring ? (
-					<Field
-						label={t("occurrences")}
-						hint={t("occurrencesHint")}
-						htmlFor="occurrences"
-						optional={common("optional")}
-					>
-						<Input
-							id="occurrences"
-							name="occurrences"
-							type="number"
-							inputMode="numeric"
-							min={1}
-							max={520}
-							placeholder="12"
-						/>
-					</Field>
-				) : null}
-			</div>
-		</>
+	return (
+		<Field
+			label={t("occurrences")}
+			hint={t("occurrencesHint")}
+			htmlFor="occurrences"
+			optional={common("optional")}
+		>
+			<Input
+				id="occurrences"
+				name="occurrences"
+				type="number"
+				inputMode="numeric"
+				min={1}
+				max={520}
+				placeholder="12"
+			/>
+		</Field>
 	)
 }

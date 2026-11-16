@@ -9,66 +9,63 @@ import type { PayoutAccount } from "@/lib/api/payouts"
 import type { PayoutMethodKind } from "@/lib/payouts/method"
 
 /**
- * The one thing about an account card that needs the browser: the switch
- * between reading it and editing it in place. The reading view is rendered
- * by the server and handed in as children, with the other actions.
+ * The design's "Dati del conto" block: a title with a "Modifica" link, then
+ * the account's facts. Editing swaps the facts for the form in place; the
+ * facts are rendered by the server and handed in as children.
  */
 export function EditableAccount({
 	account,
 	kind,
-	actions,
 	children,
 }: {
 	account: PayoutAccount
 	kind: PayoutMethodKind
-	/** The actions that sit beside Edit: make default, remove. */
-	actions: React.ReactNode
 	children: React.ReactNode
 }) {
-	const t = useTranslations("payoutMethods")
+	const t = useTranslations("account")
 	const common = useTranslations("common")
 	const [editing, setEditing] = useState(false)
 	const edit = useRef<HTMLButtonElement>(null)
 
 	// The form takes focus as it opens; closing it replaces the form with the
-	// card, so focus goes back to the button that opened it.
+	// facts, so focus goes back to the button that opened it.
 	function close() {
 		setEditing(false)
 		requestAnimationFrame(() => edit.current?.focus())
 	}
 
-	if (editing) {
-		return (
-			<div className="anim-reveal border-b border-paper-300 bg-paper-100 p-4 last:border-b-0">
-				<AccountForm
-					kind={kind}
-					account={account}
-					onDone={close}
-				/>
-			</div>
-		)
-	}
-
 	return (
-		<div className="flex flex-col gap-3 border-b border-paper-300 p-4 last:border-b-0">
-			{children}
-
-			<div className="flex flex-wrap items-center gap-2">
-				<Button
-					ref={edit}
-					type="button"
-					variant="outline"
-					size="xs"
-					aria-label={common("named", {
-						label: t("edit"),
-						name: account.displayName,
-					})}
-					onClick={() => setEditing(true)}
-				>
-					{t("edit")}
-				</Button>
-				{actions}
+		<div>
+			<div className="flex items-center justify-between gap-3 pb-1.5 pt-3.5">
+				<h2 className="text-title font-bold">{t("data")}</h2>
+				{editing ? null : (
+					<Button
+						ref={edit}
+						type="button"
+						variant="ghost"
+						size="xs"
+						aria-label={common("named", {
+							label: t("edit"),
+							name: account.displayName,
+						})}
+						onClick={() => setEditing(true)}
+					>
+						{t("edit")}
+					</Button>
+				)}
 			</div>
+			{editing ? (
+				<div className="anim-reveal border-t-1.5 border-paper-300 py-3.5">
+					<AccountForm
+						kind={kind}
+						account={account}
+						onDone={close}
+						onCancel={close}
+					/>
+				</div>
+			) : (
+				children
+			)}
 		</div>
 	)
 }

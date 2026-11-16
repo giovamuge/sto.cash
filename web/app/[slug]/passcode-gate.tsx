@@ -23,12 +23,9 @@ export function PasscodeGate({ slug }: { slug: string }) {
 		<form
 			ref={form}
 			action={action}
-			className="flex flex-col items-center gap-4"
+			className="flex w-full flex-col items-center gap-3.5"
 		>
-			<label
-				htmlFor="passcode"
-				className="text-center text-sm font-bold"
-			>
+			<label htmlFor="passcode" className="sr-only">
 				{t("codeLabel")}
 			</label>
 			<input
@@ -50,16 +47,18 @@ export function PasscodeGate({ slug }: { slug: string }) {
 						form.current?.requestSubmit()
 					}
 				}}
-				className="h-16 w-full max-w-[260px] rounded-tile border-3 border-ink bg-paper-100 text-center font-mono text-display-md font-extrabold tracking-code outline-none focus:ring-2 focus:ring-ink"
+				className="h-14 w-40 rounded-tile border-2 border-paper-400 bg-paper-150 text-center font-mono text-callout font-bold tracking-code outline-none focus:border-ink focus:bg-paper-50"
 			/>
 			<p
 				id="passcode-error"
 				role="alert"
-				className="min-h-4 text-xs font-bold text-ember-600"
+				className="min-h-4 text-meta font-bold text-ember"
 			>
 				{state.error ? t(`errors.${state.error}`) : null}
 			</p>
-			<SubmitButton size="lg">{t("open")} →</SubmitButton>
+			<SubmitButton size="lg" className="w-full">
+				{t("open")}
+			</SubmitButton>
 		</form>
 	)
 }

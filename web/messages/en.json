@@ -4,19 +4,18 @@
 		"tagline": "Reconcile bank transfers from the emails you already receive."
 	},
 	"nav": {
-		"tagline": "reconciliation console",
-		"payments": "Requests",
-		"payoutMethods": "Accounts",
-		"review": "Review",
-		"settings": "Settings",
-		"signOut": "Sign out",
-		"lastMail": "LAST MAIL {age} AGO",
-		"noMailYet": "NO MAIL YET",
-		"link": "Your link",
 		"home": "Home",
+		"payments": "Payments",
+		"payoutMethods": "Accounts",
+		"settings": "Settings",
+		"lastMail": "Last email {age} ago",
+		"noMailYet": "No email yet",
 		"profile": "Profile",
 		"skipToContent": "Skip to content",
-		"inbox": "Inbox"
+		"inbox": "Mail",
+		"collapse": "Collapse sidebar",
+		"expand": "Expand sidebar",
+		"menu": "Main menu"
 	},
 	"common": {
 		"save": "Save",
@@ -55,26 +54,27 @@
 	},
 	"auth": {
 		"signIn": {
-			"title": "Sign in",
+			"title": "Welcome back",
 			"email": "Email",
 			"password": "Password",
 			"submit": "Sign in",
-			"noAccount": "No account yet?",
-			"signUpLink": "Create one",
 			"failed": "Wrong email or password.",
-			"accountDeleted": "Account deleted. All your data has been erased."
+			"accountDeleted": "Account deleted. All your data has been erased.",
+			"subtitle": "Sign in to see your payments.",
+			"emailPlaceholder": "you@example.com"
 		},
 		"signUp": {
-			"title": "Create an account",
+			"title": "Create your account",
 			"email": "Email",
 			"password": "Password",
-			"passwordHint": "At least 8 characters.",
-			"displayName": "Name",
+			"passwordHint": "At least 8 characters",
+			"displayName": "Full name",
 			"submit": "Create account",
-			"hasAccount": "Already have an account?",
-			"signInLink": "Sign in",
 			"emailTaken": "That email is already registered.",
-			"passwordTooWeak": "Password must be at least 8 characters."
+			"passwordTooWeak": "Password must be at least 8 characters.",
+			"subtitle": "Ask for payments with a link and let them record themselves when they arrive.",
+			"displayNamePlaceholder": "Jane Doe",
+			"emailPlaceholder": "you@example.com"
 		},
 		"providers": {
 			"divider": "or",
@@ -89,49 +89,61 @@
 			"resent": "If the address is registered, a new link is on its way.",
 			"banner": "Confirm your email to use every feature.",
 			"continue": "Go to sto.cash"
+		},
+		"frame": {
+			"newHere": "New here?",
+			"signUp": "Create an account",
+			"haveAccount": "Already have an account?",
+			"signIn": "Sign in",
+			"promise": "sto.cash never accesses your bank account or your mailbox.",
+			"copyright": "© {year} sto.cash"
+		},
+		"password": {
+			"show": "Show",
+			"hide": "Hide"
 		}
 	},
 	"payments": {
-		"title": "Requests",
+		"title": "Payments",
 		"subtitle": "Ask for money with a link. When the payment arrives, the request closes itself.",
-		"reviewTitle": "Review queue",
+		"reviewTitle": "To verify",
 		"reviewSubtitle": "Payments that could match more than one request, or were read with little certainty. You confirm the right one: sto.cash never guesses.",
-		"reviewStrip": "NEEDS REVIEW — MANUAL CONFIRMATION",
+		"reviewStrip": "Manual confirmation",
 		"empty": "No requests yet. Create one: it takes ten seconds.",
 		"rows": "{count} rows",
 		"amount": "Amount",
-		"amountWithCurrency": "amount ({currency})",
+		"amountWithCurrency": "Amount ({currency})",
 		"currency": "Currency",
 		"account": "Account",
 		"payerName": "Payer",
 		"payerNamePlaceholder": "Who owes this? e.g. Marco B.",
-		"token": "Token",
+		"token": "Reference",
 		"status": "State",
 		"age": "Age",
 		"actions": "Actions",
 		"created": "Created",
 		"createdAgo": "Created {age} ago",
 		"expires": "Expires",
-		"paidAt": "Paid",
-		"expectedIban": "payer's IBAN",
+		"paidAt": "Paid on",
+		"expectedIban": "Payer's IBAN",
 		"expectedIbanHint": "Recording it lets a notification with no token still match.",
 		"create": "Create",
 		"advancedShow": "Advanced: currency, IBAN ▾",
 		"advancedHide": "Hide advanced ▴",
-		"tokenIssued": "token issued (opaque, CSPRNG)",
+		"tokenIssued": "Token issued (opaque, CSPRNG)",
 		"tokenCanonical": "Canonical (stored + matched)",
 		"tokenInstructions": "Put it in the transfer reference.",
 		"amountPositive": "Amount must be greater than zero.",
-		"confirmShort": "CONFIRM",
-		"dismissShort": "DISMISS",
-		"shareShort": "SHARE",
+		"confirmShort": "Confirm",
+		"dismissShort": "Dismiss",
+		"shareShort": "Share",
 		"openPayerPage": "Open payer page",
 		"noMethods": "Add an account first",
 		"filter": {
 			"all": "All",
 			"Pending": "Pending",
 			"Paid": "Paid",
-			"NeedsReview": "Needs review",
+			"NeedsReview": "To verify",
 			"Expired": "Expired"
 		},
 		"statusLabel": {
@@ -139,47 +151,58 @@
 			"Paid": "Paid",
 			"Failed": "Failed",
 			"Expired": "Expired",
-			"NeedsReview": "Needs review"
+			"NeedsReview": "To verify"
 		},
 		"review": {
 			"explain": "More than one request matches this payment: you choose.",
-			"confirm": "CONFIRM PAID",
-			"dismiss": "DISMISS",
-			"empty": "Queue empty. Ambiguous fallback matches land here instead of being guessed.",
+			"confirm": "Confirm paid",
+			"dismiss": "Not this one",
+			"empty": "No payment is waiting for your confirmation.",
 			"precedence": {
-				"title": "MATCH PRECEDENCE",
+				"title": "How we match payments",
 				"token": {
-					"title": "0 · TOKEN",
-					"body": "Exact, unconditional. Never produces review."
+					"title": "Reference",
+					"body": "The exact code in the transfer reference: a certain match, never sent to verification."
 				},
 				"iban": {
-					"title": "1 · IBAN",
-					"body": "Opt-in expected payer IBAN. One candidate only."
+					"title": "Payer's IBAN",
+					"body": "If you entered it and only one request has that IBAN."
 				},
 				"window": {
-					"title": "2 · AMOUNT+WINDOW",
-					"body": "Same amount, currency, inside the fallback match window."
+					"title": "Amount and time",
+					"body": "Same amount and currency inside the matching window, with a single candidate."
 				},
 				"review": {
-					"title": "3 · REVIEW",
-					"body": "More than one candidate. Flag, do not guess."
+					"title": "Up to you",
+					"body": "More than one candidate? We flag it here instead of guessing."
 				}
-			}
+			},
+			"emptyTitle": "All clear"
 		},
 		"new": "New request",
-		"ledgerTitle": "Your requests",
-		"createdBanner": "Request created. Now send it to whoever owes you.",
-		"reviewBanner": "{count, plural, one {# payment to confirm} other {# payments to confirm}}",
+		"ledgerTitle": "Requests",
+		"createdBanner": "Request created. Share the link or the reference with whoever has to pay.",
+		"reviewBanner": "{count, plural, one {# payment to verify} other {# payments to verify}}",
 		"recurringLink": "Recurring",
-		"emptyFilter": "Nothing here.",
-		"reviewHint": "Tap to confirm them",
-		"filterLabel": "Filter by status"
+		"emptyFilter": "No requests in this view.",
+		"reviewHint": "Credits that could belong to more than one request: you confirm them.",
+		"filterLabel": "Filter by status",
+		"statPending": "Pending · {count, plural, one {# request} other {# requests}}",
+		"statCollected": "Collected · 30 days",
+		"unnamed": "Unnamed",
+		"reviewGo": "Verify",
+		"description": "What for",
+		"payLink": "Payment link",
+		"preview": "Preview",
+		"markPaidManual": "Mark as paid by hand",
+		"paidNote": "Recognised from the bank's email notification or confirmed by you: an indirect signal, not confirmation from the provider.",
+		"detailTitle": "Request details",
+		"ago": "{age} ago"
 	},
 	"settings": {
 		"title": "Settings",
-		"subtitle": "Profile, language, integrations and API keys.",
-		"email": "email",
-		"displayName": "name",
+		"email": "Email",
+		"displayName": "Name",
 		"displayNameHint": "The name payers will see.",
 		"emailVerified": "Email confirmed",
 		"emailNotVerified": "Email not confirmed",
@@ -193,13 +216,13 @@
 		"apiKeys": {
 			"title": "API keys",
 			"hint": "For scripts and external services. The key is shown once.",
-			"name": "name",
-			"create": "NEW KEY",
-			"empty": "No keys.",
-			"created": "created",
-			"lastUsed": "used",
+			"name": "Name",
+			"create": "New key",
+			"empty": "No active keys.",
+			"created": "Created",
+			"lastUsed": "Used",
 			"never": "never",
-			"revoke": "REVOKE",
+			"revoke": "Revoke",
 			"revoked": "Revoked",
 			"secretOnce": "Copy it now: you will not see it again.",
 			"scopes": "Scopes",
@@ -224,32 +247,57 @@
 		"developers": "Developers",
 		"developersHint": "Callback URL and API keys",
 		"callbackPlaceholder": "https://example.com/hook?token={token}",
-		"displayNameInvalid": "The name can't be longer than 70 characters."
+		"displayNameInvalid": "The name can't be longer than 70 characters.",
+		"link": {
+			"title": "Your link",
+			"hint": "The page where anyone can ask to pay you.",
+			"open": "Manage"
+		},
+		"eyebrow": "Account and developers",
+		"personalLink": "Personal link",
+		"noLink": "You have not created it yet.",
+		"forwardingAddress": "Forwarding address",
+		"manage": "Manage",
+		"webhook": {
+			"title": "Webhook",
+			"endpoint": "Endpoint"
+		},
+		"devices": {
+			"title": "Devices",
+			"hint": "Ends the sessions open on every device, this one included."
+		}
 	},
 	"pay": {
-		"kicker": "payment request",
+		"kicker": "Payment request",
 		"asksYouFor": "asks you for",
-		"ref": "ref.",
+		"ref": "Reference",
 		"alreadyPaid": "This payment is already settled.",
 		"expires": "Valid until {date}.",
-		"indirectNotice": "This link does not confirm the payment with your provider — sto.cash recognises it from the notification email it receives after the transfer lands.",
 		"methodBank": "Bank · IBAN",
-		"iban": "iban",
-		"holder": "beneficiary",
-		"causale": "reference",
-		"causaleWarning": "Enter exactly this reference on the transfer: without it the payment cannot be recognised automatically.",
-		"handle": "handle",
-		"noteRef": "note/ref.",
-		"open": "OPEN",
-		"pasteToken": "If possible, add the reference above as the payment note.",
+		"iban": "Iban",
+		"holder": "Beneficiary",
+		"causale": "Reference",
+		"handle": "Handle",
+		"noteRef": "Note/ref.",
+		"open": "Open",
+		"pasteToken": "If you can, add {token} as the payment note.",
 		"qrUnavailable": "No QR available for this method.",
 		"noMethods": "Whoever sent you this link has not configured an account yet.",
-		"amountToEnter": "amount to enter",
-		"dueBy": "due by {date}",
+		"amountToEnter": "Amount to enter",
+		"dueBy": "Due by {date}",
 		"copyField": "Copy {field}",
 		"notFoundTitle": "Link not valid",
 		"notFoundBody": "This payment link does not exist or is no longer active. Ask whoever sent it for a new one.",
-		"bic": "BIC"
+		"bic": "BIC",
+		"footer": "sto.cash recognises the payment from the notification of {name}'s bank: it never touches your account and never sees your data.",
+		"thePayee": "the person who sent you the link",
+		"amount": "Amount",
+		"hintBank": "Scan the QR with your banking app: IBAN, amount and reference fill in by themselves.",
+		"hintBankProfile": "Scan the QR with your banking app: IBAN and account holder fill in by themselves.",
+		"hintLink": "Scan the QR or open the app below.",
+		"hintLinkAmount": "Scan the QR or open the app below: the amount is already set.",
+		"noteBank": "Write the reference {token} exactly: that is how {name} gets the confirmation automatically.",
+		"noteBankProfile": "The payment goes to {name}. You choose the amount in your banking app."
 	},
 	"activity": {
 		"title": "Link activity",
@@ -265,24 +313,21 @@
 	},
 	"payoutMethods": {
 		"title": "Accounts",
-		"subtitle": "Where your money arrives. Payers see only these.",
-		"empty": "No account yet. Paste your IBAN or a payment link above.",
-		"yourAccounts": "Your accounts",
+		"empty": "No account yet. Add your IBAN or a payment link.",
 		"default": "Default",
 		"makeDefault": "Set as default",
 		"edit": "Edit",
-		"remove": "Remove",
+		"remove": "Remove account",
 		"removeConfirm": "Remove this account?",
 		"keep": "No, keep it",
 		"openLink": "Open the link to check it",
-		"displayName": "account name",
+		"displayName": "Account name",
 		"iban": "IBAN",
 		"ibanHint": "The bank is recognised from the IBAN.",
 		"ibanValid": "Valid IBAN",
 		"ibanWrongDigits": "Invalid IBAN: check the digits.",
-		"holderName": "account holder",
+		"holderName": "Account holder",
 		"bic": "BIC / SWIFT",
-		"bicToggle": "Need a BIC too? (only for transfers from abroad)",
 		"paypalHandle": "PayPal link or username",
 		"paypalHandleHint": "Your paypal.me link, or just the username.",
 		"paypalPlaceholder": "paypal.me/mariorossi",
@@ -294,22 +339,15 @@
 		"satispayPlaceholder": "@mariorossi",
 		"invalid": "Check the details: a valid IBAN and a holder are needed.",
 		"kind": {
-			"iban": "Bank",
+			"iban": "Bank transfer",
 			"paypal": "PayPal",
 			"revolut": "Revolut",
 			"satispay": "Satispay"
 		},
 		"add": {
 			"title": "Add an account",
-			"submit": "Save account",
+			"submit": "Add account",
 			"choose": "Payers see only these accounts."
-		},
-		"quick": {
-			"label": "paste an IBAN or a link",
-			"placeholder": "IT60 X054… or paypal.me/… revolut.me/…",
-			"hint": "Bank, PayPal, Revolut or Satispay is recognised on its own. Or pick below.",
-			"unrecognised": "Type not recognised: pick it below.",
-			"continue": "Continue with {method}"
 		},
 		"detection": {
 			"off": "Not detected: you mark payments yourself.",
@@ -321,10 +359,10 @@
 			"setup": "To finish",
 			"disconnected": "Disconnected",
 			"short": {
-				"off": "Manual",
-				"setup": "Unfinished",
-				"waiting": "Automatic",
-				"receiving": "Automatic",
+				"off": "Not set up",
+				"setup": "To finish",
+				"waiting": "Awaiting verification",
+				"receiving": "Recognition on",
 				"disconnected": "Disconnected"
 			}
 		},
@@ -341,31 +379,42 @@
 		},
 		"ibanPlaceholder": "IT60 X054 2811 1010 0000 0123 456",
 		"holderPlaceholder": "Jane Doe",
-		"bicPlaceholder": "BPMOIT22XXX"
+		"bicPlaceholder": "BPMOIT22XXX",
+		"eyebrow": "Where you get paid",
+		"addAccount": "Add account",
+		"displayNamePlaceholder": "e.g. Business account",
+		"new": {
+			"title": "New account",
+			"type": "Type"
+		},
+		"quick": {
+			"label": "Paste an IBAN or a link",
+			"placeholder": "IT60 X054… or paypal.me/… revolut.me/…",
+			"hint": "Bank, PayPal, Revolut or Satispay is recognised on its own. Or pick below.",
+			"unrecognised": "Type not recognised: pick it below.",
+			"continue": "Continue with {method}"
+		}
 	},
 	"account": {
-		"subtitle": "Where the money arrives, and whether sto.cash notices on its own.",
-		"back": "Back to accounts",
 		"detection": {
-			"title": "Automatic detection",
-			"on": "The bank's notifications for this account arrive at <email></email>.",
-			"off": "Not detected: you mark payments yourself. Pick the email your bank writes to and sto.cash recognises them on its own.",
-			"mailbox": "the email your bank writes to",
-			"bank": "bank or service",
+			"title": "Automatic recognition",
+			"off": "Not active yet: payments into this account have to be confirmed by hand.",
+			"mailbox": "The email your bank writes to",
+			"bank": "Bank or service",
 			"bankHint": "We cannot tell from the account: pick who sends you the notifications.",
 			"bankPlaceholder": "Choose…",
-			"enable": "Turn on detection",
+			"enable": "Turn on recognition",
 			"incomplete": "Pick the email and the bank.",
-			"connectEmail": "Connect an email",
+			"connectEmail": "Turn on recognition",
 			"shared": "This bank's notifications do not say which account they are for: the same detection also covers {accounts}.",
 			"finish": "Finish the email",
-			"disable": "Turn off detection",
+			"disable": "Stop recognising these emails",
 			"disableConfirm": "Then, if no longer needed, remove the filter from your own mail: sto.cash cannot.",
 			"keep": "No",
 			"status": {
 				"setup": "To finish",
-				"waiting": "Waiting for the first notification",
-				"receiving": "Receiving notifications",
+				"waiting": "Awaiting verification",
+				"receiving": "Active",
 				"disconnected": "Disconnected"
 			},
 			"statusHint": {
@@ -373,19 +422,34 @@
 				"waiting": "Forwarding and filter work. The bank's first real notification is still to come: it arrives with the next transaction.",
 				"receiving": "The bank's notifications arrive: payments into this account close on their own.",
 				"disconnected": "The email it is linked to is disconnected: payments are not detected."
-			}
+			},
+			"lead": "You forward your bank's credit emails to sto.cash: we read them and mark the right requests as paid, without ever accessing your inbox."
 		},
 		"templates": {
 			"title": "Notification formats",
 			"hint": "Paste a real notification, already anonymized, and mark where the values appear with '{{amount}}', '{{iban}}', '{{token}}' and '{{debtor}}'.",
-			"name": "name",
-			"bodyText": "notification text",
+			"name": "Name",
+			"bodyText": "Notification text",
 			"add": "Add format",
 			"empty": "No format configured. These are only needed when automatic extraction is not enough.",
 			"delete": "Delete",
 			"noPlaceholder": "The text must contain at least one placeholder.",
 			"namePlaceholder": "SEPA transfer",
 			"bodyPlaceholder": "Amount: {amount}\nPayer IBAN: {iban}\nReference: {token}"
+		},
+		"data": "Account details",
+		"edit": "Edit",
+		"share": "Share",
+		"row": {
+			"name": "Name",
+			"holder": "Holder",
+			"iban": "IBAN",
+			"bic": "BIC",
+			"handle": "Handle"
+		},
+		"default": {
+			"title": "Default account",
+			"hint": "Offered first in new requests"
 		}
 	},
 	"request": {
@@ -399,35 +463,35 @@
 			"who": "Who pays",
 			"share": "Send"
 		},
-		"amount": "how much you're owed",
-		"currency": "currency",
-		"description": "what for",
+		"amount": "Amount",
+		"currency": "Currency",
+		"description": "What for",
 		"descriptionHint": "The payer sees it.",
 		"descriptionPlaceholder": "Saturday dinner, March rent…",
 		"next": "Next",
 		"change": "change",
-		"payerName": "who owes it",
+		"payerName": "Who pays",
 		"payerNameHint": "Just for you: the payer never sees it.",
-		"payerNamePlaceholder": "Luca",
-		"account": "where you receive",
+		"payerNamePlaceholder": "e.g. Marco B.",
+		"account": "Receive on",
 		"advanced": "Know the payer's IBAN? It helps recognise the transfer",
-		"expectedIban": "payer's IBAN",
-		"expectedIbanHint": "Recognises the transfer when the reference is missing.",
-		"create": "Create and share",
+		"expectedIban": "Payer's IBAN",
+		"expectedIbanHint": "Helps matching when the reference is missing.",
+		"create": "Create request",
 		"repeat": {
-			"label": "when",
+			"label": "When",
 			"once": "Once",
 			"Weekly": "Every week",
 			"Monthly": "Every month",
 			"Yearly": "Every year"
 		},
-		"dueDate": "due by",
+		"dueDate": "Due by",
 		"dueDateHint": "Optional. Reminders and overdue notices are timed from it.",
-		"firstDate": "first payment on",
+		"firstDate": "First payment on",
 		"firstDateHint": "Later due dates follow from this one.",
-		"occurrences": "how many times",
+		"occurrences": "How many times",
 		"occurrencesHint": "Empty = until you stop it.",
-		"payerEmail": "payer's email",
+		"payerEmail": "Payer's email",
 		"payerEmailHint": "Optional. With it, the request and the reminders are sent for you.",
 		"reminders": "Email the request and reminders",
 		"remindersHint": "They get the link now and a receipt once paid.",
@@ -459,7 +523,9 @@
 		"ibanPrompt": "Helps recognise the transfer when the reference is missing.",
 		"payerEmailPlaceholder": "jane@example.com",
 		"amountPlaceholder": "0.00",
-		"expectedIbanPlaceholder": "IT60X0542811101000000123456"
+		"expectedIbanPlaceholder": "IT60X0542811101000000123456",
+		"optionsShow": "More options: currency, due date, email and payer's IBAN",
+		"optionsHide": "Fewer options"
 	},
 	"share": {
 		"requestTitle": "Link to send",
@@ -509,9 +575,9 @@
 			}
 		},
 		"email": {
-			"address": "your email",
+			"address": "Your email",
 			"addressHint": "The one your bank's notifications arrive at.",
-			"provider": "which mail do you use?",
+			"provider": "Which mail do you use?",
 			"submit": "Continue",
 			"invalid": "Check the email address.",
 			"unavailable": "This installation cannot issue forwarding addresses yet. Whoever runs it has to configure the ingest domain and key.",
@@ -593,7 +659,7 @@
 					"hint": "The verification email comes from sto.cash, not from the bank: add the condition below to the filter, as an OR."
 				}
 			},
-			"keywords": "words your filter looks for",
+			"keywords": "Words your filter looks for",
 			"keywordsHint": "One per line, at most 5, each up to 60 characters.",
 			"keywordsPlaceholder": "bonifico in ingresso",
 			"markerHint": "Add to the filter the condition “subject contains” this text:",
@@ -603,7 +669,7 @@
 			"send": "Send verification email",
 			"optionalDownload": "Would you rather import a ready-made filter? Optional:",
 			"manualRule": "Create a forwarding rule in your mailbox with these criteria:",
-			"ruleName": "filter rule"
+			"ruleName": "Filter rule"
 		},
 		"verify": {
 			"waiting": "Waiting for the test email to reach your sto.cash inbox.",
@@ -624,23 +690,26 @@
 			"openInbox": "Open the inbox",
 			"backToAccount": "Back to the account",
 			"linkAccounts": "Link accounts"
-		}
+		},
+		"title": "Connect a mailbox",
+		"back": "Mail"
 	},
 	"profilePage": {
 		"codeLabel": "Enter the security code",
-		"open": "Open",
-		"lockedHint": "This page is protected. Whoever sent it to you also gave you a 6-digit code.",
+		"open": "Unlock",
+		"lockedHint": "Enter the security code you were given by the person who sent you the link to see the payment details.",
 		"errors": {
 			"wrong": "Wrong code. Try again.",
 			"locked": "Too many attempts. Try again in a few minutes.",
 			"unavailable": "Service unreachable, try again shortly.",
 			"invalid": "The code must be 6 digits."
 		},
-		"footer": "Page made with sto.cash — no middleman, the money goes straight to whoever receives it."
+		"footer": "sto.cash recognises the payment from the notification of {name}'s bank: it never touches your account and never sees your data.",
+		"thePayee": "the person who sent you the link",
+		"paying": "You are paying"
 	},
 	"link": {
 		"title": "Your link",
-		"subtitle": "One page with every way to pay you. For your bio, a chat or a QR.",
 		"firstAccount": "First add where to receive money",
 		"saved": "Saved.",
 		"hiddenNotice": "Page hidden: the link shows “not found”.",
@@ -649,7 +718,7 @@
 			"show": "What to show",
 			"protect": "Protection"
 		},
-		"slug": "your link",
+		"slug": "Your link",
 		"slugStatus": {
 			"current": "✓ This is your current link",
 			"short": "At least 3 characters: letters, digits and dashes.",
@@ -658,17 +727,17 @@
 			"taken": "Already taken: try a variant.",
 			"invalid": "Can't be used: pick another."
 		},
-		"displayName": "display name",
+		"displayName": "Display name",
 		"displayNameHint": "How people opening the link will see you.",
-		"accounts": "accounts to show",
-		"message": "message",
+		"accounts": "Accounts to show",
+		"message": "Message",
 		"messageHint": "One line for the payer.",
 		"messagePlaceholder": "Thanks! Put what it's for in the reference.",
 		"published": "Page visible",
 		"next": "Next",
 		"create": "Create the link",
 		"passcode": {
-			"title": "security code",
+			"title": "Security code",
 			"open": "Open to anyone with the link",
 			"protect": "Ask for a code",
 			"keep": "Keep the code",
@@ -706,13 +775,15 @@
 			"remove": "Remove photo",
 			"invalid": "Use a JPEG or PNG photo.",
 			"failed": "Couldn't save the photo. Try again."
-		}
+		},
+		"profileTitle": "Profile",
+		"state": "Status"
 	},
 	"recurring": {
 		"title": "Recurring",
 		"subtitle": "Rent, shared subscriptions, monthly fees: every due date becomes a request with its own link, sent automatically.",
 		"new": "New request",
-		"back": "Requests",
+		"back": "Payments",
 		"empty": "No recurring requests. Pick “Every month” in a new request.",
 		"untitled": "Recurring request",
 		"every": {
@@ -729,22 +800,24 @@
 		"createdIssued": "Recurring request created. The first instalment is below.",
 		"createdLater": "Recurring request created. The first request goes out before {date}.",
 		"plan": "Plan",
-		"nextDue": "next due date",
-		"progress": "instalments issued",
+		"nextDue": "Next due date",
+		"progress": "Instalments issued",
 		"ofTotal": "{done} of {total}",
 		"openEnded": "{done}, open-ended",
-		"emails": "emails",
+		"emails": "Emails",
 		"emailsTo": "Requests and reminders to {email}",
 		"emailsOff": "No emails: you share each instalment's link.",
 		"pause": "Pause",
 		"resume": "Resume",
 		"end": "End",
 		"endConfirm": "No new instalments will be created. Confirm?",
-		"keep": "No"
+		"keep": "No",
+		"instalments": "Requests issued",
+		"noInstalments": "No requests issued yet."
 	},
 	"collection": {
 		"title": "Due date and reminders",
-		"dueDate": "due by",
+		"dueDate": "Due by",
 		"partOfSchedule": "Part of a recurring request",
 		"remindersOn": "Automatic reminders and notices to {email}.",
 		"remindersOff": "No automatic reminders.",
@@ -772,29 +845,49 @@
 	},
 	"home": {
 		"title": "Home",
-		"toCollect": "To collect",
-		"collected": "Collected · 30 days",
-		"requests": "Requests",
-		"recurring": "Recurring",
-		"seeAll": "See all",
-		"addCard": "Add an account",
-		"addCardHint": "Bank, PayPal, Revolut or Satispay",
-		"openCount": "{count, plural, one {# open} other {# open}}",
-		"noRequests": "No requests yet.",
-		"noRecurring": "No recurring requests.",
-		"actions": {
-			"newRequest": "New request",
-			"addAccount": "Add account",
-			"shareLink": "Your link"
-		},
 		"greeting": "Hi, {name}",
 		"greetingPlain": "Hi",
-		"paidCount": "{count, plural, one {# paid} other {# paid}}",
-		"connection": {
-			"on": "Connected",
-			"pending": "Finish setup",
-			"off": "Not connected"
-		}
+		"newRequest": "New request",
+		"todoTitle": "To do",
+		"todoProgress": "{done} of {total} done",
+		"todo": {
+			"verifyEmail": {
+				"title": "Confirm your email",
+				"hint": "We sent you a link; you need it to get back into your account.",
+				"action": "Send again"
+			},
+			"account": {
+				"title": "Add an account",
+				"hint": "Where you want to be paid: IBAN, PayPal, Revolut or Satispay.",
+				"action": "Add"
+			},
+			"mailbox": {
+				"title": "Connect your email",
+				"hint": "So payments are recognised automatically.",
+				"action": "Connect",
+				"resumeHint": "You have a connection half done: finish it to recognise payments automatically.",
+				"resume": "Resume"
+			},
+			"recognition": {
+				"title": "{count, plural, one {Turn on recognition for # account} other {Turn on recognition for # accounts}}",
+				"hint": "Tell sto.cash which bank sends the emails for these accounts.",
+				"action": "Turn on"
+			},
+			"link": {
+				"title": "Create your personal link",
+				"hint": "One permanent address to send to anyone who has to pay you.",
+				"action": "Create"
+			}
+		},
+		"accountsTitle": "Accounts",
+		"seeAll": "See all",
+		"accountsMore": "{count, plural, one {+# more account} other {+# more accounts}}",
+		"addAccount": "Add account",
+		"linkTitle": "Your link",
+		"copyLink": "Copy your personal link",
+		"manage": "Manage",
+		"requestsTitle": "Requests",
+		"seeAllRequests": "See all"
 	},
 	"profile": {
 		"createHint": "One page with every way to pay you, to share.",
@@ -806,35 +899,60 @@
 		"settings": "Settings"
 	},
 	"inbox": {
-		"title": "Your sto.cash inbox",
+		"title": "Received emails",
 		"count": "{count, plural, =0 {no messages} one {# message} other {# messages}}",
 		"empty": "Nothing yet. Whatever reaches {address} shows up here within seconds.",
 		"emptyNoAddress": "Nothing yet. Messages that arrive show up here within seconds.",
+		"forwardNote": "Created by sto.cash just for you. You add it once in your mail as a forwarding address; it only receives the emails your account filters choose to forward.",
+		"forwardStep1Title": "1 · Forwarding address",
+		"forwardStep1": "Where your mail can forward to. sto.cash provides it and you set it up once.",
+		"forwardStep2Title": "2 · Filter",
+		"forwardStep2": "Which emails to forward: only the credit notices. It is set for each account.",
+		"toAccounts": "Go to accounts",
 		"noSubject": "(no subject)",
 		"kind": {
-			"ProviderMessage": "From your email provider",
-			"VerificationProbe": "Forwarding test arrived",
-			"Unreadable": "No payment found"
+			"ProviderMessage": "From provider",
+			"VerificationProbe": "Test",
+			"Unreadable": "Ignored",
+			"approve": "To approve"
 		},
 		"outcome": {
-			"settled": "Payment recognised",
-			"review": "Needs review",
-			"notATransaction": "Not a transaction",
-			"unmatched": "No matching request"
+			"settled": "Payment",
+			"review": "To verify",
+			"notATransaction": "Ignored",
+			"unmatched": "Ignored"
 		},
-		"openPayment": "Open the payment",
-		"openConfirmation": "Open the confirmation link",
+		"openPayment": "Open the request",
+		"openConfirmation": "Approve forwarding",
 		"readMessage": "Read the message",
-		"untrusted": "The message text as it arrived. To confirm forwarding, use only the button above.",
+		"untrusted": "The message text exactly as it arrived. To approve forwarding use only the button above.",
 		"privacy": "For bank notifications we keep only sender, subject and outcome, for 30 days. Your provider's message text is kept for 7 days.",
-		"unknownSender": "Unrecognised sender"
+		"unknownSender": "Unknown sender",
+		"ago": "{age} ago",
+		"open": "Open",
+		"messageTitle": "Email",
+		"back": "Mail",
+		"copyAddress": "Copy address",
+		"confirmText": "Your provider asked you to approve forwarding to sto.cash.",
+		"seeMailbox": "See the mailbox setup",
+		"orCode": "Or enter the code",
+		"note": {
+			"unknown": "We do not recognise this sender, so the email was ignored.",
+			"probe": "The forwarding test arrived: your filter and forwarding work.",
+			"unreadable": "We found no payment in this email, so it was ignored."
+		},
+		"fact": {
+			"from": "From",
+			"to": "Mailbox",
+			"received": "Received"
+		}
 	},
 	"email": {
 		"subtitle": "The emails sto.cash receives notifications from, each with its own inbox.",
 		"connect": "Connect email",
 		"listTitle": "Connected emails",
 		"empty": "No email connected. Connect the one your bank writes to: it will forward only payment notifications to sto.cash.",
-		"direct": "connected directly",
+		"direct": "Connected directly",
 		"resume": "Resume",
 		"resumeFor": "Resume setting up {address}",
 		"state": {
@@ -872,20 +990,55 @@
 			"waiting": "Waiting for the first notification",
 			"receiving": "Receiving notifications",
 			"disconnected": "Disconnected"
+		},
+		"backShort": "Mail",
+		"provider": {
+			"Gmail": "Gmail",
+			"Outlook": "Outlook",
+			"Other": "Other mail",
+			"Sieve": "Sieve mail"
 		}
 	},
 	"inboxPage": {
-		"title": "Inbox",
+		"title": "Mail",
 		"subtitle": "The emails connected to sto.cash and everything they forward: what arrived and what was done with it.",
 		"filter": "Filter by email",
 		"all": "All",
-		"listTitle": "Forwarded emails",
+		"listTitle": "Received emails",
 		"empty": "Nothing yet. What you forward to sto.cash shows up here within seconds.",
-		"connect": "Connect an email"
+		"connect": "Connect an email",
+		"forwarding": "Forwarding address",
+		"manage": "Manage forwarding",
+		"manageFor": "Manage forwarding for {address}",
+		"viewLabel": "Filter received emails",
+		"view": {
+			"all": "All",
+			"payments": "Payments",
+			"review": "To verify",
+			"ignored": "Ignored",
+			"setup": "Forwarding"
+		},
+		"emptyView": "No emails in this view."
 	},
 	"age": {
 		"minutes": "{count}m",
 		"hours": "{count}h",
 		"days": "{count}d"
+	},
+	"forwarding": {
+		"title": "Forwarding address",
+		"back": "Mail",
+		"address": "Your forwarding address",
+		"addressFor": "Your forwarding address for {address}",
+		"copy": "Copy address",
+		"note": "Created by sto.cash just for you. You add it once in your mail as a forwarding address; it only receives the emails your accounts' filters decide to forward.",
+		"connected": "Connected mailboxes",
+		"add": "Connect a mailbox",
+		"none": "No mailbox yet: connect the one where your bank writes to you.",
+		"step1Title": "1 · Forwarding address",
+		"step1": "Where your mail can forward to. sto.cash provides it and you set it up once, here.",
+		"step2Title": "2 · Filter",
+		"step2": "Which emails to forward: only the credit ones. Set per account.",
+		"toAccounts": "Go to accounts"
 	}
 }

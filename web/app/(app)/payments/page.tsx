@@ -2,23 +2,20 @@ import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 
 import { Ledger } from "@/app/(app)/payments/ledger"
-import { PollStatus } from "@/components/poll-status"
+import { Panel } from "@/app/(app)/payments/panel"
+import { ReviewBanner } from "@/app/(app)/payments/review-banner"
+import { PaymentStats } from "@/app/(app)/payments/stats"
+import {
+	FILTERS,
+	StatusFilter,
+} from "@/app/(app)/payments/status-filter"
+import { PageLinks } from "@/components/page-links"
 import { ButtonLink } from "@/components/ui/button"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
-import { pillClasses } from "@/components/ui/pill"
 import { listPayments } from "@/lib/api/payments"
-import { PageLinks } from "@/components/page-links"
 import { listPayoutAccounts } from "@/lib/api/payouts"
 import { getSummary } from "@/lib/api/summary"
 import type { PaymentStatus } from "@/lib/api/types"
-
-const FILTERS = [
-	"all",
-	"Pending",
-	"Paid",
-	"NeedsReview",
-	"Expired",
-] as const
 
 export default async function PaymentsPage({
 	searchParams,
@@ -28,14 +25,12 @@ export default async function PaymentsPage({
 	const t = await getTranslations("payments")
 	const { status, cursor } = await searchParams
 
-	const active = FILTERS.includes(
-		status as (typeof FILTERS)[number],
-	)
+	const active = FILTERS.includes(status as (typeof FILTERS)[number])
 		? (status as PaymentStatus)
 		: undefined
 
-	// One page of the list; the review count is the summary the layout
-	// already read, and `cache` makes it free.
+	// One page of the list; the counts are the summary the layout already
+	// read, and `cache` makes it free.
 	const [page, accounts, summary] = await Promise.all([
 		listPayments({ status: active, cursor }),
 		listPayoutAccounts(),
@@ -47,70 +42,40 @@ export default async function PaymentsPage({
 		<>
 			<PageHeader
 				title={t("title")}
-				subtitle={t("subtitle")}
 				aside={
-					<div className="flex flex-wrap items-center gap-3">
-						<PollStatus />
-						<ButtonLink href="/payments/new" size="lg">
-							+ {t("new")}
-						</ButtonLink>
-					</div>
+					<ButtonLink href="/payments/new">
+						+ {t("new")}
+					</ButtonLink>
 				}
 			/>
 
 			<PageBody>
-				{toReview > 0 ? (
+				{toReview > 0 ? <ReviewBanner count={toReview} /> : null}
+
+				<Panel labelledBy="requests-title">
+					<PaymentStats summary={summary} />
+					<div className="flex flex-wrap items-center justify-between gap-2.5 border-t-2 border-ink py-3">
+						<h2
+							id="requests-title"
+							className="text-title font-bold"
+						>
+							{t("ledgerTitle")}
+						</h2>
+						<StatusFilter active={active} summary={summary} />
+					</div>
+					<Ledger
+						payments={page.items}
+						accounts={accounts}
+						empty={active ? t("emptyFilter") : undefined}
+					/>
 					<Link
-						href="/review"
-						className="press flex items-center justify-between gap-3 rounded-tile border-3 border-ink bg-ember-600 px-4 py-3 text-sm font-bold text-paper-50 no-underline"
+						href="/payments/recurring"
+						className="block border-t-1.5 border-paper-300 py-3 text-body font-bold no-underline hover:underline"
 					>
-						<span>
-							{t("reviewBanner", { count: toReview })}
-						</span>
-						<span aria-hidden="true">→</span>
+						{t("recurringLink")} ›
 					</Link>
-				) : null}
-				<Link
-					href="/payments/recurring"
-					className={pillClasses({
-						className: "flex w-fit items-center gap-2",
-					})}
-				>
-					↻ {t("recurringLink")} →
-				</Link>
+				</Panel>
 
-				<nav
-					aria-label={t("filterLabel")}
-					className="-mb-1 flex flex-wrap gap-2"
-				>
-					{FILTERS.map((filter) => {
-						const selected =
-							filter === "all"
-								? !active
-								: filter === active
-						return (
-							<Link
-								key={filter}
-								href={
-									filter === "all"
-										? "/payments"
-										: `/payments?status=${filter}`
-								}
-								aria-current={
-									selected ? "page" : undefined
-								}
-								className={pillClasses({
-									selected,
-									className: "py-1",
-								})}
-							>
-								{t(`filter.${filter}`)}
-							</Link>
-						)
-					})}
-				</nav>
-
-				<Ledger payments={page.items} accounts={accounts} />
 				<PageLinks
 					next={page.next}
 					paged={Boolean(cursor)}

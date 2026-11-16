@@ -6,34 +6,88 @@ import type {
 import type { BankStatus } from "@/lib/mailboxes/bank-status"
 
 /**
- * Status is never colour alone: each badge also carries its own text, so it
- * still reads for anyone who cannot distinguish the fills.
+ * Status is never colour alone: a state is an 8px dot with an ink rim followed
+ * by its label, so it still reads for anyone who cannot distinguish the fills.
  *
  * The fills follow the domain rather than a traffic-light convention: settled
- * is moss, waiting is plain paper, anything asking for a person is ember, and
- * anything closed without settling is ink.
+ * is moss, waiting is honey, anything asking for a person is the review red,
+ * and anything closed without settling is grey or ink.
  */
-const PAYMENT_TONE: Record<PaymentStatus, string> = {
-	Pending: "bg-paper-50 text-ink",
-	Paid: "bg-moss text-paper-50",
-	Failed: "bg-ember-600 text-paper-50",
-	Expired: "bg-ink text-paper-100",
-	NeedsReview: "bg-ember-600 text-paper-50",
+export type StatusTone = "paid" | "pending" | "review" | "closed" | "failed"
+
+const DOT_TONE: Record<StatusTone, string> = {
+	paid: "bg-moss",
+	pending: "bg-honey",
+	review: "bg-ember-dot",
+	closed: "bg-paper-500",
+	failed: "bg-ink",
 }
 
-const CONNECTION_TONE: Record<EmailConnectionState, string> = {
-	Pending: "bg-paper-50 text-ink",
-	Connected: "bg-moss text-paper-50",
-	Disconnected: "bg-ink text-paper-100",
+const PAYMENT_TONE: Record<PaymentStatus, StatusTone> = {
+	Pending: "pending",
+	Paid: "paid",
+	Failed: "failed",
+	Expired: "closed",
+	NeedsReview: "review",
 }
 
-const BANK_TONE: Record<BankStatus, string> = {
-	setup: "bg-honey text-ink",
-	waiting: "bg-paper-50 text-ink",
-	receiving: "bg-moss text-paper-50",
-	disconnected: "bg-ink text-paper-100",
+const CONNECTION_TONE: Record<EmailConnectionState, StatusTone> = {
+	Pending: "pending",
+	Connected: "paid",
+	Disconnected: "closed",
 }
 
+const BANK_TONE: Record<BankStatus, StatusTone> = {
+	setup: "pending",
+	waiting: "pending",
+	receiving: "paid",
+	disconnected: "closed",
+}
+
+/** The dot alone, for a row that prints its label elsewhere. */
+export function StatusDot({
+	tone,
+	className,
+}: {
+	tone: StatusTone
+	className?: string
+}) {
+	return (
+		<span
+			aria-hidden="true"
+			className={cn(
+				"inline-block h-2 w-2 shrink-0 rounded-full border-1.5 border-ink",
+				DOT_TONE[tone],
+				className,
+			)}
+		/>
+	)
+}
+
+/** A dot and a label: how every state in the console is written. */
+export function StatusLabel({
+	tone,
+	children,
+	className,
+}: {
+	tone: StatusTone
+	children: React.ReactNode
+	className?: string
+}) {
+	return (
+		<span
+			className={cn(
+				"inline-flex items-center gap-1.5 whitespace-nowrap text-meta font-bold text-ink",
+				className,
+			)}
+		>
+			<StatusDot tone={tone} />
+			{children}
+		</span>
+	)
+}
+
+/** A small bordered pill for a count or a plain tag; colour comes from the caller. */
 export function Badge({
 	children,
 	className,
@@ -44,7 +98,7 @@ export function Badge({
 	return (
 		<span
 			className={cn(
-				"inline-block whitespace-nowrap rounded-full border-2 border-ink px-2 py-0.5 text-2xs font-bold tracking-badge",
+				"inline-block whitespace-nowrap rounded-full border-2 border-ink px-2.5 py-0.5 text-meta font-bold",
 				className,
 			)}
 		>
@@ -60,11 +114,7 @@ export function PaymentStatusBadge({
 	status: PaymentStatus
 	label: string
 }) {
-	return (
-		<Badge className={PAYMENT_TONE[status]}>
-			{label.toUpperCase()}
-		</Badge>
-	)
+	return <StatusLabel tone={PAYMENT_TONE[status]}>{label}</StatusLabel>
 }
 
 export function ConnectionStateBadge({
@@ -74,13 +124,7 @@ export function ConnectionStateBadge({
 	state: EmailConnectionState
 	label: string
 }) {
-	return (
-		<Badge
-			className={cn("px-2.5 py-0.75", CONNECTION_TONE[state])}
-		>
-			{label.toUpperCase()}
-		</Badge>
-	)
+	return <StatusLabel tone={CONNECTION_TONE[state]}>{label}</StatusLabel>
 }
 
 export function BankStatusBadge({
@@ -90,9 +134,5 @@ export function BankStatusBadge({
 	status: BankStatus
 	label: string
 }) {
-	return (
-		<Badge className={BANK_TONE[status]}>
-			{label.toUpperCase()}
-		</Badge>
-	)
+	return <StatusLabel tone={BANK_TONE[status]}>{label}</StatusLabel>
 }

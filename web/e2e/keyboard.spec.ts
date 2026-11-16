@@ -28,23 +28,23 @@ test("sections are headings, filters say which is active", async ({
 	await page.goto("/payments")
 
 	await expect(
-		page.getByRole("region", { name: "LE TUE RICHIESTE" }),
+		page.getByRole("region", { name: "Richieste" }),
 	).toBeVisible()
 	const filters = page.getByRole("navigation", {
 		name: "Filtra per stato",
 	})
 	await expect(
-		filters.getByRole("link", { name: "Tutti" }),
+		filters.getByRole("link", { name: /^Tutte/ }),
 	).toHaveAttribute("aria-current", "page")
 })
 
-test("the wizard says what is missing instead of disabling Next", async ({
+test("the request form says what is missing instead of disabling Create", async ({
 	page,
 }) => {
 	await page.goto("/payments/new")
-	const amount = page.getByLabel("Quanto ti devono")
+	const amount = page.getByLabel("Importo")
 
-	await page.getByRole("button", { name: "Avanti →" }).click()
+	await page.getByRole("button", { name: "Crea richiesta" }).click()
 	await expect(amount).toBeFocused()
 	await expect(amount).toHaveAttribute("aria-invalid", "true")
 	await expect(amount).toHaveAccessibleDescription(
@@ -54,15 +54,8 @@ test("the wizard says what is missing instead of disabling Next", async ({
 	await amount.fill("12,50")
 	await expect(amount).not.toHaveAttribute("aria-invalid", "true")
 	await page.getByText("Ogni mese").click()
-	await page.getByRole("button", { name: "Avanti →" }).click()
+	await page
+		.getByRole("button", { name: "Crea richiesta ricorrente" })
+		.click()
 	await expect(page.getByLabel("Primo pagamento il")).toBeFocused()
-})
-
-test("going back puts focus on the amount", async ({ page }) => {
-	await page.goto("/payments/new")
-	await page.getByLabel("Quanto ti devono").fill("12,50")
-	await page.getByRole("button", { name: "Avanti →" }).click()
-
-	await page.getByRole("button", { name: /Indietro/ }).click()
-	await expect(page.getByLabel("Quanto ti devono")).toBeFocused()
 })

@@ -1,11 +1,11 @@
 import { cn } from "@/lib/cn"
 
 const SIZES = {
-	xs: "h-7.5 w-7.5 text-xs",
+	xs: "h-7.5 w-7.5 border-2 border-ink text-meta",
 	sm: "h-8.5 w-8.5 border-2 border-ink text-xs",
 	md: "h-9 w-9 border-2 border-ink text-sm",
-	lg: "h-16 w-16 border-3 border-ink text-display-xs",
-	xl: "h-20 w-20 border-3 border-ink text-display",
+	lg: "h-16 w-16 border-2 border-ink text-display-xs",
+	xl: "h-20 w-20 border-2 border-ink text-display",
 } as const
 
 /**
@@ -47,7 +47,7 @@ export function Avatar({
 			aria-hidden="true"
 			className={cn(
 				classes,
-				"bg-ember font-bold text-paper-50",
+				"border-2 border-ink bg-violet font-bold text-ink",
 			)}
 		>
 			{(name?.trim().charAt(0) || "?").toUpperCase()}

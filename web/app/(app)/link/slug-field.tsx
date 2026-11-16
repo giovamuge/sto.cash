@@ -7,7 +7,7 @@ import {
 	checkSlugAction,
 	type SlugCheck,
 } from "@/app/(app)/link/actions"
-import { Field, Input } from "@/components/ui/field"
+import { FormRow } from "@/components/ui/form-rows"
 import { finalSlug, toSlug } from "@/lib/link/slug"
 
 /**
@@ -18,11 +18,12 @@ import { finalSlug, toSlug } from "@/lib/link/slug"
  */
 export function SlugField({
 	initial,
-	origin,
+	host,
 	unchanged,
 }: {
 	initial: string
-	origin: string
+	/** The public address the name is appended to, without the scheme. */
+	host: string
 	/** The owner's current slug, which is always "available" to them. */
 	unchanged?: string
 }) {
@@ -59,12 +60,30 @@ export function SlugField({
 							: "invalid"
 
 	return (
-		<Field label={t("slug")} htmlFor="slug">
-			<div className="flex items-stretch overflow-hidden rounded-tile border-2 border-ink bg-paper-100 focus-within:ring-2 focus-within:ring-ink">
-				<span className="flex items-center bg-paper-200 px-2.5 font-mono text-xs text-ink-600">
-					{origin.replace(/^https?:\/\//, "")}/
+		<FormRow
+			label={t("slug")}
+			htmlFor="slug"
+			hintId="slug-status"
+			hint={
+				<span
+					aria-live="polite"
+					className={
+						status === "available" || status === "current"
+							? "font-bold text-moss-700"
+							: status === "taken" || status === "invalid"
+								? "font-bold text-ember-600"
+								: undefined
+					}
+				>
+					{t(`slugStatus.${status}`)}
 				</span>
-				<Input
+			}
+		>
+			<div className="flex min-w-0 flex-1 basis-60 items-stretch overflow-hidden rounded-row border-2 border-transparent bg-paper-150 focus-within:border-ink focus-within:bg-paper-50">
+				<span className="flex items-center pl-2.5 font-mono text-meta text-ink-600">
+					{host}/
+				</span>
+				<input
 					id="slug"
 					name="slug"
 					value={slug}
@@ -72,25 +91,14 @@ export function SlugField({
 						setSlug(toSlug(event.target.value))
 					}
 					onBlur={() => setSlug(final)}
-					className="rounded-none border-0 font-mono font-bold focus:ring-0 sm:text-lead"
+					aria-describedby="slug-status"
+					className="min-w-0 flex-1 bg-transparent py-1.5 pr-2.5 font-mono text-base font-bold outline-none sm:text-meta"
 					autoComplete="off"
 					autoCapitalize="none"
 					spellCheck={false}
 					required
 				/>
 			</div>
-			<p
-				aria-live="polite"
-				className={
-					status === "available" || status === "current"
-						? "text-xs font-bold text-moss"
-						: status === "taken" || status === "invalid"
-							? "text-xs font-bold text-ember-600"
-							: "text-xs text-ink-600"
-				}
-			>
-				{t(`slugStatus.${status}`)}
-			</p>
-		</Field>
+		</FormRow>
 	)
 }

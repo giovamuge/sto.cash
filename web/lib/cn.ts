@@ -15,6 +15,9 @@ const twMerge = extendTailwindMerge({
 					text: [
 						"2xs",
 						"body",
+						"meta",
+						"title",
+						"stat",
 						"lead",
 						"callout",
 						"display-xs",
@@ -23,6 +26,7 @@ const twMerge = extendTailwindMerge({
 						"display-md",
 						"display-lg",
 						"display-xl",
+						"display-2xl",
 					],
 				},
 			],

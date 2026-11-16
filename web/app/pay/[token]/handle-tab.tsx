@@ -39,7 +39,12 @@ export async function handleTab({
 		id,
 		label,
 		panel: (
-			<MethodPanel qr={qr} caption={t("qrUnavailable")}>
+			<MethodPanel
+				qr={qr}
+				caption={t("qrUnavailable")}
+				hint={amountInLink ? t("hintLinkAmount") : t("hintLink")}
+				note={t("pasteToken", { token: payment.token })}
+			>
 				<DetailList>
 					{amountInLink ? null : (
 						<CopyRow
@@ -68,12 +73,9 @@ export async function handleTab({
 					token={payment.token}
 					method={method}
 					href={href}
-					label={`${t("open")} ${label} →`}
+					label={`${t("open")} ${label} ↗`}
 				/>
 
-				<p className="text-center text-xs text-ink-600">
-					{t("pasteToken")}
-				</p>
 			</MethodPanel>
 		),
 	}

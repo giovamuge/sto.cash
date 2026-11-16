@@ -1,13 +1,8 @@
 import { getTranslations } from "next-intl/server"
 
-import {
-	EmptyState,
-	SectionNote,
-	SectionRow,
-} from "@/components/ui/section-parts"
+import { DetailBlock } from "@/app/(app)/payments/[id]/detail-block"
 import { DateTime } from "@/components/date-time"
 import { LoadFailed } from "@/components/ui/load-failed"
-import { Section } from "@/components/ui/section"
 import type { PaymentLinkEvent } from "@/lib/api/payments"
 
 /**
@@ -25,46 +20,34 @@ export async function PaymentActivity({
 	events: Promise<PaymentLinkEvent[] | null>
 }) {
 	const t = await getTranslations("activity")
-
 	const events = await pending
 
 	return (
-		<Section
-			title={t("title").toUpperCase()}
-			aside={
-				<span className="font-medium text-ink-600">
-					{events?.length}
-				</span>
-			}
-		>
+		<DetailBlock title={t("title")}>
 			{events === null ? (
 				<LoadFailed />
 			) : events.length === 0 ? (
-				<EmptyState compact>{t("empty")}</EmptyState>
+				<p className="text-meta text-ink-600">{t("empty")}</p>
 			) : (
 				<ol>
 					{events.map((event, index) => (
-						<SectionRow
-							as="li"
+						<li
 							key={`${event.occurredAt}-${index}`}
-							className="flex flex-wrap items-baseline gap-x-3 py-2.5 text-xs"
+							className="flex flex-wrap items-baseline gap-x-3 border-b-1.5 border-paper-300 py-2 text-meta last:border-b-0"
 						>
 							<span className="font-bold">
 								{t(event.kind)}
-								{event.method
-									? ` — ${t(event.method)}`
-									: ""}
+								{event.method ? ` — ${t(event.method)}` : ""}
 							</span>
 							<DateTime
 								value={event.occurredAt}
-								className="font-mono text-xs text-ink-600"
+								className="font-mono text-ink-600"
 							/>
-						</SectionRow>
+						</li>
 					))}
 				</ol>
 			)}
-
-			<SectionNote>{t("hint")}</SectionNote>
-		</Section>
+			<p className="mt-2 text-meta text-ink-600">{t("hint")}</p>
+		</DetailBlock>
 	)
 }

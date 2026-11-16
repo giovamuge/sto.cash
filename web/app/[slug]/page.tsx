@@ -13,6 +13,7 @@ import {
 } from "@/lib/api/public-profile"
 import { PublicCard } from "@/components/public-card"
 import { Avatar } from "@/components/ui/avatar"
+import { publicUrl } from "@/lib/public-url"
 
 /**
  * sto.cash/{slug}: how to pay someone — their coordinates and nothing else.
@@ -55,48 +56,91 @@ export default async function ProfilePage({
 	return (
 		<PublicCard
 			aside={
-				<span className="font-mono text-xs text-ink-600">
-					/{slug}
+				<span className="font-mono text-meta font-semibold text-ink-600">
+					{publicUrl(`/${slug}`).replace(/^https?:\/\//, "")}
 				</span>
 			}
-			footer={t("footer")}
+			footer={t("footer", {
+				name:
+					result.kind === "locked"
+						? t("thePayee")
+						: result.profile.displayName,
+			})}
 		>
 			{result.kind === "locked" ? (
-				<div className="flex flex-col items-center gap-2 px-5 py-10">
-					<span aria-hidden="true" className="text-display">
-						🔒
-					</span>
-					<p className="max-w-[36ch] pb-2 text-center text-sm text-ink-700">
+				<section className="section-shell flex flex-col items-center gap-3.5 p-5.5 text-center">
+					<svg
+						viewBox="0 0 48 48"
+						width="44"
+						height="44"
+						aria-hidden="true"
+					>
+						<path
+							d="M15 21 V15 A9 9 0 0 1 33 15 V21"
+							fill="none"
+							strokeWidth="3.5"
+							strokeLinecap="round"
+							className="stroke-ink"
+						/>
+						<rect
+							x="9"
+							y="20"
+							width="30"
+							height="23"
+							rx="6"
+							strokeWidth="3"
+							className="fill-honey stroke-ink"
+						/>
+						<circle
+							cx="24"
+							cy="30"
+							r="3"
+							className="fill-ink"
+						/>
+						<path
+							d="M24 32 V36"
+							strokeWidth="3"
+							strokeLinecap="round"
+							className="stroke-ink"
+						/>
+					</svg>
+					<p className="max-w-[36ch] text-lead font-semibold text-pretty">
 						{t("lockedHint")}
 					</p>
 					<Messages namespaces={["profilePage"]}>
 						<PasscodeGate slug={slug} />
 					</Messages>
-				</div>
+				</section>
 			) : (
 				<>
-					<div className="flex flex-col items-center gap-2 px-5 pb-1 pt-7 text-center">
+					<div className="flex items-center gap-3.5">
 						<Avatar
 							name={result.profile.displayName}
-							size="xl"
+							size="lg"
 							src={
 								result.profile.hasAvatar
 									? `/${slug}/avatar`
 									: undefined
 							}
 						/>
-						<h1 className="text-display-sm font-bold">
-							{result.profile.displayName}
-						</h1>
-						{result.profile.message ? (
-							<p className="max-w-[40ch] text-lead text-ink-700">
-								{result.profile.message}
+						<div className="min-w-0">
+							<p className="text-meta text-ink-600">
+								{t("paying")}
 							</p>
-						) : null}
+							<h1 className="text-display-xs font-bold leading-tight tracking-title">
+								{result.profile.displayName}
+							</h1>
+						</div>
 					</div>
+					{result.profile.message ? (
+						<p className="text-lead text-ink-700">
+							{result.profile.message}
+						</p>
+					) : null}
 
 					<ProfileMethods
 						methods={result.profile.methods}
+						name={result.profile.displayName}
 					/>
 				</>
 			)}

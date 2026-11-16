@@ -1,12 +1,13 @@
-import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 
 import { AuthForm } from "@/app/(auth)/auth-form"
 import { signInAction } from "@/app/(auth)/actions"
+import { AuthTitle } from "@/app/(auth)/auth-title"
+import { PasswordField } from "@/app/(auth)/password-field"
+import { ProviderButtons } from "@/app/(auth)/provider-buttons"
 import { Card } from "@/components/ui/card"
 import { Field, Input } from "@/components/ui/field"
 import { availableProviders } from "@/lib/api/auth"
-import { ProviderButtons } from "@/app/(auth)/provider-buttons"
 
 export default async function SignInPage({
 	searchParams,
@@ -21,14 +22,12 @@ export default async function SignInPage({
 	const providers = await availableProviders().catch(() => [])
 
 	return (
-		<Card className="space-y-5">
-			<h2 className="text-display-xs font-extrabold">
-				{t("title")}
-			</h2>
+		<Card className="flex w-full max-w-[400px] flex-col gap-3.5 px-6 py-6.5">
+			<AuthTitle title={t("title")} subtitle={t("subtitle")} />
 			{deleted ? (
 				<p
 					role="status"
-					className="rounded-tile border-2 border-ink bg-paper-200 p-3 text-sm"
+					className="rounded-tile border-2 border-ink bg-paper-200 p-3 text-body"
 				>
 					{t("accountDeleted")}
 				</p>
@@ -47,29 +46,19 @@ export default async function SignInPage({
 						name="email"
 						type="email"
 						autoComplete="email"
+						placeholder={t("emailPlaceholder")}
 						required
 					/>
 				</Field>
 
-				<Field label={t("password")} htmlFor="password">
-					<Input
-						id="password"
-						name="password"
-						type="password"
-						autoComplete="current-password"
-						required
-					/>
-				</Field>
+				<PasswordField
+					label={t("password")}
+					autoComplete="current-password"
+					placeholder="••••••••"
+				/>
 			</AuthForm>
 
 			<ProviderButtons providers={providers} />
-
-			<p className="text-center text-sm">
-				{t("noAccount")}{" "}
-				<Link href="/signup" className="font-bold underline">
-					{t("signUpLink")}
-				</Link>
-			</p>
 		</Card>
 	)
 }

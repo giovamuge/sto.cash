@@ -1,7 +1,9 @@
 "use server"
 
+import { redirect } from "next/navigation"
 import { z } from "zod"
 
+import { deletePayoutAccountAction } from "@/app/(app)/payout-methods/actions"
 import { succeeded } from "@/app/(app)/action-failure"
 import { ApiError } from "@/lib/api/client"
 import * as sources from "@/lib/api/notification-sources"
@@ -53,6 +55,20 @@ export async function enableDetectionAction(
 
 	revalidateViews("accounts", "mailboxes")
 	return {}
+}
+
+/**
+ * Removes the account from its own page: the same call as the list used, then
+ * back to the list, since this page would no longer find the account.
+ */
+export async function deleteAccountAndLeaveAction(
+	formData: FormData,
+): Promise<FormState | void> {
+	const result = await deletePayoutAccountAction(formData)
+	if (result) {
+		return result
+	}
+	redirect("/payout-methods")
 }
 
 export async function disableDetectionAction(
@@ -122,7 +138,11 @@ export async function deleteTemplateAction(
 		return
 	}
 
-	if (!(await succeeded(sources.deleteTemplate(sourceId, templateId)))) {
+	if (
+		!(await succeeded(
+			sources.deleteTemplate(sourceId, templateId),
+		))
+	) {
 		return { error: "common.genericError" }
 	}
 	revalidateViews("accounts")

@@ -201,6 +201,30 @@ const sources = [
 	}),
 ]
 
+const profile = {
+	slug: "giulia",
+	displayName: "Giulia Rossi",
+	message: "Grazie!",
+	payoutAccountIds: ["a1"],
+	isPublished: true,
+	requiresPasscode: false,
+	updatedAt: at(-48),
+	hasAvatar: false,
+}
+
+const apiKeys = [
+	{
+		id: "k1",
+		name: "Contabilità",
+		keyPreview: "sk_live_4f2a",
+		scopes: ["payments"],
+		createdAt: at(-240),
+		expiresAt: null,
+		lastUsedAt: at(-3),
+		revokedAt: null,
+	},
+]
+
 const paymentsByStatus = Object.fromEntries(
 	["Pending", "Paid", "Failed", "Expired", "NeedsReview"].map(
 		(status) => [
@@ -217,6 +241,21 @@ const routes = {
 		needingReview: paymentsByStatus.NeedsReview,
 		payoutAccounts: 2,
 		connectedMailboxes: 2,
+		toCollect: [
+			{
+				currency: "EUR",
+				amount: 120,
+				count: paymentsByStatus.Pending,
+			},
+		],
+		collected: [
+			{
+				currency: "EUR",
+				amount: 45,
+				count: paymentsByStatus.Paid,
+			},
+		],
+		collectedSince: at(-720),
 	},
 	"GET /connected-mailboxes/inbox": inbox,
 	"GET /connected-mailboxes/m1": mailbox,
@@ -224,6 +263,29 @@ const routes = {
 	"GET /connected-mailboxes/m2": pendingMailbox,
 	"GET /connected-mailboxes/m2/inbox": inbox,
 	"GET /auth/me": user,
+	"GET /profile": profile,
+	"GET /profile/slug-availability": {
+		slug: profile.slug,
+		available: true,
+		reason: "Yours",
+	},
+	"GET /api-keys": apiKeys,
+	"GET /u/giulia": {
+		slug: profile.slug,
+		displayName: profile.displayName,
+		message: profile.message,
+		methods: [
+			{
+				iban: account.iban,
+				holderName: account.holderName,
+				bic: null,
+				payPalHandle: account.payPalHandle,
+				satispayHandle: null,
+				revolutHandle: account.revolutHandle,
+			},
+		],
+		hasAvatar: false,
+	},
 	"GET /auth/providers": ["Google"],
 	"GET /ingestion/status": {
 		lastIngestedAt: at(-0.2),
@@ -241,6 +303,9 @@ const routes = {
 		{ kind: "Opened", method: null, occurredAt: at(-1.5) },
 	],
 	"GET /payments/p1/notices": [],
+	"GET /payments/p2": payments[1],
+	"GET /payments/p2/activity": [],
+	"GET /payments/p2/notices": [],
 	"GET /pay/PAYX7K29Q4M": {
 		token: "PAYX7K29Q4M",
 		amount: 45,
@@ -263,7 +328,19 @@ const routes = {
 // Paths the API fails on, so the error boundary has something to catch.
 const failing = new Set(["/payments/p-broken"])
 
-function respond(method, path, query) {
+// An owner part way through setting up (the home screen's checklist): the
+// second account is watched by no bank and there is no personal link yet.
+const SETUP_TOKEN = "st_e2e_setup"
+
+function respond(method, path, query, token) {
+	if (token === SETUP_TOKEN && method === "GET") {
+		if (path === "/payout-accounts") {
+			return [account, { ...finecoAccount, notificationSourceId: null }]
+		}
+		if (path === "/profile") {
+			return undefined
+		}
+	}
 	if (method === "GET" && path === "/payments") {
 		const status = query.get("status")
 		return status
@@ -286,6 +363,7 @@ createServer((request, response) => {
 		request.method,
 		url.pathname,
 		url.searchParams,
+		request.headers.authorization?.replace(/^Bearer /, ""),
 	)
 
 	if (body === undefined) {

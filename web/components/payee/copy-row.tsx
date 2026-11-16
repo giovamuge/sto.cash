@@ -6,8 +6,8 @@ import { cn } from "@/lib/cn"
 
 const EMPHASIS = {
 	bold: "font-bold",
-	strong: "font-extrabold",
-	token: "font-extrabold text-ember",
+	strong: "font-bold text-lead",
+	token: "font-bold",
 } as const
 
 /**
@@ -58,8 +58,9 @@ export async function CopyRow({
 					label={common("copy")}
 					copiedLabel={common("copied")}
 					accessibleLabel={t("copyField", { field: label })}
+					variant="ghost"
 					size="xs"
-					className="touch-target"
+					className="touch-target min-h-11 min-w-11"
 				/>
 			}
 		/>

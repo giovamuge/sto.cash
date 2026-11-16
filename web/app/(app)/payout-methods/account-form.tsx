@@ -45,13 +45,17 @@ export function AccountForm({
 	initialValue,
 	defaultHolder,
 	onDone,
+	onCancel,
 }: {
 	kind: PayoutMethodKind
 	account?: PayoutAccount
-	/** What the user pasted into the quick-add field, already recognised. */
+	/** A pasted IBAN or handle, already recognised. */
 	initialValue?: string
 	defaultHolder?: string
+	/** Called once a save lands. */
 	onDone: () => void
+	/** Shows a cancel button; without it the form is the whole page. */
+	onCancel?: () => void
 }) {
 	const t = useTranslations("payoutMethods")
 	const common = useTranslations("common")
@@ -86,6 +90,20 @@ export function AccountForm({
 				value={t(`kind.${kind}`)}
 			/>
 
+			<Field
+				label={t("displayName")}
+				htmlFor={`displayName-${account?.id ?? kind}`}
+				optional={common("optional")}
+			>
+				<Input
+					id={`displayName-${account?.id ?? kind}`}
+					name="displayName"
+					defaultValue={account?.displayName ?? ""}
+					placeholder={t("displayNamePlaceholder")}
+					autoComplete="off"
+				/>
+			</Field>
+
 			{kind === "iban" ? (
 				<IbanField
 					iban={iban}
@@ -109,36 +127,31 @@ export function AccountForm({
 				/>
 			)}
 
-			<Field
-				label={t("displayName")}
-				htmlFor={`displayName-${account?.id ?? kind}`}
-				optional={common("optional")}
-			>
-				<Input
-					id={`displayName-${account?.id ?? kind}`}
-					name="displayName"
-					defaultValue={account?.displayName ?? ""}
-					placeholder={bank?.name ?? t(`kind.${kind}`)}
-					autoComplete="off"
-				/>
-			</Field>
-
 			<FormError messageKey={state.error} />
 
-			<div className="flex flex-wrap justify-end gap-2">
-				<Button
-					type="button"
-					variant="ghost"
-					size="sm"
-					onClick={onDone}
-				>
-					{common("cancel")}
-				</Button>
+			<div
+				className={
+					onCancel
+						? "flex flex-wrap justify-end gap-2"
+						: undefined
+				}
+			>
+				{onCancel ? (
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						onClick={onCancel}
+					>
+						{common("cancel")}
+					</Button>
+				) : null}
 				<SubmitButton
-					size="sm"
+					size={onCancel ? "sm" : "lg"}
+					className={onCancel ? undefined : "w-full"}
 					disabled={check !== null && !check.valid}
 				>
-					{account ? common("save") : t("add.submit")} →
+					{account ? common("save") : t("add.submit")}
 				</SubmitButton>
 			</div>
 		</form>
@@ -185,7 +198,7 @@ function HandleField({
 					href={link}
 					target="_blank"
 					rel="noreferrer noopener"
-					className="w-fit font-mono text-xs font-bold text-moss"
+					className="w-fit font-mono text-meta font-bold text-moss-700"
 				>
 					✓ {link.replace(/^https:\/\/(www\.)?/, "")} ↗
 				</a>

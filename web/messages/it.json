@@ -4,19 +4,18 @@
 		"tagline": "Riconcilia i bonifici dalle email che ricevi già."
 	},
 	"nav": {
-		"tagline": "console di riconciliazione",
-		"payments": "Richieste",
-		"payoutMethods": "Conti",
-		"review": "Da rivedere",
-		"settings": "Impostazioni",
-		"signOut": "Esci",
-		"lastMail": "ULTIMA MAIL {age} FA",
-		"noMailYet": "NESSUNA MAIL",
-		"link": "Il tuo link",
 		"home": "Home",
+		"payments": "Pagamenti",
+		"payoutMethods": "Conti",
+		"settings": "Impostazioni",
+		"lastMail": "Ultima email {age} fa",
+		"noMailYet": "Nessuna email ancora",
 		"profile": "Profilo",
 		"skipToContent": "Vai al contenuto",
-		"inbox": "Posta"
+		"inbox": "Posta",
+		"collapse": "Chiudi barra",
+		"expand": "Apri barra",
+		"menu": "Menu principale"
 	},
 	"common": {
 		"save": "Salva",
@@ -55,26 +54,27 @@
 	},
 	"auth": {
 		"signIn": {
-			"title": "Accedi",
+			"title": "Bentornato",
 			"email": "Email",
 			"password": "Password",
 			"submit": "Accedi",
-			"noAccount": "Non hai un account?",
-			"signUpLink": "Registrati",
 			"failed": "Email o password non corretti.",
-			"accountDeleted": "Account eliminato. Tutti i tuoi dati sono stati cancellati."
+			"accountDeleted": "Account eliminato. Tutti i tuoi dati sono stati cancellati.",
+			"subtitle": "Accedi per vedere i tuoi pagamenti.",
+			"emailPlaceholder": "tu@esempio.com"
 		},
 		"signUp": {
-			"title": "Crea un account",
+			"title": "Crea il tuo account",
 			"email": "Email",
 			"password": "Password",
-			"passwordHint": "Almeno 8 caratteri.",
-			"displayName": "Nome",
+			"passwordHint": "Almeno 8 caratteri",
+			"displayName": "Nome e cognome",
 			"submit": "Crea account",
-			"hasAccount": "Hai già un account?",
-			"signInLink": "Accedi",
 			"emailTaken": "Questa email è già registrata.",
-			"passwordTooWeak": "La password deve avere almeno 8 caratteri."
+			"passwordTooWeak": "La password deve avere almeno 8 caratteri.",
+			"subtitle": "Chiedi pagamenti con un link e lascia che si segnino da soli quando arrivano.",
+			"displayNamePlaceholder": "Mario Rossi",
+			"emailPlaceholder": "tu@esempio.com"
 		},
 		"providers": {
 			"divider": "oppure",
@@ -89,97 +89,120 @@
 			"resent": "Se l'indirizzo è registrato, riceverai un nuovo link.",
 			"banner": "Conferma la tua email per usare tutte le funzioni.",
 			"continue": "Vai a sto.cash"
+		},
+		"frame": {
+			"newHere": "Nuovo qui?",
+			"signUp": "Crea un account",
+			"haveAccount": "Hai già un account?",
+			"signIn": "Accedi",
+			"promise": "sto.cash non accede mai al tuo conto né alla tua casella email.",
+			"copyright": "© {year} sto.cash"
+		},
+		"password": {
+			"show": "Mostra",
+			"hide": "Nascondi"
 		}
 	},
 	"payments": {
-		"title": "Richieste",
+		"title": "Pagamenti",
 		"subtitle": "Chiedi soldi con un link. Quando il pagamento arriva, la richiesta si chiude da sola.",
-		"reviewTitle": "Da rivedere",
+		"reviewTitle": "Da verificare",
 		"reviewSubtitle": "Pagamenti arrivati che potrebbero corrispondere a più richieste, o letti con poca sicurezza. Conferma tu quello giusto: sto.cash non tira mai a indovinare.",
-		"reviewStrip": "DA VERIFICARE — CONFERMA MANUALE",
+		"reviewStrip": "Conferma manuale",
 		"empty": "Nessuna richiesta ancora. Creane una: ci vogliono dieci secondi.",
 		"rows": "{count} righe",
 		"amount": "Importo",
-		"amountWithCurrency": "importo ({currency})",
+		"amountWithCurrency": "Importo ({currency})",
 		"currency": "Valuta",
 		"account": "Conto",
 		"payerName": "Nominativo",
 		"payerNamePlaceholder": "Chi paga? es. Marco B.",
-		"token": "Token",
+		"token": "Causale",
 		"status": "Stato",
 		"age": "Età",
 		"actions": "Azioni",
-		"created": "Creato",
+		"created": "Creata",
 		"createdAgo": "Creato {age} fa",
 		"expires": "Scade",
-		"paidAt": "Incassato",
+		"paidAt": "Pagata il",
 		"expectedIban": "IBAN di chi paga",
 		"expectedIbanHint": "Se lo indichi, una notifica senza token può comunque essere abbinata.",
-		"create": "CREA",
+		"create": "Crea",
 		"advancedShow": "Avanzate: valuta, IBAN ▾",
 		"advancedHide": "Nascondi avanzate ▴",
-		"tokenIssued": "token emesso (opaco, CSPRNG)",
+		"tokenIssued": "Token emesso (opaco, CSPRNG)",
 		"tokenCanonical": "Canonico (salvato + abbinato)",
 		"tokenInstructions": "Da mettere nella causale del bonifico.",
 		"amountPositive": "L'importo deve essere maggiore di zero.",
-		"confirmShort": "CONFERMA",
-		"dismissShort": "RIFIUTA",
-		"shareShort": "CONDIVIDI",
+		"confirmShort": "Conferma",
+		"dismissShort": "Rifiuta",
+		"shareShort": "Condividi",
 		"openPayerPage": "Apri la pagina di pagamento",
 		"noMethods": "Aggiungi prima un conto",
 		"filter": {
-			"all": "Tutti",
+			"all": "Tutte",
 			"Pending": "In attesa",
-			"Paid": "Incassati",
+			"Paid": "Pagate",
 			"NeedsReview": "Da verificare",
-			"Expired": "Scaduti"
+			"Expired": "Scadute"
 		},
 		"statusLabel": {
 			"Pending": "In attesa",
-			"Paid": "Incassato",
-			"Failed": "Fallito",
-			"Expired": "Scaduto",
+			"Paid": "Pagata",
+			"Failed": "Fallita",
+			"Expired": "Scaduta",
 			"NeedsReview": "Da verificare"
 		},
 		"review": {
 			"explain": "Più richieste corrispondono a questo pagamento: scegli tu.",
-			"confirm": "CONFERMA INCASSATO",
-			"dismiss": "RIFIUTA",
-			"empty": "Coda vuota. Gli abbinamenti ambigui del fallback finiscono qui invece di essere indovinati.",
+			"confirm": "Conferma pagato",
+			"dismiss": "Non è questo",
+			"empty": "Nessun pagamento aspetta una tua conferma.",
 			"precedence": {
-				"title": "PRECEDENZA DI ABBINAMENTO",
+				"title": "Come abbiniamo i pagamenti",
 				"token": {
-					"title": "0 · TOKEN",
-					"body": "Esatto, incondizionato. Non genera mai una revisione."
+					"title": "Causale",
+					"body": "Il codice esatto nella causale: abbinamento certo, mai in verifica."
 				},
 				"iban": {
-					"title": "1 · IBAN",
-					"body": "IBAN atteso del pagante, opzionale. Un solo candidato."
+					"title": "IBAN di chi paga",
+					"body": "Se l'hai indicato e c'è una sola richiesta con quell'IBAN."
 				},
 				"window": {
-					"title": "2 · IMPORTO+FINESTRA",
-					"body": "Stesso importo, stessa valuta, entro la finestra di abbinamento."
+					"title": "Importo e tempo",
+					"body": "Stesso importo e valuta entro la finestra di abbinamento, con un solo candidato."
 				},
 				"review": {
-					"title": "3 · REVISIONE",
-					"body": "Più di un candidato. Segnala, non indovinare."
+					"title": "A te",
+					"body": "Più candidati? Lo segnaliamo qui invece di indovinare."
 				}
-			}
+			},
+			"emptyTitle": "Tutto in ordine"
 		},
 		"new": "Nuova richiesta",
-		"ledgerTitle": "Le tue richieste",
-		"createdBanner": "Richiesta creata. Ora mandala a chi deve pagarti.",
-		"reviewBanner": "{count, plural, one {# pagamento da confermare} other {# pagamenti da confermare}}",
+		"ledgerTitle": "Richieste",
+		"createdBanner": "Richiesta creata. Condividi il link o la causale con chi deve pagare.",
+		"reviewBanner": "{count, plural, one {# pagamento da verificare} other {# pagamenti da verificare}}",
 		"recurringLink": "Ricorrenti",
-		"emptyFilter": "Niente qui.",
-		"reviewHint": "Tocca per confermarli",
-		"filterLabel": "Filtra per stato"
+		"emptyFilter": "Nessuna richiesta in questa vista.",
+		"reviewHint": "Accrediti che potrebbero essere di più richieste: confermali tu.",
+		"filterLabel": "Filtra per stato",
+		"statPending": "In attesa · {count, plural, one {# richiesta} other {# richieste}}",
+		"statCollected": "Incassato · 30 giorni",
+		"unnamed": "Senza nome",
+		"reviewGo": "Verifica",
+		"description": "Per cosa",
+		"payLink": "Link di pagamento",
+		"preview": "Anteprima",
+		"markPaidManual": "Segna come pagato a mano",
+		"paidNote": "Riconosciuto dalla notifica email della banca o confermato da te: un segnale indiretto, non una conferma del provider.",
+		"detailTitle": "Dettaglio richiesta",
+		"ago": "{age} fa"
 	},
 	"settings": {
 		"title": "Impostazioni",
-		"subtitle": "Profilo, lingua, integrazioni e chiavi API.",
-		"email": "email",
-		"displayName": "nome",
+		"email": "Email",
+		"displayName": "Nome",
 		"displayNameHint": "Il nome che vedrà chi paga.",
 		"emailVerified": "Email confermata",
 		"emailNotVerified": "Email non confermata",
@@ -193,13 +216,13 @@
 		"apiKeys": {
 			"title": "Chiavi API",
 			"hint": "Per script e servizi esterni. La chiave viene mostrata una volta sola.",
-			"name": "nome",
-			"create": "NUOVA CHIAVE",
-			"empty": "Nessuna chiave.",
-			"created": "creata",
-			"lastUsed": "usata",
+			"name": "Nome",
+			"create": "Nuova chiave",
+			"empty": "Nessuna chiave attiva.",
+			"created": "Creata",
+			"lastUsed": "Usata",
 			"never": "mai",
-			"revoke": "REVOCA",
+			"revoke": "Revoca",
 			"revoked": "Revocata",
 			"secretOnce": "Copiala ora: non la rivedrai più.",
 			"scopes": "Ambiti",
@@ -224,32 +247,57 @@
 		"developers": "Sviluppatori",
 		"developersHint": "URL di callback e chiavi API",
 		"callbackPlaceholder": "https://example.com/hook?token={token}",
-		"displayNameInvalid": "Il nome non può superare i 70 caratteri."
+		"displayNameInvalid": "Il nome non può superare i 70 caratteri.",
+		"link": {
+			"title": "Il tuo link",
+			"hint": "La pagina dove chiunque può chiederti di essere pagato.",
+			"open": "Gestisci"
+		},
+		"eyebrow": "Account e sviluppatori",
+		"personalLink": "Link personale",
+		"noLink": "Non l'hai ancora creato.",
+		"forwardingAddress": "Indirizzo di inoltro",
+		"manage": "Gestisci",
+		"webhook": {
+			"title": "Webhook",
+			"endpoint": "Endpoint"
+		},
+		"devices": {
+			"title": "Dispositivi",
+			"hint": "Chiude le sessioni aperte su tutti i dispositivi, questo compreso."
+		}
 	},
 	"pay": {
-		"kicker": "richiesta di pagamento",
+		"kicker": "Richiesta di pagamento",
 		"asksYouFor": "ti chiede",
-		"ref": "rif.",
+		"ref": "Causale",
 		"alreadyPaid": "Questo pagamento è già stato incassato.",
 		"expires": "Valido fino al {date}.",
-		"indirectNotice": "Questo link non conferma direttamente il pagamento presso il provider — sto.cash lo riconosce dalla notifica email che riceve dopo l'accredito.",
 		"methodBank": "Banca · IBAN",
-		"iban": "iban",
-		"holder": "beneficiario",
-		"causale": "causale",
-		"causaleWarning": "Inserisci esattamente questa causale nel bonifico: senza di essa il pagamento non può essere riconosciuto automaticamente.",
-		"handle": "handle",
-		"noteRef": "nota/rif.",
-		"open": "APRI",
-		"pasteToken": "Se possibile, aggiungi il riferimento sopra come nota del pagamento.",
+		"iban": "Iban",
+		"holder": "Beneficiario",
+		"causale": "Causale",
+		"handle": "Handle",
+		"noteRef": "Nota/rif.",
+		"open": "Apri",
+		"pasteToken": "Se puoi, aggiungi {token} come nota del pagamento.",
 		"qrUnavailable": "Nessun QR disponibile per questo metodo.",
 		"noMethods": "Chi ti ha inviato il link non ha ancora configurato un conto.",
-		"amountToEnter": "importo da inserire",
-		"dueBy": "entro il {date}",
+		"amountToEnter": "Importo da inserire",
+		"dueBy": "Entro il {date}",
 		"copyField": "Copia {field}",
 		"notFoundTitle": "Link non valido",
 		"notFoundBody": "Questo link di pagamento non esiste o non è più attivo. Chiedi a chi te l'ha inviato di mandartene uno nuovo.",
-		"bic": "BIC"
+		"bic": "BIC",
+		"footer": "sto.cash riconosce il pagamento dalla notifica della banca di {name}: non tocca il tuo conto e non vede i tuoi dati.",
+		"thePayee": "chi ti ha mandato il link",
+		"amount": "Importo",
+		"hintBank": "Inquadra il QR con l'app della tua banca: IBAN, importo e causale si compilano da soli.",
+		"hintBankProfile": "Inquadra il QR con l'app della tua banca: IBAN e intestatario si compilano da soli.",
+		"hintLink": "Inquadra il QR o apri l'app qui sotto.",
+		"hintLinkAmount": "Inquadra il QR o apri l'app qui sotto: l'importo è già impostato.",
+		"noteBank": "Scrivi esattamente la causale {token}: è così che {name} riceve la conferma in automatico.",
+		"noteBankProfile": "Il pagamento va a {name}. L'importo lo scegli tu nell'app della banca."
 	},
 	"activity": {
 		"title": "Attività del link",
@@ -265,51 +313,41 @@
 	},
 	"payoutMethods": {
 		"title": "Conti",
-		"subtitle": "Dove ricevi i soldi. Chi paga vede solo questi.",
-		"empty": "Nessun conto ancora. Incolla qui sopra il tuo IBAN o un link di pagamento.",
-		"yourAccounts": "I tuoi conti",
+		"empty": "Nessun conto ancora. Aggiungi il tuo IBAN o un link di pagamento.",
 		"default": "Predefinito",
 		"makeDefault": "Rendi predefinito",
 		"edit": "Modifica",
-		"remove": "Elimina",
+		"remove": "Rimuovi conto",
 		"removeConfirm": "Eliminare questo conto?",
 		"keep": "No, tienilo",
 		"openLink": "Apri il link per verificarlo",
-		"displayName": "nome del conto",
+		"displayName": "Nome del conto",
 		"iban": "IBAN",
 		"ibanHint": "La banca viene riconosciuta dall'IBAN.",
 		"ibanValid": "IBAN valido",
 		"ibanWrongDigits": "IBAN non valido: controlla le cifre.",
-		"holderName": "intestatario",
+		"holderName": "Intestatario",
 		"bic": "BIC / SWIFT",
-		"bicToggle": "Serve anche il BIC? (solo per bonifici dall'estero)",
-		"paypalHandle": "link o nome utente PayPal",
+		"paypalHandle": "Link o nome utente PayPal",
 		"paypalHandleHint": "Il tuo paypal.me, oppure solo il nome utente.",
 		"paypalPlaceholder": "paypal.me/mariorossi",
-		"revolutHandle": "link o Revtag Revolut",
+		"revolutHandle": "Link o Revtag Revolut",
 		"revolutHandleHint": "Il tuo revolut.me, oppure il Revtag (@nome).",
 		"revolutPlaceholder": "revolut.me/mariorossi",
-		"satispayHandle": "link o nome utente Satispay",
+		"satispayHandle": "Link o nome utente Satispay",
 		"satispayHandleHint": "Il link al tuo profilo Satispay, oppure il nome utente.",
 		"satispayPlaceholder": "@mariorossi",
 		"invalid": "Controlla i dati: servono IBAN corretto e intestatario.",
 		"kind": {
-			"iban": "Banca",
+			"iban": "Bonifico",
 			"paypal": "PayPal",
 			"revolut": "Revolut",
 			"satispay": "Satispay"
 		},
 		"add": {
 			"title": "Aggiungi un conto",
-			"submit": "Salva conto",
+			"submit": "Aggiungi conto",
 			"choose": "Chi paga vede solo questi conti."
-		},
-		"quick": {
-			"label": "incolla IBAN o link",
-			"placeholder": "IT60 X054… oppure paypal.me/… revolut.me/…",
-			"hint": "Banca, PayPal, Revolut o Satispay vengono riconosciuti da soli. Oppure scegli qui sotto.",
-			"unrecognised": "Tipo non riconosciuto: sceglilo qui sotto.",
-			"continue": "Continua con {method}"
 		},
 		"detection": {
 			"off": "Non rilevato: segnerai tu i pagamenti.",
@@ -321,10 +359,10 @@
 			"setup": "Da completare",
 			"disconnected": "Scollegato",
 			"short": {
-				"off": "Manuale",
-				"setup": "Da finire",
-				"waiting": "Automatico",
-				"receiving": "Automatico",
+				"off": "Da configurare",
+				"setup": "Da completare",
+				"waiting": "In attesa di verifica",
+				"receiving": "Riconoscimento attivo",
 				"disconnected": "Scollegato"
 			}
 		},
@@ -341,31 +379,42 @@
 		},
 		"ibanPlaceholder": "IT60 X054 2811 1010 0000 0123 456",
 		"holderPlaceholder": "Mario Rossi",
-		"bicPlaceholder": "BPMOIT22XXX"
+		"bicPlaceholder": "BPMOIT22XXX",
+		"eyebrow": "Dove ricevi i soldi",
+		"addAccount": "Aggiungi conto",
+		"displayNamePlaceholder": "es. Conto business",
+		"new": {
+			"title": "Nuovo conto",
+			"type": "Tipo"
+		},
+		"quick": {
+			"label": "Incolla IBAN o link",
+			"placeholder": "IT60 X054… oppure paypal.me/… revolut.me/…",
+			"hint": "Banca, PayPal, Revolut o Satispay vengono riconosciuti da soli. Oppure scegli qui sotto.",
+			"unrecognised": "Tipo non riconosciuto: sceglilo qui sotto.",
+			"continue": "Continua con {method}"
+		}
 	},
 	"account": {
-		"subtitle": "Dove arrivano i soldi, e se sto.cash se ne accorge da solo.",
-		"back": "Torna ai conti",
 		"detection": {
-			"title": "Rilevamento automatico",
-			"on": "Le notifiche della banca per questo conto arrivano su <email></email>.",
-			"off": "Non rilevato: segnerai tu i pagamenti. Scegli l'email su cui la banca ti scrive e sto.cash li riconoscerà da solo.",
-			"mailbox": "l'email su cui ti scrive la banca",
-			"bank": "banca o servizio",
+			"title": "Riconoscimento automatico",
+			"off": "Non ancora attivo: i pagamenti su questo conto vanno confermati a mano.",
+			"mailbox": "L'email su cui ti scrive la banca",
+			"bank": "Banca o servizio",
 			"bankHint": "Non riusciamo a dedurlo dal conto: scegli chi ti manda le notifiche.",
 			"bankPlaceholder": "Scegli…",
-			"enable": "Attiva rilevamento",
+			"enable": "Attiva riconoscimento",
 			"incomplete": "Scegli l'email e la banca.",
-			"connectEmail": "Collega un'email",
+			"connectEmail": "Attiva riconoscimento",
 			"shared": "Le notifiche di questa banca non dicono su quale conto arrivano: lo stesso rilevamento vale anche per {accounts}.",
 			"finish": "Completa l'email",
-			"disable": "Disattiva rilevamento",
+			"disable": "Smetti di riconoscere queste email",
 			"disableConfirm": "Poi, se non serve più, togli tu il filtro dalla tua posta: sto.cash non può farlo.",
 			"keep": "No",
 			"status": {
 				"setup": "Da completare",
-				"waiting": "In attesa della prima notifica",
-				"receiving": "Riceve notifiche",
+				"waiting": "In attesa di verifica",
+				"receiving": "Attivo",
 				"disconnected": "Scollegato"
 			},
 			"statusHint": {
@@ -373,19 +422,34 @@
 				"waiting": "Inoltro e filtro funzionano. Manca la prima notifica vera della banca: arriverà col prossimo movimento.",
 				"receiving": "Le notifiche della banca arrivano: i pagamenti su questo conto si chiudono da soli.",
 				"disconnected": "L'email a cui è collegato è scollegata: i pagamenti non vengono rilevati."
-			}
+			},
+			"lead": "Inoltri a sto.cash le email di accredito della banca: le leggiamo e segniamo come pagate le richieste giuste, senza accedere alla tua casella."
 		},
 		"templates": {
 			"title": "Formati di notifica",
 			"hint": "Incolla una notifica reale, già anonimizzata, e segna dove compaiono i valori con '{{amount}}', '{{iban}}', '{{token}}' e '{{debtor}}'.",
-			"name": "nome",
-			"bodyText": "testo della notifica",
+			"name": "Nome",
+			"bodyText": "Testo della notifica",
 			"add": "Aggiungi formato",
 			"empty": "Nessun formato configurato. Servono solo quando l'estrazione automatica non basta.",
 			"delete": "Elimina",
 			"noPlaceholder": "Il testo deve contenere almeno un segnaposto.",
 			"namePlaceholder": "Bonifico SEPA",
 			"bodyPlaceholder": "Importo: {amount}\nIBAN ordinante: {iban}\nCausale: {token}"
+		},
+		"data": "Dati del conto",
+		"edit": "Modifica",
+		"share": "Condividi",
+		"row": {
+			"name": "Nome",
+			"holder": "Intestatario",
+			"iban": "IBAN",
+			"bic": "BIC",
+			"handle": "Handle"
+		},
+		"default": {
+			"title": "Conto predefinito",
+			"hint": "Proposto per primo nelle nuove richieste"
 		}
 	},
 	"request": {
@@ -399,35 +463,35 @@
 			"who": "Chi paga",
 			"share": "Invia"
 		},
-		"amount": "quanto ti devono",
-		"currency": "valuta",
-		"description": "per cosa",
+		"amount": "Importo",
+		"currency": "Valuta",
+		"description": "Per cosa",
 		"descriptionHint": "Lo vede chi paga.",
 		"descriptionPlaceholder": "Cena di sabato, affitto di marzo…",
 		"next": "Avanti",
 		"change": "modifica",
-		"payerName": "chi deve pagare",
+		"payerName": "Chi paga",
 		"payerNameHint": "Solo per te: chi paga non lo vede.",
-		"payerNamePlaceholder": "Luca",
-		"account": "dove ricevi",
+		"payerNamePlaceholder": "es. Marco B.",
+		"account": "Ricevi su",
 		"advanced": "Conosci l'IBAN di chi paga? Aiuta a riconoscere il bonifico",
 		"expectedIban": "IBAN di chi paga",
-		"expectedIbanHint": "Serve a riconoscere il bonifico se manca la causale.",
-		"create": "Crea e condividi",
+		"expectedIbanHint": "Aiuta l'abbinamento se manca la causale.",
+		"create": "Crea richiesta",
 		"repeat": {
-			"label": "quando",
+			"label": "Quando",
 			"once": "Una volta",
 			"Weekly": "Ogni settimana",
 			"Monthly": "Ogni mese",
 			"Yearly": "Ogni anno"
 		},
-		"dueDate": "entro il",
+		"dueDate": "Entro il",
 		"dueDateHint": "Facoltativa. Serve per promemoria e solleciti.",
-		"firstDate": "primo pagamento il",
+		"firstDate": "Primo pagamento il",
 		"firstDateHint": "Le scadenze successive seguono da qui.",
-		"occurrences": "quante volte",
+		"occurrences": "Quante volte",
 		"occurrencesHint": "Vuoto = finché non la fermi tu.",
-		"payerEmail": "email di chi paga",
+		"payerEmail": "Email di chi paga",
 		"payerEmailHint": "Facoltativa. Con l'email, richiesta e promemoria partono da soli.",
 		"reminders": "Manda richiesta e promemoria per email",
 		"remindersHint": "Riceve il link subito e la ricevuta a pagamento arrivato.",
@@ -459,7 +523,9 @@
 		"ibanPrompt": "Aiuta a riconoscere il bonifico se manca la causale.",
 		"payerEmailPlaceholder": "luca@example.com",
 		"amountPlaceholder": "0,00",
-		"expectedIbanPlaceholder": "IT60X0542811101000000123456"
+		"expectedIbanPlaceholder": "IT60X0542811101000000123456",
+		"optionsShow": "Altre opzioni: valuta, scadenza, email e IBAN di chi paga",
+		"optionsHide": "Meno opzioni"
 	},
 	"share": {
 		"requestTitle": "Link da inviare",
@@ -509,9 +575,9 @@
 			}
 		},
 		"email": {
-			"address": "la tua email",
+			"address": "La tua email",
 			"addressHint": "Quella su cui ricevi le notifiche della banca.",
-			"provider": "che posta usi?",
+			"provider": "Che posta usi?",
 			"submit": "Continua",
 			"invalid": "Controlla l'indirizzo email.",
 			"unavailable": "Questa installazione non può ancora generare indirizzi di inoltro. Chi la gestisce deve configurare il dominio e la chiave di ingest.",
@@ -541,7 +607,7 @@
 			"addAddress": "Premi «Aggiungi un indirizzo di inoltro» e incolla questo indirizzo:",
 			"waitCode": "Google manderà un messaggio con un link di conferma: comparirà qui e nella tua casella sto.cash.",
 			"waiting": "In attesa del messaggio di Google… di solito arriva in meno di un minuto.",
-			"codeArrived": "conferma di Google arrivata",
+			"codeArrived": "Conferma di Google arrivata",
 			"confirmLink": "Conferma su Google",
 			"confirmHint": "Si apre la pagina di Google: premi «Conferma».",
 			"pasteCode": "Incollalo in Gmail e premi «Verifica».",
@@ -593,7 +659,7 @@
 					"hint": "L'email di verifica parte da sto.cash, non dalla banca: aggiungi al filtro, in OR, la condizione qui sotto."
 				}
 			},
-			"keywords": "parole che cerca il tuo filtro",
+			"keywords": "Parole che cerca il tuo filtro",
 			"keywordsHint": "Una per riga, al massimo 5, ognuna fino a 60 caratteri.",
 			"keywordsPlaceholder": "bonifico in ingresso",
 			"markerHint": "Aggiungi al filtro la condizione «l'oggetto contiene» questo testo:",
@@ -603,7 +669,7 @@
 			"send": "Invia email di verifica",
 			"optionalDownload": "Preferisci importare un filtro già pronto? Facoltativo:",
 			"manualRule": "Crea nella tua casella una regola di inoltro con questi criteri:",
-			"ruleName": "regola del filtro"
+			"ruleName": "Regola del filtro"
 		},
 		"verify": {
 			"waiting": "In attesa che la mail di prova arrivi nella tua casella sto.cash.",
@@ -624,23 +690,26 @@
 			"openInbox": "Apri la casella",
 			"backToAccount": "Torna al conto",
 			"linkAccounts": "Collega i conti"
-		}
+		},
+		"title": "Collega una casella",
+		"back": "Posta"
 	},
 	"profilePage": {
 		"codeLabel": "Inserisci il codice di sicurezza",
-		"open": "Apri",
-		"lockedHint": "Questa pagina è protetta. Chi te l'ha mandata ti ha dato anche un codice di 6 cifre.",
+		"open": "Sblocca",
+		"lockedHint": "Inserisci il codice di sicurezza che ti ha dato chi ti ha mandato il link per vedere i dati di pagamento.",
 		"errors": {
 			"wrong": "Codice sbagliato. Riprova.",
 			"locked": "Troppi tentativi. Riprova tra qualche minuto.",
 			"unavailable": "Servizio non raggiungibile, riprova tra poco.",
 			"invalid": "Il codice deve essere di 6 cifre."
 		},
-		"footer": "Pagina creata con sto.cash — nessun intermediario, i soldi arrivano direttamente a chi li riceve."
+		"footer": "sto.cash riconosce il pagamento dalla notifica della banca di {name}: non tocca il tuo conto e non vede i tuoi dati.",
+		"thePayee": "chi ti ha mandato il link",
+		"paying": "Stai pagando"
 	},
 	"link": {
 		"title": "Il tuo link",
-		"subtitle": "Una pagina con tutti i modi per pagarti. Per la bio, una chat o un QR.",
 		"firstAccount": "Prima aggiungi dove ricevere i soldi",
 		"saved": "Salvato.",
 		"hiddenNotice": "Pagina nascosta: chi apre il link vede «non trovata».",
@@ -649,7 +718,7 @@
 			"show": "Cosa mostrare",
 			"protect": "Protezione"
 		},
-		"slug": "il tuo link",
+		"slug": "Il tuo link",
 		"slugStatus": {
 			"current": "✓ È il tuo link attuale",
 			"short": "Almeno 3 caratteri: lettere, numeri e trattini.",
@@ -658,23 +727,23 @@
 			"taken": "Già preso: prova una variante.",
 			"invalid": "Non si può usare: scegline un altro."
 		},
-		"displayName": "nome mostrato",
+		"displayName": "Nome mostrato",
 		"displayNameHint": "Come ti vedrà chi apre il link.",
-		"accounts": "conti da mostrare",
-		"message": "messaggio",
+		"accounts": "Conti da mostrare",
+		"message": "Messaggio",
 		"messageHint": "Una riga per chi paga.",
 		"messagePlaceholder": "Grazie! Nella causale scrivi per cosa è.",
 		"published": "Pagina visibile",
 		"next": "Avanti",
 		"create": "Crea il link",
 		"passcode": {
-			"title": "codice di sicurezza",
+			"title": "Codice di sicurezza",
 			"open": "Aperta a chi ha il link",
 			"protect": "Chiedi un codice",
 			"keep": "Mantieni il codice",
 			"change": "Cambia codice",
 			"remove": "Togli il codice",
-			"label": "codice di 6 cifre",
+			"label": "Codice di 6 cifre",
 			"openHint": "Chi ha il link vede i tuoi riferimenti.",
 			"protectedHint": "Senza il codice non si vede nulla. Dopo 5 errori si blocca per 15 minuti."
 		},
@@ -706,13 +775,15 @@
 			"remove": "Rimuovi foto",
 			"invalid": "Usa una foto JPEG o PNG.",
 			"failed": "Non è stato possibile salvare la foto. Riprova."
-		}
+		},
+		"profileTitle": "Profilo",
+		"state": "Stato"
 	},
 	"recurring": {
 		"title": "Ricorrenti",
 		"subtitle": "Affitti, abbonamenti condivisi, quote mensili: ogni scadenza diventa una richiesta con il suo link, inviata in automatico.",
 		"new": "Nuova richiesta",
-		"back": "Richieste",
+		"back": "Pagamenti",
 		"empty": "Nessuna ricorrente. Scegli «Ogni mese» in una nuova richiesta.",
 		"untitled": "Richiesta ricorrente",
 		"every": {
@@ -729,22 +800,24 @@
 		"createdIssued": "Ricorrente creata. La prima rata è qui sotto.",
 		"createdLater": "Ricorrente creata. La prima richiesta parte prima del {date}.",
 		"plan": "Piano",
-		"nextDue": "prossima scadenza",
-		"progress": "scadenze emesse",
+		"nextDue": "Prossima scadenza",
+		"progress": "Scadenze emesse",
 		"ofTotal": "{done} di {total}",
 		"openEnded": "{done}, senza fine",
-		"emails": "email",
+		"emails": "Email",
 		"emailsTo": "Richieste e promemoria a {email}",
 		"emailsOff": "Nessuna email: condividi tu il link di ogni scadenza.",
 		"pause": "Metti in pausa",
 		"resume": "Riprendi",
 		"end": "Termina",
 		"endConfirm": "Nessuna nuova scadenza verrà creata. Confermi?",
-		"keep": "No"
+		"keep": "No",
+		"instalments": "Richieste emesse",
+		"noInstalments": "Nessuna richiesta emessa ancora."
 	},
 	"collection": {
 		"title": "Scadenza e promemoria",
-		"dueDate": "entro il",
+		"dueDate": "Entro il",
 		"partOfSchedule": "Fa parte di una richiesta ricorrente",
 		"remindersOn": "Promemoria e solleciti automatici a {email}.",
 		"remindersOff": "Nessun promemoria automatico.",
@@ -772,29 +845,49 @@
 	},
 	"home": {
 		"title": "Home",
-		"toCollect": "Da incassare",
-		"collected": "Incassato · 30 giorni",
-		"requests": "Richieste",
-		"recurring": "Ricorrenti",
-		"seeAll": "Vedi tutte",
-		"addCard": "Aggiungi un conto",
-		"addCardHint": "Banca, PayPal, Revolut o Satispay",
-		"openCount": "{count, plural, one {# aperta} other {# aperte}}",
-		"noRequests": "Ancora nessuna richiesta.",
-		"noRecurring": "Nessuna ricorrente.",
-		"actions": {
-			"newRequest": "Nuova richiesta",
-			"addAccount": "Aggiungi conto",
-			"shareLink": "Il tuo link"
-		},
 		"greeting": "Ciao, {name}",
 		"greetingPlain": "Ciao",
-		"paidCount": "{count, plural, one {# incassata} other {# incassate}}",
-		"connection": {
-			"on": "Connesso",
-			"pending": "Da completare",
-			"off": "Da collegare"
-		}
+		"newRequest": "Nuova richiesta",
+		"todoTitle": "Da completare",
+		"todoProgress": "{done} di {total} fatti",
+		"todo": {
+			"verifyEmail": {
+				"title": "Conferma la tua email",
+				"hint": "Ti abbiamo scritto un link: serve per recuperare l'accesso.",
+				"action": "Invia di nuovo"
+			},
+			"account": {
+				"title": "Aggiungi un conto",
+				"hint": "Dove vuoi ricevere i soldi: IBAN, PayPal, Revolut o Satispay.",
+				"action": "Aggiungi"
+			},
+			"mailbox": {
+				"title": "Collega la tua email",
+				"hint": "Così i pagamenti vengono riconosciuti in automatico.",
+				"action": "Collega",
+				"resumeHint": "Hai un collegamento a metà: finiscilo per riconoscere i pagamenti in automatico.",
+				"resume": "Riprendi"
+			},
+			"recognition": {
+				"title": "{count, plural, one {Attiva il riconoscimento su # conto} other {Attiva il riconoscimento su # conti}}",
+				"hint": "Dì a sto.cash da quale banca arrivano le email di questi conti.",
+				"action": "Attiva"
+			},
+			"link": {
+				"title": "Crea il tuo link personale",
+				"hint": "Un indirizzo fisso da mandare a chiunque debba pagarti.",
+				"action": "Crea"
+			}
+		},
+		"accountsTitle": "Conti",
+		"seeAll": "Vedi tutti",
+		"accountsMore": "{count, plural, one {+# altro conto} other {+# altri conti}}",
+		"addAccount": "Aggiungi conto",
+		"linkTitle": "Il tuo link",
+		"copyLink": "Copia il tuo link personale",
+		"manage": "Gestisci",
+		"requestsTitle": "Richieste",
+		"seeAllRequests": "Vedi tutte"
 	},
 	"profile": {
 		"createHint": "Una pagina con tutti i modi per pagarti, da condividere.",
@@ -806,35 +899,60 @@
 		"settings": "Impostazioni"
 	},
 	"inbox": {
-		"title": "La tua casella sto.cash",
+		"title": "Email ricevute",
 		"count": "{count, plural, =0 {nessun messaggio} one {# messaggio} other {# messaggi}}",
 		"empty": "Ancora niente. Quello che arriva a {address} compare qui entro pochi secondi.",
 		"emptyNoAddress": "Ancora niente. I messaggi che arrivano compaiono qui entro pochi secondi.",
+		"forwardNote": "Creato da sto.cash solo per te. Lo aggiungi una volta nella tua posta come indirizzo di inoltro; riceve soltanto le email che il filtro di ogni conto decide di inoltrare.",
+		"forwardStep1Title": "1 · Indirizzo di inoltro",
+		"forwardStep1": "Dove la tua posta può inoltrare. Lo fornisce sto.cash e si configura una sola volta.",
+		"forwardStep2Title": "2 · Filtro",
+		"forwardStep2": "Quali email inoltrare: solo quelle di accredito. Si imposta per ogni conto.",
+		"toAccounts": "Vai ai conti",
 		"noSubject": "(senza oggetto)",
 		"kind": {
-			"ProviderMessage": "Dal tuo provider di posta",
-			"VerificationProbe": "Prova di inoltro arrivata",
-			"Unreadable": "Nessun pagamento trovato"
+			"ProviderMessage": "Dal provider",
+			"VerificationProbe": "Verifica",
+			"Unreadable": "Ignorata",
+			"approve": "Da approvare"
 		},
 		"outcome": {
-			"settled": "Pagamento riconosciuto",
+			"settled": "Pagamento",
 			"review": "Da verificare",
-			"notATransaction": "Non è un movimento",
-			"unmatched": "Nessuna richiesta corrispondente"
+			"notATransaction": "Ignorata",
+			"unmatched": "Ignorata"
 		},
-		"openPayment": "Apri il pagamento",
-		"openConfirmation": "Apri il link di conferma",
+		"openPayment": "Apri la richiesta",
+		"openConfirmation": "Approva inoltro",
 		"readMessage": "Leggi il messaggio",
-		"untrusted": "Testo del messaggio così come è arrivato. Per confermare l'inoltro usa solo il pulsante qui sopra.",
+		"untrusted": "Testo del messaggio così come è arrivato. Per approvare l'inoltro usa solo il pulsante qui sopra.",
 		"privacy": "Delle notifiche bancarie conserviamo solo mittente, oggetto ed esito, per 30 giorni. Il testo dei messaggi del provider resta 7 giorni.",
-		"unknownSender": "Mittente non riconosciuto"
+		"unknownSender": "Non riconosciuto",
+		"ago": "{age} fa",
+		"open": "Apri",
+		"messageTitle": "Email",
+		"back": "Posta",
+		"copyAddress": "Copia indirizzo",
+		"confirmText": "Il tuo provider ha chiesto di approvare l'inoltro verso sto.cash.",
+		"seeMailbox": "Vedi configurazione della casella",
+		"orCode": "Oppure inserisci il codice",
+		"note": {
+			"unknown": "Non riconosciamo questo mittente, quindi l'email è stata ignorata.",
+			"probe": "La prova di inoltro è arrivata: filtro e inoltro funzionano.",
+			"unreadable": "Non abbiamo trovato un pagamento in questa email, quindi è stata ignorata."
+		},
+		"fact": {
+			"from": "Mittente",
+			"to": "Casella",
+			"received": "Ricevuta"
+		}
 	},
 	"email": {
 		"subtitle": "Le email da cui sto.cash riceve le notifiche, ognuna con la sua casella.",
 		"connect": "Collega email",
 		"listTitle": "Email connesse",
 		"empty": "Nessuna email connessa. Connetti quella su cui ti scrive la banca: inoltrerà a sto.cash solo le notifiche di pagamento.",
-		"direct": "collegata direttamente",
+		"direct": "Collegata direttamente",
 		"resume": "Riprendi",
 		"resumeFor": "Riprendi la configurazione di {address}",
 		"state": {
@@ -872,6 +990,13 @@
 			"waiting": "In attesa della prima notifica",
 			"receiving": "Riceve notifiche",
 			"disconnected": "Scollegato"
+		},
+		"backShort": "Posta",
+		"provider": {
+			"Gmail": "Gmail",
+			"Outlook": "Outlook",
+			"Other": "Altra posta",
+			"Sieve": "Posta con Sieve"
 		}
 	},
 	"inboxPage": {
@@ -879,13 +1004,41 @@
 		"subtitle": "Le email collegate a sto.cash e tutto quello che inoltrano: cosa è arrivato e cosa ne è stato fatto.",
 		"filter": "Filtra per email",
 		"all": "Tutte",
-		"listTitle": "Email inoltrate",
+		"listTitle": "Email ricevute",
 		"empty": "Ancora niente. Quello che inoltri a sto.cash compare qui entro pochi secondi.",
-		"connect": "Collega un'email"
+		"connect": "Collega un'email",
+		"forwarding": "Indirizzo di inoltro",
+		"manage": "Gestisci inoltro",
+		"manageFor": "Gestisci l'inoltro di {address}",
+		"viewLabel": "Filtra le email ricevute",
+		"view": {
+			"all": "Tutte",
+			"payments": "Pagamenti",
+			"review": "Da verificare",
+			"ignored": "Ignorate",
+			"setup": "Inoltro"
+		},
+		"emptyView": "Nessuna email in questa vista."
 	},
 	"age": {
 		"minutes": "{count} min",
 		"hours": "{count} h",
 		"days": "{count} g"
+	},
+	"forwarding": {
+		"title": "Indirizzo di inoltro",
+		"back": "Posta",
+		"address": "Il tuo indirizzo di inoltro",
+		"addressFor": "Il tuo indirizzo di inoltro per {address}",
+		"copy": "Copia indirizzo",
+		"note": "Creato da sto.cash solo per te. Lo aggiungi una volta nella tua posta come indirizzo di inoltro; riceve soltanto le email che il filtro di ogni conto decide di inoltrare.",
+		"connected": "Caselle collegate",
+		"add": "Collega una casella",
+		"none": "Nessuna casella ancora: collega quella dove ricevi le email della banca.",
+		"step1Title": "1 · Indirizzo di inoltro",
+		"step1": "Dove la tua posta può inoltrare. Lo fornisce sto.cash e si configura una volta sola, qui.",
+		"step2Title": "2 · Filtro",
+		"step2": "Quali email inoltrare: solo quelle di accredito. Si imposta per ogni conto.",
+		"toAccounts": "Vai ai conti"
 	}
 }

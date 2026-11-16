@@ -12,7 +12,7 @@ export function Qr({
 }) {
 	if (!svg) {
 		return (
-			<p className="flex h-[200px] w-[200px] items-center justify-center rounded-tile border-3 border-dashed border-paper-400 p-3 text-center text-xs text-ink-600">
+			<p className="flex h-[120px] w-[120px] shrink-0 items-center justify-center rounded-tile border-2 border-dashed border-paper-400 p-2 text-center text-meta text-ink-600">
 				{caption}
 			</p>
 		)
@@ -21,7 +21,7 @@ export function Qr({
 	return (
 		// Inline SVG from our own server; nothing here is user-authored markup.
 		<div
-			className="rounded-tile border-3 border-ink bg-paper-50 p-1.5 [&>svg]:block [&>svg]:h-[184px] [&>svg]:w-[184px]"
+			className="shrink-0 overflow-hidden rounded-tile border-2 border-ink bg-paper-50 [&>svg]:block [&>svg]:h-[120px] [&>svg]:w-[120px]"
 			dangerouslySetInnerHTML={{ __html: svg }}
 		/>
 	)

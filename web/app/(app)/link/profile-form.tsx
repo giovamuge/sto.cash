@@ -15,10 +15,14 @@ import { toSlug } from "@/lib/link/slug"
 import { StepPanel, useSteps } from "@/components/wizard"
 import { Button } from "@/components/ui/button"
 import { SubmitButton } from "@/components/submit-button"
-import { Field, FormError, Input } from "@/components/ui/field"
+import { FormError } from "@/components/ui/field"
+import {
+	FormGroup,
+	FormRow,
+	rowInputClasses,
+} from "@/components/ui/form-rows"
 import { Stepper } from "@/components/ui/stepper"
 import type { Profile } from "@/lib/api/profile"
-import { cn } from "@/lib/cn"
 
 /**
  * The public profile's settings. On a first setup they are asked one step at
@@ -30,12 +34,13 @@ export function ProfileForm({
 	profile,
 	accounts,
 	defaultName,
-	origin,
+	host,
 }: {
 	profile: Profile | null
 	accounts: readonly ChecklistAccount[]
 	defaultName: string
-	origin: string
+	/** The public address the link lives under, without the scheme. */
+	host: string
 }) {
 	const t = useTranslations("link")
 	const common = useTranslations("common")
@@ -57,7 +62,6 @@ export function ProfileForm({
 		<form
 			ref={form}
 			action={action}
-			className="section-shell"
 			// Enter moves through the steps instead of saving half a setup.
 			onKeyDown={
 				wizard
@@ -80,93 +84,98 @@ export function ProfileForm({
 				step={step}
 				index={0}
 				always={!wizard}
-				className="gap-4"
+				className="p-0 sm:p-0"
 			>
-				<SlugField
-					initial={profile?.slug ?? toSlug(defaultName)}
-					origin={origin}
-					unchanged={profile?.slug}
-				/>
-				<Field
-					label={t("displayName")}
-					hint={t("displayNameHint")}
-					htmlFor="displayName"
-				>
-					<Input
-						id="displayName"
-						name="displayName"
-						defaultValue={
-							profile?.displayName ?? defaultName
-						}
-						maxLength={70}
-						required
+				<FormGroup title={t("address")} first={wizard}>
+					<SlugField
+						initial={profile?.slug ?? toSlug(defaultName)}
+						host={host}
+						unchanged={profile?.slug}
 					/>
-				</Field>
+					<FormRow
+						label={t("displayName")}
+						htmlFor="displayName"
+						hintId="displayName-hint"
+						hint={t("displayNameHint")}
+					>
+						<input
+							id="displayName"
+							name="displayName"
+							defaultValue={
+								profile?.displayName ?? defaultName
+							}
+							maxLength={70}
+							required
+							aria-describedby="displayName-hint"
+							className={rowInputClasses}
+						/>
+					</FormRow>
+				</FormGroup>
 			</StepPanel>
 
 			<StepPanel
 				step={step}
 				index={1}
 				always={!wizard}
-				className={cn(
-					"gap-4",
-					!wizard &&
-						"border-t-2 border-dashed border-paper-400",
-				)}
+				className="p-0 sm:p-0"
 			>
 				<AccountChecklist
 					accounts={accounts}
 					selected={profile?.payoutAccountIds ?? null}
 				/>
-				<Field
-					label={t("message")}
-					hint={t("messageHint")}
-					htmlFor="message"
-					optional={common("optional")}
-				>
-					<Input
-						id="message"
-						name="message"
-						defaultValue={profile?.message ?? ""}
-						maxLength={280}
-						placeholder={t("messagePlaceholder")}
-					/>
-				</Field>
-				{wizard ? null : (
-					<label className="flex items-center gap-2 text-xs font-bold">
+				<FormGroup title={t("message")}>
+					<FormRow
+						label={t("message")}
+						htmlFor="message"
+						hintId="message-hint"
+						hint={t("messageHint")}
+					>
 						<input
-							type="hidden"
-							name="isPublished"
-							value="off"
+							id="message"
+							name="message"
+							defaultValue={profile?.message ?? ""}
+							maxLength={280}
+							placeholder={t("messagePlaceholder")}
+							aria-describedby="message-hint"
+							className={rowInputClasses}
 						/>
-						<input
-							type="checkbox"
-							name="isPublished"
-							value="on"
-							defaultChecked={profile.isPublished}
-							className="h-4 w-4 accent-ink"
-						/>
-						{t("published")}
-					</label>
-				)}
+					</FormRow>
+					{wizard ? null : (
+						<FormRow label={t("row.visibility")}>
+							<label className="flex items-center gap-2 text-body font-semibold">
+								<input
+									type="hidden"
+									name="isPublished"
+									value="off"
+								/>
+								<input
+									type="checkbox"
+									name="isPublished"
+									value="on"
+									defaultChecked={profile.isPublished}
+									className="h-5 w-5 accent-ink"
+								/>
+								{t("published")}
+							</label>
+						</FormRow>
+					)}
+				</FormGroup>
 			</StepPanel>
 
 			<StepPanel
 				step={step}
 				index={2}
 				always={!wizard}
-				className={cn(
-					"gap-4",
-					!wizard &&
-						"border-t-2 border-dashed border-paper-400",
-				)}
+				className="p-0 sm:p-0"
 			>
-				<PasscodeField
-					hasPasscode={profile?.requiresPasscode ?? false}
-				/>
+				<FormGroup title={t("row.access")}>
+					<PasscodeField
+						hasPasscode={profile?.requiresPasscode ?? false}
+					/>
+				</FormGroup>
 			</StepPanel>
 
-			<div className="flex flex-col gap-3 px-4 pb-5 sm:px-6">
+			<div className="flex flex-col gap-3 border-t-1.5 border-paper-300 pt-4">
 				<FormError messageKey={state.error} />
 				<div className="flex justify-between gap-2">
 					{wizard && step > 0 ? (

@@ -55,29 +55,27 @@ export default async function PayPage({
 	return (
 		<PublicCard
 			aside={
-				<span className="text-2xs uppercase tracking-label text-ink-600">
+				<span className="text-meta font-semibold text-ink-600">
 					{t("kicker")}
 				</span>
 			}
-			footer={t("indirectNotice")}
+			footer={t("footer", { name: holder ?? t("thePayee") })}
 		>
 			{/* Who, how much, for what — read top to bottom in one glance. */}
-			<div className="flex flex-col items-center gap-3 px-5 pb-2 pt-7 text-center">
-				<span className="flex items-center gap-2.5 text-lead">
-					<Avatar name={holder} size="md" />
-					<span>
-						{holder ? (
-							<strong className="font-bold">
-								{holder}
-							</strong>
-						) : null}{" "}
-						<span className="text-ink-700">
-							{t("asksYouFor")}
-						</span>
-					</span>
-				</span>
+			<div className="flex items-center gap-3">
+				<Avatar name={holder} size="lg" />
+				<div>
+					{holder ? (
+						<div className="text-title font-bold">{holder}</div>
+					) : null}
+					<div className="text-meta text-ink-600">
+						{t("asksYouFor")}
+					</div>
+				</div>
+			</div>
 
-				<span className="font-mono text-display-xl font-extrabold leading-none tabular-nums">
+			<div className="flex flex-col gap-2">
+				<span className="text-display-2xl font-bold leading-none tracking-amount tabular-nums">
 					{formatMoney(
 						format,
 						payment.amount,
@@ -86,12 +84,12 @@ export default async function PayPage({
 				</span>
 
 				{payment.description ? (
-					<span className="max-w-[36ch] text-callout font-bold">
+					<span className="max-w-[36ch] text-lead font-bold">
 						{payment.description}
 					</span>
 				) : null}
 
-				<span className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-xs text-ink-600">
+				<span className="flex flex-wrap items-center gap-x-3 gap-y-2 text-meta text-ink-600">
 					<PaymentStatusBadge
 						status={payment.status}
 						label={payments(
@@ -111,7 +109,7 @@ export default async function PayPage({
 					) : null}
 					<span>
 						{t("ref")}{" "}
-						<strong className="font-mono">
+						<strong className="font-mono text-ink">
 							{payment.token}
 						</strong>
 					</span>
@@ -119,13 +117,13 @@ export default async function PayPage({
 			</div>
 
 			{settled ? (
-				<p className="px-5 pb-8 pt-4 text-center text-lead">
+				<p className="section-shell p-5 text-center text-lead font-bold">
 					{t("alreadyPaid")}
 				</p>
 			) : (
 				<>
 					<PaymentMethods payment={payment} />
-					<p className="px-5 pb-4 text-center text-xs text-ink-600">
+					<p className="text-meta text-ink-600">
 						{t("expires", {
 							date: formatMoment(
 								format,

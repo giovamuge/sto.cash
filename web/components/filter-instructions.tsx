@@ -38,7 +38,7 @@ export async function FilterInstructions({
 
 	if (kind === "Gmail") {
 		return (
-			<ol className="flex list-decimal flex-col gap-3 pl-5 text-sm">
+			<ol className="flex list-decimal flex-col gap-3 pl-5 text-body">
 				<li>
 					{t("gmail.download")}{" "}
 					<ButtonLink href={download} download size="xs">
@@ -60,7 +60,7 @@ export async function FilterInstructions({
 
 	if (kind === "Outlook") {
 		return (
-			<ol className="flex list-decimal flex-col gap-3 pl-5 text-sm">
+			<ol className="flex list-decimal flex-col gap-3 pl-5 text-body">
 				<li>
 					{t("outlook.open")}{" "}
 					<OpenButton
@@ -121,7 +121,7 @@ export async function FilterInstructions({
 
 	return (
 		<div className="flex flex-col gap-3">
-			<p className="text-sm">
+			<p className="text-body">
 				{t(kind === "Sieve" ? "sieve" : "manualRule")}
 			</p>
 			{text ? (
@@ -138,12 +138,12 @@ export async function FilterInstructions({
 							size="xs"
 						/>
 					</div>
-					<pre className="max-h-64 overflow-auto whitespace-pre-wrap p-3 font-mono text-xs leading-relaxed text-paper-200">
+					<pre className="max-h-64 overflow-auto whitespace-pre-wrap p-3 font-mono text-meta leading-relaxed text-paper-200">
 						{text}
 					</pre>
 				</div>
 			) : null}
-			<p className="rounded-tile bg-paper-200 px-3 py-2 text-xs text-ink-700">
+			<p className="rounded-tile bg-paper-200 px-3 py-2 text-meta text-ink-700">
 				🔒 {t("privacy")}
 			</p>
 		</div>
@@ -172,7 +172,7 @@ function OpenButton({
 
 function Privacy({ text }: { text: string }) {
 	return (
-		<li className="list-none rounded-tile bg-paper-200 px-3 py-2 text-xs text-ink-700">
+		<li className="list-none rounded-tile bg-paper-200 px-3 py-2 text-meta text-ink-700">
 			🔒 {text}
 		</li>
 	)

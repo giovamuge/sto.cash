@@ -5,12 +5,19 @@
 @layer base {
 	body {
 		@apply bg-paper-100 text-ink antialiased;
-		font-size: 13px;
-		line-height: 1.5;
+		font-size: 14px;
+		line-height: 1.45;
 	}
 
 	a {
 		@apply text-ink underline decoration-2 underline-offset-2;
+	}
+
+	/* One focus style for the whole console: the design's 3px outline, in blue so
+	   it reads on white, paper and honey alike. Inputs draw their own border. */
+	:focus-visible {
+		outline: 3px solid theme("colors.focus");
+		outline-offset: 2px;
 	}
 
 	a:hover {
@@ -31,16 +38,16 @@
 
 @layer components {
 	/*
-	 * A section: the console's one container. 3px rule, 20px radius, and a
-	 * header strip that names the operation it performs — the design treats a
-	 * panel as an endpoint, not as decoration.
+	 * A section: the console's one container. White, a 2px ink rule and a 20px
+	 * radius; the title sits in a plain row inside it (see Section).
 	 */
 	.section-shell {
-		@apply overflow-hidden rounded-section border-3 border-ink bg-paper-50;
+		@apply overflow-hidden rounded-section border-2 border-ink bg-paper-50;
 	}
 
+	/* Kept as the name skeletons use for a section's title row. */
 	.section-strip {
-		@apply border-b-2 border-ink px-4 py-2.5 font-mono text-2xs font-bold tracking-label;
+		@apply px-4 py-3.5;
 	}
 
 	/*
@@ -48,21 +55,25 @@
 	 * link rather than next/link: it moves focus within the page, not to a route.
 	 */
 	.skip-link {
-		@apply sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:border-2 focus:border-ink focus:bg-honey focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-ink;
+		@apply sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-button focus:border-2 focus:bg-paper-50 focus:px-4 focus:py-2 focus:text-body focus:font-bold focus:text-ink;
 	}
 
-	/* Uppercase micro-label above every field. */
+	/* The label above every field, and the caption of a detail. */
 	.micro-label {
-		@apply text-2xs uppercase tracking-label text-ink-600;
+		@apply text-meta font-semibold text-ink-700;
 	}
 
 	/*
-	 * Press feedback in CSS alone: the button dips into its own shadow. No
-	 * animation library, nothing to hydrate, and it only fires on :active so a
-	 * reduced-motion preference has nothing to suppress.
+	 * Press feedback in CSS alone: a hard-shadow button travels into its own
+	 * shadow. `--press` is the shadow's offset, so the 3px small buttons move
+	 * 3px. Nothing to hydrate; it only fires on :active.
 	 */
 	.press {
-		@apply transition-transform duration-100 ease-out active:scale-[0.96];
+		@apply transition-[transform,box-shadow,background-color] duration-100 ease-out;
+	}
+
+	.press:active {
+		transform: translate(var(--press, 0px), var(--press, 0px));
 	}
 
 	.press-sm {
@@ -76,49 +87,74 @@
 	}
 
 	/*
-	 * The primary call to action. Hover swaps the fill and the shadow — ink on
-	 * ember becomes ember on ink — so the colour trades places rather than just
-	 * lightening, and the press flattens the shadow entirely.
+	 * Sidebar items. The shell carries `data-sidebar="open|closed"`; when closed
+	 * the label goes and a tooltip (decorative: every item also has an
+	 * aria-label) shows beside the icon on hover and keyboard focus.
 	 */
-	.cta {
-		@apply border-3 border-ink bg-ink text-paper-100 transition-all duration-100 ease-out;
-		box-shadow: 3px 3px 0 theme(colors.ember.DEFAULT);
+	.nav-tip {
+		@apply pointer-events-none absolute left-full top-1/2 z-50 ml-3 hidden -translate-y-1/2 whitespace-nowrap rounded-tile bg-ink px-3 py-1.5 text-meta font-semibold text-paper-50;
 	}
 
-	.cta:hover {
-		@apply bg-ember text-paper-50;
-		box-shadow: 3px 3px 0 theme(colors.ink.DEFAULT);
+	[data-sidebar="closed"] .nav-label,
+	[data-sidebar="closed"] .nav-extra {
+		@apply hidden;
+	}
+
+	[data-sidebar="closed"] .nav-item:hover .nav-tip,
+	[data-sidebar="closed"] .nav-item:focus-visible .nav-tip {
+		@apply block;
+	}
+
+	/* An account tile: a coloured card that travels into its own shadow. */
+	.tile-card {
+		@apply border-2 border-ink text-ink no-underline shadow-hard-lg transition-[transform,box-shadow] duration-100 ease-out;
+		--press: 5px;
+	}
+
+	.tile-card:hover {
+		@apply text-ink;
+	}
+
+	.tile-card:active {
+		@apply shadow-none;
+		transform: translate(var(--press), var(--press));
+	}
+
+	/* The primary call to action: honey, an ink rule and a hard shadow that the
+	   press collapses. */
+	.cta {
+		@apply border-2 border-ink bg-honey text-ink shadow-hard transition-[transform,box-shadow] duration-100 ease-out;
+		--press: 4px;
+	}
+
+	.cta:hover,
+	.cta-ember:hover {
+		@apply text-ink;
 	}
 
 	.cta:active {
-		@apply scale-[0.96];
-		box-shadow: 0 0 0 theme(colors.ink.DEFAULT);
+		@apply shadow-none;
+		transform: translate(var(--press), var(--press));
 	}
 
-	/* The inverse: ember fill, ink shadow. Used for share, which is an
-	   outbound action rather than a create. */
+	/* Outbound action (share): the neutral twin of .cta. */
 	.cta-ember {
-		@apply border-3 border-ink bg-ember text-paper-50 transition-all duration-100 ease-out;
-		box-shadow: 3px 3px 0 theme(colors.ink.DEFAULT);
-	}
-
-	.cta-ember:hover {
-		@apply bg-ink text-paper-100;
+		@apply border-2 border-ink bg-paper-50 text-ink shadow-hard transition-[transform,box-shadow] duration-100 ease-out;
+		--press: 4px;
 	}
 
 	.cta-ember:active {
-		@apply scale-[0.96];
-		box-shadow: 0 0 0 theme(colors.ink.DEFAULT);
+		@apply shadow-none;
+		transform: translate(var(--press), var(--press));
 	}
 
-	/* Dark output panels (share link, generated filter) carry a coloured drop
-	   so they read as produced by the console rather than part of it. */
+	/* Offset shadows kept for panels the console produced. */
 	.drop-honey {
-		box-shadow: 6px 6px 0 theme(colors.honey);
+		box-shadow: 4px 4px 0 theme(colors.honey);
 	}
 
 	.drop-ember {
-		box-shadow: 6px 6px 0 theme(colors.ember.600);
+		box-shadow: 4px 4px 0 theme(colors.ember.DEFAULT);
 	}
 
 	/*

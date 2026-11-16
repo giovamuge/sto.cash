@@ -2,38 +2,38 @@ import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 
 import { Avatar } from "@/components/ui/avatar"
-import { signOutAction } from "@/app/(app)/actions"
 import {
 	BottomNav,
 	SidebarNav,
 	type NavLink,
 } from "@/app/(app)/sidebar-nav"
-import { LanguageSwitcher } from "@/components/language-switcher"
-import { SubmitButton } from "@/components/submit-button"
+import { SidebarToggle } from "@/app/(app)/sidebar-toggle"
 import type { User } from "@/lib/api/types"
-import { Wordmark } from "@/components/ui/wordmark"
+import { LogoMark } from "@/components/ui/wordmark"
 
 export type NavCounts = {
-	payments: number
-	accounts: number
-	mailboxes: number
+	/** Payments the system left for a person to confirm. */
 	review: number
 }
 
 /**
- * The console's spine.
+ * The console's spine: five sections, as in the design. The one number an
+ * owner must not miss, the payments waiting for a person, is the only badge,
+ * and it sits on Payments, which is where they are resolved.
  *
- * Every destination carries its own count, which is what makes the sidebar a
- * status display rather than a menu: the review count is the one number an
- * owner must not miss, so it is the only one drawn in the alert colour, and
- * only while there is something in it.
+ * Wide screens get a white sidebar that collapses to icons (the shell's
+ * `data-sidebar` attribute drives the width, the server reads the cookie so
+ * there is no flash); below the `nav` breakpoint it gives way to a floating
+ * tab bar with the same four items.
  */
 export async function Sidebar({
 	user,
 	counts,
+	open,
 }: {
 	user: User
 	counts: NavCounts
+	open: boolean
 }) {
 	const t = await getTranslations("nav")
 
@@ -45,101 +45,68 @@ export async function Sidebar({
 			href: "/payments",
 			label: t("payments"),
 			icon: "requests",
-			count: counts.payments,
 			badge: counts.review,
 		},
 		{
 			href: "/payout-methods",
 			label: t("payoutMethods"),
 			icon: "accounts",
-			count: counts.accounts,
+			also: ["/banks"],
 		},
+		{ href: "/inbox", label: t("inbox"), icon: "inbox" },
 		{
-			href: "/link",
-			label: t("link"),
-			icon: "link",
-			// The phone's bar is full; Home opens it.
-			desktopOnly: true,
+			href: "/settings",
+			label: t("settings"),
+			icon: "settings",
+			also: ["/link"],
 		},
-		{
-			href: "/inbox",
-			label: t("inbox"),
-			icon: "inbox",
-			count: counts.mailboxes,
-		},
-		{
-			href: "/review",
-			label: t("review"),
-			icon: "review",
-			count: counts.review,
-			alert: true,
-			desktopOnly: true,
-		},
-		{ href: "/settings", label: t("settings"), icon: "settings" },
 	]
 
 	return (
 		<>
-			<header className="flex items-center justify-between gap-3 border-b-3 border-ink bg-paper-200 px-4 py-3 md:hidden">
+			<BottomNav links={links} label={t("menu")} />
+
+			<aside
+				id="app-sidebar"
+				className="hidden flex-col gap-4.5 border-r-2 border-ink bg-paper-50 px-3 py-4 nav:sticky nav:top-0 nav:flex nav:h-dvh"
+			>
 				<Link
 					href="/"
-					className="text-display-xs font-bold leading-none tracking-display no-underline"
+					aria-label="sto.cash"
+					className="flex min-h-8.5 items-center gap-2.5 px-1 no-underline hover:text-ink"
 				>
-					<Wordmark />
+					<LogoMark className="h-8 w-8" />
+					<span className="nav-label text-display-xs font-bold leading-none tracking-display">
+						sto.cash
+					</span>
 				</Link>
-				<Link
-					href="/settings"
-					aria-label={t("settings")}
-					className="no-underline"
-				>
-					<Avatar name={who} size="sm" />
-				</Link>
-			</header>
 
-			<BottomNav links={links} />
+				<SidebarNav links={links} label={t("menu")} />
 
-			<aside className="hidden flex-col border-r-3 border-ink bg-paper-200 md:sticky md:top-0 md:flex md:h-dvh">
-				<div className="border-b-3 border-ink px-5 pb-4.5 pt-5.5">
-					<Link
-						href="/"
-						className="block text-display-sm font-bold leading-none tracking-display no-underline"
-					>
-						<Wordmark />
-					</Link>
-					<p className="mt-2.5 text-2xs uppercase tracking-eyebrow text-ink-600">
-						{t("tagline")}
-					</p>
-
+				<div className="mt-auto flex flex-col gap-2 border-t-1.5 border-paper-300 pt-3">
 					<Link
 						href="/settings"
-						className="press mt-3.5 flex w-full items-center gap-2 rounded-tile border-2 border-ink bg-paper-50 px-2.5 py-2 no-underline hover:bg-honey"
+						aria-label={t("profile")}
+						className="nav-item relative flex items-center gap-2.5 rounded-tile border-2 border-transparent p-1.5 no-underline hover:border-ink hover:text-ink"
 					>
 						<Avatar name={who} size="xs" />
-						<span className="min-w-0 overflow-hidden">
-							<span className="block truncate text-xs font-bold">
+						<span className="nav-label min-w-0">
+							<span className="block truncate text-meta font-bold">
 								{who}
 							</span>
 							<span className="block truncate text-xs text-ink-600">
 								{user.email}
 							</span>
 						</span>
+						<span aria-hidden="true" className="nav-tip">
+							{who}
+						</span>
 					</Link>
-				</div>
-
-				<SidebarNav links={links} />
-
-				<div className="mt-auto flex items-center justify-between gap-2 border-t-3 border-ink px-5 py-3.5">
-					<LanguageSwitcher />
-					<form action={signOutAction}>
-						<SubmitButton
-							variant="outline"
-							title={t("signOut")}
-							aria-label={t("signOut")}
-							className="h-8.5 w-8.5 px-0 text-lead tracking-normal hover:border-ember-600 hover:bg-ember-600 hover:text-paper-50"
-						>
-							⏻
-						</SubmitButton>
-					</form>
+					<SidebarToggle
+						initialOpen={open}
+						collapseLabel={t("collapse")}
+						expandLabel={t("expand")}
+					/>
 				</div>
 			</aside>
 		</>

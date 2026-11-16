@@ -1,8 +1,9 @@
 import { defineConfig, devices } from "@playwright/test"
 
 const FIXED_NOW = "2026-10-20T10:00:00Z"
-const MOCK_API_PORT = "4517"
-const WEB_PORT = 4518
+// Overridable so parallel checkouts can run e2e side by side.
+const MOCK_API_PORT = process.env.E2E_API_PORT ?? "4517"
+const WEB_PORT = Number(process.env.E2E_WEB_PORT ?? 4518)
 
 /**
  * Visual and accessibility baseline against a production build and a fixed

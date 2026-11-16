@@ -1,15 +1,16 @@
 import * as React from "react"
+import { getTranslations } from "next-intl/server"
 
 import { Wordmark } from "@/components/ui/wordmark"
 
 /**
  * The frame both public pages share — a payment link and a profile link.
  *
- * On a phone, which is where these are opened, the page is the card: full
- * width, from the top, no border or margin of its own taking width from the
- * QR and the IBAN. From `sm` up it becomes the bordered card, centred.
+ * A white header with the wordmark, one centred column on the page
+ * background (the sections inside carry their own borders), and the footer
+ * strip: the notice at the left, the copyright at the right.
  */
-export function PublicCard({
+export async function PublicCard({
 	aside,
 	footer,
 	children,
@@ -18,22 +19,27 @@ export function PublicCard({
 	footer: React.ReactNode
 	children: React.ReactNode
 }) {
+	const t = await getTranslations("auth.frame")
+
 	return (
-		<main className="flex min-h-dvh justify-center sm:items-center sm:px-4 sm:py-10">
-			<div className="anim-enter flex w-full flex-col bg-paper-50 sm:max-w-[540px] sm:overflow-hidden sm:rounded-card sm:border-3 sm:border-ink">
-				<header className="flex items-center justify-between gap-3 border-b-3 border-ink bg-paper-200 px-5 py-4">
-					<span className="text-callout font-bold">
-						<Wordmark />
-					</span>
-					{aside}
-				</header>
+		<div className="flex min-h-dvh flex-col">
+			<header className="flex items-center justify-between gap-3 border-b-2 border-ink bg-paper-50 px-5 py-3">
+				<span className="text-title font-bold tracking-display">
+					<Wordmark />
+				</span>
+				{aside}
+			</header>
 
-				<div className="flex-1">{children}</div>
+			<main className="flex flex-1 justify-center px-4 pb-10 pt-7">
+				<div className="anim-enter flex w-full max-w-[460px] flex-col gap-4">
+					{children}
+				</div>
+			</main>
 
-				<p className="border-t-2 border-dashed border-paper-400 px-5 py-4 text-center text-xs leading-relaxed text-ink-600">
-					{footer}
-				</p>
-			</div>
-		</main>
+			<footer className="flex flex-wrap justify-between gap-x-4 gap-y-1.5 border-t-2 border-ink bg-paper-250 px-5 py-3.5 text-xs text-ink-700">
+				<p className="max-w-[60ch] text-pretty">{footer}</p>
+				<p>{t("copyright", { year: new Date().getFullYear() })}</p>
+			</footer>
+		</div>
 	)
 }

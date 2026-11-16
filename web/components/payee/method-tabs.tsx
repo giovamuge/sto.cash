@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react"
 
-import { pillClasses } from "@/components/ui/pill"
+import { pillClasses, segmentedClasses } from "@/components/ui/pill"
 
 export type MethodTab = {
 	id: string
@@ -29,7 +29,7 @@ export function MethodTabs({ tabs }: { tabs: readonly MethodTab[] }) {
 	return (
 		<>
 			{tabs.length > 1 ? (
-				<div className="flex flex-wrap justify-center gap-2 px-6 pt-4">
+				<div className={segmentedClasses("flex")}>
 					{tabs.map((tab) => (
 						<button
 							key={tab.id}
@@ -38,7 +38,7 @@ export function MethodTabs({ tabs }: { tabs: readonly MethodTab[] }) {
 							onClick={() => setSelected(tab.id)}
 							className={pillClasses({
 								selected: tab.id === selected,
-								className: "min-h-11 px-4 py-0",
+								className: "min-h-11 flex-1 px-4 py-0",
 							})}
 						>
 							{tab.label}

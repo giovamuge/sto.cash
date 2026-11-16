@@ -14,9 +14,24 @@ const SCREENS = [
 		path: "/pay/PAYNOTEXIST",
 		signedIn: false,
 	},
-	{ name: "home", path: "/", signedIn: true },
+	{ name: "home", path: "/", signedIn: true, token: "st_e2e_setup" },
 	{ name: "payments", path: "/payments", signedIn: true },
+	{ name: "review", path: "/payments/review", signedIn: true },
+	{ name: "settings", path: "/settings", signedIn: true },
+	{ name: "link", path: "/link", signedIn: true },
+	{
+		name: "recurring",
+		path: "/payments/recurring",
+		signedIn: true,
+	},
+	{ name: "signup", path: "/signup", signedIn: false },
+	{ name: "public-link", path: "/giulia", signedIn: false },
 	{ name: "payment", path: "/payments/p1", signedIn: true },
+	{
+		name: "payment-review",
+		path: "/payments/p2",
+		signedIn: true,
+	},
 	{ name: "request", path: "/payments/new", signedIn: true },
 	{ name: "connect", path: "/inbox/connect", signedIn: true },
 	{
@@ -30,8 +45,15 @@ const SCREENS = [
 		signedIn: true,
 	},
 	{ name: "email", path: "/inbox/m1", signedIn: true },
+	{ name: "forwarding", path: "/inbox/forwarding", signedIn: true },
+	{
+		name: "message",
+		path: "/inbox/m2/messages/i1",
+		signedIn: true,
+	},
 	{ name: "accounts", path: "/payout-methods", signedIn: true },
 	{ name: "account", path: "/payout-methods/a1", signedIn: true },
+	{ name: "account-new", path: "/payout-methods/new", signedIn: true },
 	{ name: "inbox", path: "/inbox", signedIn: true },
 	{
 		name: "payment-missing",
@@ -52,7 +74,7 @@ for (const screen of SCREENS) {
 			await context.addCookies([
 				{
 					name: "stocash_session",
-					value: "st_e2e",
+					value: "token" in screen ? screen.token : "st_e2e",
 					url: baseURL!,
 				},
 			])
