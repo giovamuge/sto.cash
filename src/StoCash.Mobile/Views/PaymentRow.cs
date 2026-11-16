@@ -51,7 +51,13 @@ internal static class PaymentRow
 	{
 		var payer = payment.Description is null ? null : payment.PayerName;
 		var due = payment.DueDate is { } date ? Money.Date(date) : null;
-		var detail = string.Join(" · ", new[] { payer, due }.Where(part => part is not null));
+		var detail = (payer, due) switch
+		{
+			(null, null) => string.Empty,
+			(null, _) => due,
+			(_, null) => payer,
+			_ => $"{payer} · {due}",
+		};
 		if (payment.ScheduleId is not null)
 		{
 			detail = detail.Length == 0 ? "↻" : $"↻ {detail}";
@@ -62,7 +68,7 @@ internal static class PaymentRow
 			detail,
 			Money.Format(payment.Amount, payment.Currency),
 			payment.Status == PaymentStatus.Paid ? Theme.Role.Success : null,
-			Strings.Web($"payments.statusLabel.{payment.Status}"),
+			StatusText.Of(payment.Status),
 			StatusBadge.Color(payment.Status)
 		);
 	}
@@ -73,7 +79,7 @@ internal static class PaymentRow
 			ScheduleText.Line(schedule),
 			Money.Format(schedule.Amount, schedule.Currency),
 			null,
-			Strings.Web($"recurring.status.{schedule.Status}"),
+			StatusText.Of(schedule.Status),
 			ScheduleText.Color(schedule.Status)
 		);
 

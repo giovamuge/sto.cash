@@ -12,7 +12,7 @@ namespace StoCash.Mobile.ViewModels;
 /// Bank senders no account points at — left from before senders belonged to
 /// accounts — are listed only to be removed.
 /// </summary>
-internal sealed class MailViewModel(StoCashApiClient api, ISessionFlow flow)
+internal sealed partial class MailViewModel(StoCashApiClient api, ISessionFlow flow)
 {
 	public IReadOnlyList<ConnectedMailboxResponse> Mailboxes { get; private set; } = [];
 
@@ -57,65 +57,6 @@ internal sealed class MailViewModel(StoCashApiClient api, ISessionFlow flow)
 			Failed = true;
 		}
 	}
-
-	/// <summary>Where the next page of the inbox starts; null when there is none.</summary>
-	public string? Next { get; private set; }
-
-	private List<InboxEntryResponse> _entries = [];
-
-	/// <summary>The next page of the inbox, added under the ones shown.</summary>
-	public async Task LoadMoreAsync()
-	{
-		if (Next is not { } cursor)
-		{
-			return;
-		}
-
-		try
-		{
-			await ReadInboxPageAsync(cursor);
-			Group();
-		}
-		catch (ApiException failure) when (failure.IsUnauthorized)
-		{
-			await flow.LeftAsync();
-		}
-		catch (Exception)
-		{
-			Failed = true;
-		}
-	}
-
-	/// <summary>
-	/// One read for every mailbox, newest first, ordered by the API. Best
-	/// effort: an inbox that cannot be read is left as it is rather than
-	/// failing the rest.
-	/// </summary>
-	private async Task ReadInboxPageAsync(string? cursor)
-	{
-		try
-		{
-			var page = await api.ListInboxAsync(cursor);
-			_entries.AddRange(page.Entries);
-			Next = page.Next;
-		}
-		catch (ApiException failure) when (!failure.IsUnauthorized)
-		{
-			Next = null;
-		}
-	}
-
-	/// <summary>The screen shows one group per email; each keeps the API's order.</summary>
-	private void Group() =>
-		Inboxes = [
-			.. Mailboxes.Select(mailbox =>
-				(
-					mailbox,
-					(IReadOnlyList<InboxEntryResponse>)
-						[.. _entries.Where(entry => entry.ConnectedMailboxId == mailbox.Id)]
-				)
-			),
-		];
 
 	/// <summary>Each account linked to the email, with the bank sender behind it.</summary>
 	public IEnumerable<(PayoutAccountResponse Account, NotificationSourceResponse Source)> Linked(
