@@ -90,7 +90,7 @@ internal static class Pills
 internal static class StatusBadge
 {
 	public static Border For(Domain.Payments.PaymentStatus status) =>
-		Pills.Badge(Localization.Strings.Web($"payments.statusLabel.{status}"), Color(status));
+		Pills.Badge(Localization.StatusText.Of(status), Color(status));
 
 	/// <summary>The one place a payment state becomes a color.</summary>
 	public static Color Color(Domain.Payments.PaymentStatus status) =>

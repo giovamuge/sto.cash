@@ -28,47 +28,6 @@ public sealed partial class StoCashApiClient
 			cancellationToken
 		);
 
-	/// <summary>What reached the mailbox's ingest address, newest first.</summary>
-	public Task<IReadOnlyList<InboxEntryResponse>> GetMailboxInboxAsync(
-		Guid id,
-		CancellationToken cancellationToken = default
-	) =>
-		GetAsync(
-			$"/connected-mailboxes/{id}/inbox",
-			StoCashJsonContext.Default.IReadOnlyListInboxEntryResponse,
-			cancellationToken
-		);
-
-	/// <summary>
-	/// One page of every mailbox's inbox together, newest first. The next page
-	/// starts at <see cref="InboxPage.Next"/>, which is handed back untouched.
-	/// </summary>
-	public async Task<InboxPage> ListInboxAsync(
-		string? cursor = null,
-		int limit = 50,
-		CancellationToken cancellationToken = default
-	)
-	{
-		var path = $"/connected-mailboxes/inbox?limit={limit}";
-		if (cursor is not null)
-		{
-			path += $"&cursor={Uri.EscapeDataString(cursor)}";
-		}
-
-		using var response = await SendAsync(HttpMethod.Get, path, null, true, cancellationToken)
-			.ConfigureAwait(false);
-		var next = response.Headers.TryGetValues("X-Next-Cursor", out var values)
-			? values.FirstOrDefault()
-			: null;
-		var entries = await ReadAsync(
-				response,
-				StoCashJsonContext.Default.IReadOnlyListInboxEntryResponse,
-				cancellationToken
-			)
-			.ConfigureAwait(false);
-		return new InboxPage(entries, next);
-	}
-
 	/// <summary>Idempotent per address: a second bank reuses the verified mailbox.</summary>
 	public Task<ConnectedMailboxResponse> ConnectMailboxAsync(
 		CreateConnectedMailboxRequest request,

@@ -39,4 +39,25 @@ public class MessageCatalogTests
 	[Fact]
 	public void A_missing_key_shows_as_itself() =>
 		Assert.Equal("nope.nothing", MessageCatalog.Language("en").Get("nope.nothing"));
+
+	/// <summary>
+	/// A placeholder nobody supplied is written back as it was — the same
+	/// visible failure the web has — and the rest of the sentence still reads.
+	/// </summary>
+	[Fact]
+	public void A_placeholder_nobody_supplied_stays_visible() =>
+		Assert.Equal(
+			"Continua con {method}",
+			MessageCatalog.Language("it").Get("payoutMethods.quick.continue")
+		);
+
+	/// <summary>A value the template never names changes nothing.</summary>
+	[Fact]
+	public void A_value_the_template_does_not_name_is_ignored() =>
+		Assert.Equal(
+			"Continua con PayPal",
+			MessageCatalog
+				.Language("it")
+				.Get("payoutMethods.quick.continue", ("other", 1), ("method", "PayPal"))
+		);
 }

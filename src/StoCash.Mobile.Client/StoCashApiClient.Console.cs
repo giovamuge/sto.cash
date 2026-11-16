@@ -60,116 +60,56 @@ public sealed partial class StoCashApiClient
 	) =>
 		GetAsync("/me/summary", StoCashJsonContext.Default.OwnerSummaryResponse, cancellationToken);
 
-	public async Task<PaymentResponse> GetPaymentAsync(
+	public Task<PaymentResponse> GetPaymentAsync(
 		Guid id,
 		CancellationToken cancellationToken = default
-	)
-	{
-		var response = await SendAsync(
-				HttpMethod.Get,
-				$"/payments/{id}",
-				null,
-				true,
-				cancellationToken
-			)
-			.ConfigureAwait(false);
-		return await ReadAsync(
-				response,
-				StoCashJsonContext.Default.PaymentResponse,
-				cancellationToken
-			)
-			.ConfigureAwait(false);
-	}
+	) => GetAsync($"/payments/{id}", StoCashJsonContext.Default.PaymentResponse, cancellationToken);
 
-	public async Task<IReadOnlyList<PaymentLinkEventResponse>> GetActivityAsync(
+	public Task<IReadOnlyList<PaymentLinkEventResponse>> GetActivityAsync(
 		Guid id,
 		CancellationToken cancellationToken = default
-	)
-	{
-		var response = await SendAsync(
-				HttpMethod.Get,
-				$"/payments/{id}/activity",
-				null,
-				true,
-				cancellationToken
-			)
-			.ConfigureAwait(false);
-
-		return await ReadAsync(
-				response,
-				StoCashJsonContext.Default.IReadOnlyListPaymentLinkEventResponse,
-				cancellationToken
-			)
-			.ConfigureAwait(false);
-	}
+	) =>
+		GetAsync(
+			$"/payments/{id}/activity",
+			StoCashJsonContext.Default.IReadOnlyListPaymentLinkEventResponse,
+			cancellationToken
+		);
 
 	/// <summary>Manual confirmation of a payment the fallback left ambiguous.</summary>
-	public async Task<PaymentResponse> ConfirmPaidAsync(
+	public Task<PaymentResponse> ConfirmPaidAsync(
 		Guid id,
 		CancellationToken cancellationToken = default
-	)
-	{
-		var response = await SendAsync(
-				HttpMethod.Post,
-				$"/payments/{id}/confirm-paid",
-				null,
-				true,
-				cancellationToken
-			)
-			.ConfigureAwait(false);
-
-		return await ReadAsync(
-				response,
-				StoCashJsonContext.Default.PaymentResponse,
-				cancellationToken
-			)
-			.ConfigureAwait(false);
-	}
+	) =>
+		PostAsync(
+			$"/payments/{id}/confirm-paid",
+			StoCashJsonContext.Default.PaymentResponse,
+			cancellationToken
+		);
 
 	/// <summary>Sends a NeedsReview payment back to Pending.</summary>
-	public async Task<PaymentResponse> DismissReviewAsync(
+	public Task<PaymentResponse> DismissReviewAsync(
 		Guid id,
 		CancellationToken cancellationToken = default
-	)
-	{
-		var response = await SendAsync(
-				HttpMethod.Post,
-				$"/payments/{id}/dismiss-review",
-				null,
-				true,
-				cancellationToken
-			)
-			.ConfigureAwait(false);
+	) =>
+		PostAsync(
+			$"/payments/{id}/dismiss-review",
+			StoCashJsonContext.Default.PaymentResponse,
+			cancellationToken
+		);
 
-		return await ReadAsync(
-				response,
-				StoCashJsonContext.Default.PaymentResponse,
-				cancellationToken
-			)
-			.ConfigureAwait(false);
-	}
-
-	public async Task<UserResponse> UpdateProfileAsync(
+	public Task<UserResponse> UpdateProfileAsync(
 		string? displayName,
 		string? defaultCallbackUrl,
 		CancellationToken cancellationToken = default
-	)
-	{
-		var response = await SendAsync(
-				HttpMethod.Put,
-				"/auth/me",
-				JsonContent.Create(
-					new UpdateProfileRequest(displayName, defaultCallbackUrl),
-					StoCashJsonContext.Default.UpdateProfileRequest
-				),
-				authenticated: true,
-				cancellationToken
-			)
-			.ConfigureAwait(false);
-
-		return await ReadAsync(response, StoCashJsonContext.Default.UserResponse, cancellationToken)
-			.ConfigureAwait(false);
-	}
+	) =>
+		WriteAsync(
+			HttpMethod.Put,
+			"/auth/me",
+			new UpdateProfileRequest(displayName, defaultCallbackUrl),
+			StoCashJsonContext.Default.UpdateProfileRequest,
+			StoCashJsonContext.Default.UserResponse,
+			cancellationToken
+		);
 
 	public async Task SignOutEverywhereAsync(CancellationToken cancellationToken = default) =>
 		(
@@ -183,24 +123,12 @@ public sealed partial class StoCashApiClient
 				.ConfigureAwait(false)
 		).Dispose();
 
-	public async Task<IngestionStatusResponse> GetIngestionStatusAsync(
+	public Task<IngestionStatusResponse> GetIngestionStatusAsync(
 		CancellationToken cancellationToken = default
-	)
-	{
-		var response = await SendAsync(
-				HttpMethod.Get,
-				"/ingestion/status",
-				null,
-				true,
-				cancellationToken
-			)
-			.ConfigureAwait(false);
-
-		return await ReadAsync(
-				response,
-				StoCashJsonContext.Default.IngestionStatusResponse,
-				cancellationToken
-			)
-			.ConfigureAwait(false);
-	}
+	) =>
+		GetAsync(
+			"/ingestion/status",
+			StoCashJsonContext.Default.IngestionStatusResponse,
+			cancellationToken
+		);
 }
