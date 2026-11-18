@@ -17,6 +17,9 @@ Implementations:
   (e.g. no Gmail API/OAuth) is used — plain IMAP protocol only.
 - SmtpEmailSender — generic SMTP sender behind IEmailSender, configured the
   same way, for future outbound payment-request emails.
+- ResendEmailSender — the alternative behind IEmailSender, Resend's HTTP API.
+  Exactly one sender is registered: Resend when Email:Resend:Enabled, SMTP
+  otherwise.
 - GmailMailboxReceiver — behind IDirectMailboxReceiver: the customers' own
   Gmail inboxes, read through the Gmail API with the read-only grant they gave
   on Google's consent screen (GmailConnectionService, IGmailAuthorization in

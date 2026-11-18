@@ -9,6 +9,7 @@ using StoCash.Email.Inbound;
 using StoCash.Email.Ingestion;
 using StoCash.Email.Parsing;
 using StoCash.Email.Receiving;
+using StoCash.Email.Resend;
 using StoCash.Email.Smtp;
 
 namespace StoCash.Email.DependencyInjection;
@@ -34,7 +35,31 @@ public static class EmailServiceCollectionExtensions
 			.Bind(configuration.GetSection(SmtpSenderOptions.SectionName))
 			.ValidateOnStart();
 
-		services.AddScoped<IEmailSender, SmtpEmailSender>();
+		services
+			.AddOptions<ResendSenderOptions>()
+			.Bind(configuration.GetSection(ResendSenderOptions.SectionName))
+			.Validate(
+				o => !o.Enabled || (o.ApiKey.Length > 0 && o.FromAddress.Length > 0),
+				"Email:Resend is enabled but ApiKey or FromAddress is missing."
+			)
+			.ValidateOnStart();
+
+		// One outbound service, chosen by configuration: Resend when it is
+		// enabled, SMTP otherwise.
+		if (configuration.GetValue<bool>($"{ResendSenderOptions.SectionName}:Enabled"))
+		{
+			services
+				.AddHttpClient<IEmailSender, ResendEmailSender>()
+				.ConfigureHttpClient(client =>
+				{
+					client.Timeout = TimeSpan.FromSeconds(30);
+					client.DefaultRequestHeaders.UserAgent.ParseAdd("StoCash");
+				});
+		}
+		else
+		{
+			services.AddScoped<IEmailSender, SmtpEmailSender>();
+		}
 		// The interpreter trains its classifiers once at construction, so it is
 		// a singleton; the parser it backs stays scoped like every other port.
 		services.AddSingleton<TransactionInterpreter>();
