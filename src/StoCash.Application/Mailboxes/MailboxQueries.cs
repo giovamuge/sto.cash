@@ -31,6 +31,26 @@ public sealed class MailboxQueries(StoCashDbContext dbContext)
 			: null;
 	}
 
+	/// <summary>
+	/// Development only: the ingest local parts of the forwarding mailboxes at
+	/// an address, for the probe loopback that stands in for the owner's filter.
+	/// </summary>
+	public async Task<IReadOnlyList<string>> FindForwardingLocalPartsAsync(
+		string address,
+		CancellationToken cancellationToken = default
+	)
+	{
+		var normalized = address.Trim().ToLowerInvariant();
+		return await dbContext
+			.ConnectedMailboxes.AsNoTracking()
+			.Where(mailbox =>
+				mailbox.Method == MailboxMethod.Forwarding
+				&& mailbox.Address.ToLower() == normalized
+			)
+			.Select(mailbox => mailbox.IngestLocalPart)
+			.ToListAsync(cancellationToken);
+	}
+
 	/// <summary>Development only: the probe code, so a script can finish onboarding.</summary>
 	public async Task<string?> FindVerificationCodeAsync(
 		Guid mailboxId,

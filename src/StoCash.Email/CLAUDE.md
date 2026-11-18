@@ -17,6 +17,10 @@ Implementations:
   (e.g. no Gmail API/OAuth) is used — plain IMAP protocol only.
 - SmtpEmailSender — generic SMTP sender behind IEmailSender, configured the
   same way, for future outbound payment-request emails.
+- ProbeLoopbackEmailSender — Development only (Development:ProbeLoopback):
+  wraps the configured sender (keyed DeliveryKey) and hands the probe, and
+  only the probe, to the pipeline on the mailbox's ingest address, standing in
+  for the owner's filter so onboarding needs no tunnel.
 - ResendEmailSender — the alternative behind IEmailSender, Resend's HTTP API.
   Exactly one sender is registered: Resend when Email:Resend:Enabled, SMTP
   otherwise.

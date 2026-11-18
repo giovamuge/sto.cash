@@ -20,6 +20,12 @@ namespace StoCash.Email.DependencyInjection;
 /// </summary>
 public static class EmailServiceCollectionExtensions
 {
+	/// <summary>
+	/// The configured outbound service, keyed, so a development decorator can
+	/// wrap it without knowing which one it is.
+	/// </summary>
+	public const string DeliveryKey = "delivery";
+
 	public static IServiceCollection AddStoCashEmail(
 		this IServiceCollection services,
 		IConfiguration configuration
@@ -49,17 +55,22 @@ public static class EmailServiceCollectionExtensions
 		if (configuration.GetValue<bool>($"{ResendSenderOptions.SectionName}:Enabled"))
 		{
 			services
-				.AddHttpClient<IEmailSender, ResendEmailSender>()
+				.AddHttpClient<ResendEmailSender>()
 				.ConfigureHttpClient(client =>
 				{
 					client.Timeout = TimeSpan.FromSeconds(30);
 					client.DefaultRequestHeaders.UserAgent.ParseAdd("StoCash");
 				});
+			services.AddKeyedScoped<IEmailSender>(
+				DeliveryKey,
+				(provider, _) => provider.GetRequiredService<ResendEmailSender>()
+			);
 		}
 		else
 		{
-			services.AddScoped<IEmailSender, SmtpEmailSender>();
+			services.AddKeyedScoped<IEmailSender, SmtpEmailSender>(DeliveryKey);
 		}
+		services.AddScoped(provider => provider.GetRequiredKeyedService<IEmailSender>(DeliveryKey));
 		// The interpreter trains its classifiers once at construction, so it is
 		// a singleton; the parser it backs stays scoped like every other port.
 		services.AddSingleton<TransactionInterpreter>();
@@ -95,12 +106,23 @@ public static class EmailServiceCollectionExtensions
 
 	/// <summary>
 	/// The development-only receiver behind the simulate endpoint, which hands
-	/// a message straight to the pipeline. Production has no such door, so the
-	/// host calls this only in Development.
+	/// a message straight to the pipeline, and — with Development:ProbeLoopback
+	/// — the owner's forwarding filter played locally for the probe, so
+	/// onboarding completes without the inbound tunnel. Production has no such
+	/// door, so the host calls this only in Development.
 	/// </summary>
-	public static IServiceCollection AddStoCashDevelopmentEmail(this IServiceCollection services)
+	public static IServiceCollection AddStoCashDevelopmentEmail(
+		this IServiceCollection services,
+		IConfiguration configuration
+	)
 	{
 		services.AddScoped<IEmailReceiver, TestEmailReceiver>();
+
+		if (configuration.GetValue<bool>("Development:ProbeLoopback"))
+		{
+			services.AddScoped<IEmailSender, ProbeLoopbackEmailSender>();
+		}
+
 		return services;
 	}
 }
