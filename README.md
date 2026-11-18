@@ -996,6 +996,29 @@ dotnet run --project src/StoCash
 for p in tests/*.Tests; do dotnet test "$p"; done
 ```
 
+### The whole flow without inbound mail
+
+Real forwarded mail needs the Cloudflare tunnel
+([deploy/cloudflare/README.md](deploy/cloudflare/README.md), "Local
+development"). Without it, launch **Full stack (API + Web)** and:
+
+1. **Probe.** `Development:ProbeLoopback` (on in `appsettings.Development.json`)
+   plays your forwarding filter locally: "Send the test email" hands the probe
+   to the real pipeline on the mailbox's ingest address, and the mailbox
+   connects. Every other email (verification link, password reset) still goes
+   out through SMTP or Resend.
+2. **Google's confirmation** (optional — the step can be skipped):
+   `scripts/dev-mail.sh google <ingest-address>`.
+3. **A bank notification:**
+   `scripts/dev-mail.sh notify <ingest-address> <bank-sender> 25,00 [PAYX…]` —
+   the sender must match a bank set up for detection on that mailbox; with
+   the payment's token it settles that payment, without one it goes through
+   the multi-signal match.
+
+Both go through `POST /dev/email/simulate`, the same pipeline as
+`/inbound/email`. **API + email tunnel** turns the loopback off, so the probe
+then has to make the real round trip.
+
 ### Code style
 
 Enforced by `.editorconfig` + `EnforceCodeStyleInBuild`, so violations fail the

@@ -32,7 +32,7 @@ builder.Services.AddStoCashIdentity(builder.Configuration);
 
 if (builder.Environment.IsDevelopment())
 {
-	builder.Services.AddStoCashDevelopmentEmail();
+	builder.Services.AddStoCashDevelopmentEmail(builder.Configuration);
 
 	// Swashbuckle reflects over every endpoint and contract; it is a
 	// development tool and is neither registered nor mapped anywhere else.

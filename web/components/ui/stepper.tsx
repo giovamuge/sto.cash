@@ -8,12 +8,20 @@ import { cn } from "@/lib/cn"
 export function Stepper({
 	steps,
 	current,
+	className,
 }: {
 	steps: readonly string[]
 	current: number
+	/** A negative margin, when it must reach the edges of a padded panel. */
+	className?: string
 }) {
 	return (
-		<ol className="flex items-center gap-2 border-b-1.5 border-paper-300 bg-paper-100 px-4 py-3">
+		<ol
+			className={cn(
+				"flex items-center gap-2 border-b-1.5 border-paper-300 bg-paper-100 px-4 py-3",
+				className,
+			)}
+		>
 			{steps.map((label, index) => {
 				const done = index < current
 				const active = index === current

@@ -68,7 +68,9 @@
 			"env": {
 				"ASPNETCORE_ENVIRONMENT": "Development",
 				"ASPNETCORE_URLS": "http://localhost:5145",
-				"ConnectionStrings__Default": "Data Source=${workspaceFolder}/stocash.db"
+				"ConnectionStrings__Default": "Data Source=${workspaceFolder}/stocash.db",
+				// The probe makes the real round trip through the tunnel.
+				"Development__ProbeLoopback": "false"
 			}
 		},
 		{
@@ -117,6 +119,13 @@
 			"console": "integratedTerminal",
 			"skipFiles": [
 				"<node_internals>/**"
+			],
+			// Turbopack's own runtime sources (turbopack:///[turbopack]/…) have
+			// no map on disk; without this the debugger warns for each one.
+			"resolveSourceMapLocations": [
+				"${workspaceFolder}/web/**",
+				"!**/node_modules/**",
+				"!**/turbopack*/**"
 			],
 			"env": {
 				"STOCASH_API_URL": "http://localhost:5145",

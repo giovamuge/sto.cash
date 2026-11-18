@@ -1,6 +1,5 @@
 "use server"
 
-import { redirect } from "next/navigation"
 import { z } from "zod"
 
 import { ApiError } from "@/lib/api/client"
@@ -8,6 +7,9 @@ import * as profiles from "@/lib/api/profile"
 import { text, type FormState } from "@/lib/form"
 import { isSlug } from "@/lib/link/slug"
 import { revalidateViews } from "@/lib/revalidate"
+
+/** `saved` is shown beside the button that saved, where the owner is looking. */
+export type ProfileState = FormState & { saved?: boolean }
 
 export type SlugCheck = { available: boolean; reason: string }
 
@@ -65,9 +67,9 @@ function invalidField(field: PropertyKey | undefined) {
  * that are — but one action, so the owner presses one button.
  */
 export async function saveProfileAction(
-	_previous: FormState,
+	_previous: ProfileState,
 	formData: FormData,
-): Promise<FormState> {
+): Promise<ProfileState> {
 	const parsed = schema.safeParse({
 		slug: formData.get("slug"),
 		displayName: formData.get("displayName"),
@@ -111,7 +113,7 @@ export async function saveProfileAction(
 	}
 
 	revalidateViews("profile")
-	redirect("/link?saved=1")
+	return { saved: true }
 }
 
 const AVATAR_TYPES = ["image/jpeg", "image/png"]

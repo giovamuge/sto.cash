@@ -44,6 +44,12 @@ const nextConfig: NextConfig = {
 				destination: "/inbox",
 				permanent: false,
 			},
+			// Verification links sent before they pointed at the page.
+			{
+				source: "/auth/verify-email",
+				destination: "/verify-email",
+				permanent: false,
+			},
 			{
 				source: "/email/:path*",
 				destination: "/inbox/:path*",
