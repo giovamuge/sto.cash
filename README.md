@@ -677,6 +677,8 @@ Gmail-specific beyond the defaults.
 | `Email__Smtp__Enabled` | `false` |
 | `Email__Smtp__Host` / `Port` / `UseSsl` | `smtp.gmail.com` / `587` / `true` |
 | `Email__Smtp__Username` / `Password` / `FromAddress` | — |
+| `Email__Resend__Enabled` | `false` — when `true`, Resend's HTTP API sends instead of SMTP |
+| `Email__Resend__ApiKey` / `FromAddress` | — (the sender must be on a domain verified in Resend) |
 
 For Gmail, use an [app password](https://myaccount.google.com/apppasswords) on
 a dedicated account with 2-Step Verification enabled — never the account
