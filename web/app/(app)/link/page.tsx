@@ -10,7 +10,6 @@ import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { FormGroup, FormRow } from "@/components/ui/form-rows"
 import { Section } from "@/components/ui/section"
 import { SectionSkeleton } from "@/components/ui/skeleton"
-import { FormSuccess } from "@/components/ui/field"
 import { me } from "@/lib/api/auth"
 import { listPayoutAccounts } from "@/lib/api/payouts"
 import { getProfile } from "@/lib/api/profile"
@@ -23,19 +22,14 @@ import { publicUrl } from "@/lib/public-url"
  * The owner's permanent link. First visit: set it up. Every visit after: the
  * link ready to send, and its settings underneath.
  */
-export default async function LinkPage({
-	searchParams,
-}: {
-	searchParams: Promise<{ saved?: string }>
-}) {
+export default async function LinkPage() {
 	const t = await getTranslations("link")
 	const share = await getTranslations("share")
 	const nav = await getTranslations("nav")
-	const [profile, accounts, user, { saved }] = await Promise.all([
+	const [profile, accounts, user] = await Promise.all([
 		getProfile(),
 		listPayoutAccounts(),
 		me(),
-		searchParams,
 	])
 	const url = profile ? publicUrl(`/${profile.slug}`) : null
 
@@ -49,10 +43,6 @@ export default async function LinkPage({
 				}}
 			/>
 			<PageBody width="narrow">
-				{saved ? (
-					<FormSuccess>✓ {t("saved")}</FormSuccess>
-				) : null}
-
 				{profile && url ? (
 					profile.isPublished ? (
 						<Suspense fallback={<SectionSkeleton />}>

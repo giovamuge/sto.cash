@@ -7,15 +7,17 @@ import {
 	AccountChecklist,
 	type ChecklistAccount,
 } from "@/app/(app)/link/account-checklist"
-import { saveProfileAction } from "@/app/(app)/link/actions"
-import type { FormState } from "@/lib/form"
+import {
+	saveProfileAction,
+	type ProfileState,
+} from "@/app/(app)/link/actions"
 import { PasscodeField } from "@/app/(app)/link/passcode-field"
 import { SlugField } from "@/app/(app)/link/slug-field"
 import { toSlug } from "@/lib/link/slug"
 import { StepPanel, useSteps } from "@/components/wizard"
 import { Button } from "@/components/ui/button"
 import { SubmitButton } from "@/components/submit-button"
-import { FormError } from "@/components/ui/field"
+import { FormError, FormSuccess } from "@/components/ui/field"
 import {
 	FormGroup,
 	FormRow,
@@ -44,7 +46,7 @@ export function ProfileForm({
 }) {
 	const t = useTranslations("link")
 	const common = useTranslations("common")
-	const [state, action] = useActionState<FormState, FormData>(
+	const [state, action] = useActionState<ProfileState, FormData>(
 		saveProfileAction,
 		{},
 	)
@@ -77,6 +79,8 @@ export function ProfileForm({
 						t("steps.protect"),
 					]}
 					current={step}
+					// Edge to edge across the panel's px-5 (link/page.tsx).
+					className="-mx-5"
 				/>
 			) : null}
 
@@ -181,6 +185,9 @@ export function ProfileForm({
 
 			<div className="flex flex-col gap-3 border-t-1.5 border-paper-300 pt-4">
 				<FormError messageKey={state.error} />
+				<FormSuccess>
+					{state.saved ? `✓ ${t("saved")}` : null}
+				</FormSuccess>
 				<div className="flex justify-between gap-2">
 					{wizard && step > 0 ? (
 						<Button
