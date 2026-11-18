@@ -12,6 +12,6 @@ namespace StoCash.Mobile.Ui.Localization;
 /// </summary>
 internal static partial class Strings
 {
-	public static string Web(string key, params (string Name, object Value)[] values) =>
+	public static string Web(string key, params ReadOnlySpan<(string Name, object Value)> values) =>
 		MessageCatalog.For(CultureInfo.CurrentUICulture).Get(key, values);
 }

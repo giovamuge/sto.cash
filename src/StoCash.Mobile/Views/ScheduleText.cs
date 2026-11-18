@@ -9,20 +9,18 @@ namespace StoCash.Mobile.Views;
 /// <summary>How a schedule describes itself, in both screens.</summary>
 internal static class ScheduleText
 {
-	public static string Line(ScheduleResponse schedule) =>
-		string.Join(
-			" · ",
-			new[]
-			{
-				Strings.Web($"recurring.every.{schedule.Frequency}"),
-				schedule.NextDueDate is { } next
-					? Strings.Web("recurring.next", ("date", Money.Date(next)))
-					: null,
-				schedule.Status == ScheduleStatus.Active
-					? null
-					: Strings.Web($"recurring.status.{schedule.Status}"),
-			}.Where(part => part is not null)
-		);
+	public static string Line(ScheduleResponse schedule)
+	{
+		var line = Strings.Web($"recurring.every.{schedule.Frequency}");
+		if (schedule.NextDueDate is { } next)
+		{
+			line = $"{line} · {Strings.Web("recurring.next", ("date", Money.Date(next)))}";
+		}
+
+		return schedule.Status == ScheduleStatus.Active
+			? line
+			: $"{line} · {StatusText.Of(schedule.Status)}";
+	}
 
 	public static Color Color(ScheduleStatus status) =>
 		status switch
@@ -33,5 +31,5 @@ internal static class ScheduleText
 		};
 
 	public static Border Badge(ScheduleStatus status) =>
-		Pills.Badge(Strings.Web($"recurring.status.{status}"), Color(status));
+		Pills.Badge(StatusText.Of(status), Color(status));
 }

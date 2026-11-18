@@ -54,7 +54,7 @@ internal sealed partial class PaymentDetailScreen
 				new Span { Text = "● ", TextColor = color },
 				new Span
 				{
-					Text = Strings.Web($"payments.statusLabel.{payment.Status}"),
+					Text = StatusText.Of(payment.Status),
 					TextColor = color,
 					FontFamily = Theme.Type.SansBold,
 				},
