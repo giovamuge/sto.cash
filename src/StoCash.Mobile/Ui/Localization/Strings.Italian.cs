@@ -46,6 +46,7 @@ internal static partial class Strings
 		[SourcesEmpty] = "Nessuna banca configurata.",
 		[SettingsTitle] = "Impostazioni",
 		[AuthFailed] = "Email o password non corretti.",
+		[AuthProviderFailed] = "Accesso non completato. Riprova.",
 		[PaymentsTitle] = "Pagamenti",
 		[PaymentsNew] = "Nuovo pagamento",
 		[PaymentsAmount] = "importo (EUR)",

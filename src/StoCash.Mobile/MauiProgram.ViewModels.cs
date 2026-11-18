@@ -16,7 +16,8 @@ public static partial class MauiProgram
 		services.AddScoped(s => new SignInViewModel(
 			Api(s),
 			s.GetRequiredService<ISessionStore>(),
-			Flow(s)
+			Flow(s),
+			s.GetRequiredService<ProviderSignIn>()
 		));
 		services.AddScoped(s => new RegisterViewModel(
 			Api(s),

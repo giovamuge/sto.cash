@@ -51,6 +51,7 @@ internal static partial class Strings
 		[SourcesEmpty] = "No banks configured yet.",
 		[SettingsTitle] = "Settings",
 		[AuthFailed] = "Wrong email or password.",
+		[AuthProviderFailed] = "Sign-in did not complete. Try again.",
 		[PaymentsTitle] = "Payments",
 		[PaymentsNew] = "New payment",
 		[PaymentsAmount] = "amount (EUR)",

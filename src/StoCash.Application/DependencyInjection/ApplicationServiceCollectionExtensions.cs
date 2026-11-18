@@ -79,6 +79,7 @@ public static class ApplicationServiceCollectionExtensions
 
 		services.AddSingleton<ExternalAuthProviderRegistry>();
 		services.AddScoped<ExternalSignInService>();
+		services.AddScoped<AppSignInService>();
 		services.AddScoped<OAuthFlowService>();
 
 		services.AddScoped<VerificationLinkSender>();

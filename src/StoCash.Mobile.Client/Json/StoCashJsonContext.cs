@@ -22,6 +22,8 @@ namespace StoCash.Mobile.Client.Json;
 [JsonSerializable(typeof(CreatePaymentRequest))]
 [JsonSerializable(typeof(SignInRequest))]
 [JsonSerializable(typeof(SignInResponse))]
+[JsonSerializable(typeof(AppSignInExchangeRequest))]
+[JsonSerializable(typeof(IReadOnlyList<string>))]
 [JsonSerializable(typeof(UserResponse))]
 [JsonSerializable(typeof(RegisterRequest))]
 [JsonSerializable(typeof(ForgotPasswordRequest))]

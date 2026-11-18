@@ -17,4 +17,5 @@ namespace StoCash.Identity.Json;
 [JsonSerializable(typeof(GitHubTokenResponse))]
 [JsonSerializable(typeof(GitHubUserResponse))]
 [JsonSerializable(typeof(GitHubEmailResponse[]))]
+[JsonSerializable(typeof(AppleIdTokenPayload))]
 internal sealed partial class OAuthJsonContext : JsonSerializerContext;

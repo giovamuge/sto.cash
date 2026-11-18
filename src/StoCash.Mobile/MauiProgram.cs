@@ -92,6 +92,7 @@ public static partial class MauiProgram
 		services.AddSingleton<ISessionStore>(_ => new SecureSessionStore());
 		services.AddSingleton(_ => new ContactPicker());
 		services.AddSingleton(_ => new GmailConsent());
+		services.AddSingleton(s => new ProviderSignIn(s.GetRequiredService<StoCashApiClient>()));
 		services.AddSingleton(_ => new PublicLinks(WebBaseUrl));
 
 		services.AddSingleton(_ => new HttpClient

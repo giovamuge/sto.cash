@@ -695,9 +695,28 @@ password.
 | `OAuth__RedirectBaseUrl` | `https://sto.cash` — must match what you registered |
 | `OAuth__Google__ClientId` / `ClientSecret` | — |
 | `OAuth__GitHub__ClientId` / `ClientSecret` | — |
+| `OAuth__Apple__ClientId` / `TeamId` / `KeyId` / `PrivateKey` | — |
 
 Leave a provider's credentials blank and it is simply not offered — there is no
-separate switch to flip.
+separate switch to flip. Every provider's redirect URI is
+`{OAuth__RedirectBaseUrl}/auth/{google|github|apple}/callback`, on the
+console's origin.
+
+**Apple.** In the Apple Developer account: an App ID with *Sign in with Apple*
+enabled, a **Services ID** (that is `ClientId`, e.g. `cash.sto.signin`) with
+the console's domain and the redirect URI above, and a key with *Sign in with
+Apple* — its `.p8` file is `PrivateKey` (the whole PEM, or only its base64 body
+on one line), its id `KeyId`, your team id `TeamId`. There is no client secret
+to paste: StoCash signs a short-lived one with that key on each sign-in. Apple
+returns with a form POST, which the console's callback accepts.
+
+**The phone app** signs in through the same providers in the system's
+authentication sheet. It opens the API's `/auth/{provider}/start` with
+`appChallenge` (the S256 challenge of a verifier it keeps), so the app needs
+the API reachable at its `StoCash.ApiBaseUrl`; the console's callback then
+answers with a one-time code on `stocash://auth`, which the app trades with
+its verifier at `POST /auth/app/exchange` for a session. Nothing to configure
+beyond the providers themselves.
 
 The Google client also serves the **Gmail direct connection**. In Google Cloud
 Console: enable the Gmail API, add the `gmail.readonly` scope to the consent
@@ -727,8 +746,8 @@ recurring ones), `accounts`, `mailboxes` and `profile`; write does not imply
 read, an unknown scope is refused, and a key with none is unrestricted. No key
 can manage keys or rotate the webhook secret: that takes the owner's session.
 
-**Google and GitHub.** Authorization-code + PKCE, written directly rather than
-via the framework handlers. An external identity may open a new account freely,
+**Google, GitHub and Apple.** Authorization-code (+ PKCE where the provider
+supports it), written directly rather than via the framework handlers. An external identity may open a new account freely,
 but may only claim an account that already holds its email address when the
 provider states that address is verified.
 
@@ -751,6 +770,7 @@ through a provider that already verified the address skips it.
 | `POST /auth/forgot-password` · `/reset-password` | A reset link to the account's own address (always 202, valid one hour, single use); choosing the new password ends every session and API key |
 | `GET /me/summary` | The caller's counts — payments in total and by status, those needing review, payout accounts, connected mailboxes — so a client does not download lists to count them (a session only, not an API key) |
 | `GET /auth/providers` · `/auth/{provider}/start` · `/callback` | External sign-in |
+| `POST /auth/app/exchange` | The phone app collects its external sign-in |
 | `POST /api-keys` · `GET /api-keys` · `POST /api-keys/{id}/revoke` | API keys |
 | `GET /webhooks/secret` · `POST /webhooks/secret/rotate` | Callback signing key |
 | `POST /payments` · `GET /payments` · `/payments/{id}` | Payments, newest first (accepts `description`, `callbackUrl`; [paged](#paging)) |

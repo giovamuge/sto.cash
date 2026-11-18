@@ -298,9 +298,13 @@ Deliberate departures, each with its reason:
 5. **Android keeps the bundled tab icons** drawn from the web console's; SF
    Symbols are iOS-only.
 
-Not applicable today:
+### Third-party sign-in (open)
 
-- **Sign in with Apple.** The iPhone app signs in with email and password
-  only. App Review asks for an equivalent privacy-focused option only from
-  apps that offer a third-party login; revisit if Google sign-in is ever
-  added to the app.
+The sign-in screen offers "Continue with Google / GitHub / Apple" for each
+provider the API has configured, through the system's authentication sheet
+(`ProviderSignIn`). App Review guideline 4.8 then requires Sign in with Apple
+whenever Google is offered: configure Apple alongside Google before shipping.
+The buttons are the app's own Outline buttons with the console's wording;
+the HIG asks for Apple's styled button (logo, black or white) for Apple —
+replace that one with `ASAuthorizationAppleIDButton` when Apple is enabled
+in a release, and consider the native Apple flow then.

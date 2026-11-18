@@ -1,5 +1,6 @@
 using StoCash.Api.Contracts;
 using StoCash.Application.Identity;
+using StoCash.Domain.Identity;
 
 namespace StoCash.Api.Endpoints;
 
@@ -13,7 +14,7 @@ namespace StoCash.Api.Endpoints;
 /// for a different provider is rejected without distinguishing which, because
 /// all four are the shape of a forged or replayed callback.
 /// </summary>
-public static class ExternalAuthEndpoints
+public static partial class ExternalAuthEndpoints
 {
 	/// <summary>
 	/// Starting writes a row (the single-use state) and finishing redeems one,
@@ -29,6 +30,7 @@ public static class ExternalAuthEndpoints
 		group.MapGet("/providers", ListProviders);
 		group.MapGet("/{provider}/start", StartAsync).RequireRateLimiting(RateLimitPolicy);
 		group.MapGet("/{provider}/callback", CallbackAsync).RequireRateLimiting(RateLimitPolicy);
+		group.MapPost("/app/exchange", ExchangeAsync).RequireRateLimiting(RateLimitPolicy);
 
 		return app;
 	}
@@ -43,6 +45,7 @@ public static class ExternalAuthEndpoints
 	private static async Task<IResult> StartAsync(
 		string provider,
 		string? returnUrl,
+		string? appChallenge,
 		OAuthFlowService flow,
 		CancellationToken cancellationToken
 	)
@@ -52,7 +55,20 @@ public static class ExternalAuthEndpoints
 			return TypedResults.NotFound();
 		}
 
-		var outcome = await flow.StartAsync(parsed.Value, returnUrl, cancellationToken);
+		if (appChallenge is not null && !AppSignInHandoff.IsWellFormed(appChallenge))
+		{
+			return ApiProblem.BadRequest(
+				"invalid_app_challenge",
+				"appChallenge must be an S256 challenge: 43 base64url characters."
+			);
+		}
+
+		var outcome = await flow.StartAsync(
+			parsed.Value,
+			returnUrl,
+			appChallenge,
+			cancellationToken
+		);
 
 		return outcome.AuthorizationUrl is { } url
 			? TypedResults.Redirect(url)
@@ -89,6 +105,11 @@ public static class ExternalAuthEndpoints
 		}
 
 		var outcome = await flow.CompleteAsync(parsed.Value, code, state, cancellationToken);
+
+		if (outcome is { Result: ExternalSignInResult.Success, HandoffCode: { } handoff })
+		{
+			return TypedResults.Ok(new AppHandoffResponse(handoff));
+		}
 
 		return outcome.Result switch
 		{

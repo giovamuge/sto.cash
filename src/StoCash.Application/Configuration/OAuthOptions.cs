@@ -21,4 +21,6 @@ public sealed class OAuthOptions
 	public OAuthProviderCredentials Google { get; set; } = new();
 
 	public OAuthProviderCredentials GitHub { get; set; } = new();
+
+	public AppleSignInCredentials Apple { get; set; } = new();
 }

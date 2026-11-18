@@ -49,6 +49,9 @@ public sealed record SignInRequest(string Email, string Password);
 
 public sealed record SignInResponse(string Token, UserResponse User);
 
+/// <summary>The handoff code from the <c>stocash://auth</c> link, and the verifier only this app holds.</summary>
+public sealed record AppSignInExchangeRequest(string Code, string Verifier);
+
 public sealed record UserResponse(
 	Guid Id,
 	string Email,

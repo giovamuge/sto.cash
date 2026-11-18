@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using StoCash.Application.Abstractions;
 using StoCash.Application.Configuration;
+using StoCash.Identity.Apple;
 using StoCash.Identity.GitHub;
 using StoCash.Identity.Google;
 
@@ -48,6 +49,13 @@ public static class IdentityServiceCollectionExtensions
 		{
 			services
 				.AddHttpClient<IExternalAuthProvider, GitHubAuthProvider>()
+				.ConfigureHttpClient(ConfigureDefaults);
+		}
+
+		if (oauth.Apple.IsConfigured)
+		{
+			services
+				.AddHttpClient<IExternalAuthProvider, AppleAuthProvider>()
 				.ConfigureHttpClient(ConfigureDefaults);
 		}
 

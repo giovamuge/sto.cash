@@ -18,6 +18,7 @@ public sealed class HousekeepingRunner(
 	PaymentService payments,
 	UserSessionStore sessions,
 	OAuthAuthorizationStateStore signInAttempts,
+	AppSignInHandoffStore appHandoffs,
 	EmailVerificationTokenStore verifications,
 	PasswordResetTokenStore resets,
 	TimeProvider timeProvider,
@@ -33,7 +34,9 @@ public sealed class HousekeepingRunner(
 		var outcome = new HousekeepingOutcome(
 			await payments.ExpireOverdueAsync(cancellationToken),
 			await sessions.DeleteExpiredAsync(now, cancellationToken),
-			await signInAttempts.DeleteExpiredAsync(now, cancellationToken),
+			// A handoff is the tail of an external sign-in, counted with it.
+			await signInAttempts.DeleteExpiredAsync(now, cancellationToken)
+				+ await appHandoffs.DeleteExpiredAsync(now, cancellationToken),
 			await verifications.DeleteExpiredAsync(now, cancellationToken),
 			await resets.DeleteExpiredAsync(now, cancellationToken)
 		);

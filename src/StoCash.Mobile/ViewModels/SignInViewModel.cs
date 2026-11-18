@@ -13,7 +13,8 @@ namespace StoCash.Mobile.ViewModels;
 internal sealed partial class SignInViewModel(
 	StoCashApiClient api,
 	ISessionStore session,
-	ISessionFlow flow
+	ISessionFlow flow,
+	ProviderSignIn providers
 ) : ObservableObject
 {
 	[ObservableProperty]
@@ -65,6 +66,52 @@ internal sealed partial class SignInViewModel(
 		catch (Exception)
 		{
 			Error = Strings.Get(Strings.CommonGenericError);
+		}
+		finally
+		{
+			Busy = false;
+		}
+	}
+
+	/// <summary>The providers to offer; none when the API cannot be reached, which hides them.</summary>
+	public async Task<IReadOnlyList<string>> LoadProvidersAsync()
+	{
+		try
+		{
+			return await api.ListAuthProvidersAsync();
+		}
+		catch (Exception)
+		{
+			return [];
+		}
+	}
+
+	[RelayCommand]
+	private async Task SignInWithAsync(string provider)
+	{
+		if (Busy)
+		{
+			return;
+		}
+
+		Busy = true;
+		Error = null;
+
+		try
+		{
+			if (await providers.SignInAsync(provider) is { } result)
+			{
+				await session.WriteTokenAsync(result.Token);
+				await flow.EnteredAsync();
+			}
+		}
+		catch (ApiUnavailableException)
+		{
+			Error = Strings.Get(Strings.CommonUnavailable);
+		}
+		catch (Exception)
+		{
+			Error = Strings.Get(Strings.AuthProviderFailed);
 		}
 		finally
 		{

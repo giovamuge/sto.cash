@@ -17,14 +17,20 @@ public sealed class OAuthFlowService(
 	ExternalAuthProviderRegistry registry,
 	OAuthAuthorizationStateStore states,
 	ExternalSignInService signInService,
+	AppSignInService appSignIn,
 	AccountDeletionService accounts,
 	TimeProvider timeProvider,
 	IOptions<OAuthOptions> options
 )
 {
+	/// <param name="appChallenge">
+	/// The phone app's S256 challenge, well-formed (the endpoint checks): the
+	/// sign-in then ends in a handoff code the app redeems, not a session.
+	/// </param>
 	public async Task<OAuthStartOutcome> StartAsync(
 		AuthProvider provider,
 		string? returnUrl,
+		string? appChallenge = null,
 		CancellationToken cancellationToken = default
 	)
 	{
@@ -35,7 +41,7 @@ public sealed class OAuthFlowService(
 
 		var issued = OAuthAuthorizationState.Issue(
 			provider,
-			SafeReturnUrl(returnUrl),
+			appChallenge is null ? SafeReturnUrl(returnUrl) : AppReturn.For(appChallenge),
 			timeProvider.GetUtcNow(),
 			options.Value.AuthorizationLifetime
 		);
@@ -99,6 +105,20 @@ public sealed class OAuthFlowService(
 			await accounts.DeleteAsync(squatted, cancellationToken);
 		}
 
+		if (AppReturn.TryRead(pending.ReturnUrl, out var challenge))
+		{
+			var (result, user) = await signInService.AuthenticateAsync(
+				identity.Value,
+				cancellationToken
+			);
+			return user is null
+				? ExternalSignInOutcome.Failed(result)
+				: ExternalSignInOutcome.Handoff(
+					await appSignIn.IssueAsync(user.Id, challenge, cancellationToken),
+					user
+				);
+		}
+
 		return await signInService.SignInAsync(
 			identity.Value,
 			pending.ReturnUrl,
@@ -122,6 +142,7 @@ public sealed class OAuthFlowService(
 		!string.IsNullOrWhiteSpace(returnUrl)
 		&& returnUrl.StartsWith('/')
 		&& !returnUrl.StartsWith("//", StringComparison.Ordinal)
+		&& !AppReturn.IsAppReturn(returnUrl)
 			? returnUrl
 			: null;
 }
