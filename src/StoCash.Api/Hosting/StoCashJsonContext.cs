@@ -59,6 +59,8 @@ namespace StoCash.Api.Hosting;
 [JsonSerializable(typeof(SetPasscodeRequest))]
 [JsonSerializable(typeof(SignInRequest))]
 [JsonSerializable(typeof(SignInResponse))]
+[JsonSerializable(typeof(AppHandoffResponse))]
+[JsonSerializable(typeof(AppSignInExchangeRequest))]
 [JsonSerializable(typeof(SignOutEverywhereResponse))]
 [JsonSerializable(typeof(SimulateEmailRequest))]
 [JsonSerializable(typeof(SlugAvailabilityResponse))]

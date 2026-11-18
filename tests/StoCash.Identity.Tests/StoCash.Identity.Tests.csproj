@@ -10,6 +10,7 @@
   <ItemGroup>
     <Using Include="StoCash.Application.Configuration" />
     <Using Include="StoCash.Domain.Identity" />
+    <Using Include="StoCash.Identity.Apple" />
     <Using Include="StoCash.Identity.GitHub" />
     <Using Include="StoCash.Identity.Google" />
   </ItemGroup>

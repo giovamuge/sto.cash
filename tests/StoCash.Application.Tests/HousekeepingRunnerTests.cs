@@ -106,6 +106,7 @@ public sealed class HousekeepingRunnerTests : IAsyncLifetime
 			new PaymentService(_database.Context, _time, Options.Create(new PaymentOptions())),
 			new UserSessionStore(_auth.Connections),
 			new OAuthAuthorizationStateStore(_auth.Connections),
+			new AppSignInHandoffStore(_auth.Connections),
 			new EmailVerificationTokenStore(_auth.Connections),
 			new PasswordResetTokenStore(_auth.Connections),
 			_time,

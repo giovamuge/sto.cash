@@ -52,6 +52,7 @@ internal static partial class Strings
 	public const string SettingsTitle = "settings.title";
 
 	public const string AuthFailed = "auth.failed";
+	public const string AuthProviderFailed = "auth.providerFailed";
 	public const string PaymentsTitle = "payments.title";
 	public const string PaymentsNew = "payments.new";
 	public const string PaymentsAmount = "payments.amount";

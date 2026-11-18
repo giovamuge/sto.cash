@@ -50,6 +50,13 @@ public static class CredentialToken
 	public const string OAuthStatePrefix = "oa_";
 
 	/// <summary>
+	/// The one-time code that hands an external sign-in back to the phone app.
+	/// It travels in a <c>stocash://</c> link another app could see, so it is
+	/// worthless without the app's own verifier (<see cref="AppSignInHandoff"/>).
+	/// </summary>
+	public const string AppHandoffPrefix = "ah_";
+
+	/// <summary>
 	/// Signing secret for an account's webhook deliveries. Unlike the others
 	/// this one is stored in clear — see <see cref="User.WebhookSecret"/> —
 	/// because StoCash signs with it, and a digest cannot produce an HMAC.

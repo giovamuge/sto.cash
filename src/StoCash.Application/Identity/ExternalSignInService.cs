@@ -32,6 +32,26 @@ public sealed partial class ExternalSignInService(
 		CancellationToken cancellationToken = default
 	)
 	{
+		var (result, user) = await AuthenticateAsync(identity, cancellationToken);
+		if (user is null)
+		{
+			return ExternalSignInOutcome.Failed(result);
+		}
+
+		var token = await StartSessionAsync(user.Id, cancellationToken);
+		return ExternalSignInOutcome.Success(token, user, returnUrl);
+	}
+
+	/// <summary>
+	/// The account the identity signs in to, linked or created as needed, but
+	/// no session yet: the phone app collects its session later, through a
+	/// handoff (<see cref="AppSignInService"/>).
+	/// </summary>
+	public async Task<(ExternalSignInResult Result, User? User)> AuthenticateAsync(
+		ExternalIdentity identity,
+		CancellationToken cancellationToken = default
+	)
+	{
 		var now = timeProvider.GetUtcNow();
 
 		var existingLink = await externalLogins.FindAsync(
@@ -45,31 +65,38 @@ public sealed partial class ExternalSignInService(
 			&& await FindUnprovenHolderAsync(identity, cancellationToken) is not null
 		)
 		{
-			return ExternalSignInOutcome.Failed(ExternalSignInResult.UnprovenAccountCollision);
+			return (ExternalSignInResult.UnprovenAccountCollision, null);
 		}
 
 		var user = existingLink is not null
 			? await SignInExistingLinkAsync(existingLink, identity, now, cancellationToken)
 			: await LinkOrCreateAsync(identity, now, cancellationToken);
 
-		if (user is null)
-		{
-			return ExternalSignInOutcome.Failed(
+		return user is not null
+			? (ExternalSignInResult.Success, user)
+			: (
 				existingLink is not null
 					? ExternalSignInResult.ProviderRejected
-					: ExternalSignInResult.UnverifiedEmailCollision
+					: ExternalSignInResult.UnverifiedEmailCollision,
+				null
 			);
-		}
+	}
 
+	/// <summary>A new session for the account; the clear-text token is returned once.</summary>
+	public async Task<string> StartSessionAsync(
+		Guid userId,
+		CancellationToken cancellationToken = default
+	)
+	{
 		var issued = UserSession.Issue(
-			user.Id,
-			now,
+			userId,
+			timeProvider.GetUtcNow(),
 			options.Value.SessionIdleLifetime,
 			options.Value.SessionAbsoluteLifetime
 		);
 
 		await sessions.AddAsync(issued.Session, cancellationToken);
-		return ExternalSignInOutcome.Success(issued.Token, user, returnUrl);
+		return issued.Token;
 	}
 
 	private async Task<User?> SignInExistingLinkAsync(

@@ -6231,6 +6231,89 @@
 							}
 						}
 					]
+				},
+				{
+					"name": "App sign-in - malformed challenge (400)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/auth/google/start?appChallenge=too-short",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"google",
+								"start"
+							],
+							"query": [
+								{
+									"key": "appChallenge",
+									"value": "too-short"
+								}
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "App sign-in - exchange an unknown code (400)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"ah_NOTAREALCODEAAAAAAAAAAAAA\",\n  \"verifier\": \"dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/app/exchange",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"app",
+								"exchange"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					]
 				}
 			]
 		},

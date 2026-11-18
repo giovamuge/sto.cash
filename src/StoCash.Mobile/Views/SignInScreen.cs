@@ -24,6 +24,45 @@ internal sealed class SignInScreen(
 	Func<ForgotPasswordScreen> forgotPassword
 ) : Screen
 {
+	/// <summary>"Continue with …", one per provider the API offers; empty until loaded.</summary>
+	private readonly VerticalStackLayout _providers = new() { Spacing = 12, IsVisible = false };
+
+	internal override async ValueTask OnShownAsync()
+	{
+		var providers = await model.LoadProvidersAsync();
+		_providers.Children.Clear();
+		if (providers.Count == 0)
+		{
+			_providers.IsVisible = false;
+			return;
+		}
+
+		_providers.Children.Add(
+			Typography.Callout(Strings.Web("auth.providers.divider"), Theme.Role.Secondary)
+		);
+		foreach (var provider in providers)
+		{
+			_providers.Children.Add(
+				Buttons.Outline(
+					Strings.Web("auth.providers.continueWith", ("provider", NameOf(provider))),
+					model.SignInWithCommand,
+					provider
+				)
+			);
+		}
+		_providers.IsVisible = true;
+	}
+
+	/// <summary>Brand names, as the console spells them (provider-buttons.tsx).</summary>
+	private static string NameOf(string provider) =>
+		provider switch
+		{
+			"google" => "Google",
+			"github" => "GitHub",
+			"apple" => "Apple",
+			_ => provider,
+		};
+
 	protected override View Build()
 	{
 		var email = Inputs.Entry("tu@example.com", email: true);
@@ -91,6 +130,7 @@ internal sealed class SignInScreen(
 			Inputs.Reveal(password),
 			error,
 			cta,
+			_providers,
 			forgot,
 			signUp
 		);
