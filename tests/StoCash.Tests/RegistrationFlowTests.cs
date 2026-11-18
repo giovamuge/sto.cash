@@ -30,7 +30,8 @@ public sealed class RegistrationFlowTests(StoCashHostFactory factory)
 		Assert.False(user.EmailVerified);
 
 		var sent = factory.Emails.SentMessages.Last(message => message.To == email);
-		Assert.Contains("/auth/verify-email?token=ev_", sent.Body, StringComparison.Ordinal);
+		// The web page, not the API route behind it: the link opens in a browser.
+		Assert.Contains("sto.cash/verify-email?token=ev_", sent.Body, StringComparison.Ordinal);
 	}
 
 	[Fact]

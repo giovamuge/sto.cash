@@ -26,7 +26,7 @@ public sealed class VerificationLinkSender(
 		CancellationToken cancellationToken = default
 	)
 	{
-		var link = $"{options.Value.PublicBaseUrl.TrimEnd('/')}/auth/verify-email?token={token}";
+		var link = $"{options.Value.PublicBaseUrl.TrimEnd('/')}/verify-email?token={token}";
 		var message = new OutgoingEmailMessage(emailAddress, Subject, BuildBody(link));
 
 		try
