@@ -37,6 +37,11 @@
         "${workspaceFolder}/StoCash.slnx"
       ],
       "problemMatcher": "$msCompile",
+      "presentation": {
+        "reveal": "silent",
+        "revealProblems": "onProblem",
+        "close": true
+      },
       "group": {
         "kind": "build",
         "isDefault": true
@@ -289,7 +294,7 @@
       "command": "${workspaceFolder}/scripts/tunnel.sh",
       "args": ["start"],
       "problemMatcher": [],
-      "presentation": { "reveal": "silent", "panel": "dedicated" }
+      "presentation": { "reveal": "silent", "panel": "dedicated", "close": true }
     },
     {
       "label": "tunnel: stop",
