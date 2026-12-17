@@ -59,7 +59,9 @@ public sealed record CreatePaymentRequest(
 	string? PayerEmail = null,
 	bool Reminders = true,
 	string? Reference = null,
-	Dictionary<string, string>? Metadata = null
+	Dictionary<string, string>? Metadata = null,
+	string? SuccessUrl = null,
+	string? CancelUrl = null
 )
 {
 	/// <summary>Null when the request asks for no collection and carries no labels.</summary>
@@ -68,12 +70,16 @@ public sealed record CreatePaymentRequest(
 		&& string.IsNullOrWhiteSpace(PayerEmail)
 		&& string.IsNullOrWhiteSpace(Reference)
 		&& Metadata is not { Count: > 0 }
+		&& string.IsNullOrWhiteSpace(SuccessUrl)
+		&& string.IsNullOrWhiteSpace(CancelUrl)
 			? null
 			: new PaymentCollection(
 				DueDate,
 				PayerEmail,
 				Reminders,
 				Reference: Reference,
-				Metadata: Metadata
+				Metadata: Metadata,
+				SuccessUrl: SuccessUrl,
+				CancelUrl: CancelUrl
 			);
 }

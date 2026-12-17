@@ -327,7 +327,10 @@
 		"hintLink": "Scan the QR or open the app below.",
 		"hintLinkAmount": "Scan the QR or open the app below: the amount is already set.",
 		"noteBank": "Write the reference {token} exactly: that is how {name} gets the confirmation automatically.",
-		"noteBankProfile": "The payment goes to {name}. You choose the amount in your banking app."
+		"noteBankProfile": "The payment goes to {name}. You choose the amount in your banking app.",
+		"backToSite": "Back to {host}",
+		"leaveToSite": "Back to {host} without paying",
+		"returning": "Payment received: taking you back to {host}…"
 	},
 	"activity": {
 		"title": "Link activity",

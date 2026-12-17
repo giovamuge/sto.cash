@@ -36,7 +36,9 @@ public sealed record PaymentResponse(
 	string? Reference,
 	IReadOnlyDictionary<string, string>? Metadata,
 	bool Livemode,
-	SettlementEvidence? Evidence
+	SettlementEvidence? Evidence,
+	string? SuccessUrl,
+	string? CancelUrl
 )
 {
 	public static PaymentResponse FromDomain(Payment payment) =>
@@ -63,6 +65,8 @@ public sealed record PaymentResponse(
 			payment.Reference,
 			payment.Metadata,
 			!payment.IsTest,
-			payment.Evidence
+			payment.Evidence,
+			payment.SuccessUrl,
+			payment.CancelUrl
 		);
 }

@@ -32,6 +32,11 @@ export type PublicPayment = {
 	dueDate: string | null
 	/** Null when the owner has configured no payout account yet. */
 	payee: PublicPayee | null
+	/**
+	 * Hosted checkout: the integrator's site to go back to — its success URL
+	 * once paid, its cancel URL before. Null for an ordinary request.
+	 */
+	returnUrl: string | null
 }
 
 /**

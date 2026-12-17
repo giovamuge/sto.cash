@@ -799,7 +799,7 @@ through a provider that already verified the address skips it.
 | `POST /auth/app/exchange` | The phone app collects its external sign-in |
 | `POST /api-keys` · `GET /api-keys` · `POST /api-keys/{id}/revoke` | API keys |
 | `GET /webhooks/secret` · `POST /webhooks/secret/rotate` | Callback signing key |
-| `POST /payments` · `GET /payments` · `/payments/{id}` | Payments, newest first (accepts `description`, `callbackUrl`, `reference`, `metadata` and an [`Idempotency-Key`](#idempotency); [paged](#paging)) |
+| `POST /payments` · `GET /payments` · `/payments/{id}` | Payments, newest first (accepts `description`, `callbackUrl`, `reference`, `metadata`, [`successUrl` and `cancelUrl`](#hosted-checkout) and an [`Idempotency-Key`](#idempotency); [paged](#paging)) |
 | `POST /payments/{id}/confirm-paid` · `/dismiss-review` | Manual review |
 | `POST /connected-mailboxes` · `GET` · `/{id}` · `DELETE /{id}` | Mailboxes, and their ingest addresses; removing a forwarding one takes its banks and inbox (409 for a direct one: disconnect it) |
 | `GET /connected-mailboxes/{id}/filter` | Optional ready-made rule for every bank on the mailbox (409 with no bank yet) |
@@ -901,6 +901,32 @@ delivered to the callback URL at once rather than at the next worker run. A
 payment that cannot reach that outcome from where it is answers `409
 not_simulable`.
 
+### Hosted checkout
+
+Send the payer to the payer page and get them back. Create the payment with
+the URLs of your own site:
+
+```jsonc
+POST /payments
+{ "amount": 42.50, "currency": "EUR", "reference": "ORD-1001",
+  "successUrl": "https://shop.example/orders/1001",
+  "cancelUrl": "https://shop.example/cart" }
+```
+
+then redirect the payer to `{console}/pay/{token}` (https://sto.cash/pay/… on
+Cloud). The page shows the IBAN, the amount and the reference with the SEPA
+QR code, offers the way back to `cancelUrl` while nothing has arrived,
+refreshes itself while it waits, and sends the payer to `successUrl` a few
+seconds after the payment is settled. It does not pretend to take a card: a
+transfer takes what a transfer takes, so the payer may close the page and
+come back to the same link.
+
+The URLs are labels for the payer, never proof: fulfil on the signed
+`payment.paid` event (see [Callbacks](#callbacks)), not on someone reaching
+`successUrl`, which anybody can open. Both are absolute http(s) URLs of at
+most 2000 characters, set once at creation, and shown to whoever holds the
+token, so put no secret in them.
+
 ### Postman
 
 [`postman/StoCash.postman_collection.json`](postman/) is a runnable end-to-end
@@ -916,7 +942,7 @@ npx newman run postman/StoCash.postman_collection.json \
   --env-var baseUrl=http://localhost:5145
 ```
 
-216 requests, 346 assertions. Run the API for it with:
+219 requests, 351 assertions. Run the API for it with:
 
 ```bash
 ASPNETCORE_ENVIRONMENT=Development Deployment__Mode=Cloud \

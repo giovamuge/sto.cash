@@ -327,7 +327,10 @@
 		"hintLink": "Inquadra il QR o apri l'app qui sotto.",
 		"hintLinkAmount": "Inquadra il QR o apri l'app qui sotto: l'importo è già impostato.",
 		"noteBank": "Scrivi esattamente la causale {token}: è così che {name} riceve la conferma in automatico.",
-		"noteBankProfile": "Il pagamento va a {name}. L'importo lo scegli tu nell'app della banca."
+		"noteBankProfile": "Il pagamento va a {name}. L'importo lo scegli tu nell'app della banca.",
+		"backToSite": "Torna a {host}",
+		"leaveToSite": "Torna a {host} senza pagare",
+		"returning": "Pagamento ricevuto: ti riportiamo a {host}…"
 	},
 	"activity": {
 		"title": "Attività del link",

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation"
 import type { Metadata } from "next"
 import { getFormatter, getTranslations } from "next-intl/server"
 
+import { CheckoutWatch } from "@/app/pay/[token]/checkout-watch"
 import { OpenTracker } from "@/app/pay/[token]/open-tracker"
 import { PaymentMethods } from "@/app/pay/[token]/payment-methods"
 import { PaymentStatusBadge } from "@/components/ui/badge"
@@ -11,6 +12,7 @@ import { getPublicPayment } from "@/lib/api/public"
 import { PayerServiceUnavailable } from "@/app/pay/[token]/service-unavailable"
 import { PublicCard } from "@/components/public-card"
 import { Avatar } from "@/components/ui/avatar"
+import { ButtonLink } from "@/components/ui/button"
 import { formatMoment, formatMoney } from "@/lib/format"
 
 /**
@@ -51,6 +53,10 @@ export default async function PayPage({
 
 	const settled = payment.status === "Paid"
 	const holder = payment.payee?.holderName
+	const waiting =
+		payment.status === "Pending" ||
+		payment.status === "NeedsReview"
+	const returnHost = hostOf(payment.returnUrl)
 
 	return (
 		<PublicCard
@@ -137,7 +143,44 @@ export default async function PayPage({
 				</>
 			)}
 
+			{payment.returnUrl && returnHost ? (
+				<div className="flex flex-col items-start gap-2">
+					{settled ? (
+						<p
+							role="status"
+							className="text-meta font-bold"
+						>
+							{t("returning", { host: returnHost })}
+						</p>
+					) : null}
+					<ButtonLink
+						href={payment.returnUrl}
+						rel="noopener noreferrer"
+						variant={settled ? "cta" : "ghost"}
+					>
+						{t(settled ? "backToSite" : "leaveToSite", {
+							host: returnHost,
+						})}
+					</ButtonLink>
+					<CheckoutWatch
+						waiting={waiting}
+						successUrl={
+							settled ? payment.returnUrl : null
+						}
+					/>
+				</div>
+			) : null}
+
 			<OpenTracker token={payment.token} />
 		</PublicCard>
 	)
+}
+
+/** The site's name as the payer knows it, or null for a URL that is not one. */
+function hostOf(url: string | null): string | null {
+	try {
+		return url ? new URL(url).host : null
+	} catch {
+		return null
+	}
 }
