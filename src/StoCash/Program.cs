@@ -4,6 +4,7 @@ using StoCash.Api.Endpoints;
 using StoCash.Api.Hosting;
 using StoCash.Application.DependencyInjection;
 using StoCash.Application.Mailboxes;
+using StoCash.Banking.DependencyInjection;
 using StoCash.Email.DependencyInjection;
 using StoCash.Identity.DependencyInjection;
 using StoCash.Infrastructure.Configuration;
@@ -29,6 +30,7 @@ builder.Services.AddStoCashInfrastructure(builder.Configuration.GetConnectionStr
 builder.Services.AddStoCashApplication(builder.Configuration);
 builder.Services.AddStoCashEmail(builder.Configuration);
 builder.Services.AddStoCashIdentity(builder.Configuration);
+builder.Services.AddStoCashBanking(builder.Configuration);
 
 if (builder.Environment.IsDevelopment())
 {
@@ -96,6 +98,7 @@ app.MapProfileEndpoints();
 app.MapScheduleEndpoints();
 app.MapPaymentCodeEndpoints();
 app.MapConnectedMailboxEndpoints();
+app.MapBankConnectionEndpoints();
 app.MapNotificationSourceEndpoints();
 app.MapExtractionTemplateEndpoints();
 app.MapIngestionStatusEndpoints();

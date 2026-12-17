@@ -727,6 +727,32 @@ is a restricted scope: until Google verifies the app (OAuth review plus a yearly
 CASA security assessment) it works only for up to 100 test users you list, and
 their access expires every 7 days.
 
+### Bank feed
+
+| Key | Default |
+|---|---|
+| `EnableBanking__ApplicationId` | — leave blank to switch the bank feed off |
+| `EnableBanking__PrivateKey` | — the application's private key, PEM (line breaks may be written `\n`) |
+| `EnableBanking__PrivateKeyPath` | — or a path to the PEM file |
+| `Banking__ConsentDays` | `180` — a bank may allow less |
+| `Banking__MinSyncInterval` | `06:00:00` — PSD2 allows four unattended reads a day |
+| `Banking__Lookback` | `5.00:00:00` — banks book transfers late |
+
+Reading an account's incoming transfers is the strongest evidence sto.cash has
+(`evidence: "Bank"` on the payment): account information only, through
+[Enable Banking](https://enablebanking.com), read-only — nothing can move
+money. Register an application in Enable Banking's control panel, upload the
+public half of an RSA key, and register `{OAuth__RedirectBaseUrl}/accounts/bank/callback`
+as its redirect URL. In restricted mode it reads the accounts you link to it
+yourself, which is what a self-hosted instance needs. `Security__EncryptionKey`
+is required too: the session that reads an account is kept only encrypted.
+
+The owner connects an account from the console; `stocash-worker bank-sync`
+reads each one at most every `MinSyncInterval`, offers every booked credit to
+the same reconciliation as an email, and keeps nothing else of the account's
+history. A consent that ends (its date, or revoked at the bank) disconnects the
+account instead of being retried; the owner reconnects it.
+
 ---
 
 ## Authentication
@@ -890,7 +916,7 @@ npx newman run postman/StoCash.postman_collection.json \
   --env-var baseUrl=http://localhost:5145
 ```
 
-210 requests, 336 assertions. Run the API for it with:
+216 requests, 346 assertions. Run the API for it with:
 
 ```bash
 ASPNETCORE_ENVIRONMENT=Development Deployment__Mode=Cloud \
@@ -1036,6 +1062,7 @@ src/
   StoCash.Worker          one-shot ingestion job (systemd timer → docker run --rm)
   StoCash.Api             minimal API endpoints, contracts, auth handler
   StoCash.Identity        Google / GitHub OAuth adapters
+  StoCash.Banking         Enable Banking adapter (read-only bank feed)
   StoCash.Email           IMAP / SMTP / parsing / mailbox-filter adapters
   StoCash.Application     use cases, ports (Abstractions/), messaging contracts
   StoCash.Infrastructure  EF Core, DbContext, migrations, identity stores
@@ -1048,12 +1075,13 @@ deploy/                   systemd units, install script, operations guide
 
 ```
 StoCash ─┬─ Api ── Email ─┬─ Application ── Infrastructure ── Domain
-         └─ Identity ─────┘
+         ├─ Identity ─────┤
+         └─ Banking ──────┘
 ```
 
 Nothing may reference back up the chain. Ports live in
-`StoCash.Application/Abstractions/`; their adapters live in `StoCash.Email` and
-`StoCash.Identity`, so interfaces and implementations never share a folder.
+`StoCash.Application/Abstractions/`; their adapters live in `StoCash.Email`,
+`StoCash.Identity` and `StoCash.Banking`, so interfaces and implementations never share a folder.
 
 **Persistence is mid-migration.** Payments and notification sources use EF
 Core; identity uses plain `Microsoft.Data.Sqlite` with its own SQL migrator.
@@ -1077,6 +1105,7 @@ nothing .NET is resident.
 | `stocash` (API) | resident | `docker compose up -d` |
 | `stocash-worker` | one run, then exits | systemd timer (5 min) → `docker run --rm` |
 | `stocash-worker collect` | one run, then exits | systemd timer (hourly) → `docker run --rm` |
+| `stocash-worker bank-sync` | one run, then exits | systemd timer (hourly; each account at most every 6 h) → `docker run --rm` |
 
 The hourly `collect` run also does the housekeeping: pending requests past their
 deadline become Expired (without waiting for a notification to reach them — and

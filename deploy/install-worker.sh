@@ -35,6 +35,8 @@ install -m 0644 "${SCRIPT_DIR}/systemd/stocash-worker.service" "${UNIT_DIR}/"
 install -m 0644 "${SCRIPT_DIR}/systemd/stocash-worker.timer" "${UNIT_DIR}/"
 install -m 0644 "${SCRIPT_DIR}/systemd/stocash-collect.service" "${UNIT_DIR}/"
 install -m 0644 "${SCRIPT_DIR}/systemd/stocash-collect.timer" "${UNIT_DIR}/"
+install -m 0644 "${SCRIPT_DIR}/systemd/stocash-bank-sync.service" "${UNIT_DIR}/"
+install -m 0644 "${SCRIPT_DIR}/systemd/stocash-bank-sync.timer" "${UNIT_DIR}/"
 install -m 0644 "${SCRIPT_DIR}/systemd/stocash-backup.service" "${UNIT_DIR}/"
 install -m 0644 "${SCRIPT_DIR}/systemd/stocash-backup.timer" "${UNIT_DIR}/"
 
@@ -64,6 +66,7 @@ systemctl daemon-reload
 echo "==> Enabling the timer"
 systemctl enable --now stocash-worker.timer
 systemctl enable --now stocash-collect.timer
+systemctl enable --now stocash-bank-sync.timer
 systemctl enable --now stocash-backup.timer
 
 cat <<'EOF'
@@ -76,6 +79,7 @@ Done. Useful commands:
   journalctl -u stocash-worker.service -f        # follow the logs
   systemctl start stocash-collect.service        # send due reminders now
   journalctl -u stocash-collect.service -f       # collection logs
+  journalctl -u stocash-bank-sync.service -f     # bank sync logs
   systemctl start stocash-backup.service          # copy the database now
   journalctl -u stocash-worker.service -p err    # errors only
 

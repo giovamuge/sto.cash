@@ -156,7 +156,8 @@ sudo ./deploy/install-worker.sh                      # every 5 minutes
 sudo STOCASH_WORKER_INTERVAL=15min ./deploy/install-worker.sh
 ```
 
-This installs the units for all three jobs (ingestion, collection, backup),
+This installs the units for all four jobs (ingestion, collection, bank sync,
+backup),
 writes the ingestion interval into a drop-in, creates
 `/etc/stocash/worker.env` (0600) from the template, and enables the timer.
 

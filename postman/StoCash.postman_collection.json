@@ -5064,6 +5064,238 @@
 			]
 		},
 		{
+			"name": "Bank connections",
+			"item": [
+				{
+					"name": "List bank connections - none yet",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/bank-connections",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"bank-connections"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// The accounts read as evidence; the session that reads them is never part of this.",
+									"pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+									"pm.test('An empty array for a new account', function () {",
+									"    pm.expect(pm.response.json()).to.be.an('array').that.is.empty;",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Banks that can be connected",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/bank-connections/institutions?country=IT",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"bank-connections",
+								"institutions"
+							],
+							"query": [
+								{
+									"key": "country",
+									"value": "IT"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// 501 when this installation has no Enable Banking application or encryption key.",
+									"pm.test('200 with the banks, or 501 when not configured', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 501]);",
+									"});",
+									"if (pm.response.code === 501) {",
+									"    pm.test('Says what is missing', function () {",
+									"        pm.expect(pm.response.json().code).to.eql('bank_not_configured');",
+									"    });",
+									"}"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Connect a bank - the bank's consent page",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/bank-connections/authorize",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"bank-connections",
+								"authorize"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"institution\": \"Intesa Sanpaolo\", \"country\": \"IT\", \"returnUrl\": \"/accounts\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Read-only consent at the owner's own bank (PSD2 account information).",
+									"pm.test('200 with the consent page, 400 for a bank not listed, or 501 when not configured', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 400, 501]);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Connect a bank - a forged callback connects nothing (400)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/bank-connections/callback?code=abc&state=bc_forged",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"bank-connections",
+								"callback"
+							],
+							"query": [
+								{
+									"key": "code",
+									"value": "abc"
+								},
+								{
+									"key": "state",
+									"value": "bc_forged"
+								}
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Anonymous by necessity (the bank sends the browser back without a credential),",
+									"// so a state nobody issued must attach nothing to anyone.",
+									"pm.test('Status code is 400', function () { pm.response.to.have.status(400); });",
+									"pm.test('Refused as an invalid state (or not configured here)', function () {",
+									"    pm.expect(pm.response.json().status).to.be.oneOf(['invalid_state', 'not_configured']);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Connect a bank - cancelled at the bank (400)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/bank-connections/callback?error=access_denied",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"bank-connections",
+								"callback"
+							],
+							"query": [
+								{
+									"key": "error",
+									"value": "access_denied"
+								}
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () { pm.response.to.have.status(400); });",
+									"pm.test('Reported as declined', function () {",
+									"    pm.expect(pm.response.json().status).to.eql('declined');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Disconnect a bank - unknown id (404)",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/bank-connections/00000000-0000-0000-0000-000000000000",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"bank-connections",
+								"00000000-0000-0000-0000-000000000000"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () { pm.response.to.have.status(404); });"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
 			"name": "Profile",
 			"description": "The owner's public link — sto.cash/{slug} — and what an anonymous visitor can do with it.",
 			"item": [

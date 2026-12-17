@@ -24,7 +24,7 @@ namespace StoCash.Application.DependencyInjection;
 /// services. Ports declared in Abstractions/ are bound by the layer that
 /// implements them, not here.
 /// </summary>
-public static class ApplicationServiceCollectionExtensions
+public static partial class ApplicationServiceCollectionExtensions
 {
 	public static IServiceCollection AddStoCashApplication(
 		this IServiceCollection services,
@@ -149,6 +149,6 @@ public static class ApplicationServiceCollectionExtensions
 		services.AddScoped<NotificationSourceResolver>();
 		services.AddScoped<ExtractionTemplateService>();
 
-		return services;
+		return services.AddBanking(configuration);
 	}
 }

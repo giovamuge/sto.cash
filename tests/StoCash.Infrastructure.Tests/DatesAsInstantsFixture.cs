@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using StoCash.Domain.Banking;
 using StoCash.Domain.Codes;
 using StoCash.Domain.Mailboxes;
 
@@ -42,20 +43,26 @@ internal static class DatesAsInstantsFixture
 
 	/// <summary>
 	/// Every date column of the EF model that was TEXT before: all but the
-	/// inbox's, those of tables created after the migration (payment codes),
-	/// and columns added after it (<see cref="AddedLater"/>).
+	/// inbox's, those of tables created after the migration
+	/// (<see cref="TablesAddedLater"/>), and columns added after it
+	/// (<see cref="AddedLater"/>).
 	/// </summary>
-	/// <summary>Date columns added to existing tables after the migration.</summary>
 	private static readonly HashSet<string> AddedLater = ["CallbackQueuedAt"];
+
+	private static readonly HashSet<Type> TablesAddedLater =
+	[
+		typeof(InboxEntry),
+		typeof(PaymentCode),
+		typeof(BankConnection),
+		typeof(BankAuthorization),
+	];
 
 	public static List<(string Table, string Column, bool Nullable)> TextColumns(
 		StoCashDbContext context
 	) =>
 		context
 			.Model.GetEntityTypes()
-			.Where(entity =>
-				entity.ClrType != typeof(InboxEntry) && entity.ClrType != typeof(PaymentCode)
-			)
+			.Where(entity => !TablesAddedLater.Contains(entity.ClrType))
 			.SelectMany(entity =>
 				entity
 					.GetProperties()

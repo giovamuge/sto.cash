@@ -19,6 +19,7 @@ COPY src/StoCash.Infrastructure/*.csproj src/StoCash.Infrastructure/packages.loc
 COPY src/StoCash.Application/*.csproj src/StoCash.Application/packages.lock.json src/StoCash.Application/
 COPY src/StoCash.Email/*.csproj src/StoCash.Email/packages.lock.json src/StoCash.Email/
 COPY src/StoCash.Identity/*.csproj src/StoCash.Identity/packages.lock.json src/StoCash.Identity/
+COPY src/StoCash.Banking/*.csproj src/StoCash.Banking/packages.lock.json src/StoCash.Banking/
 COPY src/StoCash.Api/*.csproj src/StoCash.Api/packages.lock.json src/StoCash.Api/
 COPY src/StoCash/*.csproj src/StoCash/packages.lock.json src/StoCash/
 COPY src/StoCash.Worker/*.csproj src/StoCash.Worker/packages.lock.json src/StoCash.Worker/
