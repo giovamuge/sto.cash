@@ -794,6 +794,7 @@ through a provider that already verified the address skips it.
 | `POST /auth/register` · `/sign-in` · `/sign-out` · `/sign-out-everywhere` | Accounts and sessions |
 | `GET /auth/me` · `/verify-email` · `POST /auth/resend-verification` | |
 | `POST /auth/forgot-password` · `/reset-password` | A reset link to the account's own address (always 202, valid one hour, single use); choosing the new password ends every session and API key |
+| `GET /me/plan` | The caller's Cloud plan (`free` or `pro`, null when self-hosted), its limits and what counts against them this month, and where to pay for Pro (`upgradeUrl`, from `Plans:UpgradeUrl`). Anything a plan does not include is refused with 403 `plan_limit` (a session only) |
 | `GET /me/summary` | The caller's counts — payments in total and by status, those needing review, payout accounts, connected mailboxes — so a client does not download lists to count them (a session only, not an API key) |
 | `GET /auth/providers` · `/auth/{provider}/start` · `/callback` | External sign-in |
 | `POST /auth/app/exchange` | The phone app collects its external sign-in |
@@ -942,7 +943,7 @@ npx newman run postman/StoCash.postman_collection.json \
   --env-var baseUrl=http://localhost:5145
 ```
 
-219 requests, 351 assertions. Run the API for it with:
+223 requests, 359 assertions. Run the API for it with:
 
 ```bash
 ASPNETCORE_ENVIRONMENT=Development Deployment__Mode=Cloud \
