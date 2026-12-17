@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using StoCash.Application.Codes;
 using StoCash.Application.Collections;
 using StoCash.Application.Configuration;
 using StoCash.Application.Housekeeping;
@@ -111,6 +112,8 @@ public static class ApplicationServiceCollectionExtensions
 
 		services.AddScoped<PaymentService>();
 		services.AddScoped<PublicPaymentService>();
+		services.AddScoped<PaymentCodeService>();
+		services.AddScoped<PaymentCodeCheckout>();
 		services.AddScoped<OwnerSummaryService>();
 		services.AddScoped<PayoutAccountService>();
 		services.AddSingleton<PassSigner>();

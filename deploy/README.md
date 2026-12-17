@@ -125,7 +125,8 @@ Cloudflare's proxy sits in front of Caddy, add Cloudflare's ranges as
 
 The limits are per visitor per minute (an IPv6 visitor is its /64) and can be
 tuned without a rebuild: `RateLimits__PublicPaymentPerMinute` (30),
-`RateLimits__ProfileUnlockPerMinute` (10), `RateLimits__AuthPerMinute` (10),
+`RateLimits__ProfileUnlockPerMinute` (10), `RateLimits__CodeCheckoutPerMinute`
+(10, a payment code link creating a payment), `RateLimits__AuthPerMinute` (10),
 `RateLimits__OAuthPerMinute` (20, Google/GitHub sign-in and the Gmail
 callback), `RateLimits__MailboxProbePerMinute` (5). The relay route is limited
 in how many messages it buffers at once instead, `RateLimits__InboundConcurrency`

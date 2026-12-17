@@ -787,9 +787,11 @@ through a provider that already verified the address skips it.
 | `GET /payments/{id}/activity` | What happened on the payment's link, newest first ([paged](#paging)) |
 | `POST /payments/{id}/mark-paid` · `GET /payments/{id}/notices` | Settle by hand; the emails a payment caused |
 | `POST /schedules` · `GET` · `/{id}` · `/{id}/payments` · `POST /{id}/pause` · `/resume` · `/end` | Recurring requests, newest first; the list and a schedule's instalments are [paged](#paging) |
+| `POST /payment-codes` · `GET` · `/{id}` · `PUT /{id}` | Payment codes: one price per kind of order, switched off rather than deleted ([paged](#paging)) |
 | `GET /profile` · `PUT /profile` · `PUT /profile/passcode` · `GET /profile/slug-availability` | The owner's public link |
 | `GET /profile/avatar` · `PUT` · `DELETE` | The profile photo: a JPEG or PNG body, at most 512 KB (413 beyond) |
 | `GET /u/{slug}` · `/u/{slug}/avatar` · `POST /u/{slug}/unlock` | **Public** — the profile page, its photo, and its optional security code |
+| `GET /u/{slug}/codes/{code}` · `POST /u/{slug}/codes/{code}/payments` | **Public** — a payment code's price, and a payment of it for a visitor (rate limited) |
 | `GET /pay/{token}` · `POST /pay/{token}/events` | **Public** — the payer's view and their activity, rate limited; a payment keeps at most 100 events |
 | `POST /inbound/email` | **Relay only** — raw MIME pushed by the Cloudflare Email Worker, HMAC-signed |
 | `POST /dev/email/simulate` · `/dev/email/send-test` | **Development only** |
@@ -807,10 +809,21 @@ the description the owner wrote for the payer — and never the owner's fields, 
 it by default. It is rate limited because a token is 40 bits: enough that
 enumeration is impractical, but only while the request rate is capped.
 
+A payment code link (`sto.cash/{slug}/{code}`) is the no-code way to ask for
+payments from a form, a ticketing page or a poster. The code holds the amount,
+the currency and the payout account; the link carries only labels —
+`?ref=` (the integrator's own id), `name`, `email`, `qty` — so editing a URL
+never changes what is owed. `POST /u/{slug}/codes/{code}/payments` takes those
+labels and answers with the token of a new payer page, or of the one the same
+`reference` already has. Nothing is written until the visitor asks, a code
+keeps at most 200 unpaid payments, and the address a visitor types is never
+written to. A profile's security code does not apply to its code links. Design
+and limits: [docs/PRODUCT.md](docs/PRODUCT.md) §5.
+
 ### Paging
 
 The lists that grow — payments, a payment's activity, a mailbox's inbox,
-schedules and a schedule's instalments — are read a page at a time, in the
+schedules, a schedule's instalments and payment codes — are read a page at a time, in the
 database:
 
 | | |
@@ -841,7 +854,7 @@ npx newman run postman/StoCash.postman_collection.json \
   --env-var baseUrl=http://localhost:5145
 ```
 
-184 requests, 295 assertions. Run the API for it with:
+199 requests, 318 assertions. Run the API for it with:
 
 ```bash
 ASPNETCORE_ENVIRONMENT=Development Deployment__Mode=Cloud \
@@ -1249,3 +1262,11 @@ A separate service under [`web/`](web/README.md) — Next.js, its own container,
 its own lifecycle. The browser never holds the session token and never contacts
 the API directly; see that README for why, and for the one API shape the
 frontend has to adapt around.
+
+## License
+
+sto.cash is source-available under the [Functional Source License 1.1, ALv2
+Future License](LICENSE.md). You may use, modify and self-host it for any
+purpose, including inside your business, except offering it to others as a
+competing commercial service. Each version becomes Apache 2.0 two years after
+its release. Product direction and editions: [docs/PRODUCT.md](docs/PRODUCT.md).

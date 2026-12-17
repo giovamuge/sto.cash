@@ -163,6 +163,18 @@
 		{
 			"key": "activity_page_first_id",
 			"value": ""
+		},
+		{
+			"key": "payment_code",
+			"value": ""
+		},
+		{
+			"key": "payment_code_id",
+			"value": ""
+		},
+		{
+			"key": "code_payment_token",
+			"value": ""
 		}
 	],
 	"item": [
@@ -5485,6 +5497,603 @@
 								"exec": [
 									"pm.test('Status code is 204', function () {",
 									"    pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Payment codes",
+			"item": [
+				{
+					"name": "Create payment code",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payment-codes",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payment-codes"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"{{payment_code}}\",\n  \"title\": \"Quota corso\",\n  \"amount\": 25,\n  \"currency\": \"EUR\",\n  \"maxQuantity\": 2,\n  \"maxPayments\": 5\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const code = pm.response.json();",
+									"pm.test('Stored upper-case and available', function () {",
+									"    pm.expect(code.code).to.eql(pm.collectionVariables.get('payment_code').toUpperCase());",
+									"    pm.expect(code.availability).to.eql('Available');",
+									"});",
+									"pm.collectionVariables.set('payment_code_id', code.id);"
+								]
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.collectionVariables.set('payment_code', 'corso' + Math.floor(Math.random() * 1e6));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Create payment code - same name again (400)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payment-codes",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payment-codes"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"{{payment_code}}\",\n  \"title\": \"Quota corso\",\n  \"amount\": 25,\n  \"currency\": \"EUR\",\n  \"maxQuantity\": 2,\n  \"maxPayments\": 5\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Create payment code - quantity out of range (400)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payment-codes",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payment-codes"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"WRONG1\",\n  \"title\": \"Quota\",\n  \"amount\": 25,\n  \"currency\": \"EUR\",\n  \"maxQuantity\": 100\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Create payment code - switched off from the start",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payment-codes",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payment-codes"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"bozza{{$randomInt}}\",\n  \"title\": \"Bozza\",\n  \"amount\": 10,\n  \"currency\": \"EUR\",\n  \"isActive\": false\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test('Created switched off, so its link takes no payments yet', function () {",
+									"    const code = pm.response.json();",
+									"    pm.expect(code.isActive).to.eql(false);",
+									"    pm.expect(code.availability).to.eql('Inactive');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "List payment codes",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payment-codes",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payment-codes"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('The new code is listed', function () {",
+									"    pm.expect(pm.response.json().map(c => c.id)).to.include(pm.collectionVariables.get('payment_code_id'));",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Public code - the visitor sees the price",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/u/{{profile_slug}}/codes/{{payment_code}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"u",
+								"{{profile_slug}}",
+								"codes",
+								"{{payment_code}}"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Price and owner, nothing more', function () {",
+									"    const view = pm.response.json();",
+									"    pm.expect(view.amount).to.eql(25);",
+									"    pm.expect(view.displayName).to.eql('Anna Rossi');",
+									"    pm.expect(view).to.not.have.property('issuedCount');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Public code - ask for a payment; the link cannot set the amount",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/u/{{profile_slug}}/codes/{{payment_code}}/payments",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"u",
+								"{{profile_slug}}",
+								"codes",
+								"{{payment_code}}",
+								"payments"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reference\": \"ORD-{{payment_code}}\",\n  \"name\": \"Mario Rossi\",\n  \"email\": \"mario@example.com\",\n  \"quantity\": 2,\n  \"amount\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.collectionVariables.set('code_payment_token', pm.response.json().token);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Public code - the same reference returns the same payment",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/u/{{profile_slug}}/codes/{{payment_code}}/payments",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"u",
+								"{{profile_slug}}",
+								"codes",
+								"{{payment_code}}",
+								"payments"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reference\": \"ORD-{{payment_code}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Same token', function () {",
+									"    pm.expect(pm.response.json().token).to.eql(pm.collectionVariables.get('code_payment_token'));",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Public code - the payer page shows the code's price",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/pay/{{code_payment_token}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"pay",
+								"{{code_payment_token}}"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Two units at the code price', function () {",
+									"    pm.expect(pm.response.json().amount).to.eql(50);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Public code - quantity above the maximum (400)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/u/{{profile_slug}}/codes/{{payment_code}}/payments",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"u",
+								"{{profile_slug}}",
+								"codes",
+								"{{payment_code}}",
+								"payments"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"quantity\": 3\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Public code - unknown code (404)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/u/{{profile_slug}}/codes/NOSUCHCODE",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"u",
+								"{{profile_slug}}",
+								"codes",
+								"NOSUCHCODE"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Switch the payment code off",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payment-codes/{{payment_code_id}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payment-codes",
+								"{{payment_code_id}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"{{payment_code}}\",\n  \"title\": \"Quota corso\",\n  \"amount\": 25,\n  \"currency\": \"EUR\",\n  \"maxQuantity\": 2,\n  \"maxPayments\": 5,\n  \"isActive\": false\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Inactive', function () {",
+									"    pm.expect(pm.response.json().availability).to.eql('Inactive');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Public code - a switched-off code takes no payments (409)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/u/{{profile_slug}}/codes/{{payment_code}}/payments",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"u",
+								"{{profile_slug}}",
+								"codes",
+								"{{payment_code}}",
+								"payments"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 409', function () {",
+									"    pm.response.to.have.status(409);",
+									"});",
+									"pm.test('Says why', function () {",
+									"    pm.expect(pm.response.json().code).to.eql('code_inactive');",
 									"});"
 								]
 							}
