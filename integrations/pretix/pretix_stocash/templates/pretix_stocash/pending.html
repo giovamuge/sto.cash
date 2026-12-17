@@ -1,0 +1,8 @@
+{% load i18n %}
+{% if url %}
+<p>
+	{% trans "The IBAN, the amount and the reference to use are on your payment page:" %}
+	<a href="{{ url }}" rel="noopener">{% trans "pay by bank transfer" %}</a>
+</p>
+<p>{% trans "Your order is confirmed when the transfer arrives." %}</p>
+{% endif %}

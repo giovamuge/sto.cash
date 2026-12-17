@@ -1,0 +1,37 @@
+{
+  "name": "n8n-nodes-stocash",
+  "version": "0.1.0",
+  "description": "sto.cash for n8n: ask for a bank transfer and hear when it arrived",
+  "license": "SEE LICENSE IN ../../LICENSE.md",
+  "keywords": [
+    "n8n-community-node-package",
+    "sto.cash",
+    "bank transfer"
+  ],
+  "main": "index.js",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc && cp nodes/StoCash/stocash.svg dist/nodes/StoCash/",
+    "test": "npm run build && node --test test/"
+  },
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "dist/credentials/StoCashApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/StoCash/StoCash.node.js",
+      "dist/nodes/StoCash/StoCashTrigger.node.js"
+    ]
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "n8n-workflow": "^3.6.2",
+    "typescript": "^5.9.0"
+  }
+}

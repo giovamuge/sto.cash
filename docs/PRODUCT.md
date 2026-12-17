@@ -219,7 +219,8 @@ not lead with it.
    events, test mode.
 4. Evidence field and the Enable Banking adapter (§4), self-hosted first.
 5. Integrations: n8n node and Apps Script snippet, then WooCommerce, then
-   pretix.
+   pretix. As built: `integrations/` (README there), each through
+   the public API and the signed events.
 6. Hosted checkout (§5, level 3).
 7. Cloud: billing and plans.
 8. Last: make the repository public. The checks belong to that step, not

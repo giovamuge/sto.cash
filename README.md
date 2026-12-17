@@ -1356,6 +1356,11 @@ Native AOT is not enabled — EF Core and MailKit are not ready for it.
 Recurring payments split between people (rent, bills, shared subscriptions) and
 pooled payments are designed and next up.
 
+## Integrations
+
+Google Forms (Apps Script), n8n, WooCommerce and pretix: see
+[integrations/README.md](integrations/README.md).
+
 ## Frontend
 
 A separate service under [`web/`](web/README.md) — Next.js, its own container,
