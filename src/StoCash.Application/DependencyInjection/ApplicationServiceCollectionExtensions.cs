@@ -149,6 +149,6 @@ public static partial class ApplicationServiceCollectionExtensions
 		services.AddScoped<NotificationSourceResolver>();
 		services.AddScoped<ExtractionTemplateService>();
 
-		return services.AddBanking(configuration);
+		return services.AddBanking(configuration).AddPlans(configuration);
 	}
 }

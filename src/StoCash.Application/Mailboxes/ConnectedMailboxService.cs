@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using StoCash.Application.Configuration;
+using StoCash.Application.Plans;
 using StoCash.Application.Validation;
 using StoCash.Domain.Identity;
 using StoCash.Domain.Mailboxes;
@@ -24,7 +25,8 @@ public sealed partial class ConnectedMailboxService(
 	IngestAddressFactory addresses,
 	TimeProvider timeProvider,
 	VerificationProbeSender probeSender,
-	IOptions<DeploymentOptions> deploymentOptions
+	IOptions<DeploymentOptions> deploymentOptions,
+	PlanService plans
 )
 {
 	/// <summary>The same, with input a domain guard refuses returned as a result instead of thrown.</summary>
@@ -61,6 +63,13 @@ public sealed partial class ConnectedMailboxService(
 			return existing;
 		}
 
+		if (!await plans.CanAddMailboxAsync(ownerUserId, cancellationToken))
+		{
+			throw new PlanLimitException(
+				"This plan has no room for another mailbox; remove one or move to Pro."
+			);
+		}
+
 		if (deploymentOptions.Value.Mode == DeploymentMode.Cloud && !addresses.IsConfigured)
 		{
 			throw new InvalidOperationException(
@@ -81,6 +90,23 @@ public sealed partial class ConnectedMailboxService(
 
 		// A double submit passes the check above twice; the index keeps one.
 		return await dbContext.AddOrGetExistingAsync(created, FindAsync, cancellationToken);
+	}
+
+	/// <summary>
+	/// Whether <paramref name="address"/> can be connected: it already is
+	/// one of the owner's mailboxes, or the plan has room for another.
+	/// </summary>
+	public async Task<bool> CanConnectAsync(
+		Guid ownerUserId,
+		string address,
+		CancellationToken cancellationToken = default
+	)
+	{
+		var normalized = EmailAddress.Canonical(address);
+		return await dbContext.ConnectedMailboxes.AnyAsync(
+				mailbox => mailbox.OwnerUserId == ownerUserId && mailbox.Address == normalized,
+				cancellationToken
+			) || await plans.CanAddMailboxAsync(ownerUserId, cancellationToken);
 	}
 
 	/// <summary>Every mailbox the caller owns, oldest first.</summary>

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.Banking;
+using StoCash.Application.Plans;
 
 namespace StoCash.Api.Endpoints;
 
@@ -66,12 +67,18 @@ public static class BankConnectionEndpoints
 		BankAuthorizeRequest request,
 		ClaimsPrincipal principal,
 		BankConnectionService banks,
+		PlanService plans,
 		CancellationToken cancellationToken
 	)
 	{
 		if (!banks.IsAvailable)
 		{
 			return NotConfigured();
+		}
+
+		if (!await plans.AllowsBankFeedAsync(principal.RequireUserId(), cancellationToken))
+		{
+			return PlanProblem.BankFeed();
 		}
 
 		var url = await banks.StartAsync(

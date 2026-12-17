@@ -9,7 +9,7 @@ public sealed record GmailAuthorizeRequest(string? ReturnUrl = null, string? Log
 /// <param name="Url">Google's consent page. The client sends the browser there.</param>
 public sealed record GmailAuthorizeResponse(string Url);
 
-/// <param name="Status">connected · scope_not_granted · rejected · invalid_state</param>
+/// <param name="Status">connected · scope_not_granted · rejected · plan_limit · invalid_state</param>
 public sealed record GmailCallbackResponse(string Status, string? ReturnUrl, Guid? MailboxId);
 
 /// <param name="AccountEmail">The Google account that granted read access.</param>

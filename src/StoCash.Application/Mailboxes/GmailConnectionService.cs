@@ -113,6 +113,12 @@ public sealed partial class GmailConnectionService(
 			return new GmailConnectOutcome(GmailConnectStatus.ScopeNotGranted, pending.ReturnUrl);
 		}
 
+		if (!await mailboxes.CanConnectAsync(owner, grant.AccountEmail, cancellationToken))
+		{
+			await google.RevokeAsync(grant.RefreshToken, cancellationToken);
+			return new GmailConnectOutcome(GmailConnectStatus.PlanLimit, pending.ReturnUrl);
+		}
+
 		var mailbox = await ConnectAsync(owner, grant, now, cancellationToken);
 		return new GmailConnectOutcome(GmailConnectStatus.Connected, pending.ReturnUrl, mailbox.Id);
 	}

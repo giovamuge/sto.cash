@@ -112,7 +112,7 @@ public sealed class ListOrderingTests : IDisposable
 		);
 		var service = new ScheduleService(
 			_database.Context,
-			new OccurrenceIssuer(payments),
+			new OccurrenceIssuer(payments, TestPlans.Service(_database.Context, _time)),
 			_time,
 			Options.Create(new CollectionOptions())
 		);
