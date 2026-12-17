@@ -18,6 +18,10 @@ namespace StoCash.Mobile.Client.Json;
 	UseStringEnumConverter = true
 )]
 [JsonSerializable(typeof(PaymentResponse))]
+[JsonSerializable(typeof(IReadOnlyList<BankConnectionResponse>))]
+[JsonSerializable(typeof(IReadOnlyList<BankInstitutionResponse>))]
+[JsonSerializable(typeof(BankAuthorizeRequest))]
+[JsonSerializable(typeof(BankAuthorizeResponse))]
 [JsonSerializable(typeof(IReadOnlyList<PaymentResponse>))]
 [JsonSerializable(typeof(CreatePaymentRequest))]
 [JsonSerializable(typeof(SignInRequest))]

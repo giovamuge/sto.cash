@@ -86,7 +86,8 @@ public static partial class MauiProgram
 			s.GetRequiredService<PayoutAccountsViewModel>(),
 			s.GetRequiredService<Func<PayoutMethodPage>>(),
 			s.GetRequiredService<Func<ConnectScreen>>(),
-			s.GetRequiredService<Func<SourceDetailScreen>>()
+			s.GetRequiredService<Func<SourceDetailScreen>>(),
+			s.GetRequiredService<BankConsent>()
 		));
 
 		services.AddTransient(s => new PaymentDetailScreen(

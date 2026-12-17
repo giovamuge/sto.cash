@@ -2,6 +2,7 @@ import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
 
 import { AccountManager } from "@/app/(app)/payout-methods/[id]/account-manager"
+import { BankFeed } from "@/app/(app)/payout-methods/[id]/bank-feed"
 import { deleteAccountAndLeaveAction } from "@/app/(app)/payout-methods/[id]/actions"
 import { Recognition } from "@/app/(app)/payout-methods/[id]/recognition"
 import { TemplateSection } from "@/app/(app)/payout-methods/[id]/template-section"
@@ -17,6 +18,15 @@ import {
 import { listPayoutAccounts } from "@/lib/api/payouts"
 import { linkIndex } from "@/lib/mailboxes/links"
 
+/** What the bank callback may report back on this page. */
+const BANK_OUTCOMES = new Set([
+	"connected",
+	"declined",
+	"rejected",
+	"invalid_state",
+	"not_configured",
+])
+
 /**
  * One account: its facts and settings, and whether payments into it are
  * noticed on their own, all in the design's single white section, with the
@@ -24,12 +34,15 @@ import { linkIndex } from "@/lib/mailboxes/links"
  */
 export default async function AccountPage({
 	params,
+	searchParams,
 }: {
 	params: Promise<{ id: string }>
+	searchParams: Promise<{ bank?: string }>
 }) {
 	const t = await getTranslations("account")
 	const payout = await getTranslations("payoutMethods")
 	const { id } = await params
+	const { bank } = await searchParams
 
 	const [accounts, sources, mailboxes] = await Promise.all([
 		listPayoutAccounts(),
@@ -78,6 +91,14 @@ export default async function AccountPage({
 						mailbox={mailbox}
 						mailboxes={mailboxes}
 						sharedWith={sharedWith}
+					/>
+					<BankFeed
+						account={account}
+						status={
+							BANK_OUTCOMES.has(bank ?? "")
+								? bank
+								: undefined
+						}
 					/>
 					{source ? (
 						<TemplateSection

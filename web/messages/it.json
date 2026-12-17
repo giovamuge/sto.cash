@@ -481,6 +481,33 @@
 		"default": {
 			"title": "Conto predefinito",
 			"hint": "Proposto per primo nelle nuove richieste"
+		},
+		"bankFeed": {
+			"title": "Movimenti del conto",
+			"lead": "Con il tuo consenso, dato sul sito della tua banca, sto.cash legge gli accrediti di questo conto (solo lettura, PSD2): è la prova più solida che un pagamento è arrivato. Teniamo solo ciò che serve ad abbinarli.",
+			"off": "Non collegato.",
+			"bank": "La tua banca",
+			"bankPlaceholder": "Scegli…",
+			"connect": "Collega il conto",
+			"incomplete": "Scegli la banca.",
+			"validUntil": "Consenso valido fino al {date}",
+			"lastRead": "ultima lettura {date}",
+			"notReadYet": "non ancora letto",
+			"disconnect": "Scollega",
+			"disconnectConfirm": "sto.cash smetterà di leggere i movimenti di questo conto.",
+			"keep": "No",
+			"ended": {
+				"Owner": "Scollegato.",
+				"ConsentExpired": "Il consenso è scaduto: ricollega il conto per continuare.",
+				"ConsentRevoked": "La banca ha revocato il consenso: ricollega il conto per continuare."
+			},
+			"outcome": {
+				"connected": "Conto collegato.",
+				"declined": "Collegamento annullato in banca.",
+				"rejected": "La banca non ha confermato il collegamento. Riprova.",
+				"invalid_state": "Il collegamento è scaduto. Riprova.",
+				"not_configured": "Il collegamento alla banca non è disponibile qui."
+			}
 		}
 	},
 	"request": {

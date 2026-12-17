@@ -28,8 +28,7 @@ public sealed partial class BankConnectionService(
 	public bool IsAvailable => feed.IsConfigured && protector.IsConfigured;
 
 	/// <summary>Registered with Enable Banking as the application's redirect URL: the console receives the browser.</summary>
-	public string RedirectUrl =>
-		$"{oauth.Value.RedirectBaseUrl.TrimEnd('/')}/accounts/bank/callback";
+	public string RedirectUrl => $"{oauth.Value.RedirectBaseUrl.TrimEnd('/')}/banks/callback";
 
 	public Task<IReadOnlyList<BankInstitution>> ListInstitutionsAsync(
 		string country,

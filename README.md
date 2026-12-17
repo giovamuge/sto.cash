@@ -742,7 +742,7 @@ Reading an account's incoming transfers is the strongest evidence sto.cash has
 (`evidence: "Bank"` on the payment): account information only, through
 [Enable Banking](https://enablebanking.com), read-only — nothing can move
 money. Register an application in Enable Banking's control panel, upload the
-public half of an RSA key, and register `{OAuth__RedirectBaseUrl}/accounts/bank/callback`
+public half of an RSA key, and register `{OAuth__RedirectBaseUrl}/banks/callback`
 as its redirect URL. In restricted mode it reads the accounts you link to it
 yourself, which is what a self-hosted instance needs. `Security__EncryptionKey`
 is required too: the session that reads an account is kept only encrypted.

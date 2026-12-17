@@ -182,3 +182,26 @@ export type InboxEntry = {
 	notificationSourceId: string | null
 	body: string | null
 }
+
+/** A bank account read as evidence; the session behind it never leaves the server. */
+export type BankConnection = {
+	id: string
+	institution: string
+	country: string
+	iban: string | null
+	accountName: string | null
+	currency: string
+	connected: boolean
+	connectedAt: string
+	validUntil: string
+	lastSyncedAt: string | null
+	disconnectedAt: string | null
+	disconnectReason:
+		"Owner" | "ConsentExpired" | "ConsentRevoked" | null
+}
+
+export type BankInstitution = {
+	name: string
+	country: string
+	maxConsentDays: number | null
+}

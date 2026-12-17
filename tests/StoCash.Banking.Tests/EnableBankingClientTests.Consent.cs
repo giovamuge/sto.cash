@@ -37,7 +37,7 @@ public sealed partial class EnableBankingClientTests
 		var url = await _client.StartConsentAsync(
 			new BankInstitution("Intesa Sanpaolo", "IT", null),
 			new DateTimeOffset(2026, 7, 1, 0, 0, 0, TimeSpan.Zero),
-			"https://sto.cash/accounts/bank/callback",
+			"https://sto.cash/banks/callback",
 			"bc_state"
 		);
 

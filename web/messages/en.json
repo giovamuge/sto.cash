@@ -481,6 +481,33 @@
 		"default": {
 			"title": "Default account",
 			"hint": "Offered first in new requests"
+		},
+		"bankFeed": {
+			"title": "Account transactions",
+			"lead": "With your consent, given on your bank's own site, sto.cash reads this account's incoming transfers (read-only, PSD2): the strongest proof that a payment arrived. Only what matching needs is kept.",
+			"off": "Not connected.",
+			"bank": "Your bank",
+			"bankPlaceholder": "Choose…",
+			"connect": "Connect the account",
+			"incomplete": "Choose the bank.",
+			"validUntil": "Consent valid until {date}",
+			"lastRead": "last read {date}",
+			"notReadYet": "not read yet",
+			"disconnect": "Disconnect",
+			"disconnectConfirm": "sto.cash will stop reading this account's transactions.",
+			"keep": "No",
+			"ended": {
+				"Owner": "Disconnected.",
+				"ConsentExpired": "The consent expired: connect the account again to continue.",
+				"ConsentRevoked": "The bank withdrew the consent: connect the account again to continue."
+			},
+			"outcome": {
+				"connected": "Account connected.",
+				"declined": "Cancelled at the bank.",
+				"rejected": "The bank did not confirm the connection. Try again.",
+				"invalid_state": "The connection timed out. Try again.",
+				"not_configured": "Bank connection is not available here."
+			}
 		}
 	},
 	"request": {
