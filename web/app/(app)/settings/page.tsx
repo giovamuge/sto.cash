@@ -9,6 +9,7 @@ import {
 import { revokeApiKeyAction } from "@/app/(app)/settings/actions"
 import { ApiKeyForm } from "@/app/(app)/settings/api-key-form"
 import { PayoutPreview } from "@/app/(app)/settings/payout-preview"
+import { PlanGroup } from "@/app/(app)/settings/plan-group"
 import {
 	PROFILE_FORM,
 	ProfileSave,
@@ -216,6 +217,8 @@ export default async function SettingsPage() {
 						</FormNote>
 						<ProfileSave />
 					</FormGroup>
+
+					<PlanGroup />
 
 					<PayoutPreview accounts={payoutAccounts} />
 

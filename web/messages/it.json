@@ -42,7 +42,8 @@
 		"verifyEmailRequired": "Conferma prima la tua email: apri il link che ti abbiamo inviato. Senza un indirizzo confermato non puoi creare richieste né conti.",
 		"sectionUnavailable": "Non è stato possibile caricare questa parte. Ricarica la pagina tra poco.",
 		"copyNamed": "Copia {name}",
-		"named": "{label}: {name}"
+		"named": "{label}: {name}",
+		"planLimit": "Il tuo piano non lo comprende: trovi limiti e passaggio a Pro in Impostazioni → Piano."
 	},
 	"routeError": {
 		"title": "Qualcosa è andato storto",
@@ -295,6 +296,25 @@
 		"devices": {
 			"title": "Dispositivi",
 			"hint": "Chiude le sessioni aperte su tutti i dispositivi, questo compreso."
+		},
+		"plan": {
+			"title": "Piano",
+			"current": "Piano attuale",
+			"free": "Free",
+			"pro": "Pro",
+			"until": "fino al",
+			"payments": "Richieste questo mese",
+			"mailboxes": "Caselle collegate",
+			"used": "{used} su {limit}",
+			"usedUnlimited": "{used}, senza limite",
+			"bankFeed": "Movimenti del conto",
+			"included": "Inclusi",
+			"proOnly": "Solo con Pro",
+			"upgradeHint": "Pro si paga con un bonifico annuale: più caselle, richieste senza limite e i movimenti del conto.",
+			"upgrade": "Passa a Pro",
+			"renewHint": "Per rinnovare, paga il prossimo anno con un bonifico.",
+			"renew": "Rinnova",
+			"manual": "Per passare a Pro scrivi al gestore di questo servizio."
 		}
 	},
 	"pay": {

@@ -28,6 +28,7 @@ const OUTCOMES = new Set([
 	"rejected",
 	"invalid_state",
 	"not_configured",
+	"plan_limit",
 ])
 
 export async function GET(request: NextRequest) {

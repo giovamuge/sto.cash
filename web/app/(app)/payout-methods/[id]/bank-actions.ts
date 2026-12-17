@@ -4,6 +4,7 @@ import { redirect } from "next/navigation"
 import { z } from "zod"
 
 import { succeeded } from "@/app/(app)/action-failure"
+import { ApiError } from "@/lib/api/client"
 import {
 	authorizeBank,
 	disconnectBank,
@@ -41,8 +42,13 @@ export async function connectBankAction(
 			country: parsed.data.country,
 			returnUrl: `/payout-methods/${parsed.data.account}`,
 		}))
-	} catch {
-		return { error: "common.genericError" }
+	} catch (error) {
+		return {
+			error:
+				error instanceof ApiError && error.isPlanLimit
+					? "common.planLimit"
+					: "common.genericError",
+		}
 	}
 	redirect(url)
 }

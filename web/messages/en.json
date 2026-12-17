@@ -42,7 +42,8 @@
 		"verifyEmailRequired": "Confirm your email first: open the link we sent you. Without a confirmed address you cannot create requests or accounts.",
 		"sectionUnavailable": "This part could not be loaded. Reload the page in a moment.",
 		"copyNamed": "Copy {name}",
-		"named": "{label}: {name}"
+		"named": "{label}: {name}",
+		"planLimit": "Your plan does not include this: see its limits and how to move to Pro in Settings → Plan."
 	},
 	"routeError": {
 		"title": "Something went wrong",
@@ -295,6 +296,25 @@
 		"devices": {
 			"title": "Devices",
 			"hint": "Ends the sessions open on every device, this one included."
+		},
+		"plan": {
+			"title": "Plan",
+			"current": "Current plan",
+			"free": "Free",
+			"pro": "Pro",
+			"until": "until",
+			"payments": "Requests this month",
+			"mailboxes": "Connected mailboxes",
+			"used": "{used} of {limit}",
+			"usedUnlimited": "{used}, no limit",
+			"bankFeed": "Bank account feed",
+			"included": "Included",
+			"proOnly": "Pro only",
+			"upgradeHint": "Pro is paid by a yearly bank transfer: more mailboxes, unlimited requests and the bank account feed.",
+			"upgrade": "Move to Pro",
+			"renewHint": "To renew, pay for the next year by bank transfer.",
+			"renew": "Renew",
+			"manual": "To move to Pro, contact whoever runs this service."
 		}
 	},
 	"pay": {

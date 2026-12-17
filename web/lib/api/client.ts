@@ -48,6 +48,7 @@ export class ApiUnavailableError extends Error {
 
 /** The code of the problem the API answers with when an action needs a verified address. */
 export const EMAIL_NOT_VERIFIED = "email_not_verified"
+export const PLAN_LIMIT = "plan_limit"
 
 export class ApiError extends Error {
 	constructor(
@@ -61,6 +62,11 @@ export class ApiError extends Error {
 	) {
 		super(detail ?? `StoCash API returned ${status}`)
 		this.name = "ApiError"
+	}
+
+	/** The account's plan does not include this: offer the upgrade. */
+	get isPlanLimit() {
+		return this.status === 403 && this.code === PLAN_LIMIT
 	}
 
 	/** Creating requests and accounts takes a verified address. */
