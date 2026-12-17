@@ -28,7 +28,8 @@ public sealed record PaymentResponse(
 	DateOnly? DueDate,
 	string? PayerEmail,
 	bool RemindersEnabled,
-	Guid? ScheduleId
+	Guid? ScheduleId,
+	SettlementEvidence? Evidence = null
 );
 
 public sealed record CreatePaymentRequest(

@@ -6,6 +6,7 @@ namespace StoCash.Api.Contracts;
 /// The URL registered at creation, with its placeholders still unexpanded —
 /// it is echoed as configured, not as called.
 /// </param>
+/// <param name="Evidence">What proved the settlement (Email, Bank, Manual); null until Paid.</param>
 /// <param name="Livemode">False for a test payment, created with a test-mode key.</param>
 /// <param name="CallbackNotifiedAt">
 /// When the callback last succeeded. Null means it was never registered, or
@@ -34,7 +35,8 @@ public sealed record PaymentResponse(
 	Guid? PaymentCodeId,
 	string? Reference,
 	IReadOnlyDictionary<string, string>? Metadata,
-	bool Livemode
+	bool Livemode,
+	SettlementEvidence? Evidence
 )
 {
 	public static PaymentResponse FromDomain(Payment payment) =>
@@ -60,6 +62,7 @@ public sealed record PaymentResponse(
 			payment.PaymentCodeId,
 			payment.Reference,
 			payment.Metadata,
-			!payment.IsTest
+			!payment.IsTest,
+			payment.Evidence
 		);
 }

@@ -9,6 +9,8 @@
 export type PaymentStatus =
 	"Pending" | "Paid" | "Failed" | "Expired" | "NeedsReview"
 
+export type SettlementEvidence = "Email" | "Bank" | "Manual"
+
 export type Payment = {
 	id: string
 	token: string
@@ -19,6 +21,8 @@ export type Payment = {
 	createdAt: string
 	expiresAt: string
 	paidAt: string | null
+	/** What proved the settlement; null until Paid, and for payments settled before it was recorded. */
+	evidence: SettlementEvidence | null
 	callbackUrl: string | null
 	callbackNotifiedAt: string | null
 	payoutAccountId: string | null

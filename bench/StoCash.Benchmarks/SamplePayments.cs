@@ -40,7 +40,8 @@ internal static class SamplePayments
 					null,
 					null,
 					null,
-					true
+					true,
+					status == PaymentStatus.Paid ? SettlementEvidence.Email : null
 				)
 			);
 		}

@@ -55,6 +55,7 @@ const payment = (id, token, amount, status, extra = {}) => ({
 	createdAt: at(-2),
 	expiresAt: at(718),
 	paidAt: status === "Paid" ? at(-1) : null,
+	evidence: status === "Paid" ? "Email" : null,
 	callbackUrl: null,
 	callbackNotifiedAt: null,
 	payoutAccountId: "a1",

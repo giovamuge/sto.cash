@@ -420,6 +420,9 @@ namespace StoCash.Infrastructure.Migrations
                     b.Property<DateOnly?>("DueDate")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("Evidence")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("ExpectedPayerIban")
                         .HasMaxLength(34)
                         .HasColumnType("TEXT");

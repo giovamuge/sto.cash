@@ -41,7 +41,13 @@ internal sealed partial class PaymentDetailScreen
 			Rows.Value(Strings.Web("payments.created"), Money.DateTime(payment.CreatedAt)),
 			payment.PaidAt is { } paid
 				? Rows.Value(Strings.Web("payments.paidAt"), Money.DateTime(paid))
-				: Rows.Value(Strings.Web("payments.expires"), Money.DateTime(payment.ExpiresAt))
+				: Rows.Value(Strings.Web("payments.expires"), Money.DateTime(payment.ExpiresAt)),
+			payment.Evidence is { } evidence
+				? Rows.Value(
+					Strings.Web("payments.evidence"),
+					Strings.Web($"payments.evidence{evidence}")
+				)
+				: null
 		);
 
 	/// <summary>
