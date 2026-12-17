@@ -899,34 +899,68 @@ POST /payments
 }
 ```
 
-Once the payment is reconciled, StoCash issues a `GET` to that URL with the
-placeholders substituted. Everything else in the URL — including a secret you
-put there to authenticate the call — is passed through untouched.
+StoCash then **POSTs an event** to that URL whenever something happens to the
+payment that the integration must act on:
+
+| Event | When |
+|---|---|
+| `payment.paid` | Settled — by a bank notification, or by the owner (`mark-paid`, `confirm-paid`) |
+| `payment.needs_review` | Left for the owner to confirm instead of guessed |
+| `payment.expired` | Nobody paid in time (or a review was dismissed after the deadline) |
+
+```jsonc
+POST https://yourapp.example/paid?token=PAYX7K29Q4M&amount=42.50&secret=s3cr3t
+StoCash-Event: payment.paid
+StoCash-Event-Id: evt_6f1c…_2
+StoCash-Signature: t=1765972800,v1=…
+{
+  "id": "evt_6f1c…_2",
+  "type": "payment.paid",
+  "createdAt": "2026-12-17T10:00:00+00:00",
+  "data": {
+    "id": "6f1c…", "token": "PAYX7K29Q4M", "amount": 42.50, "currency": "EUR",
+    "status": "Paid", "createdAt": "…", "expiresAt": "…", "paidAt": "…",
+    "reference": "ORD-1001", "metadata": { "orderId": "1001" }, "paymentCodeId": null
+  }
+}
+```
+
+`data` is the payment as it is when the delivery goes out, with your
+`reference` and `metadata`; the payer's name and email are never in it. The
+URL's placeholders are still substituted, so a secret or an id in the query
+string keeps working:
 
 | Placeholder | |
 |---|---|
 | `{paymentId}` · `{token}` | Identity |
 | `{amount}` · `{currency}` | Invariant formatting, so parsing is stable |
-| `{status}` · `{paidAt}` | `Paid`, and a round-trip UTC timestamp |
+| `{status}` · `{paidAt}` | The payment's status, and a round-trip UTC timestamp |
+| `{event}` | `payment.paid`, `payment.needs_review` or `payment.expired` |
 | `{ownerUserId}` | The account the payment belongs to |
 
 Substituted values are percent-encoded: a value carrying an `&` would otherwise
 inject a query parameter your endpoint never expected.
 
-**Guarantees, and the lack of them.** A callback is queued once, by the
-notification that moves the payment to `Paid` — replaying the same notification
-reports `AlreadyPaid` and queues nothing, and a payment you settle by hand
-(`mark-paid`, `confirm-paid`) queues none. It is made **after** the mail that
-settled the payment has been processed — after the whole batch in a worker run,
-right after the message on the relay — with a 5-second timeout, so a slow
-destination never holds mail up. A failed call (an error status, a timeout, a
-refused destination) leaves the payment `Paid` and is **tried again by each
-following worker run, up to 24 times**, then given up. Two processes that find
-the same callback owed do not both make it, but a call you answered with an
-error may have been acted on, so make the endpoint idempotent. The outcome is
-visible as `callbackNotifiedAt` on the payment, so polling `GET /payments/{id}`
-remains the fallback. Payments settled before callbacks were queued are not
-retried.
+**Guarantees, and the lack of them.** A payment owes one event at a time — the
+latest thing that happened. A payment flagged for review and confirmed before
+the first delivery owes only `payment.paid`: you learn where the payment is,
+not every step it took, so read `data.status` rather than counting events.
+Each event's `id` is the same on every retry and new for news; store the ids
+you have handled and skip a repeat. Replaying a notification changes nothing,
+so it owes nothing again. Events are delivered **after** the work that caused
+them — at the end of a worker run, or right after the message on the relay;
+one caused by the owner in the console or by the expiry sweep goes out with the
+next worker run — with a 5-second timeout, so a slow destination never holds
+mail up. A failed call (an error status, a timeout, a refused destination) is
+**tried again by each following worker run, up to 24 times**, then given up.
+Two processes that find the same event owed do not both make it, but a call you
+answered with an error may have been acted on, so make the endpoint
+idempotent. The last success is visible as `callbackNotifiedAt` on the
+payment, so polling `GET /payments/{id}` remains the fallback.
+
+> **Changed.** Deliveries used to be a `GET` for `Paid` alone, signed over the
+> URL. They are now a `POST` of the event above, for all three events, signed
+> over the body; an endpoint that accepted only `GET` must accept `POST`.
 
 **Verifying the call.** Issue a signing key for your account first — deliveries
 made before you do carry no signature at all:
@@ -947,7 +981,8 @@ Every request then carries a `StoCash-Signature` header:
 StoCash-Signature: t=<unix-seconds>,v1=<hex-hmac-sha256>
 ```
 
-The HMAC is computed over `{timestamp}.{url}` keyed with that account key. The
+The HMAC is computed over `{timestamp}.{body}` — the raw request body, exactly
+as received — keyed with that account key. The
 timestamp is inside the signed material so an old, valid call cannot be replayed
 forever. Using it is optional; a secret in the query string works too, with the
 caveat that URLs land in access logs and `Referer` headers while headers do not.

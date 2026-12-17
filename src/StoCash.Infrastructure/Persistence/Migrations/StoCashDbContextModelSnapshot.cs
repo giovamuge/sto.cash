@@ -389,7 +389,16 @@ namespace StoCash.Infrastructure.Migrations
                     b.Property<int>("CallbackAttemptsLeft")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("CallbackEvent")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long?>("CallbackNotifiedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("CallbackQueuedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CallbackSequence")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("CallbackUrl")

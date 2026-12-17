@@ -208,7 +208,9 @@ export default async function SettingsPage() {
 								{t("callbackUrlHint")}{" "}
 								{t("callbackPlaceholders")}{" "}
 								<code className="font-mono">
-									{"{token} {amount} {status}"}
+									{
+										"{event} {token} {amount} {status}"
+									}
 								</code>
 							</span>
 						</FormNote>

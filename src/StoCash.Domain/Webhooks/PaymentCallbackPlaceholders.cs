@@ -17,6 +17,7 @@ public static class PaymentCallbackPlaceholders
 	public const string Status = "status";
 	public const string PaidAt = "paidAt";
 	public const string OwnerUserId = "ownerUserId";
+	public const string Event = "event";
 
 	/// <summary>
 	/// Amounts use invariant formatting and timestamps round-trip UTC, so a
@@ -32,5 +33,6 @@ public static class PaymentCallbackPlaceholders
 			[Status] = payment.Status.ToString(),
 			[PaidAt] = payment.PaidAt?.ToUniversalTime().ToString("O"),
 			[OwnerUserId] = payment.OwnerUserId.ToString(),
+			[Event] = payment.CallbackEvent is { } type ? PaymentEventNames.Of(type) : null,
 		};
 }

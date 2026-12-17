@@ -232,7 +232,7 @@
 		"signOutEverywhere": "Esci da tutti i dispositivi",
 		"signedOutEverywhere": "Sessioni chiuse: {count}",
 		"callbackUrl": "URL di callback",
-		"callbackUrlHint": "Chiamato a ogni pagamento riconciliato.",
+		"callbackUrlHint": "Riceve un POST firmato a ogni evento: pagamento incassato, da verificare o scaduto.",
 		"callbackPlaceholders": "Segnaposto disponibili:",
 		"callbackUrlInvalid": "Questo URL non è valido. Deve iniziare con http:// o https://.",
 		"saved": "Modifiche salvate.",

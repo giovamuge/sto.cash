@@ -28,7 +28,9 @@ public sealed partial class Payment
 
 		if (!IsOpenAt(receivedAt))
 		{
-			return ExpireIfOpen() ? PaymentMatchResult.Expired : PaymentMatchResult.NotPending;
+			return ExpireIfOpen(receivedAt)
+				? PaymentMatchResult.Expired
+				: PaymentMatchResult.NotPending;
 		}
 
 		if (Status is not (PaymentStatus.Pending or PaymentStatus.Expired))
@@ -51,7 +53,7 @@ public sealed partial class Payment
 
 		Status = PaymentStatus.Paid;
 		PaidAt = receivedAt;
-		QueueCallback();
+		QueueCallback(PaymentEventType.Paid, receivedAt);
 		return PaymentMatchResult.Matched;
 	}
 
@@ -65,7 +67,7 @@ public sealed partial class Payment
 	{
 		if (!IsOpenAt(receivedAt))
 		{
-			ExpireIfOpen();
+			ExpireIfOpen(receivedAt);
 			return false;
 		}
 
@@ -75,6 +77,7 @@ public sealed partial class Payment
 		}
 
 		Status = PaymentStatus.NeedsReview;
+		QueueCallback(PaymentEventType.NeedsReview, receivedAt);
 		return true;
 	}
 
@@ -82,11 +85,16 @@ public sealed partial class Payment
 	public bool IsOpenAt(DateTimeOffset moment) => moment <= ExpiresAt;
 
 	/// <returns>Whether the request was still waiting for its money (and now has expired).</returns>
-	private bool ExpireIfOpen()
+	private bool ExpireIfOpen(DateTimeOffset now)
 	{
 		if (Status is not (PaymentStatus.Pending or PaymentStatus.Expired))
 		{
 			return false;
+		}
+
+		if (Status == PaymentStatus.Pending)
+		{
+			QueueCallback(PaymentEventType.Expired, now);
 		}
 
 		Status = PaymentStatus.Expired;
@@ -102,6 +110,7 @@ public sealed partial class Payment
 
 		Status = PaymentStatus.Paid;
 		PaidAt = now;
+		QueueCallback(PaymentEventType.Paid, now);
 		return true;
 	}
 
@@ -112,7 +121,17 @@ public sealed partial class Payment
 			return false;
 		}
 
-		Status = now > ExpiresAt ? PaymentStatus.Expired : PaymentStatus.Pending;
+		if (now > ExpiresAt)
+		{
+			Status = PaymentStatus.Expired;
+			QueueCallback(PaymentEventType.Expired, now);
+		}
+		else
+		{
+			Status = PaymentStatus.Pending;
+			CancelCallback();
+		}
+
 		return true;
 	}
 }

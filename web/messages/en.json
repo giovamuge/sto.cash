@@ -232,7 +232,7 @@
 		"signOutEverywhere": "Sign out everywhere",
 		"signedOutEverywhere": "Sessions ended: {count}",
 		"callbackUrl": "callback URL",
-		"callbackUrlHint": "Called on every reconciled payment.",
+		"callbackUrlHint": "Receives a signed POST on every event: a payment paid, needing review or expired.",
 		"callbackPlaceholders": "Available placeholders:",
 		"callbackUrlInvalid": "That URL is not valid. It must start with http:// or https://.",
 		"saved": "Changes saved.",

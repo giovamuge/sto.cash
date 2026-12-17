@@ -87,6 +87,7 @@ public sealed partial class Payment
 
 		Status = PaymentStatus.Paid;
 		PaidAt = now;
+		QueueCallback(PaymentEventType.Paid, now);
 		return true;
 	}
 }

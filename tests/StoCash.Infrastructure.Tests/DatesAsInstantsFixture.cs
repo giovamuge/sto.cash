@@ -42,8 +42,12 @@ internal static class DatesAsInstantsFixture
 
 	/// <summary>
 	/// Every date column of the EF model that was TEXT before: all but the
-	/// inbox's, and those of tables created after the migration (payment codes).
+	/// inbox's, those of tables created after the migration (payment codes),
+	/// and columns added after it (<see cref="AddedLater"/>).
 	/// </summary>
+	/// <summary>Date columns added to existing tables after the migration.</summary>
+	private static readonly HashSet<string> AddedLater = ["CallbackQueuedAt"];
+
 	public static List<(string Table, string Column, bool Nullable)> TextColumns(
 		StoCashDbContext context
 	) =>
@@ -56,8 +60,10 @@ internal static class DatesAsInstantsFixture
 				entity
 					.GetProperties()
 					.Where(property =>
-						property.ClrType == typeof(DateTimeOffset)
-						|| property.ClrType == typeof(DateTimeOffset?)
+						(
+							property.ClrType == typeof(DateTimeOffset)
+							|| property.ClrType == typeof(DateTimeOffset?)
+						) && !AddedLater.Contains(property.GetColumnName())
 					)
 					.Select(property =>
 						(entity.GetTableName()!, property.GetColumnName(), property.IsNullable)

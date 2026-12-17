@@ -92,5 +92,6 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
 			.HasFilter("\"IdempotencyKey\" IS NOT NULL");
 
 		builder.Ignore(payment => payment.IsCollected);
+		builder.Ignore(payment => payment.HasCallback);
 	}
 }

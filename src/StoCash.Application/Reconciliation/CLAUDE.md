@@ -40,11 +40,13 @@ the winner left, so a payment is settled — and announced — once.
 
 ## The integrator's callback
 
-Reconciliation never calls an integrator. The notification that settles a
-payment (`Payment.TryMarkPaid` returning Matched) queues the callback on the
-payment itself (`CallbackAttemptsLeft`); a replayed notification reports
-AlreadyPaid and queues nothing, and a payment settled by hand queues none. The
-call is made by `PaymentCallbackDelivery`, after the batch in a worker run and
+Reconciliation never calls an integrator. A transition queues an event on the
+payment itself (`CallbackEvent`, `CallbackSequence`, `CallbackAttemptsLeft`):
+`payment.paid` when it is settled, by a notification or by hand,
+`payment.needs_review` when it is flagged, `payment.expired` when it expires —
+in the bulk sweep too, which queues it in the same statement. One event is owed
+at a time, the latest; a replayed notification reports AlreadyPaid and queues
+nothing. The call is made by `PaymentCallbackDelivery`, after the batch in a worker run and
 right after the one message on the relay, with a short timeout, and retried by
 the following worker runs until the attempts run out. Each attempt is claimed
 by saving against the row version first, so two processes cannot both make it.
