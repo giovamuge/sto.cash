@@ -17,6 +17,7 @@ export function createApiKey(input: {
 	name: string
 	scopes?: string[] | null
 	expiresAt?: string | null
+	test?: boolean
 }) {
 	return apiFetch<IssuedApiKey>("/api-keys", {
 		method: "POST",

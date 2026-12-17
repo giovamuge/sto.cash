@@ -1,19 +1,25 @@
 using Microsoft.EntityFrameworkCore;
 using StoCash.Domain.Payments;
+using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Application.Payments;
 
 /// <summary>Creating a payment at most once per Idempotency-Key.</summary>
 public sealed partial class PaymentService
 {
-	/// <summary>The payment an owner already created with this key, if any.</summary>
+	/// <summary>
+	/// The payment an owner already created with this key, if any, live or
+	/// test: keys are the account's, and a key reused across modes is a
+	/// reused key (the mode is part of the fingerprint).
+	/// </summary>
 	public Task<Payment?> FindByIdempotencyKeyAsync(
 		Guid ownerUserId,
 		string key,
 		CancellationToken cancellationToken = default
 	) =>
 		dbContext
-			.Payments.AsNoTracking()
+			.AllPayments()
+			.AsNoTracking()
 			.SingleOrDefaultAsync(
 				payment => payment.OwnerUserId == ownerUserId && payment.IdempotencyKey == key,
 				cancellationToken

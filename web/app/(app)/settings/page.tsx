@@ -234,6 +234,11 @@ export default async function SettingsPage() {
 									<span className="font-medium text-ink-600">
 										{key.keyPreview}…
 									</span>
+									{key.test ? (
+										<span className="ml-1.5 rounded-tile bg-paper-200 px-1.5 py-0.5 font-sans text-xs">
+											{t("apiKeys.testBadge")}
+										</span>
+									) : null}
 								</span>
 								<span className="text-xs text-ink-600">
 									{t("apiKeys.created")}{" "}

@@ -18,4 +18,7 @@ public static class StoCashClaims
 	/// credential, which is every session and any key issued without scopes.
 	/// </summary>
 	public const string Scope = "stocash:scope";
+
+	/// <summary>Present, as "true", on a test-mode API key only.</summary>
+	public const string TestMode = "stocash:test_mode";
 }

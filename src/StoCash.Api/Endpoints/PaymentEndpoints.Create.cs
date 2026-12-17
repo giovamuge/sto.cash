@@ -33,9 +33,10 @@ public static partial class PaymentEndpoints
 	)
 	{
 		var userId = principal.RequireUserId();
+		var test = principal.IsTestMode();
 		var idempotency = idempotencyKey is null
 			? null
-			: new PaymentIdempotency(idempotencyKey, Fingerprint(request));
+			: new PaymentIdempotency(idempotencyKey, Fingerprint(request, test));
 
 		if (idempotency is not null)
 		{
@@ -76,6 +77,7 @@ public static partial class PaymentEndpoints
 			request.Description,
 			request.ToCollection(),
 			idempotency,
+			test,
 			cancellationToken
 		);
 
@@ -114,11 +116,15 @@ public static partial class PaymentEndpoints
 			$"The {IdempotencyHeader} '{idempotency.Key}' was already used with a different request."
 		);
 
-	/// <summary>A digest of the request as the API read it, so formatting and key order do not count.</summary>
-	private static string Fingerprint(CreatePaymentRequest request) =>
+	/// <summary>
+	/// A digest of the request as the API read it, so formatting and key order
+	/// do not count, and of its mode: one key used by a live and a test
+	/// credential is a reused key, never a replay across modes.
+	/// </summary>
+	private static string Fingerprint(CreatePaymentRequest request, bool test) =>
 		Convert.ToHexStringLower(
-			SHA256.HashData(
-				JsonSerializer.SerializeToUtf8Bytes(
+			SHA256.HashData([
+				.. JsonSerializer.SerializeToUtf8Bytes(
 					request with
 					{
 						Metadata = request.Metadata is null
@@ -128,7 +134,8 @@ public static partial class PaymentEndpoints
 							),
 					},
 					StoCashJsonContext.Default.CreatePaymentRequest
-				)
-			)
+				),
+				test ? (byte)1 : (byte)0,
+			])
 		);
 }

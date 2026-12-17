@@ -33,6 +33,7 @@ export async function createApiKeyAction(
 	try {
 		const issued = await apiKeys.createApiKey({
 			name: parsed.data.name,
+			test: formData.get("test") === "on",
 		})
 		revalidateViews("settings")
 		return { secret: issued.secret }

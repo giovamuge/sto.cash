@@ -20,10 +20,11 @@ public sealed class ApiKeyService(ApiClientStore apiClients, TimeProvider timePr
 		string name,
 		IReadOnlyList<string>? scopes,
 		DateTimeOffset? expiresAt = null,
+		bool isTest = false,
 		CancellationToken cancellationToken = default
 	) =>
 		Validated.RunAsync(() =>
-			IssueAsync(ownerUserId, name, scopes, expiresAt, cancellationToken)
+			IssueAsync(ownerUserId, name, scopes, expiresAt, isTest, cancellationToken)
 		);
 
 	public async Task<IssuedApiKey> IssueAsync(
@@ -31,6 +32,7 @@ public sealed class ApiKeyService(ApiClientStore apiClients, TimeProvider timePr
 		string name,
 		IReadOnlyList<string>? scopes,
 		DateTimeOffset? expiresAt = null,
+		bool isTest = false,
 		CancellationToken cancellationToken = default
 	)
 	{
@@ -39,7 +41,8 @@ public sealed class ApiKeyService(ApiClientStore apiClients, TimeProvider timePr
 			name,
 			scopes,
 			timeProvider.GetUtcNow(),
-			expiresAt
+			expiresAt,
+			isTest
 		);
 
 		await apiClients.AddAsync(issued.Client, cancellationToken);

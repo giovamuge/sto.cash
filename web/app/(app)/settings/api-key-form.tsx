@@ -59,6 +59,19 @@ export function ApiKeyForm() {
 						{`+ ${t("create")}`}
 					</SubmitButton>
 				</FormRow>
+				<label className="flex items-start gap-2 px-3 pb-3 text-xs">
+					<input
+						type="checkbox"
+						name="test"
+						className="mt-0.5 h-4 w-4 accent-ink"
+					/>
+					<span>
+						<span className="block font-bold">
+							{t("test")}
+						</span>
+						{t("testHint")}
+					</span>
+				</label>
 				<FormError messageKey={state.error} />
 			</form>
 		</>

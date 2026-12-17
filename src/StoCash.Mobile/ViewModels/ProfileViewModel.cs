@@ -37,10 +37,10 @@ internal sealed class ProfileViewModel(StoCashApiClient api, ISessionFlow flow)
 			)
 		);
 
-	public async Task CreateKeyAsync(string name)
+	public async Task CreateKeyAsync(string name, bool test = false)
 	{
 		await RunAsync(async () =>
-			IssuedSecret = (await api.CreateApiKeyAsync(name.Trim())).Secret
+			IssuedSecret = (await api.CreateApiKeyAsync(name.Trim(), test)).Secret
 		);
 		Keys = await api.ListApiKeysAsync();
 	}

@@ -143,6 +143,8 @@ export type ApiKey = {
 	expiresAt: string | null
 	lastUsedAt: string | null
 	revokedAt: string | null
+	/** A test-mode key (sk_test_…): test payments only. */
+	test: boolean
 }
 
 /** The create call is the only response that ever carries the secret. */

@@ -38,8 +38,11 @@ public sealed class PaymentCallbackDelivery(
 	/// <summary>Every event that is owed, oldest first, up to <see cref="MaxPerRun"/>.</summary>
 	public async Task<int> DeliverPendingAsync(CancellationToken cancellationToken = default)
 	{
+		// Test payments' events are delivered like live ones: that is what
+		// an integrator builds against.
 		var owed = await dbContext
-			.Payments.AsNoTracking()
+			.AllPayments()
+			.AsNoTracking()
 			.Where(payment => payment.CallbackAttemptsLeft > 0)
 			.OrderBy(payment => payment.CallbackQueuedAt)
 			.Select(payment => payment.Id)
@@ -76,10 +79,9 @@ public sealed class PaymentCallbackDelivery(
 		CancellationToken cancellationToken = default
 	)
 	{
-		var payment = await dbContext.Payments.SingleOrDefaultAsync(
-			candidate => candidate.Id == paymentId,
-			cancellationToken
-		);
+		var payment = await dbContext
+			.AllPayments()
+			.SingleOrDefaultAsync(candidate => candidate.Id == paymentId, cancellationToken);
 
 		try
 		{

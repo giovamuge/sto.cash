@@ -26,6 +26,13 @@ public static class CredentialToken
 	/// <summary>Secret key identifying an API client (machine-to-machine).</summary>
 	public const string ApiKeyPrefix = "sk_";
 
+	/// <summary>
+	/// A test-mode API key: still an API key (it starts with
+	/// <see cref="ApiKeyPrefix"/>), and plainly not a live one to anyone who
+	/// finds it in a log or a repository.
+	/// </summary>
+	public const string TestApiKeyPrefix = "sk_test_";
+
 	/// <summary>Session token identifying a signed-in user.</summary>
 	public const string SessionPrefix = "st_";
 
@@ -121,6 +128,12 @@ public static class CredentialToken
 	/// The clear-text fragment stored alongside the hash so a user can tell
 	/// their keys apart without StoCash ever being able to show the secret.
 	/// </summary>
-	public static string Preview(string token) =>
-		token.Length <= PreviewLength ? token : token[..PreviewLength];
+	public static string Preview(string token)
+	{
+		// A test key keeps as many random characters as a live one shows.
+		var length = token.StartsWith(TestApiKeyPrefix, StringComparison.Ordinal)
+			? PreviewLength + TestApiKeyPrefix.Length - ApiKeyPrefix.Length
+			: PreviewLength;
+		return token.Length <= length ? token : token[..length];
+	}
 }

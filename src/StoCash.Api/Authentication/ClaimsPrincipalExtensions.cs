@@ -25,6 +25,10 @@ public static class ClaimsPrincipalExtensions
 			);
 	}
 
+	/// <summary>Whether the credential is a test-mode API key.</summary>
+	public static bool IsTestMode(this ClaimsPrincipal principal) =>
+		principal.HasClaim(StoCashClaims.TestMode, "true");
+
 	public static bool IsEmailVerified(this ClaimsPrincipal principal) =>
 		principal.HasClaim(StoCashClaims.EmailVerified, "true");
 

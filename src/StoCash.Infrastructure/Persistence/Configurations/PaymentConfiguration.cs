@@ -91,6 +91,12 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
 			.IsUnique()
 			.HasFilter("\"IdempotencyKey\" IS NOT NULL");
 
+		// Test payments are out of every query unless one asks for them by
+		// name: no notification can settle one, no total counts one, no
+		// reminder chases one. Forgetting to ask hides test data; it never
+		// mixes it into live data.
+		builder.HasQueryFilter(PaymentFilters.Live, payment => !payment.IsTest);
+
 		builder.Ignore(payment => payment.IsCollected);
 		builder.Ignore(payment => payment.HasCallback);
 	}

@@ -250,7 +250,10 @@
 			"secretOnce": "Copiala ora: non la rivedrai più.",
 			"scopes": "Ambiti",
 			"namePlaceholder": "Script di deploy",
-			"nameInvalid": "Dai un nome alla chiave (massimo 200 caratteri)."
+			"nameInvalid": "Dai un nome alla chiave (massimo 200 caratteri).",
+			"test": "Chiave di test",
+			"testHint": "Crea e legge solo pagamenti di prova, che nessuna banca incassa: ne scegli tu l'esito per provare la tua integrazione.",
+			"testBadge": "test"
 		},
 		"preview": {
 			"title": "Anteprima per chi paga",

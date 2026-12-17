@@ -7,11 +7,11 @@ namespace StoCash.Infrastructure.Persistence.Auth;
 /// Reads and writes API keys. Like a session, a key is found by the digest of
 /// the presented secret and never by the secret itself.
 /// </summary>
-public sealed class ApiClientStore(SqliteConnectionFactory connections)
+public sealed partial class ApiClientStore(SqliteConnectionFactory connections)
 {
 	private const string Columns =
 		"Id, OwnerUserId, Name, KeyPreview, SecretHash, Scopes, CreatedAt, ExpiresAt, "
-		+ "LastUsedAt, RevokedAt";
+		+ "LastUsedAt, RevokedAt, IsTest";
 
 	public async Task<ApiClient?> FindBySecretHashAsync(
 		string secretHash,
@@ -59,10 +59,10 @@ public sealed class ApiClientStore(SqliteConnectionFactory connections)
 		command.CommandText = """
 			INSERT INTO ApiClients
 				(Id, OwnerUserId, Name, KeyPreview, SecretHash, Scopes, CreatedAt, ExpiresAt,
-				 LastUsedAt, RevokedAt)
+				 LastUsedAt, RevokedAt, IsTest)
 			VALUES
 				($id, $ownerUserId, $name, $keyPreview, $secretHash, $scopes, $createdAt,
-				 $expiresAt, $lastUsedAt, $revokedAt);
+				 $expiresAt, $lastUsedAt, $revokedAt, $isTest);
 			""";
 
 		AddParameters(command, client);
@@ -110,41 +110,4 @@ public sealed class ApiClientStore(SqliteConnectionFactory connections)
 
 		return await command.ExecuteNonQueryAsync(cancellationToken);
 	}
-
-	private static void AddParameters(SqliteCommand command, ApiClient client)
-	{
-		command.Parameters.AddWithValue("$id", SqliteValues.FromGuid(client.Id));
-		command.Parameters.AddWithValue("$ownerUserId", SqliteValues.FromGuid(client.OwnerUserId));
-		command.Parameters.AddWithValue("$name", client.Name);
-		command.Parameters.AddWithValue("$keyPreview", client.KeyPreview);
-		command.Parameters.AddWithValue("$secretHash", client.SecretHash);
-		command.Parameters.AddWithValue("$scopes", SqliteValues.FromStringList(client.Scopes));
-		command.Parameters.AddWithValue("$createdAt", SqliteValues.FromTimestamp(client.CreatedAt));
-		command.Parameters.AddWithValue(
-			"$expiresAt",
-			SqliteValues.FromOptionalTimestamp(client.ExpiresAt)
-		);
-		command.Parameters.AddWithValue(
-			"$lastUsedAt",
-			SqliteValues.FromOptionalTimestamp(client.LastUsedAt)
-		);
-		command.Parameters.AddWithValue(
-			"$revokedAt",
-			SqliteValues.FromOptionalTimestamp(client.RevokedAt)
-		);
-	}
-
-	private static ApiClient Map(SqliteDataReader reader) =>
-		ApiClient.Rehydrate(
-			SqliteValues.GetGuid(reader, 0),
-			SqliteValues.GetGuid(reader, 1),
-			reader.GetString(2),
-			reader.GetString(3),
-			reader.GetString(4),
-			SqliteValues.GetStringList(reader, 5),
-			SqliteValues.GetTimestamp(reader, 6),
-			SqliteValues.GetOptionalTimestamp(reader, 7),
-			SqliteValues.GetOptionalTimestamp(reader, 8),
-			SqliteValues.GetOptionalTimestamp(reader, 9)
-		);
 }

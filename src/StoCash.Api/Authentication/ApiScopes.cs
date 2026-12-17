@@ -52,7 +52,10 @@ public static class ApiScopes
 		{
 			builder.AddPolicy(
 				scope,
-				policy => policy.RequireAssertion(context => context.User.HasScope(scope))
+				policy =>
+					policy.RequireAssertion(context =>
+						context.User.HasScope(scope) && TestMode.Permits(context)
+					)
 			);
 		}
 

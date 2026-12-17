@@ -854,6 +854,27 @@ keys 1–40 letters, digits, `_`, `-`, `.`; values up to 500 characters) are
 yours: stored as sent, returned on every read, never shown to the payer and
 never used to match a transfer.
 
+### Test mode
+
+An API key issued with `"test": true` (`sk_test_…`, also from the console's
+and the app's API key list) builds an integration without real money. It
+reaches `POST /payments`, `GET /payments`, `GET /payments/{id}`,
+`POST /payments/{id}/simulate` and `GET /auth/me`, and nothing else (403). Its
+payments are test payments (`livemode: false`, in responses and in webhook
+events): no bank notification ever settles one, the expiry sweep, totals and
+reminders leave them out, they have no payer page, and a live credential
+cannot see them — nor a test key a live payment. Their outcome is yours:
+
+```jsonc
+POST /payments/{id}/simulate
+{ "outcome": "payment.paid" }   // or payment.needs_review, payment.expired
+```
+
+The payment takes the same transition a real one would, and its event is
+delivered to the callback URL at once rather than at the next worker run. A
+payment that cannot reach that outcome from where it is answers `409
+not_simulable`.
+
 ### Postman
 
 [`postman/StoCash.postman_collection.json`](postman/) is a runnable end-to-end
@@ -869,7 +890,7 @@ npx newman run postman/StoCash.postman_collection.json \
   --env-var baseUrl=http://localhost:5145
 ```
 
-202 requests, 324 assertions. Run the API for it with:
+210 requests, 336 assertions. Run the API for it with:
 
 ```bash
 ASPNETCORE_ENVIRONMENT=Development Deployment__Mode=Cloud \

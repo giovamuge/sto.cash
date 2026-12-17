@@ -19,6 +19,7 @@ public sealed partial class PaymentService
 		string? description = null,
 		PaymentCollection? collection = null,
 		PaymentIdempotency? idempotency = null,
+		bool test = false,
 		CancellationToken cancellationToken = default
 	) =>
 		Validated.RunAsync(() =>
@@ -33,6 +34,7 @@ public sealed partial class PaymentService
 				description,
 				collection,
 				idempotency,
+				test,
 				cancellationToken
 			)
 		);
@@ -48,6 +50,7 @@ public sealed partial class PaymentService
 		string? description = null,
 		PaymentCollection? collection = null,
 		PaymentIdempotency? idempotency = null,
+		bool test = false,
 		CancellationToken cancellationToken = default
 	)
 	{
@@ -63,6 +66,11 @@ public sealed partial class PaymentService
 			collection,
 			cancellationToken
 		);
+
+		if (test)
+		{
+			payment.MarkAsTest();
+		}
 
 		if (idempotency is null)
 		{

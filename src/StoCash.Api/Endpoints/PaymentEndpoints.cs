@@ -21,9 +21,11 @@ public static partial class PaymentEndpoints
 			.RequireAuthorization()
 			.RequireScope(ApiScopes.Payments);
 
-		group.MapPost("/", CreateAsync).RequireVerifiedEmail();
-		group.MapGet("/", ListAsync);
-		group.MapGet("/{id:guid}", GetAsync);
+		// A test-mode key reaches these four, on test payments only.
+		group.MapPost("/", CreateAsync).RequireVerifiedEmail().AllowTestMode();
+		group.MapGet("/", ListAsync).AllowTestMode();
+		group.MapGet("/{id:guid}", GetAsync).AllowTestMode();
+		group.MapPost("/{id:guid}/simulate", SimulateAsync).AllowTestMode();
 		group.MapPost("/{id:guid}/confirm-paid", ConfirmPaidAsync);
 		group.MapPost("/{id:guid}/dismiss-review", DismissReviewAsync);
 		group.MapGet("/{id:guid}/activity", ActivityAsync);
@@ -43,6 +45,7 @@ public static partial class PaymentEndpoints
 		var payment = await paymentService.GetAsync(
 			principal.RequireUserId(),
 			id,
+			principal.IsTestMode(),
 			cancellationToken
 		);
 

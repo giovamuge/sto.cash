@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using StoCash.Application.Paging;
 using StoCash.Domain.Payments;
+using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Application.Payments;
 
@@ -16,11 +17,13 @@ public sealed partial class PaymentService
 		Guid ownerUserId,
 		PaymentStatus? status,
 		PageRequest page,
+		bool test = false,
 		CancellationToken cancellationToken = default
 	)
 	{
 		var query = dbContext
-			.Payments.AsNoTracking()
+			.PaymentsIn(test)
+			.AsNoTracking()
 			.Where(payment => payment.OwnerUserId == ownerUserId);
 
 		if (status is { } only)

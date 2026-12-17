@@ -175,6 +175,14 @@
 		{
 			"key": "code_payment_token",
 			"value": ""
+		},
+		{
+			"key": "test_api_key",
+			"value": ""
+		},
+		{
+			"key": "test_payment_id",
+			"value": ""
 		}
 	],
 	"item": [
@@ -6830,6 +6838,412 @@
 							]
 						}
 					}
+				}
+			]
+		},
+		{
+			"name": "Test mode",
+			"description": "A test-mode key (sk_test_…) creates and reads test payments only, which no bank notification settles; their outcome is chosen with POST /payments/{id}/simulate and their events are delivered at once.",
+			"item": [
+				{
+					"name": "Create a test-mode key",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api-keys",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api-keys"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Postman sandbox\",\n  \"test\": true\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test('A test key, recognisable as one', function () {",
+									"    pm.expect(json.secret).to.match(/^sk_test_[0-9A-HJKMNPQRSTVWXYZ]{26}$/);",
+									"    pm.expect(json.key.test).to.eql(true);",
+									"});",
+									"",
+									"pm.collectionVariables.set('test_api_key', json.secret);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Create a test payment",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payments",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 9.5,\n  \"currency\": \"EUR\",\n  \"callbackUrl\": \"{{baseUrl}}/health?e={event}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{test_api_key}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test('Not live', function () {",
+									"    pm.expect(json.livemode).to.eql(false);",
+									"});",
+									"",
+									"pm.collectionVariables.set('test_payment_id', json.id);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Live reads do not see it (404)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payments/{{test_payment_id}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								"{{test_payment_id}}"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "A test key reaches nothing else (403)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/payout-accounts",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payout-accounts"
+							]
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{test_api_key}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 403', function () {",
+									"    pm.response.to.have.status(403);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Simulate payment.paid",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payments/{{test_payment_id}}/simulate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								"{{test_payment_id}}",
+								"simulate"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"outcome\": \"payment.paid\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{test_api_key}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('The test payment is Paid', function () {",
+									"    pm.expect(pm.response.json().status).to.eql('Paid');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Simulate again - already settled (409)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payments/{{test_payment_id}}/simulate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								"{{test_payment_id}}",
+								"simulate"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"outcome\": \"payment.expired\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{test_api_key}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 409', function () {",
+									"    pm.response.to.have.status(409);",
+									"});",
+									"",
+									"pm.test('Says it cannot move', function () {",
+									"    pm.expect(pm.response.json().code).to.eql('not_simulable');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Simulate a live payment (404)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payments/{{payment_id}}/simulate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								"{{payment_id}}",
+								"simulate"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"outcome\": \"payment.paid\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Simulate - unknown outcome (400)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payments/{{test_payment_id}}/simulate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								"{{test_payment_id}}",
+								"simulate"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"outcome\": \"paid\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{test_api_key}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					]
 				}
 			]
 		},

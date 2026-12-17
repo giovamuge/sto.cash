@@ -11,10 +11,12 @@ namespace StoCash.Application.Webhooks;
 /// of one event, so a receiver that stores it processes each event once.
 /// </summary>
 /// <param name="Type">payment.paid, payment.needs_review or payment.expired.</param>
+/// <param name="Livemode">False for a test payment's event.</param>
 public sealed record PaymentEvent(
 	string Id,
 	string Type,
 	DateTimeOffset CreatedAt,
+	bool Livemode,
 	PaymentEventData Data
 )
 {
@@ -25,6 +27,7 @@ public sealed record PaymentEvent(
 				$"evt_{payment.Id:N}_{payment.CallbackSequence}",
 				PaymentEventNames.Of(type),
 				queuedAt,
+				!payment.IsTest,
 				PaymentEventData.From(payment)
 			)
 			: null;
