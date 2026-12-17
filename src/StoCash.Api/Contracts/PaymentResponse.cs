@@ -31,7 +31,8 @@ public sealed record PaymentResponse(
 	bool RemindersEnabled,
 	Guid? ScheduleId,
 	Guid? PaymentCodeId,
-	string? Reference
+	string? Reference,
+	IReadOnlyDictionary<string, string>? Metadata
 )
 {
 	public static PaymentResponse FromDomain(Payment payment) =>
@@ -55,6 +56,7 @@ public sealed record PaymentResponse(
 			payment.RemindersEnabled,
 			payment.ScheduleId,
 			payment.PaymentCodeId,
-			payment.Reference
+			payment.Reference,
+			payment.Metadata
 		);
 }

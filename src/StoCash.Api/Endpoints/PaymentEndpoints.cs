@@ -33,48 +33,6 @@ public static partial class PaymentEndpoints
 		return app;
 	}
 
-	private static async Task<IResult> CreateAsync(
-		CreatePaymentRequest request,
-		ClaimsPrincipal principal,
-		PaymentService paymentService,
-		UserProfileService profiles,
-		CancellationToken cancellationToken
-	)
-	{
-		var userId = principal.RequireUserId();
-
-		// The callback is configured once in settings and inherited from there.
-		// A per-payment URL still wins when one is sent, so an integration that
-		// needs to route a particular payment elsewhere is not forced through
-		// the account-wide setting.
-		var callbackUrl = request.CallbackUrl;
-
-		if (string.IsNullOrWhiteSpace(callbackUrl))
-		{
-			callbackUrl = await profiles.DefaultCallbackUrlAsync(userId, cancellationToken);
-		}
-
-		var created = await paymentService.TryCreateAsync(
-			userId,
-			request.Amount,
-			request.Currency,
-			request.ExpectedPayerIban,
-			callbackUrl,
-			request.PayoutAccountId,
-			request.PayerName,
-			request.Description,
-			request.ToCollection(),
-			cancellationToken
-		);
-
-		return created.IsValid
-			? TypedResults.Created(
-				$"/payments/{created.Value!.Id}",
-				PaymentResponse.FromDomain(created.Value)
-			)
-			: ApiProblem.Invalid(created.Problem);
-	}
-
 	private static async Task<IResult> GetAsync(
 		Guid id,
 		ClaimsPrincipal principal,

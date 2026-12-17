@@ -773,7 +773,7 @@ through a provider that already verified the address skips it.
 | `POST /auth/app/exchange` | The phone app collects its external sign-in |
 | `POST /api-keys` · `GET /api-keys` · `POST /api-keys/{id}/revoke` | API keys |
 | `GET /webhooks/secret` · `POST /webhooks/secret/rotate` | Callback signing key |
-| `POST /payments` · `GET /payments` · `/payments/{id}` | Payments, newest first (accepts `description`, `callbackUrl`; [paged](#paging)) |
+| `POST /payments` · `GET /payments` · `/payments/{id}` | Payments, newest first (accepts `description`, `callbackUrl`, `reference`, `metadata` and an [`Idempotency-Key`](#idempotency); [paged](#paging)) |
 | `POST /payments/{id}/confirm-paid` · `/dismiss-review` | Manual review |
 | `POST /connected-mailboxes` · `GET` · `/{id}` · `DELETE /{id}` | Mailboxes, and their ingest addresses; removing a forwarding one takes its banks and inbox (409 for a direct one: disconnect it) |
 | `GET /connected-mailboxes/{id}/filter` | Optional ready-made rule for every bank on the mailbox (409 with no bank yet) |
@@ -839,6 +839,21 @@ skipped or repeated; one the API never issued is a `400`. `?offset=` remains on
 `/payments` and `/schedules` for clients that page by position, and gives way
 to a cursor.
 
+### Idempotency
+
+Send an `Idempotency-Key` header with `POST /payments` (any string up to 255
+characters, unique per request you mean to make — an order id works) and a
+retry can never create a second payment: the same key with the same body
+returns the first payment, `200` with `Idempotent-Replayed: true`; the same
+key with a different body is refused, `409 idempotency_key_reused`, because
+answering it with the old payment would hide the bug that sent it. Keys
+belong to the account and do not expire.
+
+`reference` (up to 100 characters) and `metadata` (up to 20 string pairs;
+keys 1–40 letters, digits, `_`, `-`, `.`; values up to 500 characters) are
+yours: stored as sent, returned on every read, never shown to the payer and
+never used to match a transfer.
+
 ### Postman
 
 [`postman/StoCash.postman_collection.json`](postman/) is a runnable end-to-end
@@ -854,7 +869,7 @@ npx newman run postman/StoCash.postman_collection.json \
   --env-var baseUrl=http://localhost:5145
 ```
 
-199 requests, 318 assertions. Run the API for it with:
+202 requests, 324 assertions. Run the API for it with:
 
 ```bash
 ASPNETCORE_ENVIRONMENT=Development Deployment__Mode=Cloud \

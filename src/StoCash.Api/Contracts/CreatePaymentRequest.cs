@@ -37,6 +37,16 @@ namespace StoCash.Api.Contracts;
 /// Email the payer the request, a reminder and overdue notices. Needs a
 /// PayerEmail; ignored without one.
 /// </param>
+/// <param name="Reference">
+/// Optional, up to 100 characters: your own id for what is being paid (an
+/// order, a form response). Echoed in every response and webhook; never used
+/// to match a transfer.
+/// </param>
+/// <param name="Metadata">
+/// Optional: up to 20 string pairs of your own, echoed in every response and
+/// webhook. Keys 1–40 letters, digits, '_', '-' or '.'; values up to 500
+/// characters.
+/// </param>
 public sealed record CreatePaymentRequest(
 	decimal Amount,
 	string Currency,
@@ -47,12 +57,23 @@ public sealed record CreatePaymentRequest(
 	string? Description = null,
 	DateOnly? DueDate = null,
 	string? PayerEmail = null,
-	bool Reminders = true
+	bool Reminders = true,
+	string? Reference = null,
+	Dictionary<string, string>? Metadata = null
 )
 {
-	/// <summary>Null when the request asks for no collection at all.</summary>
+	/// <summary>Null when the request asks for no collection and carries no labels.</summary>
 	public PaymentCollection? ToCollection() =>
-		DueDate is null && string.IsNullOrWhiteSpace(PayerEmail)
+		DueDate is null
+		&& string.IsNullOrWhiteSpace(PayerEmail)
+		&& string.IsNullOrWhiteSpace(Reference)
+		&& Metadata is not { Count: > 0 }
 			? null
-			: new PaymentCollection(DueDate, PayerEmail, Reminders);
+			: new PaymentCollection(
+				DueDate,
+				PayerEmail,
+				Reminders,
+				Reference: Reference,
+				Metadata: Metadata
+			);
 }

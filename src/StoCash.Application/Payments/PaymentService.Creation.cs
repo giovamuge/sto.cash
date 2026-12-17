@@ -18,6 +18,7 @@ public sealed partial class PaymentService
 		string? payerName = null,
 		string? description = null,
 		PaymentCollection? collection = null,
+		PaymentIdempotency? idempotency = null,
 		CancellationToken cancellationToken = default
 	) =>
 		Validated.RunAsync(() =>
@@ -31,6 +32,7 @@ public sealed partial class PaymentService
 				payerName,
 				description,
 				collection,
+				idempotency,
 				cancellationToken
 			)
 		);
@@ -45,6 +47,7 @@ public sealed partial class PaymentService
 		string? payerName = null,
 		string? description = null,
 		PaymentCollection? collection = null,
+		PaymentIdempotency? idempotency = null,
 		CancellationToken cancellationToken = default
 	)
 	{
@@ -60,8 +63,15 @@ public sealed partial class PaymentService
 			collection,
 			cancellationToken
 		);
-		await dbContext.SaveChangesAsync(cancellationToken);
-		return payment;
+
+		if (idempotency is null)
+		{
+			await dbContext.SaveChangesAsync(cancellationToken);
+			return payment;
+		}
+
+		payment.RecordIdempotency(idempotency.Key, idempotency.Fingerprint);
+		return await SaveIdempotentAsync(payment, idempotency.Key, cancellationToken);
 	}
 
 	/// <summary>

@@ -1416,6 +1416,175 @@
 					}
 				},
 				{
+					"name": "Create Payment with an Idempotency-Key, reference and metadata",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test('Reference and metadata come back as sent', function () {",
+									"    const payment = pm.response.json();",
+									"    pm.expect(payment.reference).to.eql('ORD-' + pm.collectionVariables.get('idempotency_key'));",
+									"    pm.expect(payment.metadata.shop).to.eql('postman');",
+									"    pm.collectionVariables.set('idempotent_payment_id', payment.id);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.collectionVariables.set('idempotency_key', 'k' + Date.now());"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Idempotency-Key",
+								"value": "{{idempotency_key}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 15,\n  \"currency\": \"EUR\",\n  \"reference\": \"ORD-{{idempotency_key}}\",\n  \"metadata\": { \"orderId\": \"{{idempotency_key}}\", \"shop\": \"postman\" }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/payments/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								""
+							]
+						}
+					}
+				},
+				{
+					"name": "Create Payment - same key, same request: the first payment back",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Replayed, not created again', function () {",
+									"    pm.expect(pm.response.headers.get('Idempotent-Replayed')).to.eql('true');",
+									"    pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('idempotent_payment_id'));",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Idempotency-Key",
+								"value": "{{idempotency_key}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 15,\n  \"currency\": \"EUR\",\n  \"reference\": \"ORD-{{idempotency_key}}\",\n  \"metadata\": { \"orderId\": \"{{idempotency_key}}\", \"shop\": \"postman\" }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/payments/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								""
+							]
+						}
+					}
+				},
+				{
+					"name": "Create Payment - same key, another request (409)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 409', function () {",
+									"    pm.response.to.have.status(409);",
+									"});",
+									"",
+									"pm.test('Says the key was reused', function () {",
+									"    pm.expect(pm.response.json().code).to.eql('idempotency_key_reused');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Idempotency-Key",
+								"value": "{{idempotency_key}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 16,\n  \"currency\": \"EUR\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/payments/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								""
+							]
+						}
+					}
+				},
+				{
 					"name": "Get Payment (Pending)",
 					"event": [
 						{
