@@ -1,3 +1,4 @@
+using StoCash.Mobile.Client;
 using StoCash.Mobile.Client.Contracts;
 using StoCash.Mobile.Services;
 using StoCash.Mobile.Ui;
@@ -110,6 +111,10 @@ internal sealed partial class AccountScreen
 			);
 			outcome = await bankConsent.RequestAsync(new Uri(start.Url));
 		}
+		catch (ApiException failure) when (failure.IsPlanLimit)
+		{
+			outcome = "planLimit";
+		}
 		catch (Exception)
 		{
 			outcome = "rejected";
@@ -119,7 +124,11 @@ internal sealed partial class AccountScreen
 		{
 			await DisplayAlertAsync(
 				Strings.Web("account.bankFeed.title"),
-				Strings.Web($"account.bankFeed.outcome.{outcome}"),
+				Strings.Web(
+					outcome == "planLimit"
+						? "common.planLimit"
+						: $"account.bankFeed.outcome.{outcome}"
+				),
 				"OK"
 			);
 		}
