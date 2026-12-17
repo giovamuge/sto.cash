@@ -306,7 +306,7 @@
 			"payments": "Requests this month",
 			"mailboxes": "Connected mailboxes",
 			"used": "{used} of {limit}",
-			"usedUnlimited": "{used}, no limit",
+			"usedUnlimited": "{used} · no limit",
 			"bankFeed": "Bank account feed",
 			"included": "Included",
 			"proOnly": "Pro only",

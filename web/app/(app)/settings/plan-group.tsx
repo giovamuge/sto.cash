@@ -33,11 +33,13 @@ export async function PlanGroup() {
 				</span>
 				{pro && plan.proUntil ? (
 					<StatusLabel tone="paid">
-						{t("until")}{" "}
-						<DateTime
-							value={plan.proUntil}
-							style="medium"
-						/>
+						<span>
+							{t("until")}{" "}
+							<DateTime
+								value={plan.proUntil}
+								style="medium"
+							/>
+						</span>
 					</StatusLabel>
 				) : null}
 			</FormRow>
@@ -79,9 +81,11 @@ export async function PlanGroup() {
 				>
 					<a
 						href={plan.upgradeUrl}
+						target="_blank"
+						rel="noopener noreferrer"
 						className={textActionClasses}
 					>
-						{pro ? t("renew") : t("upgrade")}
+						{pro ? t("renew") : t("upgrade")} ↗
 					</a>
 				</FormRow>
 			) : (

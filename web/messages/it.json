@@ -306,7 +306,7 @@
 			"payments": "Richieste questo mese",
 			"mailboxes": "Caselle collegate",
 			"used": "{used} su {limit}",
-			"usedUnlimited": "{used}, senza limite",
+			"usedUnlimited": "{used} · nessun limite",
 			"bankFeed": "Movimenti del conto",
 			"included": "Inclusi",
 			"proOnly": "Solo con Pro",

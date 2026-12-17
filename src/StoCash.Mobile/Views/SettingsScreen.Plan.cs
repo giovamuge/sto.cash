@@ -27,7 +27,7 @@ internal sealed partial class SettingsScreen
 			Rows.Row(
 				Strings.Web(pro ? "settings.plan.pro" : "settings.plan.free"),
 				$"{Strings.Web("settings.plan.payments")}: {payments}",
-				leading: Rows.Icon("★", Theme.Role.Accent),
+				leading: Rows.Icon("€", Theme.Role.Accent),
 				trailing: current.ProUntil is { } until && pro
 					? Typography.Body(
 						$"{Strings.Web("settings.plan.until")} {until.LocalDateTime:d}",
