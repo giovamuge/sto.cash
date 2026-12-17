@@ -808,7 +808,10 @@
 			"failed": "Non è stato possibile salvare la foto. Riprova."
 		},
 		"profileTitle": "Profilo",
-		"state": "Stato"
+		"state": "Stato",
+		"codesTitle": "Codici di pagamento",
+		"codesOpen": "Gestisci i codici",
+		"codesHint": "Un prezzo per ogni tipo di ordine, con un link da mettere in un modulo, una pagina o un QR."
 	},
 	"recurring": {
 		"title": "Ricorrenti",
@@ -1071,5 +1074,78 @@
 		"step2Title": "2 · Filtro",
 		"step2": "Quali email inoltrare: solo quelle di accredito. Si imposta per ogni conto.",
 		"toAccounts": "Vai ai conti"
+	},
+	"codes": {
+		"title": "Codici di pagamento",
+		"back": "Il tuo link",
+		"intro": "Un codice è un prezzo fisso per un tipo di ordine. Chi apre il suo link chiede di pagarlo e riceve la sua pagina con IBAN e causale. Il link può aggiungere solo etichette (chi paga, il tuo riferimento): l'importo lo decidi solo tu, qui.",
+		"needsLinkTitle": "Prima crea il tuo link",
+		"needsLink": "L'indirizzo di ogni codice comincia con il nome del tuo link.",
+		"needsLinkAction": "Crea il link",
+		"listTitle": "I tuoi codici",
+		"empty": "Nessun codice. Creane uno qui sotto.",
+		"newTitle": "Nuovo codice",
+		"issued": "{count, plural, one {# pagamento creato} other {# pagamenti creati}}",
+		"linkTitle": "Il link",
+		"settingsTitle": "Impostazioni",
+		"prefillHint": "Puoi precompilarlo da un modulo o da un'altra app: ref è il tuo riferimento (lo stesso ref restituisce lo stesso pagamento), name ed email chi paga, qty la quantità.",
+		"code": "Codice",
+		"codeHint": "Da 3 a 20 lettere o numeri, es. CORSO25.",
+		"titleField": "Titolo",
+		"titleHint": "Cosa sta pagando chi apre il link.",
+		"amount": "Importo",
+		"currency": "Valuta",
+		"account": "Conto di accredito",
+		"defaultAccount": "Il conto predefinito",
+		"maxQuantity": "Quantità massima",
+		"maxQuantityHint": "Quante unità può chiedere chi paga, in una volta.",
+		"validUntil": "Valido fino al",
+		"maxPayments": "Pagamenti massimi",
+		"maxPaymentsHint": "Dopo questo numero il link non crea altri pagamenti.",
+		"state": "Stato",
+		"active": "Attivo",
+		"inactive": "Disattivato",
+		"save": "Salva",
+		"create": "Crea il codice",
+		"saved": "Salvato.",
+		"availability": {
+			"Available": "Attivo",
+			"Inactive": "Disattivato",
+			"Expired": "Scaduto",
+			"SoldOut": "Esaurito"
+		},
+		"errors": {
+			"code": "Il codice deve avere da 3 a 20 lettere o numeri.",
+			"title": "Il titolo è obbligatorio (al massimo 140 caratteri).",
+			"amount": "Inserisci un importo maggiore di zero.",
+			"currency": "La valuta è un codice di 3 lettere, es. EUR.",
+			"maxQuantity": "La quantità massima va da 1 a 99.",
+			"validUntil": "Scegli una data valida.",
+			"maxPayments": "I pagamenti massimi devono essere almeno 1.",
+			"taken": "Hai già un codice con questo nome, o i dati non sono validi."
+		}
+	},
+	"codePage": {
+		"paying": "Stai pagando {name}",
+		"each": "{amount} ciascuno",
+		"formTitle": "Chi paga",
+		"quantity": "Quantità",
+		"name": "Nome e cognome",
+		"email": "Email",
+		"optional": "facoltativo",
+		"emailHint": "Solo per chi riceve il pagamento: sto.cash non ti scriverà.",
+		"submit": "Ottieni le coordinate per pagare",
+		"footer": "sto.cash riconosce il pagamento dalla notifica della banca di {name}: non tocca il tuo conto e non vede i tuoi dati.",
+		"closed": {
+			"Inactive": "Questo link non accetta più pagamenti.",
+			"Expired": "Questo link è scaduto.",
+			"SoldOut": "Posti esauriti: questo link non accetta altri pagamenti."
+		},
+		"errors": {
+			"invalid": "Controlla i dati: l'email o la quantità non sono validi.",
+			"closed": "Questo link non accetta più pagamenti.",
+			"busy": "Troppe richieste in sospeso su questo link: riprova più tardi.",
+			"unavailable": "Servizio non raggiungibile, riprova tra poco."
+		}
 	}
 }
