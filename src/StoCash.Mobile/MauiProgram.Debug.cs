@@ -86,6 +86,18 @@ public static partial class MauiProgram
 					account.AccountId = Guid.Parse(parts[1]);
 					await Nav.PushAsync(top, Chrome.Detail(account));
 					break;
+				case "codes":
+					await Nav.PushAsync(
+						top,
+						Chrome.Detail(services.GetRequiredService<CodesScreen>())
+					);
+					break;
+				case "code":
+					var codes = services.GetRequiredService<ViewModels.CodesViewModel>();
+					await codes.LoadAsync();
+					codes.Edit(codes.Codes.FirstOrDefault(code => code.Code == parts[1]));
+					await services.GetRequiredService<CodeEditPage>().ShowAsync(top);
+					break;
 				case "link-edit":
 					await services.GetRequiredService<ProfileEditPage>().ShowAsync(top);
 					break;
