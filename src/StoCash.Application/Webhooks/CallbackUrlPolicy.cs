@@ -32,9 +32,8 @@ public sealed class CallbackUrlPolicy(IOptions<DeploymentOptions> deploymentOpti
 	/// after resolution is what catches a public hostname pointed at a private
 	/// address; a name that fails to resolve is refused rather than attempted.
 	///
-	/// This does not close the DNS-rebinding window between this check and the
-	/// connection itself — only an egress firewall does that — but it removes
-	/// the straightforward attack.
+	/// The connection is checked again when it is opened, by
+	/// <see cref="ConnectAsync"/>.
 	/// </summary>
 	public async Task<bool> IsAllowedAsync(
 		string url,
@@ -53,13 +52,13 @@ public sealed class CallbackUrlPolicy(IOptions<DeploymentOptions> deploymentOpti
 
 		if (IPAddress.TryParse(uri.Host, out var literal))
 		{
-			return IsPublic(literal);
+			return PublicAddress.Contains(literal);
 		}
 
 		try
 		{
 			var addresses = await Dns.GetHostAddressesAsync(uri.Host, cancellationToken);
-			return addresses.Length > 0 && Array.TrueForAll(addresses, IsPublic);
+			return addresses.Length > 0 && Array.TrueForAll(addresses, PublicAddress.Contains);
 		}
 		catch (SocketException)
 		{
@@ -67,38 +66,37 @@ public sealed class CallbackUrlPolicy(IOptions<DeploymentOptions> deploymentOpti
 		}
 	}
 
-	private static bool IsPublic(IPAddress address)
+	/// <summary>
+	/// Opens the connection a delivery is sent on, to an address checked here
+	/// and not looked up again. <see cref="IsAllowedAsync"/> alone would leave
+	/// a gap: a name can answer with a public address when it is asked and a
+	/// private one a moment later, when the request is made.
+	/// </summary>
+	public async ValueTask<Stream> ConnectAsync(
+		SocketsHttpConnectionContext context,
+		CancellationToken cancellationToken
+	)
 	{
-		if (address.IsIPv4MappedToIPv6)
+		var addresses = await Dns.GetHostAddressesAsync(
+			context.DnsEndPoint.Host,
+			cancellationToken
+		);
+
+		if (RestrictsPrivateDestinations && !Array.TrueForAll(addresses, PublicAddress.Contains))
 		{
-			address = address.MapToIPv4();
+			throw new HttpRequestException("The destination is not a public address.");
 		}
 
-		if (
-			IPAddress.IsLoopback(address)
-			|| address.Equals(IPAddress.Any)
-			|| address.Equals(IPAddress.IPv6Any)
-		)
+		var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+		try
 		{
-			return false;
+			await socket.ConnectAsync(addresses, context.DnsEndPoint.Port, cancellationToken);
+			return new NetworkStream(socket, ownsSocket: true);
 		}
-
-		if (address.AddressFamily == AddressFamily.InterNetworkV6)
+		catch
 		{
-			// Link-local (fe80::/10) and unique-local (fc00::/7).
-			return !address.IsIPv6LinkLocal && !address.IsIPv6UniqueLocal;
+			socket.Dispose();
+			throw;
 		}
-
-		var octets = address.GetAddressBytes();
-
-		return octets[0] switch
-		{
-			10 => false, // 10.0.0.0/8
-			127 => false, // loopback
-			169 when octets[1] == 254 => false, // 169.254.0.0/16 — cloud metadata
-			172 when octets[1] >= 16 && octets[1] <= 31 => false, // 172.16.0.0/12
-			192 when octets[1] == 168 => false, // 192.168.0.0/16
-			_ => true,
-		};
 	}
 }
