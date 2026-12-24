@@ -27,7 +27,7 @@ export class StoCashApi implements ICredentialType {
 			typeOptions: { password: true },
 			default: "",
 			description:
-				"A key with the payments scope. A test key (sk_test_) creates test payments nothing settles.",
+				"A key with the payments:write scope. A test key (sk_test_) creates test payments nothing settles.",
 		},
 		{
 			displayName: "Webhook Signing Key",

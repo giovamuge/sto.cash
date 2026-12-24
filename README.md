@@ -970,6 +970,10 @@ connect a (pretend) bank, and let the worker read its ledger. No `.env` is
 read and no real mail is sent. It needs `npx playwright install chromium`
 once, and takes under a minute. `scripts/check.sh --full` includes it.
 
+`integrations/live.sh` does the same for the shop plugins: a real WooCommerce
+and a real pretix, in throwaway containers, each placing two orders and being
+told by the worker that one was paid. The first run downloads their images.
+
 ---
 
 ## Callbacks

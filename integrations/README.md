@@ -2,16 +2,16 @@
 
 Ready-made ways to ask sto.cash for a payment from the tools people already
 use. Each one goes through the public API (`POST /payments` with an API key,
-`payments` scope) and, where it must act on the result, the signed events
+`payments:write` scope) and, where it must act on the result, the signed events
 (README.md, "Callbacks"). None of them is part of the service: they live here
 so they change in step with the API.
 
-|                                     | What it does                                                                                                             | Proof                                                                                         |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| [apps-script](apps-script/Code.gs)  | Google Forms: each response becomes a payment, and sto.cash emails the payer the link                                    | `node --test integrations/apps-script`                                                        |
-| [n8n](n8n/)                         | `sto.cash` node (create, get) and `sto.cash Trigger` (paid, needs review, expired), e.g. for Eventbrite's `order.placed` | `npm test` in `integrations/n8n`                                                              |
-| [woocommerce](woocommerce/stocash/) | Payment gateway: the order waits on hold, and completes when the transfer is seen                                        | not run: needs PHP and WordPress                                                              |
-| [pretix](pretix/)                   | Payment provider: the order payment stays pending, and is confirmed when the transfer is seen                            | signature: `python3 -m unittest discover -s integrations/pretix/tests`; the rest needs pretix |
+|                                     | What it does                                                                                                             | Proof                                                                                                            |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| [apps-script](apps-script/Code.gs)  | Google Forms: each response becomes a payment, and sto.cash emails the payer the link                                    | `node --test integrations/apps-script`                                                                           |
+| [n8n](n8n/)                         | `sto.cash` node (create, get) and `sto.cash Trigger` (paid, needs review, expired), e.g. for Eventbrite's `order.placed` | `npm test` in `integrations/n8n`                                                                                 |
+| [woocommerce](woocommerce/stocash/) | Payment gateway: the order waits on hold, and completes when the transfer is seen                                        | `integrations/live.sh woocommerce`                                                                               |
+| [pretix](pretix/)                   | Payment provider: the order payment stays pending, and is confirmed when the transfer is seen                            | signature: `python3 -m unittest discover -s integrations/pretix/tests`; in pretix: `integrations/live.sh pretix` |
 
 Rules every integration keeps:
 

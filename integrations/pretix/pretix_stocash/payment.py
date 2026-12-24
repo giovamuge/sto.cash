@@ -38,7 +38,7 @@ class StoCashProvider(BasePaymentProvider):
                     "api_key",
                     forms.CharField(
                         label=_("API key"),
-                        help_text=_("A key with the payments scope; a test key (sk_test_) to try it."),
+                        help_text=_("A key with the payments:write scope; a test key (sk_test_) to try it."),
                         widget=forms.PasswordInput(render_value=True),
                     ),
                 ),
