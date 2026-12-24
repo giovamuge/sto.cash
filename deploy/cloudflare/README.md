@@ -78,7 +78,7 @@ stops both when debugging stops. From a terminal: `scripts/tunnel.sh start`,
 `status` (connected, and the API answering through it), `logs`, `stop`.
 
 To test the flow without the tunnel, see "The whole flow without inbound
-mail" in the root README.
+mail" in docs/development.md.
 
 ## Limits
 

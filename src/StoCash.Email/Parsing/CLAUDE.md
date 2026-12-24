@@ -89,7 +89,7 @@ window bounded by the sentence _and_ by its neighbouring candidates, so
 that qualify it. Trailing context is weighted well below leading context.
 
 The cost of training the classifiers and of interpreting a message is in the
-benchmark results (README.md, Performance -> Benchmarks), which are the ones
+benchmark results (docs/performance.md, Benchmarks), which are the ones
 that get re-run. Do not quote figures here: a second copy of a number drifts.
 No model file, no download, no native dependency.
 
