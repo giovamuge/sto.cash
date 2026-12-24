@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Options;
 using StoCash.Api.Hosting;
@@ -26,7 +25,7 @@ namespace StoCash.Api.Endpoints;
 /// refusing it risks the relay bouncing it, and a bounce can get a real
 /// customer's Gmail forwarding switched off.
 /// </summary>
-public static class InboundEmailEndpoints
+public static partial class InboundEmailEndpoints
 {
 	/// <summary>The relay's own limit on an inbound message.</summary>
 	public const long MaxMessageBytes = 25L * 1024 * 1024;
@@ -37,12 +36,6 @@ public static class InboundEmailEndpoints
 
 	/// <summary>The concurrency limit on buffered relay requests (Hosting).</summary>
 	public const string ConcurrencyPolicy = "inbound-relay";
-
-	/// <summary>
-	/// Where the buffer starts. Never the caller's Content-Length: that is a
-	/// claim, and a 25 MB one would be reserved before a byte was checked.
-	/// </summary>
-	private const int InitialBufferBytes = 64 * 1024;
 
 	public static IEndpointRouteBuilder MapInboundEmailEndpoints(this IEndpointRouteBuilder app)
 	{
@@ -126,35 +119,5 @@ public static class InboundEmailEndpoints
 		}
 
 		return TypedResults.Accepted((string?)null);
-	}
-
-	/// <summary>
-	/// Reads the body once, hashing as it goes, so the signature can be
-	/// checked before anything parses it. Pooled read buffer; the message
-	/// itself has to be held whole, since MIME is parsed only once it is known
-	/// to be genuine.
-	/// </summary>
-	private static async Task<BufferedBody> BufferAsync(
-		HttpRequest request,
-		CancellationToken cancellationToken
-	)
-	{
-		using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-		var content = await BoundedBody.ReadAsync(
-			request,
-			MaxMessageBytes,
-			InitialBufferBytes,
-			hash,
-			cancellationToken
-		);
-
-		return content is null
-			? new BufferedBody(null, string.Empty)
-			: new BufferedBody(content, RelaySignature.BodyDigest(hash.GetHashAndReset()));
-	}
-
-	private readonly record struct BufferedBody(MemoryStream? Content, string Digest) : IDisposable
-	{
-		public void Dispose() => Content?.Dispose();
 	}
 }
