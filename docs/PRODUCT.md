@@ -76,7 +76,8 @@ Every settlement records **what proved it**:
 - Email is the fast signal (with SEPA Instant, a transfer lands in seconds);
   the bank feed is the authoritative one. A bank transaction may settle a
   payment that email left in NeedsReview, and confirms one email already
-  settled. It never reverses a Paid payment on its own: a mismatch is flagged
+  settled, rather than paying a second request of the same amount. Money never
+  pays a request created after it arrived. The feed never reverses a Paid payment on its own: a mismatch is flagged
   for the owner.
 - The rules in `CLAUDE.md` still hold: a debit, fee, refund or rejection never
   settles anything, and reconciliation is idempotent per transaction id.

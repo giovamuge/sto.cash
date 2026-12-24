@@ -68,6 +68,12 @@ against the same evidence and the scores are directly comparable; a signal the
 notification does not carry is absent from both sides rather than counted
 against anyone. Weights live in ReconciliationOptions.Weights.
 
+Money cannot pay a request made after it arrived: a candidate must have been
+created before the notification's ReceivedAt, give or take a day, because a
+bank credit carries a date and not a time. A NeedsReview payment is a candidate
+only for a bank credit, which is stronger evidence than the email that left it
+there.
+
 One candidate settles the notification directly. Several: the winner must clear
 both MinimumScore and MinimumMargin over the runner-up, otherwise every
 candidate is flagged NeedsReview rather than guessed. Zero candidates: the
@@ -81,6 +87,19 @@ The counterparty signal compares Payment.PayerName to the name a notification
 carries. It may only break a tie between candidates that already agree on
 amount or IBAN; it can never find, identify or settle a payment on its own, and
 nothing depends on the owner having filled it in.
+
+## The same transfer, told twice
+
+A transfer announced by email is later read again in the bank's ledger. Before
+the fallback, a tokenless bank credit is therefore compared with the payments
+settled in the 7 days before it by anything but the bank
+(ReconciliationService.SameTransfer). A waiting request wins only by beating
+the likeliest settled one by MinimumMargin. Otherwise the credit confirms the
+payment email settled, whose evidence becomes Bank; if the owner had settled it
+by hand and requests are waiting, those go to NeedsReview.
+
+Known limit: the reverse order. An email without a token that arrives after
+the bank settled its transfer can still settle another request of that amount.
 
 ## The interpretation gate
 

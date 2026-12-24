@@ -15,17 +15,30 @@ public sealed partial class BankSyncRunner
 		CancellationToken cancellationToken
 	)
 	{
+		// A renewed consent is a new connection to the same account, and its
+		// first read goes back over days the old one already offered.
+		var sameAccount = await dbContext
+			.BankConnections.Where(other =>
+				other.OwnerUserId == connection.OwnerUserId
+				&& (
+					other.AccountUid == connection.AccountUid
+					|| (other.Iban != null && other.Iban == connection.Iban)
+				)
+			)
+			.Select(other => other.Id)
+			.ToListAsync(cancellationToken);
+
 		// Days before this read's start are never read again: their digests go.
 		await dbContext
 			.BankCreditsSeen.Where(seen =>
-				seen.BankConnectionId == connection.Id && seen.BookingDate < from
+				sameAccount.Contains(seen.BankConnectionId) && seen.BookingDate < from
 			)
 			.ExecuteDeleteAsync(cancellationToken);
 
 		var known = (
 			await dbContext
 				.BankCreditsSeen.AsNoTracking()
-				.Where(seen => seen.BankConnectionId == connection.Id)
+				.Where(seen => sameAccount.Contains(seen.BankConnectionId))
 				.Select(seen => seen.Fingerprint)
 				.ToListAsync(cancellationToken)
 		).ToHashSet(StringComparer.Ordinal);
@@ -34,12 +47,18 @@ public sealed partial class BankSyncRunner
 		var settled = 0;
 		foreach (var (credit, fingerprint) in BankCreditFingerprint.Of(credits))
 		{
-			if (!known.Add(fingerprint))
+			// A day this read did not ask for has no digest to be known by.
+			if (credit.BookingDate < from || !known.Add(fingerprint))
 			{
 				continue;
 			}
 
 			offered++;
+			// Before reconciling, so it is saved with the payment it settles: a
+			// run stopped here never offers the same credit to another payment.
+			dbContext.BankCreditsSeen.Add(
+				BankCreditSeen.Record(connection.Id, fingerprint, credit.BookingDate)
+			);
 			var result = await reconciliation.ReconcileAsync(
 				BankSignal.From(credit, connection),
 				connection.OwnerUserId,
@@ -49,10 +68,6 @@ public sealed partial class BankSyncRunner
 			{
 				settled++;
 			}
-
-			dbContext.BankCreditsSeen.Add(
-				BankCreditSeen.Record(connection.Id, fingerprint, credit.BookingDate)
-			);
 		}
 
 		return (offered, settled);

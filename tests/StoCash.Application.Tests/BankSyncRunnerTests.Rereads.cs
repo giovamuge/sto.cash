@@ -68,4 +68,31 @@ public sealed partial class BankSyncRunnerTests
 		await using var context = _fixture.OtherContext();
 		Assert.Empty(context.BankCreditsSeen);
 	}
+
+	/// <summary>The renewed account is a new connection; what the old one read still counts.</summary>
+	[Fact]
+	public async Task A_credit_read_under_the_old_consent_is_not_offered_under_the_new_one()
+	{
+		var owner = await _fixture.AddOwnerAsync();
+		var old = await ConnectAsync(owner);
+		Reads(Credit("quota"));
+		await Runner().RunOnceAsync();
+		old = _fixture.Context.BankConnections.Single(candidate => candidate.Id == old.Id);
+		old.Disconnect(_fixture.Time.GetUtcNow(), BankDisconnectReason.ConsentExpired);
+		await ConnectAsync(owner, "uid-2");
+		_feed.Reads["uid-2"] = _feed.Reads["uid-1"];
+
+		Assert.Equal(0, (await Runner().RunOnceAsync()).Credits);
+	}
+
+	/// <summary>Its digest would go at once, and it would be offered on every read.</summary>
+	[Fact]
+	public async Task A_credit_booked_before_the_day_asked_for_is_left_out()
+	{
+		await ConnectAsync(await _fixture.AddOwnerAsync());
+		var credit = Credit("quota");
+		Reads(credit with { BookingDate = credit.BookingDate.AddDays(-6) });
+
+		Assert.Equal(0, (await Runner().RunOnceAsync()).Credits);
+	}
 }
