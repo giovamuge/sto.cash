@@ -245,6 +245,7 @@ An unknown address exits with code 5. Nothing renews or expires by a job:
 an account whose date has passed is simply on Free again, and keeps what it
 already has. Self-hosted deployments have no plans and no limits.
 
+## Backups
 
 `stocash-backup.timer` runs `stocash-worker backup` every night at 03:15. The
 job copies the database with SQLite's `VACUUM INTO` — a consistent snapshot,

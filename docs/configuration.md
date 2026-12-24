@@ -27,7 +27,7 @@ Nested keys use a double underscore: `Email:Imap:Password` →
 | `Payments__Expiration` | `30.00:00:00` | How long a request with no due date stays payable and matchable. |
 | `Payments__FallbackMatchWindow` | `30.00:00:00` | How far back a payment stays a tokenless candidate. A payment with a due date stays one until it expires. |
 | `Payments__OverdueGrace` | `30.00:00:00` | How long past its due date a request stays payable. |
-| `Security__EncryptionKey` | — | **Secret.** Base64 of 32 random bytes (`openssl rand -base64 32`). Encrypts the Gmail grants of directly connected inboxes; unset disables direct connection. |
+| `Security__EncryptionKey` | — | **Secret.** Base64 of 32 random bytes (`openssl rand -base64 32`). Encrypts the Gmail grants of directly connected inboxes and the sessions of connected bank accounts; unset disables both. |
 | `Collections__RemindDaysBefore` | `2` | Days before the due date the reminder goes. |
 | `Collections__OverdueEveryDays` | `3` | Days between overdue notices. |
 | `Collections__MaxOverdue` | `3` | Overdue notices before the owner is told instead. |
@@ -187,14 +187,47 @@ their access expires every 7 days.
 Reading an account's incoming transfers is the strongest evidence sto.cash has
 (`evidence: "Bank"` on the payment): account information only, through
 [Enable Banking](https://enablebanking.com), read-only — nothing can move
-money. Register an application in Enable Banking's control panel, upload the
-public half of an RSA key, and register `{OAuth__RedirectBaseUrl}/banks/callback`
-as its redirect URL. In restricted mode it reads the accounts you link to it
-yourself, which is what a self-hosted instance needs. `Security__EncryptionKey`
-is required too: the session that reads an account is kept only encrypted.
+money.
 
-The owner connects an account from the console; `stocash-worker bank-sync`
-reads each one at most every `MinSyncInterval`, offers every booked credit to
+**Setting it up**
+
+1. In Enable Banking's [control panel](https://enablebanking.com/docs/api/control-panel/),
+   register an application for the Production environment. Keep its private key
+   file: it signs every request.
+2. Give it `{OAuth__RedirectBaseUrl}/banks/callback` as redirect URL, exactly,
+   on the address you open the console at.
+3. Activate it with
+   [your own accounts](https://enablebanking.com/docs/api/linked-accounts/).
+   It then reads only the accounts you linked, which is what a self-hosted
+   instance needs; other people's accounts need a contract with Enable Banking.
+4. Set these for the API (`.env`) **and** for the worker (the same `.env` when
+   you run it by hand, `/etc/stocash/worker.env` on a server):
+
+   ```ini
+   OAuth__RedirectBaseUrl=https://stocash.example
+   Security__EncryptionKey=
+   EnableBanking__ApplicationId=
+   EnableBanking__PrivateKey=
+   ```
+
+   `Security__EncryptionKey` is `openssl rand -base64 32`, the same value in
+   both: the session that reads an account is kept only encrypted, and without
+   the key the feed stays off. An env file holds one line per variable, so write
+   the private key on one line:
+
+   ```bash
+   awk 'NF {printf "%s\\n", $0}' private.pem
+   ```
+
+5. Restart the API, connect the account from the console, then read it:
+
+   ```bash
+   docker run --rm --env-file .env -v stocash-data:/data stocash-worker bank-sync
+   ```
+
+   On a server the `stocash-bank-sync` timer does this.
+
+`stocash-worker bank-sync` reads each account at most every `MinSyncInterval`, offers every booked credit to
 the same reconciliation as an email, and keeps nothing else of the account's
 history. A consent that ends (its date, or revoked at the bank) disconnects the
 account instead of being retried; the owner reconnects it.
