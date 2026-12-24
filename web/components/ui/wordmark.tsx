@@ -1,39 +1,19 @@
 import { cn } from "@/lib/cn"
 
 /**
- * The coin: honey outside, tangerine inside, a stroked "c" in the middle. The
- * same mark the app icon uses, drawn inline so it takes its colours from the
- * palette. Sized by the caller (`h-8 w-8`); decorative.
+ * The coin: the same image as the favicon and the app icon, from one source
+ * (docs/brand/coin.png). Sized by the caller (`h-8 w-8`); decorative.
  */
 export function LogoMark({ className }: { className?: string }) {
 	return (
-		<svg
-			viewBox="0 0 48 48"
-			aria-hidden="true"
+		// eslint-disable-next-line @next/next/no-img-element -- a 128 px static file, already its own size
+		<img
+			src="/brand/coin.png"
+			alt=""
+			width={128}
+			height={128}
 			className={cn("shrink-0", className)}
-		>
-			<circle
-				cx="24"
-				cy="24"
-				r="20.5"
-				strokeWidth="3"
-				className="fill-honey stroke-ink"
-			/>
-			<circle
-				cx="24"
-				cy="24"
-				r="13.5"
-				strokeWidth="3"
-				className="fill-tangerine stroke-ink"
-			/>
-			<path
-				d="M29.5 18.6 A7 7 0 1 0 29.5 29.4 M17 22 H26 M17 26 H26"
-				fill="none"
-				strokeWidth="3"
-				strokeLinecap="round"
-				className="stroke-ink"
-			/>
-		</svg>
+		/>
 	)
 }
 

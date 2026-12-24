@@ -1,0 +1,38 @@
+name: Something does not work
+description: A payment not detected, an error, a screen that looks wrong.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Issues are public. Replace real names, IBANs, amounts, email addresses
+        and references with invented ones, and never paste a key or password.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to see it again
+      placeholder: "1. …"
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options: [Web console, Payment page, Phone app, API, Email detection, Bank feed, Installation]
+    validations:
+      required: true
+  - type: input
+    id: bank
+    attributes:
+      label: Bank, if a transfer was not detected
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs, with personal data removed
+      render: text

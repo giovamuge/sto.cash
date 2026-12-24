@@ -62,7 +62,7 @@ One coin everywhere, from one source: `docs/brand/coin.png` (512 px,
 transparent). The app icon is it on the page colour (MauiIcon,
 Resources/AppIcon — opaque for iOS, inside Android's adaptive safe zone),
 `brand_coin.png` beside the name on sign-in; the console has it as favicon,
-home-screen icon and in `Wordmark`; the Wallet pass as icon and logo.
+home-screen icon and in `LogoMark`; the Wallet pass as icon and logo.
 
 Info.plist edits reach the build because the csproj lists the file as an
 input of the SDK's `_CompileAppManifest`; without that, an edit alone left

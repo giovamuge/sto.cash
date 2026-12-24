@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/brand/cover.png" alt="sto.cash: get paid by bank transfer, know when it lands. Beside it, a payment request open on a phone." width="100%">
+  <img src="docs/brand/cover.png" alt="sto.cash: get paid by bank transfer, know when it lands." width="100%">
 </p>
 
 # sto.cash
@@ -98,6 +98,13 @@ start: it reads what arrives after it. To repeat it every few minutes, and to
 put the service online with HTTPS and backups, follow the
 [deployment guide](deploy/README.md).
 
+### Optional: read the bank account itself
+
+Instead of relying on emails, sto.cash can read an account's incoming transfers
+through [Enable Banking](https://enablebanking.com), with a read-only consent
+you give at your own bank. It is off until you add an application id and its
+key: follow [Bank feed](docs/configuration.md#bank-feed).
+
 ## Privacy
 
 - Your mailbox is only read: nothing is marked, moved or deleted.
@@ -116,9 +123,11 @@ More in [how it works](docs/how-it-works.md#privacy-model).
 | [Deployment](deploy/README.md) | A server, the scheduled jobs, backups |
 | [Development](docs/development.md) | Running from source, tests, conventions |
 | [Performance](docs/performance.md) | Cost and benchmarks |
+| [Before v0.1.0](docs/first-release.md) | What is left to try with real accounts |
 | [Product](docs/PRODUCT.md) | Where it is going, and why |
 
-Found a vulnerability? See [SECURITY.md](SECURITY.md).
+Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Found a vulnerability?
+See [SECURITY.md](SECURITY.md).
 
 ## License
 
