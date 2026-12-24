@@ -16,10 +16,10 @@ internal static class SampleNotifications
 	public const string Short = "Hai ricevuto un bonifico di 42,50 EUR da Mario Rossi.";
 
 	public const string Realistic = """
-		Gentile Giovanni Mugelli,
+		Gentile Giulia Bianchi,
 
 		La informiamo che abbiamo provveduto ad accreditare sul conto corrente
-		n. ***436 il seguente bonifico istantaneo in ingresso:
+		n. ***123 il seguente bonifico istantaneo in ingresso:
 
 		**********************************************************
 		Ordinante: Mario Rossi
@@ -59,7 +59,7 @@ internal static class SampleNotifications
 	/// <summary>The text layer of a contabile, where many banks put the causale.</summary>
 	public const string AttachmentText = """
 		CONTABILE DI BONIFICO
-		Beneficiario: Giovanni Mugelli
+		Beneficiario: Giulia Bianchi
 		Ordinante: Mario Rossi
 		IBAN ordinante: IT60X0542811101000000123456
 		Importo: 42,50 EUR

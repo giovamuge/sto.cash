@@ -62,19 +62,19 @@ public class DeterministicEmailParserAmountTests
 	}
 
 	[Fact]
-	public void Parse_ExtractsAmountFromRealFinecoNotification_WithNoCausaleOrToken()
+	public void Parse_ExtractsAmountFromFinecoNotification_WithNoCausaleOrToken()
 	{
 		var message = new EmailMessage(
 			"service@finecobank.com",
 			"Fineco: bonifico istantaneo in ingresso",
 			"""
-			Gentile Giovanni Mugelli,
+			Gentile Giulia Bianchi,
 
 			La informiamo che abbiamo provveduto ad accreditare
-			sul conto corrente n. ***436 il seguente bonifico istantaneo in ingresso:
+			sul conto corrente n. ***123 il seguente bonifico istantaneo in ingresso:
 
 			**********************************************************
-			Ordinante: Giovanni Mugelli
+			Ordinante: Mario Rossi
 			Importo: 1.50 EUR
 			**********************************************************
 

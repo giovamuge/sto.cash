@@ -13,7 +13,7 @@ public class SignInTests
 {
 	private const string Body = """
 		{
-		  "token": "st_PZWQT6CTH5GAV34K6RQ5RK65ZB",
+		  "token": "st_TESTONLYNOTAREALSESSION",
 		  "user": {
 		    "id": "09ec07bc-0575-4e84-b0bd-f2a29e12ca09",
 		    "email": "demo@sto.cash",
@@ -32,7 +32,7 @@ public class SignInTests
 
 		var result = await StubHttp.Client(handler).SignInAsync("demo@sto.cash", "demo12345678");
 
-		Assert.Equal("st_PZWQT6CTH5GAV34K6RQ5RK65ZB", result.Token);
+		Assert.Equal("st_TESTONLYNOTAREALSESSION", result.Token);
 		Assert.Equal("demo@sto.cash", result.User.Email);
 		Assert.False(result.User.EmailVerified);
 	}

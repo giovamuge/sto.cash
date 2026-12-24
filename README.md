@@ -966,8 +966,10 @@ scripts/live.sh
 Starts the API on a throwaway database, runs the collection above against it,
 then drives a browser through a production build of the console: sign up, add
 an account, request money, see the payer page turn paid on the bank's email,
-connect a (pretend) bank, and let the worker read its ledger. No `.env` is
-read and no real mail is sent. It needs `npx playwright install chromium`
+connect a (pretend) bank, and let the worker read its ledger. Two more
+journeys cover a public code with a reversal and a doubtful transfer, and a
+recurring request with the emails about it. No `.env` is read; what the worker
+would mail goes to a pretend mail server. It needs `npx playwright install chromium`
 once, and takes under a minute. `scripts/check.sh --full` includes it.
 
 `integrations/live.sh` does the same for the shop plugins: a real WooCommerce

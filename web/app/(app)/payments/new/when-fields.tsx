@@ -6,12 +6,7 @@ import { useTranslations } from "next-intl"
 import { SegmentedRadios } from "@/app/(app)/payments/new/segmented-radios"
 import { Field, Input } from "@/components/ui/field"
 
-export const REPEATS = [
-	"once",
-	"Weekly",
-	"Monthly",
-	"Yearly",
-] as const
+const REPEATS = ["once", "Weekly", "Monthly", "Yearly"] as const
 export type Repeat = (typeof REPEATS)[number]
 
 /** Today in the browser's own calendar, as the date input expects it. */

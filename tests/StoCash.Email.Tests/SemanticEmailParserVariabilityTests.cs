@@ -73,10 +73,10 @@ public class SemanticEmailParserVariabilityTests
 	{
 		var notification = SemanticParserFixture.Parse(
 			"""
-			Gentile Giovanni Mugelli,
+			Gentile Giulia Bianchi,
 
 			La informiamo che abbiamo provveduto ad accreditare sul conto corrente
-			n. ***436 il seguente bonifico istantaneo in ingresso:
+			n. ***123 il seguente bonifico istantaneo in ingresso:
 
 			**********************************************************
 			Ordinante: Mario Rossi

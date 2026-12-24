@@ -22,6 +22,13 @@ public class CallbackUrlPolicyTests
 	[InlineData("http://172.17.0.1/")] // the Docker host from a container
 	[InlineData("http://192.168.1.1/")]
 	[InlineData("http://[::1]/")]
+	[InlineData("http://0.0.0.1/")]
+	[InlineData("http://100.100.100.200/")] // another cloud's metadata endpoint
+	[InlineData("http://224.0.0.1/")]
+	[InlineData("http://[::ffff:10.0.0.5]/")]
+	[InlineData("http://[fd00:ec2::254]/")]
+	[InlineData("http://[64:ff9b::a9fe:a9fe]/")] // 169.254.169.254 written in IPv6
+	[InlineData("http://[2002:a9fe:a9fe::1]/")]
 	public async Task Cloud_RefusesPrivateDestinations(string url)
 	{
 		Assert.False(await Policy(DeploymentMode.Cloud).IsAllowedAsync(url));
@@ -30,6 +37,7 @@ public class CallbackUrlPolicyTests
 	[Theory]
 	[InlineData("https://example.com/hook")]
 	[InlineData("https://8.8.8.8/hook")]
+	[InlineData("https://[2606:4700:4700::1111]/hook")]
 	public async Task Cloud_AllowsPublicDestinations(string url)
 	{
 		Assert.True(await Policy(DeploymentMode.Cloud).IsAllowedAsync(url));

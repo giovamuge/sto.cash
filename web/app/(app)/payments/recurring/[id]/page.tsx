@@ -1,13 +1,10 @@
 import { notFound } from "next/navigation"
 import { getFormatter, getTranslations } from "next-intl/server"
 
-import { changeScheduleAction } from "@/app/(app)/payments/actions"
 import { CheckMark } from "@/app/(app)/payments/check-mark"
 import { Ledger } from "@/app/(app)/payments/ledger"
 import { Panel } from "@/app/(app)/payments/panel"
 import { ScheduleStatusBadge } from "@/app/(app)/payments/recurring/schedule-status"
-import { ConfirmSubmit } from "@/components/confirm-submit"
-import { SubmitButton } from "@/components/submit-button"
 import { FormError } from "@/components/ui/field"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { ApiError } from "@/lib/api/client"
@@ -17,6 +14,8 @@ import {
 	listScheduleOccurrences,
 } from "@/lib/api/schedules"
 import { formatMoment, formatMoney } from "@/lib/format"
+import { ScheduleControls } from "@/app/(app)/payments/recurring/[id]/schedule-controls"
+import { ScheduleFacts } from "@/app/(app)/payments/recurring/[id]/schedule-facts"
 
 /**
  * One recurring request: what it asks for, when next, and every instalment
@@ -60,33 +59,6 @@ export default async function SchedulePage({
 		formatMoment(format, value, "long")
 	const title =
 		schedule.payerName ?? schedule.description ?? t("untitled")
-
-	const facts = [
-		{
-			key: "nextDue",
-			label: t("nextDue"),
-			value: schedule.nextDueDate
-				? date(schedule.nextDueDate)
-				: "—",
-		},
-		{
-			key: "progress",
-			label: t("progress"),
-			value: schedule.occurrences
-				? t("ofTotal", {
-						done: schedule.generatedCount,
-						total: schedule.occurrences,
-					})
-				: t("openEnded", { done: schedule.generatedCount }),
-		},
-		{
-			key: "emails",
-			label: t("emails"),
-			value: schedule.payerEmail
-				? t("emailsTo", { email: schedule.payerEmail })
-				: t("emailsOff"),
-		},
-	]
 
 	return (
 		<>
@@ -141,62 +113,10 @@ export default async function SchedulePage({
 								</span>
 							</p>
 						</div>
-						{schedule.status === "Ended" ? null : (
-							<div className="flex flex-wrap items-center gap-2.5">
-								<form action={changeScheduleAction}>
-									<input
-										type="hidden"
-										name="id"
-										value={schedule.id}
-									/>
-									<input
-										type="hidden"
-										name="change"
-										value={
-											schedule.status ===
-											"Active"
-												? "pause"
-												: "resume"
-										}
-									/>
-									<SubmitButton
-										variant="outline"
-										size="sm"
-									>
-										{schedule.status === "Active"
-											? t("pause")
-											: t("resume")}
-									</SubmitButton>
-								</form>
-								<ConfirmSubmit
-									action={changeScheduleAction}
-									fields={{
-										id: schedule.id,
-										change: "end",
-									}}
-									label={t("end")}
-									confirm={t("endConfirm")}
-									keep={t("keep")}
-								/>
-							</div>
-						)}
+						<ScheduleControls schedule={schedule} />
 					</div>
 
-					<dl className="mt-4.5 border-t-2 border-ink pt-1.5">
-						{facts.map((fact) => (
-							<div
-								key={fact.key}
-								className="flex items-center gap-3 border-b-1.5 border-paper-300 py-2.5"
-							>
-								<dt className="w-24 shrink-0 text-meta text-ink-600">
-									{fact.label}
-								</dt>
-								<dd className="min-w-0 flex-1 text-meta font-semibold">
-									{fact.value}
-								</dd>
-							</div>
-						))}
-					</dl>
+					<ScheduleFacts schedule={schedule} />
 
 					<section
 						aria-labelledby="instalments-title"

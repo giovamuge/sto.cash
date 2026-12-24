@@ -3,7 +3,7 @@ import { notFound } from "next/navigation"
 import { getFormatter, getTranslations } from "next-intl/server"
 
 import { CopyButton } from "@/components/copy-button"
-import { lookOf } from "@/components/inbox-rows"
+import { lookOf } from "@/lib/mailboxes/message-look"
 import {
 	MailPart,
 	MailSection,

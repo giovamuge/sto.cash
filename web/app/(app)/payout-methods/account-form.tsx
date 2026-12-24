@@ -22,15 +22,11 @@ import { Field, FormError, Input } from "@/components/ui/field"
 import type { PayoutAccount } from "@/lib/api/payouts"
 import { normalizeIban } from "@/lib/banks/iban"
 import { useIbanBank } from "@/lib/banks/use-iban-bank"
-import { handleLink } from "@/lib/pay/links"
-import { handleFromInput } from "@/lib/payouts/detect"
 import type { PayoutMethodKind } from "@/lib/payouts/method"
-
-const HANDLE_FIELD = {
-	paypal: "payPalHandle",
-	revolut: "revolutHandle",
-	satispay: "satispayHandle",
-} as const
+import {
+	HANDLE_FIELD,
+	HandleField,
+} from "@/app/(app)/payout-methods/handle-field"
 
 /**
  * The fields one method needs, and nothing else — for adding and for editing.
@@ -155,54 +151,5 @@ export function AccountForm({
 				</SubmitButton>
 			</div>
 		</form>
-	)
-}
-
-/**
- * One field for a handle, whatever form it is pasted in, with the link it will
- * produce shown underneath — and openable, so the user can check it lands on
- * their own profile before a payer ever does.
- */
-function HandleField({
-	kind,
-	initial,
-}: {
-	kind: Exclude<PayoutMethodKind, "iban">
-	initial: string
-}) {
-	const t = useTranslations("payoutMethods")
-	const [value, setValue] = useState(initial)
-	const handle = handleFromInput(value)
-	const link = handle ? handleLink(kind, handle) : null
-
-	return (
-		<Field
-			label={t(`${kind}Handle`)}
-			hint={t(`${kind}HandleHint`)}
-			htmlFor={`handle-${kind}`}
-		>
-			<Input
-				id={`handle-${kind}`}
-				name={HANDLE_FIELD[kind]}
-				value={value}
-				onChange={(event) => setValue(event.target.value)}
-				placeholder={t(`${kind}Placeholder`)}
-				autoComplete="off"
-				autoCapitalize="none"
-				spellCheck={false}
-				autoFocus
-				required
-			/>
-			{link ? (
-				<a
-					href={link}
-					target="_blank"
-					rel="noreferrer noopener"
-					className="w-fit font-mono text-meta font-bold text-moss-700"
-				>
-					✓ {link.replace(/^https:\/\/(www\.)?/, "")} ↗
-				</a>
-			) : null}
-		</Field>
 	)
 }

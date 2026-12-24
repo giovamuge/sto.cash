@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 #
 # The whole product, really running: the API on a throwaway database, the
-# Postman collection against it, then a browser going from sign-up to a paid
-# request through the console, the payer page, the worker and a pretend bank.
+# Postman collection against it, then a browser going from sign-up to paid
+# requests through the console, the public pages, the worker, a pretend bank
+# and a pretend mail server.
 #
 #   scripts/live.sh
 #
@@ -16,6 +17,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 api_port="${LIVE_API_PORT:-5245}"
 export LIVE_WEB_PORT="${LIVE_WEB_PORT:-4528}"
 export LIVE_BANK_PORT="${LIVE_BANK_PORT:-4529}"
+export LIVE_MAIL_PORT="${LIVE_MAIL_PORT:-4530}"
 # localhost, not 127.0.0.1: the session cookie is Secure, and only this name
 # is trusted without TLS.
 export LIVE_API_URL="http://localhost:$api_port"
@@ -53,7 +55,8 @@ export Banking__MinSyncInterval=00:00:00
 
 cd "$LIVE_DIR"
 ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS="$LIVE_API_URL" \
-	RateLimits__AuthPerMinute=1000 \
+	RateLimits__AuthPerMinute=1000 RateLimits__PublicPaymentPerMinute=1000 \
+	RateLimits__CodeCheckoutPerMinute=1000 \
 	dotnet "$root/src/StoCash/bin/Debug/net10.0/StoCash.dll" \
 	--contentRoot "$root/src/StoCash" >"$LIVE_DIR/api.log" 2>&1 &
 api_pid=$!
@@ -73,4 +76,4 @@ command -v newman >/dev/null && newman=(newman)
 
 cd "$root/web"
 npx playwright test -c playwright.live.config.ts
-printf '\n✔ live run passed: Postman collection and browser journey\n'
+printf '\n✔ live run passed: Postman collection and browser journeys\n'

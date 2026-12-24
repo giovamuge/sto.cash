@@ -11,12 +11,7 @@ import {
 import { apiUrl } from "@/lib/api/url"
 import { SESSION_COOKIE } from "@/lib/session"
 
-export {
-	ApiError,
-	ApiUnavailableError,
-	EMAIL_NOT_VERIFIED,
-	PLAN_LIMIT,
-} from "@/lib/api/errors"
+export { ApiError, ApiUnavailableError } from "@/lib/api/errors"
 
 /**
  * The only place this app talks to the StoCash API.

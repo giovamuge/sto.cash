@@ -80,9 +80,11 @@ public static partial class ApplicationServiceCollectionExtensions
 			.AddHttpClient<PaymentCallbackNotifier>(client =>
 				client.Timeout = TimeSpan.FromSeconds(5)
 			)
-			.ConfigurePrimaryHttpMessageHandler(() =>
-				new HttpClientHandler { AllowAutoRedirect = false }
-			);
+			.ConfigurePrimaryHttpMessageHandler(provider => new SocketsHttpHandler
+			{
+				AllowAutoRedirect = false,
+				ConnectCallback = provider.GetRequiredService<CallbackUrlPolicy>().ConnectAsync,
+			});
 
 		services.AddScoped<PaymentService>();
 		services.AddScoped<PublicPaymentService>();
