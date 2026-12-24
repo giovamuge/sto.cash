@@ -173,7 +173,7 @@ Domain name: `PaymentCode` ("codice" in the UI). Not "PaymentLink":
 
 `POST /payments` with an API key. Returns the token, the reference, the payer
 page URL. Used by anything with a backend, and by automation tools. What makes
-it reliable for integrators (README: Idempotency, Callbacks, Test mode):
+it reliable for integrators (docs/api.md: Idempotency, Callbacks, Test mode):
 
 - `Idempotency-Key` on create: a retry returns the first payment, a reused
   key with another body is a 409;
@@ -198,7 +198,7 @@ payment, it accompanies a transfer. Built on the same payment and payer page.
 
 As built: no separate session object. A checkout is a payment created with
 `successUrl` and `cancelUrl`; its payer page leads back to them and returns
-the payer on its own once Paid (README, "Hosted checkout"). The WooCommerce
+the payer on its own once Paid (docs/api.md, "Hosted checkout"). The WooCommerce
 and pretix integrations send the buyer through it.
 
 ### Where each tool fits

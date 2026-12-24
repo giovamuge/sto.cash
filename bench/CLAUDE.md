@@ -56,6 +56,6 @@ Where a benchmark has to mirror a private piece of production code because no
 seam exists (the relay's buffering loop, the payer page's token lookup), it
 says so in its summary; the copy is kept in step by hand.
 
-Results live in README.md under Performance -> Benchmarks, and are expected to
+Results live in docs/performance.md under Benchmarks, and are expected to
 be re-run and updated when the path they measure changes. Do not restate them
 anywhere else; two copies of a number drift.

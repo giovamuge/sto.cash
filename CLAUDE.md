@@ -364,7 +364,7 @@ dotnet ef migrations has-pending-model-changes \
 
 Evidence-driven: do not optimize without a reason, and use profiling and
 benchmarks when it becomes necessary (rules in bench/CLAUDE.md; results live
-only in README.md). Do not attempt zero-allocation programming throughout.
+only in docs/performance.md). Do not attempt zero-allocation programming throughout.
 Do not use structs merely for performance; EF entities stay classes. Never
 block on async (.Result, .Wait()). Use ValueTask only when profiling shows a
 benefit. Prefer sealed classes. Interfaces only at real architectural

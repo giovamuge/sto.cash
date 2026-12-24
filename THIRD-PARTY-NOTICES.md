@@ -10,6 +10,7 @@ Packages restored by NuGet and npm carry theirs.
   Copyright 2020 The JetBrains Mono Project Authors
   (https://github.com/JetBrains/JetBrainsMono), SIL Open Font License 1.1.
 - **Space Grotesk** — `src/StoCash.Mobile/Resources/Fonts/SpaceGrotesk*.ttf`,
+  `docs/brand/SpaceGrotesk.woff2`,
   Copyright 2020 The Space Grotesk Project Authors
   (https://github.com/floriankarsten/space-grotesk), SIL Open Font License 1.1.
 

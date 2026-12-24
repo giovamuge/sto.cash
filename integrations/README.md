@@ -3,7 +3,7 @@
 Ready-made ways to ask sto.cash for a payment from the tools people already
 use. Each one goes through the public API (`POST /payments` with an API key,
 `payments:write` scope) and, where it must act on the result, the signed events
-(README.md, "Callbacks"). None of them is part of the service: they live here
+(docs/api.md, "Callbacks"). None of them is part of the service: they live here
 so they change in step with the API.
 
 |                                     | What it does                                                                                                             | Proof                                                                                                            |
