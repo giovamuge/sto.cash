@@ -20,5 +20,6 @@ public static partial class AuthSchema
 		new SqlMigration("20260930_0005_AddOAuthPurpose", AddOAuthPurpose),
 		new SqlMigration("20261113_0006_CreatePasswordResetTokens", CreatePasswordResetTokens),
 		new SqlMigration("20261118_0007_CreateAppSignInHandoffs", CreateAppSignInHandoffs),
+		new SqlMigration("20261217_0008_AddApiClientTestMode", AddApiClientTestMode),
 	];
 }

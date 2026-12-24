@@ -92,7 +92,7 @@ public sealed partial class PaymentService(
 		UniqueCode.GenerateAsync(
 			PaymentTokenGenerator.Generate,
 			(candidate, ct) =>
-				dbContext.Payments.AnyAsync(payment => payment.Token == candidate, ct),
+				dbContext.AllPayments().AnyAsync(payment => payment.Token == candidate, ct),
 			"payment token",
 			cancellationToken
 		);

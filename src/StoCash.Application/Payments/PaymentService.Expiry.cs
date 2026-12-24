@@ -21,6 +21,10 @@ public sealed partial class PaymentService
 	/// the deadline still settles an Expired request, judged by when the bank
 	/// sent it (<see cref="Payment.IsOpenAt"/>), never by when this ran.
 	///
+	/// Each one that has a callback URL owes the integrator a payment.expired
+	/// event, queued in the same statement as <see cref="Payment"/> would
+	/// queue it one row at a time.
+	///
 	/// A bulk update bypasses <see cref="RowVersionInterceptor"/>, so the row
 	/// version is bumped here: a writer that loaded the row as Pending then
 	/// loses, and is judged again against the row as it is now.
@@ -36,6 +40,34 @@ public sealed partial class PaymentService
 			.ExecuteUpdateAsync(
 				set =>
 					set.SetProperty(payment => payment.Status, PaymentStatus.Expired)
+						.SetProperty(
+							payment => payment.CallbackEvent,
+							payment =>
+								payment.CallbackUrl != null && payment.CallbackUrl != ""
+									? PaymentEventType.Expired
+									: payment.CallbackEvent
+						)
+						.SetProperty(
+							payment => payment.CallbackSequence,
+							payment =>
+								payment.CallbackUrl != null && payment.CallbackUrl != ""
+									? payment.CallbackSequence + 1
+									: payment.CallbackSequence
+						)
+						.SetProperty(
+							payment => payment.CallbackQueuedAt,
+							payment =>
+								payment.CallbackUrl != null && payment.CallbackUrl != ""
+									? now
+									: payment.CallbackQueuedAt
+						)
+						.SetProperty(
+							payment => payment.CallbackAttemptsLeft,
+							payment =>
+								payment.CallbackUrl != null && payment.CallbackUrl != ""
+									? Payment.MaxCallbackAttempts
+									: payment.CallbackAttemptsLeft
+						)
 						.SetProperty(
 							payment =>
 								EF.Property<long>(payment, RowVersionInterceptor.PropertyName),

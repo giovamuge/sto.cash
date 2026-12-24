@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using StoCash.Domain.Payments;
+using StoCash.Infrastructure.Persistence.Converters;
 
 namespace StoCash.Infrastructure.Persistence.Configurations;
 
@@ -74,6 +75,29 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
 		// How many of a code's payments are still waiting, against its cap.
 		builder.HasIndex(payment => new { payment.PaymentCodeId, payment.Status });
 
+		builder
+			.Property(payment => payment.Metadata)
+			.HasConversion(MetadataConverter.Converter)
+			.Metadata.SetValueComparer(MetadataConverter.Comparer);
+
+		// One payment per owner and Idempotency-Key: a retried create, or two
+		// racing, get the first payment back.
+		builder
+			.Property(payment => payment.IdempotencyKey)
+			.HasMaxLength(Payment.IdempotencyKeyMaxLength);
+		builder.Property(payment => payment.IdempotencyFingerprint).HasMaxLength(64);
+		builder
+			.HasIndex(payment => new { payment.OwnerUserId, payment.IdempotencyKey })
+			.IsUnique()
+			.HasFilter("\"IdempotencyKey\" IS NOT NULL");
+
+		// Test payments are out of every query unless one asks for them by
+		// name: no notification can settle one, no total counts one, no
+		// reminder chases one. Forgetting to ask hides test data; it never
+		// mixes it into live data.
+		builder.HasQueryFilter(PaymentFilters.Live, payment => !payment.IsTest);
+
 		builder.Ignore(payment => payment.IsCollected);
+		builder.Ignore(payment => payment.HasCallback);
 	}
 }

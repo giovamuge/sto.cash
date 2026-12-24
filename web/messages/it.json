@@ -232,7 +232,7 @@
 		"signOutEverywhere": "Esci da tutti i dispositivi",
 		"signedOutEverywhere": "Sessioni chiuse: {count}",
 		"callbackUrl": "URL di callback",
-		"callbackUrlHint": "Chiamato a ogni pagamento riconciliato.",
+		"callbackUrlHint": "Riceve un POST firmato a ogni evento: pagamento incassato, da verificare o scaduto.",
 		"callbackPlaceholders": "Segnaposto disponibili:",
 		"callbackUrlInvalid": "Questo URL non è valido. Deve iniziare con http:// o https://.",
 		"saved": "Modifiche salvate.",
@@ -250,7 +250,10 @@
 			"secretOnce": "Copiala ora: non la rivedrai più.",
 			"scopes": "Ambiti",
 			"namePlaceholder": "Script di deploy",
-			"nameInvalid": "Dai un nome alla chiave (massimo 200 caratteri)."
+			"nameInvalid": "Dai un nome alla chiave (massimo 200 caratteri).",
+			"test": "Chiave di test",
+			"testHint": "Crea e legge solo pagamenti di prova, che nessuna banca incassa: ne scegli tu l'esito per provare la tua integrazione.",
+			"testBadge": "test"
 		},
 		"preview": {
 			"title": "Anteprima per chi paga",

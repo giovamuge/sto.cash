@@ -15,7 +15,7 @@ namespace StoCash.Domain.Identity;
 /// record of last use to make an unused key obvious, and revocation that takes
 /// effect on the very next request.
 /// </summary>
-public sealed class ApiClient
+public sealed partial class ApiClient
 {
 	public Guid Id { get; private set; }
 	public Guid OwnerUserId { get; private set; }
@@ -34,6 +34,12 @@ public sealed class ApiClient
 	public DateTimeOffset? LastUsedAt { get; private set; }
 	public DateTimeOffset? RevokedAt { get; private set; }
 
+	/// <summary>
+	/// A test-mode key: it creates and reads only test payments, which no bank
+	/// notification ever settles, and reaches nothing else.
+	/// </summary>
+	public bool IsTest { get; private set; }
+
 	private ApiClient() { }
 
 	/// <summary>
@@ -46,7 +52,8 @@ public sealed class ApiClient
 		string name,
 		IReadOnlyList<string>? scopes,
 		DateTimeOffset now,
-		DateTimeOffset? expiresAt = null
+		DateTimeOffset? expiresAt = null,
+		bool isTest = false
 	)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -59,7 +66,9 @@ public sealed class ApiClient
 			);
 		}
 
-		var secret = CredentialToken.Generate(CredentialToken.ApiKeyPrefix);
+		var secret = CredentialToken.Generate(
+			isTest ? CredentialToken.TestApiKeyPrefix : CredentialToken.ApiKeyPrefix
+		);
 
 		var client = new ApiClient
 		{
@@ -71,6 +80,7 @@ public sealed class ApiClient
 			Scopes = TextNormalization.TrimAndDropBlanks(scopes),
 			CreatedAt = now,
 			ExpiresAt = expiresAt,
+			IsTest = isTest,
 		};
 
 		return new IssuedApiKey(client, secret);
@@ -113,34 +123,4 @@ public sealed class ApiClient
 		RevokedAt = now;
 		return true;
 	}
-
-	/// <summary>
-	/// Rebuilds a key from stored columns. See <see cref="User.Rehydrate"/>
-	/// for why this door exists.
-	/// </summary>
-	public static ApiClient Rehydrate(
-		Guid id,
-		Guid ownerUserId,
-		string name,
-		string keyPreview,
-		string secretHash,
-		IReadOnlyList<string> scopes,
-		DateTimeOffset createdAt,
-		DateTimeOffset? expiresAt,
-		DateTimeOffset? lastUsedAt,
-		DateTimeOffset? revokedAt
-	) =>
-		new()
-		{
-			Id = id,
-			OwnerUserId = ownerUserId,
-			Name = name,
-			KeyPreview = keyPreview,
-			SecretHash = secretHash,
-			Scopes = scopes,
-			CreatedAt = createdAt,
-			ExpiresAt = expiresAt,
-			LastUsedAt = lastUsedAt,
-			RevokedAt = revokedAt,
-		};
 }

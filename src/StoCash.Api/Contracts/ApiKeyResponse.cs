@@ -15,7 +15,8 @@ public sealed record ApiKeyResponse(
 	DateTimeOffset CreatedAt,
 	DateTimeOffset? ExpiresAt,
 	DateTimeOffset? LastUsedAt,
-	DateTimeOffset? RevokedAt
+	DateTimeOffset? RevokedAt,
+	bool Test
 )
 {
 	public static ApiKeyResponse FromDomain(ApiClient client) =>
@@ -27,6 +28,7 @@ public sealed record ApiKeyResponse(
 			client.CreatedAt,
 			client.ExpiresAt,
 			client.LastUsedAt,
-			client.RevokedAt
+			client.RevokedAt,
+			client.IsTest
 		);
 }

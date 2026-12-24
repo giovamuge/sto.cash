@@ -49,7 +49,7 @@ public sealed class AccountDeletionService(
 
 	private async Task DeleteOwnedAsync(Guid userId, CancellationToken cancellationToken)
 	{
-		var payments = db.Payments.Where(payment => payment.OwnerUserId == userId);
+		var payments = db.AllPayments().Where(payment => payment.OwnerUserId == userId);
 		var sources = db.NotificationSources.Where(source => source.OwnerUserId == userId);
 
 		await db

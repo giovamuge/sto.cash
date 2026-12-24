@@ -30,6 +30,7 @@ public static partial class PaymentEndpoints
 			principal.RequireUserId(),
 			status,
 			page,
+			principal.IsTestMode(),
 			cancellationToken
 		);
 		return Paging.Respond(listed, response, PaymentResponse.FromDomain);

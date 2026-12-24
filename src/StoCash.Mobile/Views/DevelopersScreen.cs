@@ -10,7 +10,7 @@ namespace StoCash.Mobile.Views;
 /// The callback every payment inherits, and API keys: what a script needs,
 /// kept off the main Settings page that most owners never need it on.
 /// </summary>
-internal sealed class DevelopersScreen(ProfileViewModel model) : Screen
+internal sealed partial class DevelopersScreen(ProfileViewModel model) : Screen
 {
 	private readonly VerticalStackLayout _page = new()
 	{
@@ -84,65 +84,5 @@ internal sealed class DevelopersScreen(ProfileViewModel model) : Screen
 		}
 
 		_page.Children.Add(Keys());
-	}
-
-	private View Keys()
-	{
-		var rows = model.Keys.Select(key =>
-			Rows.Row(
-				key.Name,
-				$"{key.KeyPreview}… · {Strings.Web("settings.apiKeys.lastUsed")} "
-					+ (
-						key.LastUsedAt is { } used
-							? Money.DateTime(used)
-							: Strings.Web("settings.apiKeys.never")
-					),
-				trailing: key.RevokedAt is null
-					? null
-					: Pills.Badge(Strings.Web("settings.apiKeys.revoked"), Theme.Role.Tertiary),
-				tapped: key.RevokedAt is null ? () => _ = RevokeAsync(key.Id) : null,
-				chevron: false
-			)
-		);
-
-		return Rows.Group(
-			Strings.Web("settings.apiKeys.title"),
-			Strings.Web("settings.apiKeys.hint"),
-			[
-				.. rows,
-				Rows.Action(
-					Typography.Sentence(Strings.Web("settings.apiKeys.create")),
-					() => _ = CreateAsync()
-				),
-			]
-		);
-	}
-
-	/// <summary>A key needs only a name: the system's own prompt asks for it.</summary>
-	private async Task CreateAsync()
-	{
-		var name = await DisplayPromptAsync(
-			Strings.Web("settings.apiKeys.title"),
-			Strings.Web("settings.apiKeys.name"),
-			Strings.Web("common.create"),
-			Strings.Web("common.cancel")
-		);
-		if (string.IsNullOrWhiteSpace(name))
-		{
-			return;
-		}
-
-		await model.CreateKeyAsync(name);
-		Render();
-	}
-
-	private async Task RevokeAsync(Guid id)
-	{
-		var revoke = Typography.Sentence(Strings.Web("settings.apiKeys.revoke"));
-		if (await DisplayActionSheetAsync(null, Strings.Web("common.cancel"), revoke) == revoke)
-		{
-			await model.RevokeKeyAsync(id);
-			Render();
-		}
 	}
 }

@@ -21,9 +21,11 @@ public static partial class PaymentEndpoints
 			.RequireAuthorization()
 			.RequireScope(ApiScopes.Payments);
 
-		group.MapPost("/", CreateAsync).RequireVerifiedEmail();
-		group.MapGet("/", ListAsync);
-		group.MapGet("/{id:guid}", GetAsync);
+		// A test-mode key reaches these four, on test payments only.
+		group.MapPost("/", CreateAsync).RequireVerifiedEmail().AllowTestMode();
+		group.MapGet("/", ListAsync).AllowTestMode();
+		group.MapGet("/{id:guid}", GetAsync).AllowTestMode();
+		group.MapPost("/{id:guid}/simulate", SimulateAsync).AllowTestMode();
 		group.MapPost("/{id:guid}/confirm-paid", ConfirmPaidAsync);
 		group.MapPost("/{id:guid}/dismiss-review", DismissReviewAsync);
 		group.MapGet("/{id:guid}/activity", ActivityAsync);
@@ -31,48 +33,6 @@ public static partial class PaymentEndpoints
 		group.MapGet("/{id:guid}/notices", NoticesAsync);
 
 		return app;
-	}
-
-	private static async Task<IResult> CreateAsync(
-		CreatePaymentRequest request,
-		ClaimsPrincipal principal,
-		PaymentService paymentService,
-		UserProfileService profiles,
-		CancellationToken cancellationToken
-	)
-	{
-		var userId = principal.RequireUserId();
-
-		// The callback is configured once in settings and inherited from there.
-		// A per-payment URL still wins when one is sent, so an integration that
-		// needs to route a particular payment elsewhere is not forced through
-		// the account-wide setting.
-		var callbackUrl = request.CallbackUrl;
-
-		if (string.IsNullOrWhiteSpace(callbackUrl))
-		{
-			callbackUrl = await profiles.DefaultCallbackUrlAsync(userId, cancellationToken);
-		}
-
-		var created = await paymentService.TryCreateAsync(
-			userId,
-			request.Amount,
-			request.Currency,
-			request.ExpectedPayerIban,
-			callbackUrl,
-			request.PayoutAccountId,
-			request.PayerName,
-			request.Description,
-			request.ToCollection(),
-			cancellationToken
-		);
-
-		return created.IsValid
-			? TypedResults.Created(
-				$"/payments/{created.Value!.Id}",
-				PaymentResponse.FromDomain(created.Value)
-			)
-			: ApiProblem.Invalid(created.Problem);
 	}
 
 	private static async Task<IResult> GetAsync(
@@ -85,6 +45,7 @@ public static partial class PaymentEndpoints
 		var payment = await paymentService.GetAsync(
 			principal.RequireUserId(),
 			id,
+			principal.IsTestMode(),
 			cancellationToken
 		);
 

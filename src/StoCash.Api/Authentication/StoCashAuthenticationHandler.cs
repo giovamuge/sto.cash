@@ -65,6 +65,11 @@ public sealed class StoCashAuthenticationHandler(
 			claims.Add(new Claim(StoCashClaims.ApiClientId, apiClientId.ToString()));
 		}
 
+		if (principal.IsTest)
+		{
+			claims.Add(new Claim(StoCashClaims.TestMode, "true"));
+		}
+
 		foreach (var scope in principal.Scopes)
 		{
 			claims.Add(new Claim(StoCashClaims.Scope, scope));

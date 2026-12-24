@@ -6,13 +6,13 @@ using StoCash.Infrastructure.Persistence;
 namespace StoCash.Application.Webhooks;
 
 /// <summary>
-/// Calls the integrators that are owed a callback, after the message that
-/// settled their payment has been dealt with — never inside it. A slow or dead
+/// Calls the integrators that are owed an event, after the message that
+/// caused it has been dealt with — never inside it. A slow or dead
 /// destination used to hold a whole batch of mail behind its timeout; now it
 /// costs the end of the run, a few callbacks at a time.
 ///
 /// What is owed is on the payment (<see cref="Payment.CallbackAttemptsLeft"/>),
-/// queued by the notification that settled it. A delivery that fails leaves it
+/// queued by the transition that caused it. A delivery that fails leaves it
 /// owed, and the next run tries again until the attempts run out; one that
 /// succeeds ends it. Each attempt is claimed by saving against the payment's
 /// row version before the call goes out, so the API's relay path and the
@@ -35,15 +35,16 @@ public sealed class PaymentCallbackDelivery(
 	/// </summary>
 	public const int MaxPerRun = 20;
 
-	/// <summary>Every callback that is owed, oldest settlement first, up to <see cref="MaxPerRun"/>.</summary>
+	/// <summary>Every event that is owed, oldest first, up to <see cref="MaxPerRun"/>.</summary>
 	public async Task<int> DeliverPendingAsync(CancellationToken cancellationToken = default)
 	{
+		// Test payments' events are delivered like live ones: that is what
+		// an integrator builds against.
 		var owed = await dbContext
-			.Payments.AsNoTracking()
-			.Where(payment =>
-				payment.CallbackAttemptsLeft > 0 && payment.Status == PaymentStatus.Paid
-			)
-			.OrderBy(payment => payment.PaidAt)
+			.AllPayments()
+			.AsNoTracking()
+			.Where(payment => payment.CallbackAttemptsLeft > 0)
+			.OrderBy(payment => payment.CallbackQueuedAt)
 			.Select(payment => payment.Id)
 			.Take(MaxPerRun)
 			.ToListAsync(cancellationToken);
@@ -78,10 +79,9 @@ public sealed class PaymentCallbackDelivery(
 		CancellationToken cancellationToken = default
 	)
 	{
-		var payment = await dbContext.Payments.SingleOrDefaultAsync(
-			candidate => candidate.Id == paymentId,
-			cancellationToken
-		);
+		var payment = await dbContext
+			.AllPayments()
+			.SingleOrDefaultAsync(candidate => candidate.Id == paymentId, cancellationToken);
 
 		try
 		{

@@ -21,6 +21,7 @@ namespace StoCash.Api.Hosting;
 [JsonSerializable(typeof(CreateExtractionTemplateRequest))]
 [JsonSerializable(typeof(CreateNotificationSourceRequest))]
 [JsonSerializable(typeof(CreatePaymentRequest))]
+[JsonSerializable(typeof(SimulatePaymentRequest))]
 [JsonSerializable(typeof(CreatePayoutAccountRequest))]
 [JsonSerializable(typeof(CreateScheduleRequest))]
 [JsonSerializable(typeof(DirectMailboxStatusResponse))]

@@ -38,7 +38,9 @@ internal static class SamplePayments
 					index % 2 == 0,
 					null,
 					null,
-					null
+					null,
+					null,
+					true
 				)
 			);
 		}

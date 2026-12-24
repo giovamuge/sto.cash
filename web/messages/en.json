@@ -232,7 +232,7 @@
 		"signOutEverywhere": "Sign out everywhere",
 		"signedOutEverywhere": "Sessions ended: {count}",
 		"callbackUrl": "callback URL",
-		"callbackUrlHint": "Called on every reconciled payment.",
+		"callbackUrlHint": "Receives a signed POST on every event: a payment paid, needing review or expired.",
 		"callbackPlaceholders": "Available placeholders:",
 		"callbackUrlInvalid": "That URL is not valid. It must start with http:// or https://.",
 		"saved": "Changes saved.",
@@ -250,7 +250,10 @@
 			"secretOnce": "Copy it now: you will not see it again.",
 			"scopes": "Scopes",
 			"namePlaceholder": "Deploy script",
-			"nameInvalid": "Give the key a name (up to 200 characters)."
+			"nameInvalid": "Give the key a name (up to 200 characters).",
+			"test": "Test key",
+			"testHint": "Creates and reads test payments only, which no bank ever settles: you choose their outcome to try your integration.",
+			"testBadge": "test"
 		},
 		"preview": {
 			"title": "Payer preview",

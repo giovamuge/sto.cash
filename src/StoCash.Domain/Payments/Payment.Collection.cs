@@ -26,6 +26,9 @@ public sealed partial class Payment
 
 	public const int ReferenceMaxLength = 100;
 
+	/// <summary>The integrator's own labels; see <see cref="PaymentMetadata"/>.</summary>
+	public IReadOnlyDictionary<string, string>? Metadata { get; private set; }
+
 	public DateOnly? DueDate { get; private set; }
 
 	/// <summary>
@@ -58,9 +61,12 @@ public sealed partial class Payment
 			);
 		}
 
+		var metadata = PaymentMetadata.Normalize(collection.Metadata, nameof(collection));
+
 		ScheduleId = collection.ScheduleId;
 		PaymentCodeId = collection.PaymentCodeId;
 		Reference = reference;
+		Metadata = metadata;
 		DueDate = collection.DueDate;
 		PayerEmail = email;
 		// Reminders need somewhere to go; asking for them without an address
@@ -81,6 +87,7 @@ public sealed partial class Payment
 
 		Status = PaymentStatus.Paid;
 		PaidAt = now;
+		QueueCallback(PaymentEventType.Paid, now);
 		return true;
 	}
 }

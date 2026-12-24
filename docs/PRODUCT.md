@@ -163,16 +163,18 @@ Domain name: `PaymentCode` ("codice" in the UI). Not "PaymentLink":
 
 ### Level 2 — API
 
-`POST /payments` with an API key (exists). Returns the token, the reference,
-the payer page URL. Used by anything with a backend, and by automation tools.
-To be reliable for integrators it still needs:
+`POST /payments` with an API key. Returns the token, the reference, the payer
+page URL. Used by anything with a backend, and by automation tools. What makes
+it reliable for integrators (README: Idempotency, Callbacks, Test mode):
 
-- `Idempotency-Key` on every create;
-- `external_reference` and `metadata`, echoed in every webhook;
-- typed events: `payment.paid`, `payment.needs_review`, `payment.expired`,
-  with retries (delivery and signing exist);
-- test-mode keys, separate from live ones, with the simulate flow available
-  to them outside Development.
+- `Idempotency-Key` on create: a retry returns the first payment, a reused
+  key with another body is a 409;
+- `reference` and `metadata`, the integrator's own labels, in every response
+  and webhook;
+- typed events `payment.paid`, `payment.needs_review`, `payment.expired`, a
+  signed POST with a stable event id, retried by each worker run;
+- test-mode keys (`sk_test_`): test payments no notification settles, and
+  `POST /payments/{id}/simulate` to choose their outcome, in any environment.
 
 A signed link (`?amount=…&exp=…&sig=HMAC`) is deliberately **not** built now:
 variable amounts belong to the API. It can be added later as an optional

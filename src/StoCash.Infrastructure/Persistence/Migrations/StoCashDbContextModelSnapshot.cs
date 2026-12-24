@@ -389,7 +389,16 @@ namespace StoCash.Infrastructure.Migrations
                     b.Property<int>("CallbackAttemptsLeft")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("CallbackEvent")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long?>("CallbackNotifiedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("CallbackQueuedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CallbackSequence")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("CallbackUrl")
@@ -417,6 +426,20 @@ namespace StoCash.Infrastructure.Migrations
 
                     b.Property<long>("ExpiresAt")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("IdempotencyFingerprint")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsTest")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Metadata")
+                        .HasColumnType("TEXT");
 
                     b.Property<Guid>("OwnerUserId")
                         .HasColumnType("TEXT");
@@ -469,6 +492,10 @@ namespace StoCash.Infrastructure.Migrations
 
                     b.HasIndex("Token")
                         .IsUnique();
+
+                    b.HasIndex("OwnerUserId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasFilter("\"IdempotencyKey\" IS NOT NULL");
 
                     b.HasIndex("OwnerUserId", "Status");
 

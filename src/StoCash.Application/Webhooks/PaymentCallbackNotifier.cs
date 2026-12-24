@@ -1,3 +1,4 @@
+using System.Text;
 using Microsoft.Extensions.Logging;
 using StoCash.Domain.Payments;
 using StoCash.Domain.Webhooks;
@@ -5,12 +6,17 @@ using StoCash.Domain.Webhooks;
 namespace StoCash.Application.Webhooks;
 
 /// <summary>
-/// Calls a payment's registered callback URL once it has been reconciled.
+/// Delivers the event a payment owes (<see cref="PaymentEvent"/>) to its
+/// callback URL: a POST whose JSON body names the event and carries the
+/// payment, signed over that body.
 ///
 /// Delivery is best-effort and never propagates: the payment is already paid
 /// and persisted by the time this runs, so an integrator's server being down
 /// must not fail the reconciliation that produced the event. Failures are
 /// logged and left visible on the payment.
+///
+/// The URL's placeholders are still expanded, so a secret or an order id in
+/// the query string keeps working.
 ///
 /// Deliveries are signed with the owning account's webhook key. They used to
 /// be signed with the payment's own token, on the grounds that the receiver
@@ -26,12 +32,18 @@ public sealed class PaymentCallbackNotifier(
 	ILogger<PaymentCallbackNotifier> logger
 )
 {
+	public const string EventHeader = "StoCash-Event";
+	public const string EventIdHeader = "StoCash-Event-Id";
+
 	public async Task<bool> NotifyAsync(
 		Payment payment,
 		CancellationToken cancellationToken = default
 	)
 	{
-		if (payment.CallbackUrl is not { Length: > 0 } template)
+		if (
+			payment.CallbackUrl is not { Length: > 0 } template
+			|| PaymentEvent.For(payment) is not { } paymentEvent
+		)
 		{
 			return false;
 		}
@@ -56,13 +68,19 @@ public sealed class PaymentCallbackNotifier(
 
 		try
 		{
-			using var request = new HttpRequestMessage(HttpMethod.Get, url);
+			var body = paymentEvent.ToJson();
+			using var request = new HttpRequestMessage(HttpMethod.Post, url)
+			{
+				Content = new StringContent(body, Encoding.UTF8, "application/json"),
+			};
+			request.Headers.TryAddWithoutValidation(EventHeader, paymentEvent.Type);
+			request.Headers.TryAddWithoutValidation(EventIdHeader, paymentEvent.Id);
 
 			if (signingSecret is { Length: > 0 } secret)
 			{
 				request.Headers.TryAddWithoutValidation(
 					WebhookSignature.HeaderName,
-					WebhookSignature.Create(secret, url, timeProvider.GetUtcNow())
+					WebhookSignature.Create(secret, body, timeProvider.GetUtcNow())
 				);
 			}
 			else
