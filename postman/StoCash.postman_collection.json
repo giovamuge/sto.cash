@@ -2484,6 +2484,84 @@
 							}
 						}
 					]
+				},
+				{
+					"name": "Plan - the caller's plan and usage",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/me/plan",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"me",
+								"plan"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"const plan = pm.response.json();",
+									"",
+									"pm.test('A Cloud account is on free or pro; self-hosted has no plan', function () {",
+									"    pm.expect([null, 'free', 'pro']).to.include(plan.plan);",
+									"});",
+									"",
+									"pm.test('Limits are numbers or null, the bank feed a yes or no', function () {",
+									"    ['mailboxes', 'paymentsPerMonth'].forEach(k => pm.expect(plan.limits[k] === null || typeof plan.limits[k] === 'number').to.be.true);",
+									"    pm.expect(plan.limits.bankFeed).to.be.a('boolean');",
+									"});",
+									"",
+									"pm.test('Usage counts what the account has', function () {",
+									"    pm.expect(plan.usage.mailboxes).to.be.a('number');",
+									"    pm.expect(plan.usage.paymentsThisMonth).to.be.at.least(1);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Plan - no credential (401)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/me/plan",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"me",
+								"plan"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					]
 				}
 			]
 		},
@@ -3300,6 +3378,86 @@
 					}
 				},
 				{
+					"name": "Free has room for one mailbox (403 plan_limit)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 403', function () {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"",
+									"pm.test('The refusal names the plan, so a client can offer the upgrade', function () {",
+									"    pm.expect(pm.response.json().code).to.eql('plan_limit');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/connected-mailboxes/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"connected-mailboxes",
+								""
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"address\": \"throwaway@example.com\",\n  \"provider\": \"Gmail\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Dev: put me on Pro (Development only)",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/dev/me/plan/pro",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"dev",
+								"me",
+								"plan",
+								"pro"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "Connect a throwaway mailbox",
 					"event": [
 						{
@@ -3471,7 +3629,7 @@
 									"// Read-only access through Google's own consent screen: no password route exists.",
 									"// 501 when this installation has no Google client or encryption key.",
 									"pm.test('200 with the consent page, or 501 when not configured', function () {",
-									"    pm.expect(pm.response.code).to.be.oneOf([200, 501]);",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 501, 503]);",
 									"});",
 									"if (pm.response.code === 200) {",
 									"    pm.test('Asks Google for read-only Gmail, offline, with PKCE', function () {",
@@ -5257,8 +5415,8 @@
 								"type": "text/javascript",
 								"exec": [
 									"// 501 when this installation has no Enable Banking application or encryption key.",
-									"pm.test('200 with the banks, or 501 when not configured', function () {",
-									"    pm.expect(pm.response.code).to.be.oneOf([200, 501]);",
+									"pm.test('200 with the banks, 501 when not configured, or 503 when Enable Banking does not answer', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 501, 503]);",
 									"});",
 									"if (pm.response.code === 501) {",
 									"    pm.test('Says what is missing', function () {",
@@ -5302,8 +5460,8 @@
 								"type": "text/javascript",
 								"exec": [
 									"// Read-only consent at the owner's own bank (PSD2 account information).",
-									"pm.test('200 with the consent page, 400 for a bank not listed, or 501 when not configured', function () {",
-									"    pm.expect(pm.response.code).to.be.oneOf([200, 400, 501]);",
+									"pm.test('200 with the consent page, 400 for a bank not listed, 501 when not configured, or 503 when Enable Banking does not answer', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 400, 501, 503]);",
 									"});"
 								]
 							}

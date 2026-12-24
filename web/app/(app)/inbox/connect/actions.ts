@@ -62,7 +62,9 @@ export async function connectMailboxAction(
 			error:
 				error instanceof ApiError && error.status === 501
 					? "connect.email.unavailable"
-					: "common.genericError",
+					: error instanceof ApiError && error.isPlanLimit
+						? "common.planLimit"
+						: "common.genericError",
 		}
 	}
 

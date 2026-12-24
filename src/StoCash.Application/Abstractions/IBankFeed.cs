@@ -7,6 +7,8 @@ namespace StoCash.Application.Abstractions;
 /// gives at their bank, and the incoming credits of the accounts it covers.
 /// Implemented in StoCash.Banking over Enable Banking, account information
 /// only — this port has no way to move money, and must never get one.
+/// Whatever goes wrong on the other side, a failure is an
+/// <see cref="HttpRequestException"/>: callers have one thing to catch.
 /// </summary>
 public interface IBankFeed
 {

@@ -2,12 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using StoCash.Application.DependencyInjection;
-using StoCash.Banking.DependencyInjection;
-using StoCash.Email.DependencyInjection;
 using StoCash.Infrastructure.Configuration;
-using StoCash.Infrastructure.DependencyInjection;
-using StoCash.Infrastructure.Persistence;
 using StoCash.Worker;
 
 // A one-shot process: build, run the job once, exit with a meaningful code.
@@ -40,17 +35,7 @@ try
 	});
 
 	builder.Services.AddSingleton(TimeProvider.System);
-	builder.Services.AddStoCashInfrastructure(builder.Configuration.GetConnectionString("Default"));
-	builder.Services.AddStoCashApplication(builder.Configuration);
-	builder.Services.AddStoCashEmail(builder.Configuration);
-	builder.Services.AddStoCashBanking(builder.Configuration);
-	builder.Services.AddScoped<IngestionJob>();
-	builder.Services.AddScoped<CollectionJob>();
-	builder.Services.AddScoped<BackupJob>();
-	builder.Services.AddScoped<BankSyncJob>();
-	builder.Services.Configure<DatabaseBackupOptions>(
-		builder.Configuration.GetSection(DatabaseBackupOptions.SectionName)
-	);
+	builder.Services.AddStoCashWorker(builder.Configuration);
 
 	using var host = builder.Build();
 
@@ -58,9 +43,10 @@ try
 	// scheduled run can never race a deployment.
 	using var scope = host.Services.CreateScope();
 
-	// One image, four jobs: `collect` sends reminders and issues instalments,
+	// One image, five jobs: `collect` sends reminders and issues instalments,
 	// `backup` copies the database, `bank-sync` reads connected bank
-	// accounts, anything else (and no argument, as before) reads the mailbox.
+	// accounts, `plan` records a Pro transfer by hand, anything else (and no
+	// argument, as before) reads the mailbox.
 	var services = scope.ServiceProvider;
 	return args switch
 	{
@@ -68,6 +54,8 @@ try
 			await services.GetRequiredService<CollectionJob>().RunAsync(shutdown.Token),
 		["bank-sync", ..] => (int)
 			await services.GetRequiredService<BankSyncJob>().RunAsync(shutdown.Token),
+		["plan", .. var rest] => (int)
+			await services.GetRequiredService<PlanJob>().RunAsync(rest, shutdown.Token),
 		["backup", ..] => (int)
 			await services.GetRequiredService<BackupJob>().RunAsync(shutdown.Token),
 		_ => (int)await services.GetRequiredService<IngestionJob>().RunAsync(shutdown.Token),

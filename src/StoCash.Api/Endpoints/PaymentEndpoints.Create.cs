@@ -7,6 +7,7 @@ using StoCash.Api.Contracts;
 using StoCash.Api.Hosting;
 using StoCash.Application.Identity;
 using StoCash.Application.Payments;
+using StoCash.Application.Plans;
 using StoCash.Domain.Payments;
 
 namespace StoCash.Api.Endpoints;
@@ -29,6 +30,7 @@ public static partial class PaymentEndpoints
 		ClaimsPrincipal principal,
 		PaymentService paymentService,
 		UserProfileService profiles,
+		PlanService plans,
 		CancellationToken cancellationToken
 	)
 	{
@@ -56,6 +58,13 @@ public static partial class PaymentEndpoints
 			{
 				return Replay(existing, idempotency, context);
 			}
+		}
+
+		// Test payments are not counted, so a plan never stops an integration
+		// being built.
+		if (!test && await plans.PaymentsLeftAsync(userId, cancellationToken) == 0)
+		{
+			return PlanProblem.PaymentsUsed();
 		}
 
 		// The callback is configured once in settings and inherited from there.

@@ -5,6 +5,7 @@ public enum BankConnectStatus
 	Connected,
 	InvalidState,
 	Rejected,
+	Declined,
 	NotConfigured,
 }
 

@@ -48,7 +48,7 @@ final class StoCash_Gateway extends WC_Payment_Gateway
 			'api_key' => [
 				'title' => __('API key', 'stocash'),
 				'type' => 'password',
-				'description' => __('A key with the payments scope; a test key (sk_test_) for trying it out.', 'stocash'),
+				'description' => __('A key with the payments:write scope; a test key (sk_test_) for trying it out.', 'stocash'),
 			],
 			'webhook_secret' => [
 				'title' => __('Signing key', 'stocash'),

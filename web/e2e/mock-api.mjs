@@ -258,6 +258,17 @@ const routes = {
 		],
 		collectedSince: at(-720),
 	},
+	"GET /me/plan": {
+		plan: "pro",
+		proUntil: at(24 * 200),
+		limits: {
+			mailboxes: 3,
+			paymentsPerMonth: null,
+			bankFeed: true,
+		},
+		usage: { mailboxes: 2, paymentsThisMonth: payments.length },
+		upgradeUrl: "https://sto.cash/stocash/pro",
+	},
 	"GET /connected-mailboxes/inbox": inbox,
 	"GET /connected-mailboxes/m1": mailbox,
 	"GET /connected-mailboxes/m1/inbox": inbox,

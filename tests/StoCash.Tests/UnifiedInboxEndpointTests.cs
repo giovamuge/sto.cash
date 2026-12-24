@@ -19,6 +19,7 @@ public sealed class UnifiedInboxEndpointTests(StoCashHostFactory factory)
 		var client = factory.CreateClient();
 		var anna = await SignedInSessionAsync(client, factory);
 		var marco = await SignedInSessionAsync(client, factory);
+		await PlanEndpointTests.GrantProAsync(client, factory, anna);
 
 		var first = await ConnectAsync(client, anna, "anna@gmail.com");
 		var second = await ConnectAsync(client, anna, "anna.work@gmail.com");

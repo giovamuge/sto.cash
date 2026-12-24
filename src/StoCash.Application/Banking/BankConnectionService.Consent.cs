@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using StoCash.Domain.Banking;
-using StoCash.Domain.Identity;
 
 namespace StoCash.Application.Banking;
 
@@ -19,31 +18,22 @@ public sealed partial class BankConnectionService
 		}
 
 		var now = timeProvider.GetUtcNow();
-		if (!CredentialToken.TryHash(state, out var hash))
+		if (await RedeemAsync(state, now, cancellationToken) is not { } authorization)
 		{
 			return new BankConnectOutcome(BankConnectStatus.InvalidState);
 		}
 
-		var authorization = await dbContext.BankAuthorizations.SingleOrDefaultAsync(
-			candidate => candidate.StateHash == hash,
-			cancellationToken
-		);
-		if (authorization is null || !authorization.TryConsume(now))
-		{
-			return new BankConnectOutcome(BankConnectStatus.InvalidState);
-		}
-
+		BankSession? session;
 		try
 		{
-			await dbContext.SaveChangesAsync(cancellationToken);
+			session = await feed.OpenSessionAsync(code, cancellationToken);
 		}
-		catch (DbUpdateConcurrencyException)
+		catch (HttpRequestException)
 		{
-			// Another callback redeemed it first.
-			return new BankConnectOutcome(BankConnectStatus.InvalidState);
+			// The state is spent: the owner starts again, from where they were.
+			return new BankConnectOutcome(BankConnectStatus.Rejected, authorization.ReturnUrl);
 		}
 
-		var session = await feed.OpenSessionAsync(code, cancellationToken);
 		if (session is null || session.Accounts.Count == 0)
 		{
 			if (session is not null)

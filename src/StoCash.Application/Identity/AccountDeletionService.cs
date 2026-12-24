@@ -99,5 +99,8 @@ public sealed class AccountDeletionService(
 		await db
 			.PayeeProfiles.Where(profile => profile.OwnerUserId == userId)
 			.ExecuteDeleteAsync(cancellationToken);
+		await db
+			.Subscriptions.Where(subscription => subscription.OwnerUserId == userId)
+			.ExecuteDeleteAsync(cancellationToken);
 	}
 }

@@ -110,7 +110,7 @@ public sealed class SchedulePagingTests : IDisposable
 	private ScheduleService Schedules() =>
 		new(
 			_database.Context,
-			new OccurrenceIssuer(_payments),
+			new OccurrenceIssuer(_payments, TestPlans.Service(_database.Context, _time)),
 			_time,
 			Options.Create(new CollectionOptions())
 		);

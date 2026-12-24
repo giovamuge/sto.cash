@@ -32,6 +32,9 @@ public sealed class ApiException(HttpStatusCode status, string? code = null, str
 	/// </summary>
 	public bool IsEmailNotVerified =>
 		Status == HttpStatusCode.Forbidden && Code == "email_not_verified";
+
+	/// <summary>The account's plan does not include this; the screen points at Settings › Plan.</summary>
+	public bool IsPlanLimit => Status == HttpStatusCode.Forbidden && Code == "plan_limit";
 }
 
 /// <summary>

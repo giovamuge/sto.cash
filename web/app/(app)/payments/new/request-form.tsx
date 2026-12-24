@@ -5,8 +5,8 @@ import { useTranslations } from "next-intl"
 
 import { createPaymentAction } from "@/app/(app)/payments/actions"
 import { AccountOptions } from "@/app/(app)/payments/new/account-options"
-import { PayerContact } from "@/app/(app)/payments/new/payer-contact"
-import { SegmentedRadios } from "@/app/(app)/payments/new/segmented-radios"
+import { AmountField } from "@/app/(app)/payments/new/amount-field"
+import { MoreOptions } from "@/app/(app)/payments/new/more-options"
 import {
 	DueDateField,
 	OccurrencesField,
@@ -14,22 +14,12 @@ import {
 	type Repeat,
 } from "@/app/(app)/payments/new/when-fields"
 import { SubmitButton } from "@/components/submit-button"
-import {
-	Field,
-	fieldErrorId,
-	FormError,
-	Input,
-} from "@/components/ui/field"
+import { Field, FormError, Input } from "@/components/ui/field"
 import type { PayoutAccount } from "@/lib/api/payouts"
 import type { FormState } from "@/lib/form"
-import { CURRENCIES, parseAmount } from "@/lib/money"
+import { type CurrencyCode, parseAmount } from "@/lib/money"
 
 const DESCRIPTION_MAX = 140
-const SYMBOL: Record<string, string> = {
-	EUR: "€",
-	USD: "$",
-	GBP: "£",
-}
 
 /**
  * The whole request on one page, as the design draws it: the amount large,
@@ -54,10 +44,9 @@ export function RequestForm({
 		{},
 	)
 	const [amount, setAmount] = useState("")
-	const [currency, setCurrency] = useState<string>("EUR")
+	const [currency, setCurrency] = useState<CurrencyCode>("EUR")
 	const [repeat, setRepeat] = useState<Repeat>("once")
 	const [dueDate, setDueDate] = useState("")
-	const [optionsOpen, setOptionsOpen] = useState(false)
 	const [showErrors, setShowErrors] = useState(false)
 	const amountRef = useRef<HTMLInputElement>(null)
 	const dueDateRef = useRef<HTMLInputElement>(null)
@@ -91,44 +80,13 @@ export function RequestForm({
 			className="section-shell flex w-full flex-col gap-4.5 p-5.5"
 		>
 			<h2 className="sr-only">{t("title")}</h2>
-			<Field
-				label={t("amount")}
-				htmlFor="amount"
+			<AmountField
+				amount={amount}
+				onAmountChange={setAmount}
+				currency={currency}
 				error={amountError}
-				className="gap-0 [&>label]:sr-only"
-			>
-				<div className="flex items-center gap-1.5 border-b-2 border-ink pb-1.5 focus-within:border-focus">
-					<span
-						aria-hidden="true"
-						className="text-display-lg font-bold"
-					>
-						{SYMBOL[currency] ?? currency}
-					</span>
-					<input
-						ref={amountRef}
-						id="amount"
-						name="amount"
-						value={amount}
-						onChange={(event) =>
-							setAmount(event.target.value)
-						}
-						aria-invalid={amountError ? true : undefined}
-						aria-describedby={
-							amountError
-								? fieldErrorId("amount")
-								: undefined
-						}
-						// Not type="number": it refuses the comma an Italian
-						// keyboard produces. The action parses both.
-						type="text"
-						inputMode="decimal"
-						placeholder={t("amountPlaceholder")}
-						autoComplete="off"
-						autoFocus
-						className="min-w-0 flex-1 border-0 bg-transparent p-0 text-display-2xl font-bold tracking-display outline-none placeholder:text-paper-600"
-					/>
-				</div>
-			</Field>
+				inputRef={amountRef}
+			/>
 
 			<Field label={t("payerName")} htmlFor="payerName">
 				<Input
@@ -173,56 +131,13 @@ export function RequestForm({
 				</div>
 			) : null}
 
-			<button
-				type="button"
-				aria-expanded={optionsOpen}
-				aria-controls="more-options"
-				onClick={() => setOptionsOpen(!optionsOpen)}
-				className="self-start text-meta font-bold underline decoration-2 underline-offset-[3px]"
-			>
-				{optionsOpen ? t("optionsHide") : t("optionsShow")}
-			</button>
-			{/* Kept mounted while folded, so what was typed is still sent. */}
-			<div
-				id="more-options"
-				className={
-					optionsOpen ? "flex flex-col gap-4.5" : "hidden"
-				}
-			>
-				<SegmentedRadios
-					name="currency"
-					legend={t("currency")}
-					options={CURRENCIES.map((code) => ({
-						value: code,
-						label: code,
-					}))}
-					value={currency as (typeof CURRENCIES)[number]}
-					onChange={setCurrency}
-				/>
-				{recurring ? null : (
-					<DueDateField
-						recurring={false}
-						dueDate={dueDate}
-						onDueDateChange={setDueDate}
-					/>
-				)}
-				<PayerContact hasDueDate={dueDate !== ""} />
-				<Field
-					label={t("expectedIban")}
-					hint={t("expectedIbanHint")}
-					htmlFor="expectedPayerIban"
-					optional={common("optional")}
-				>
-					<Input
-						id="expectedPayerIban"
-						name="expectedPayerIban"
-						placeholder={t("expectedIbanPlaceholder")}
-						className="font-mono uppercase"
-						autoComplete="off"
-						spellCheck={false}
-					/>
-				</Field>
-			</div>
+			<MoreOptions
+				currency={currency}
+				onCurrencyChange={setCurrency}
+				recurring={recurring}
+				dueDate={dueDate}
+				onDueDateChange={setDueDate}
+			/>
 
 			<FormError messageKey={state.error} />
 

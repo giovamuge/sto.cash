@@ -27,7 +27,12 @@ public class PaymentCodeCheckoutTests : IDisposable
 			Options.Create(new PaymentOptions { Expiration = TimeSpan.FromDays(7) })
 		);
 		_codes = new PaymentCodeService(_database.Context, _time);
-		_sut = new PaymentCodeCheckout(_database.Context, payments, _time);
+		_sut = new PaymentCodeCheckout(
+			_database.Context,
+			payments,
+			TestPlans.Service(_database.Context, _time),
+			_time
+		);
 	}
 
 	public void Dispose() => _database.Dispose();

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using StoCash.Application.Payments;
+using StoCash.Application.Plans;
 using StoCash.Application.Validation;
 using StoCash.Domain.Codes;
 using StoCash.Domain.Payments;
@@ -17,6 +18,7 @@ namespace StoCash.Application.Codes;
 public sealed partial class PaymentCodeCheckout(
 	StoCashDbContext dbContext,
 	PaymentService payments,
+	PlanService plans,
 	TimeProvider timeProvider
 )
 {
@@ -80,7 +82,12 @@ public sealed partial class PaymentCodeCheckout(
 			return Invalid($"The quantity must be between 1 and {paymentCode.MaxQuantity}.");
 		}
 
-		if (await CountPendingAsync(paymentCode.Id, cancellationToken) >= PaymentCode.MaxPending)
+		// The owner's plan has used this month's requests: to the visitor that
+		// is the same as a link with too many unpaid ones, try again later.
+		if (
+			await CountPendingAsync(paymentCode.Id, cancellationToken) >= PaymentCode.MaxPending
+			|| await plans.PaymentsLeftAsync(paymentCode.OwnerUserId, cancellationToken) == 0
+		)
 		{
 			return new CodeCheckoutResult(CodeCheckoutStatus.Busy);
 		}

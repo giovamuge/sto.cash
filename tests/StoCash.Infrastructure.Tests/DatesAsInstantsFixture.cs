@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using StoCash.Domain.Banking;
 using StoCash.Domain.Codes;
 using StoCash.Domain.Mailboxes;
+using StoCash.Domain.Plans;
 
 namespace StoCash.Infrastructure.Tests;
 
@@ -55,6 +56,7 @@ internal static class DatesAsInstantsFixture
 		typeof(PaymentCode),
 		typeof(BankConnection),
 		typeof(BankAuthorization),
+		typeof(Subscription),
 	];
 
 	public static List<(string Table, string Column, bool Nullable)> TextColumns(

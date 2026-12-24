@@ -8,14 +8,22 @@ import { Section } from "@/components/ui/section"
 import { listNotificationSources } from "@/lib/api/notification-sources"
 import { listConnectedMailboxes } from "@/lib/api/connected-mailboxes"
 import { listPayoutAccounts } from "@/lib/api/payouts"
+import { bankOutcome } from "@/lib/banks/connect-outcome"
 import { linkIndex } from "@/lib/mailboxes/links"
 
 /**
  * Where the money arrives: one coloured card per account, each stating whether
  * payments into it are noticed automatically. Adding one has its own page.
  */
-export default async function AccountsPage() {
+export default async function AccountsPage({
+	searchParams,
+}: {
+	searchParams: Promise<{ bank?: string }>
+}) {
 	const t = await getTranslations("payoutMethods")
+	const bankFeed = await getTranslations("account.bankFeed")
+	// A consent that no longer says which account it was for ends up here.
+	const outcome = bankOutcome((await searchParams).bank)
 
 	const [accounts, sources, mailboxes] = await Promise.all([
 		listPayoutAccounts(),
@@ -39,6 +47,11 @@ export default async function AccountsPage() {
 			/>
 
 			<PageBody>
+				{outcome ? (
+					<p role="status" className="text-meta font-bold">
+						{bankFeed(`outcome.${outcome}`)}
+					</p>
+				) : null}
 				{accounts.length === 0 ? (
 					<Section>
 						<EmptyState action={add}>

@@ -1,4 +1,5 @@
 using StoCash.Application.Payments;
+using StoCash.Application.Plans;
 using StoCash.Domain.Payments;
 using StoCash.Domain.Schedules;
 
@@ -9,7 +10,7 @@ namespace StoCash.Application.Collections;
 /// request with its own token and a copy of the schedule's terms, created a
 /// few days before it falls due so its request email arrives in time.
 /// </summary>
-public sealed class OccurrenceIssuer(PaymentService payments)
+public sealed class OccurrenceIssuer(PaymentService payments, PlanService plans)
 {
 	/// <summary>
 	/// A bound, not a target: a schedule that has fallen far behind — the
@@ -24,8 +25,13 @@ public sealed class OccurrenceIssuer(PaymentService payments)
 		CancellationToken cancellationToken
 	)
 	{
+		// An owner whose plan has used this month's requests gets the rest of
+		// the occurrences next month, when the catch-up above issues them.
+		var left = await plans.PaymentsLeftAsync(schedule.OwnerUserId, cancellationToken);
+		var bound = Math.Min(MaxPerSchedule, left ?? MaxPerSchedule);
+
 		var issued = 0;
-		while (issued < MaxPerSchedule && schedule.TryTakeNext(today, issueDaysBefore, out var due))
+		while (issued < bound && schedule.TryTakeNext(today, issueDaysBefore, out var due))
 		{
 			// PaymentService saves, and the schedule is tracked by the same
 			// context, so the occurrence and the counter land together.

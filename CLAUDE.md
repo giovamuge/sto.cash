@@ -67,12 +67,14 @@ boundaries are enforced by project references. Dependencies flow only down:
     StoCash → StoCash.Api → StoCash.Email ─┬─ StoCash.Application
             → StoCash.Identity ────────────┤      → StoCash.Infrastructure
             → StoCash.Banking ─────────────┘      → StoCash.Domain
-    StoCash.Worker → StoCash.Email, StoCash.Banking → (the chain above)
+    StoCash.Worker → StoCash.Email, StoCash.Banking, StoCash.Identity → (the chain above)
 
 StoCash.Identity (Google and GitHub OAuth, the Gmail authorization),
 StoCash.Banking (Enable Banking, IBankFeed) and StoCash.Email are siblings:
 each references only StoCash.Application, and none references another. StoCash.Worker is a second host, like the
-entry point: the one-shot ingestion job, referencing StoCash.Email.
+entry point: the one-shot jobs, referencing all three siblings (Identity only
+to renew a Gmail grant). Its registrations live in AddStoCashWorker, and a
+test builds every job from them.
 
 - StoCash.Domain has no project or package references at all.
 - Never introduce a reference that points back up this chain.

@@ -193,6 +193,9 @@ export async function dismissReviewAction(
 
 /** Why a request could not be created, as a message key. */
 function creationError(error: unknown) {
+	if (error instanceof ApiError && error.isPlanLimit) {
+		return "common.planLimit"
+	}
 	return error instanceof ApiError && error.isEmailNotVerified
 		? "common.verifyEmailRequired"
 		: "common.genericError"

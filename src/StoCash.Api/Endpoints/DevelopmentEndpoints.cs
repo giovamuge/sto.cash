@@ -56,6 +56,10 @@ public static partial class DevelopmentEndpoints
 			.WithTags("Dev - Auth")
 			.RequireAuthorization();
 
+		app.MapPost("/dev/me/plan/pro", ProForAYearAsync)
+			.WithTags("Dev - Auth")
+			.RequireAuthorization();
+
 		return app;
 	}
 

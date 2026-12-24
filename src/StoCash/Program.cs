@@ -88,6 +88,7 @@ app.MapPublicCodeEndpoints();
 app.MapAuthEndpoints();
 app.MapAccountEndpoints();
 app.MapSummaryEndpoints();
+app.MapPlanEndpoints();
 app.MapExternalAuthEndpoints();
 app.MapApiKeyEndpoints();
 app.MapWebhookEndpoints();

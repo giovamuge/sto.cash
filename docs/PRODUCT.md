@@ -76,7 +76,8 @@ Every settlement records **what proved it**:
 - Email is the fast signal (with SEPA Instant, a transfer lands in seconds);
   the bank feed is the authoritative one. A bank transaction may settle a
   payment that email left in NeedsReview, and confirms one email already
-  settled. It never reverses a Paid payment on its own: a mismatch is flagged
+  settled, rather than paying a second request of the same amount. Money never
+  pays a request created after it arrived. The feed never reverses a Paid payment on its own: a mismatch is flagged
   for the owner.
 - The rules in `CLAUDE.md` still hold: a debit, fee, refund or rejection never
   settles anything, and reconciliation is idempotent per transaction id.
@@ -227,7 +228,16 @@ not lead with it.
    pretix. As built: `integrations/` (README there), each through
    the public API and the signed events.
 6. Hosted checkout (§5, level 3).
-7. Cloud: billing and plans.
+7. Cloud: billing and plans. As built (decided 2026-12-17): no card and no
+   billing provider, so the scope rule stands — Pro is paid by a yearly bank
+   transfer and the operator records it by hand (`stocash-worker plan
+   <email> <yyyy-mm-dd|free>`), the operator's own payment code
+   (`Plans:UpgradeUrl`) taking the transfer. Free: 1 mailbox, 20 live
+   requests a month, no bank feed. Pro: 3 mailboxes, no request limit, bank
+   feed. Limits live in code (`PlanLimits`), apply in Cloud only, and never
+   take away what an account already has. `GET /me/plan` reports plan and
+   usage; a refusal is 403 `plan_limit`. No separate assembly: it is a table
+   (`Subscriptions`) and one service, not billing.
 8. Last: make the repository public. The checks belong to that step, not
    before: scan the full git history for secrets (it was private and
    unlicensed until then), keep `.env` files, databases and bundles out of

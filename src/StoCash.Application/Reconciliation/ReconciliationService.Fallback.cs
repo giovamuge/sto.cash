@@ -55,6 +55,15 @@ public sealed partial class ReconciliationService
 			return await TryMatchAsync(candidates[best], notification, gate, cancellationToken);
 		}
 
+		return await FlagAllAsync(candidates, notification, cancellationToken);
+	}
+
+	private async Task<ReconciliationResult> FlagAllAsync(
+		IReadOnlyList<Payment> candidates,
+		PaymentNotification notification,
+		CancellationToken cancellationToken
+	)
+	{
 		foreach (var candidate in candidates)
 		{
 			candidate.FlagForReview(notification.ReceivedAt);

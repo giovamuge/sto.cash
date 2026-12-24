@@ -2,6 +2,7 @@ using System.Security.Claims;
 using StoCash.Api.Authentication;
 using StoCash.Api.Contracts;
 using StoCash.Application.Banking;
+using StoCash.Application.Plans;
 
 namespace StoCash.Api.Endpoints;
 
@@ -13,14 +14,15 @@ namespace StoCash.Api.Endpoints;
 /// single-use state says who asked; the console receives the browser and
 /// calls it server-side.
 /// </summary>
-public static class BankConnectionEndpoints
+public static partial class BankConnectionEndpoints
 {
 	public static IEndpointRouteBuilder MapBankConnectionEndpoints(this IEndpointRouteBuilder app)
 	{
 		var group = app.MapGroup("/bank-connections")
 			.WithTags("Bank Connections")
 			.RequireAuthorization()
-			.RequireScope(ApiScopes.Accounts);
+			.RequireScope(ApiScopes.Accounts)
+			.AddEndpointFilter(BankUnavailableAsync);
 
 		group.MapGet("/", ListAsync);
 		group.MapGet("/institutions", InstitutionsAsync);
@@ -66,12 +68,18 @@ public static class BankConnectionEndpoints
 		BankAuthorizeRequest request,
 		ClaimsPrincipal principal,
 		BankConnectionService banks,
+		PlanService plans,
 		CancellationToken cancellationToken
 	)
 	{
 		if (!banks.IsAvailable)
 		{
 			return NotConfigured();
+		}
+
+		if (!await plans.AllowsBankFeedAsync(principal.RequireUserId(), cancellationToken))
+		{
+			return PlanProblem.BankFeed();
 		}
 
 		var url = await banks.StartAsync(
@@ -90,34 +98,6 @@ public static class BankConnectionEndpoints
 			: TypedResults.Ok(new BankAuthorizeResponse(url));
 	}
 
-	private static async Task<IResult> CallbackAsync(
-		string? code,
-		string? state,
-		string? error,
-		BankConnectionService banks,
-		CancellationToken cancellationToken
-	)
-	{
-		// The owner cancelled at the bank: routine, not a fault.
-		if (error is { Length: > 0 } || code is not { Length: > 0 } || state is not { Length: > 0 })
-		{
-			return TypedResults.BadRequest(new BankCallbackResponse("declined", null, 0));
-		}
-
-		var outcome = await banks.CompleteAsync(code, state, cancellationToken);
-		var status = outcome.Status switch
-		{
-			BankConnectStatus.Connected => "connected",
-			BankConnectStatus.Rejected => "rejected",
-			BankConnectStatus.NotConfigured => "not_configured",
-			_ => "invalid_state",
-		};
-		var body = new BankCallbackResponse(status, outcome.ReturnUrl, outcome.Accounts);
-		return outcome.Status == BankConnectStatus.Connected
-			? TypedResults.Ok(body)
-			: TypedResults.BadRequest(body);
-	}
-
 	private static async Task<IResult> DisconnectAsync(
 		Guid id,
 		ClaimsPrincipal principal,
@@ -127,6 +107,30 @@ public static class BankConnectionEndpoints
 		await banks.DisconnectAsync(principal.RequireUserId(), id, cancellationToken)
 			? TypedResults.NoContent()
 			: TypedResults.NotFound();
+
+	/// <summary>
+	/// The feed reports every failure of Enable Banking, or of the bank behind
+	/// it, as this one exception (IBankFeed): somebody else's outage, worth a
+	/// retry, not a fault of ours.
+	/// </summary>
+	private static async ValueTask<object?> BankUnavailableAsync(
+		EndpointFilterInvocationContext context,
+		EndpointFilterDelegate next
+	)
+	{
+		try
+		{
+			return await next(context);
+		}
+		catch (HttpRequestException)
+		{
+			return ApiProblem.Create(
+				StatusCodes.Status503ServiceUnavailable,
+				"bank_unavailable",
+				"The bank service did not answer. Try again in a few minutes."
+			);
+		}
+	}
 
 	private static IResult NotConfigured() =>
 		ApiProblem.Create(

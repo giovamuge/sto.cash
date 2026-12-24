@@ -5,8 +5,6 @@ using StoCash.Mobile.Services;
 using StoCash.Mobile.Ui;
 using StoCash.Mobile.Ui.Handlers;
 using StoCash.Mobile.Ui.Navigation;
-using StoCash.Mobile.ViewModels;
-using StoCash.Mobile.Views;
 
 namespace StoCash.Mobile;
 
@@ -109,29 +107,7 @@ public static partial class MauiProgram
 
 		RegisterViewModels(services);
 		RegisterScreens(services);
-
-		Factory<SignInScreen>(services);
-		Factory<RegisterScreen>(services);
-		Factory<ForgotPasswordScreen>(services);
-		Factory<PaymentsScreen>(services);
-		Factory<HomeScreen>(services);
-		Factory<PayoutAccountsScreen>(services);
-		Factory<PublicProfileScreen>(services);
-		Factory<ProfileEditPage>(services);
-		Factory<MailScreen>(services);
-		Factory<SettingsScreen>(services);
-		Factory<PaymentDetailScreen>(services);
-		Factory<ScheduleScreen>(services);
-		Factory<ConnectScreen>(services);
-		Factory<SourceDetailScreen>(services);
-		Factory<RequestPage>(services);
-		Factory<PayoutMethodPage>(services);
-		Factory<AddAccountPage>(services);
-		Factory<AccountScreen>(services);
-		Factory<ProfileScreen>(services);
-		Factory<DevelopersScreen>(services);
-		Factory<CodesScreen>(services);
-		Factory<CodeEditPage>(services);
+		RegisterFactories(services);
 
 		services.AddSingleton(s => new SessionGate(
 			s.GetRequiredService<ISessionStore>(),
@@ -139,15 +115,5 @@ public static partial class MauiProgram
 		));
 
 		services.AddSingleton<ISessionFlow>(s => s.GetRequiredService<SessionGate>());
-	}
-
-	/// <summary>
-	/// Scoped like what it builds: resolved inside a session's scope, the
-	/// factory hands out that session's screens and nobody else's.
-	/// </summary>
-	private static void Factory<T>(IServiceCollection services)
-		where T : class
-	{
-		services.AddScoped<Func<T>>(s => s.GetRequiredService<T>);
 	}
 }

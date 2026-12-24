@@ -34,7 +34,8 @@ public static class TestMailboxes
 				emailSender ?? new FakeEmailSender(),
 				NullLogger<VerificationProbeSender>.Instance
 			),
-			Options.Create(new DeploymentOptions { Mode = mode })
+			Options.Create(new DeploymentOptions { Mode = mode }),
+			TestPlans.Service(dbContext, timeProvider, mode)
 		);
 
 	/// <summary>Persists a Pending mailbox and returns it.</summary>

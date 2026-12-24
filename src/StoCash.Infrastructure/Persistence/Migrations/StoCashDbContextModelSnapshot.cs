@@ -761,6 +761,23 @@ namespace StoCash.Infrastructure.Migrations
                     b.ToTable("PayoutAccounts");
                 });
 
+            modelBuilder.Entity("StoCash.Domain.Plans.Subscription", b =>
+                {
+                    b.Property<Guid>("OwnerUserId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ProUntil")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("UpdatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("OwnerUserId");
+
+                    b.ToTable("Subscriptions");
+                });
+
             modelBuilder.Entity("StoCash.Domain.Profiles.PayeeProfile", b =>
                 {
                     b.Property<Guid>("Id")

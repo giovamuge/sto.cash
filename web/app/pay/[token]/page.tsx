@@ -2,9 +2,9 @@ import { notFound } from "next/navigation"
 import type { Metadata } from "next"
 import { getFormatter, getTranslations } from "next-intl/server"
 
-import { CheckoutWatch } from "@/app/pay/[token]/checkout-watch"
 import { OpenTracker } from "@/app/pay/[token]/open-tracker"
 import { PaymentMethods } from "@/app/pay/[token]/payment-methods"
+import { PaymentWatch } from "@/app/pay/[token]/payment-watch"
 import { PaymentStatusBadge } from "@/components/ui/badge"
 import { Tag } from "@/components/ui/pill"
 import type { PublicPayment } from "@/lib/api/public"
@@ -125,7 +125,11 @@ export default async function PayPage({
 			</div>
 
 			{settled ? (
-				<p className="section-shell p-5 text-center text-lead font-bold">
+				<p
+					// A checkout announces the way back instead, below.
+					role={returnHost ? undefined : "status"}
+					className="section-shell p-5 text-center text-lead font-bold"
+				>
 					{t("alreadyPaid")}
 				</p>
 			) : (
@@ -162,15 +166,15 @@ export default async function PayPage({
 							host: returnHost,
 						})}
 					</ButtonLink>
-					<CheckoutWatch
-						waiting={waiting}
-						successUrl={
-							settled ? payment.returnUrl : null
-						}
-					/>
 				</div>
 			) : null}
 
+			<PaymentWatch
+				waiting={waiting}
+				successUrl={
+					settled && returnHost ? payment.returnUrl : null
+				}
+			/>
 			<OpenTracker token={payment.token} />
 		</PublicCard>
 	)
