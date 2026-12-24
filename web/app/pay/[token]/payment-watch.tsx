@@ -3,18 +3,19 @@
 import { useRouter } from "next/navigation"
 import { useEffect } from "react"
 
-/** How often a waiting checkout asks again: well inside the payer rate limit. */
+/** How often a waiting page asks again: well inside the payer rate limit. */
 const REFRESH_MS = 20_000
 /** Long enough to read "received", short enough not to wait for a click. */
 const REDIRECT_MS = 4_000
 
 /**
- * Hosted checkout's live status. While the transfer is awaited the page
- * re-renders on an interval (only while it is visible); once it is paid the
- * payer is sent back to the integrator's success URL. Browser facts both —
- * visibility and a timer — which is what earns the effect.
+ * The payer page's live status. While the transfer is awaited the page
+ * re-renders on an interval (only while it is visible), so whoever paid sees
+ * it arrive. A hosted checkout, once paid, sends the payer back to the
+ * integrator's success URL. Browser facts both — visibility and a timer —
+ * which is what earns the effect.
  */
-export function CheckoutWatch({
+export function PaymentWatch({
 	waiting,
 	successUrl,
 }: {
