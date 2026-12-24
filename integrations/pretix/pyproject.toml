@@ -1,0 +1,19 @@
+[project]
+name = "pretix-stocash"
+version = "0.1.0"
+description = "sto.cash for pretix: bank transfers confirmed when sto.cash sees them arrive"
+license = { text = "FSL-1.1-ALv2" }
+requires-python = ">=3.11"
+
+[project.entry-points."pretix.plugin"]
+pretix_stocash = "pretix_stocash:PretixPluginMeta"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["pretix_stocash*"]
+
+[tool.setuptools.package-data]
+pretix_stocash = ["templates/pretix_stocash/*.html"]
