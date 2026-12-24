@@ -46,7 +46,8 @@ public sealed partial class ReconciliationService
 				payment.TryMarkPaid(
 					notification.Amount,
 					notification.Currency,
-					notification.ReceivedAt
+					notification.ReceivedAt,
+					notification.Evidence
 				),
 			cancellationToken
 		);

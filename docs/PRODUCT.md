@@ -99,6 +99,13 @@ behind a port in `Application/Abstractions`:
   production contract with Enable Banking; confirm terms and pricing with them
   before the bank feed is promised in any Cloud plan.
 
+As built: `Payment.Evidence` (Email, Bank, Manual) on every settlement;
+`POST /bank-connections/authorize` and the console's `/banks/callback`;
+`stocash-worker bank-sync` on its own hourly timer, each account read at most
+every 6 hours with a 5-day overlap, a credit offered once (a digest is kept
+while its day is in the window). Connecting lives on the account's page, in
+the console and the app ("Movimenti del conto").
+
 ## 5. Asking for a payment: three levels
 
 One resource — the payment, with its token — and three ways to create it,

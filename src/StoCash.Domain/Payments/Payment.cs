@@ -68,6 +68,9 @@ public sealed partial class Payment
 	/// <summary>When the callback last succeeded. Null if never delivered.</summary>
 	public DateTimeOffset? CallbackNotifiedAt { get; private set; }
 
+	/// <summary>What proved the settlement; null until the payment is Paid.</summary>
+	public SettlementEvidence? Evidence { get; private set; }
+
 	/// <summary>
 	/// Which payout account the payer should send money to. Null means the
 	/// owner's default is used — so somebody with one account never has to

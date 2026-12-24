@@ -64,6 +64,12 @@ public static class CredentialToken
 	public const string AppHandoffPrefix = "ah_";
 
 	/// <summary>
+	/// The single-use state of a bank consent: the bank sends the browser back
+	/// with it, and it says which account asked.
+	/// </summary>
+	public const string BankConsentPrefix = "bc_";
+
+	/// <summary>
 	/// Signing secret for an account's webhook deliveries. Unlike the others
 	/// this one is stored in clear — see <see cref="User.WebhookSecret"/> —
 	/// because StoCash signs with it, and a digest cannot produce an HMAC.

@@ -65,13 +65,13 @@ A modular monolith in a single process, one assembly per layer. Layer
 boundaries are enforced by project references. Dependencies flow only down:
 
     StoCash → StoCash.Api → StoCash.Email ─┬─ StoCash.Application
-            → StoCash.Identity ────────────┘      → StoCash.Infrastructure
-                                                  → StoCash.Domain
-    StoCash.Worker → StoCash.Email → (the chain above)
+            → StoCash.Identity ────────────┤      → StoCash.Infrastructure
+            → StoCash.Banking ─────────────┘      → StoCash.Domain
+    StoCash.Worker → StoCash.Email, StoCash.Banking → (the chain above)
 
-StoCash.Identity (Google and GitHub OAuth, the Gmail authorization) and
-StoCash.Email are siblings: both reference only StoCash.Application, and
-neither references the other. StoCash.Worker is a second host, like the
+StoCash.Identity (Google and GitHub OAuth, the Gmail authorization),
+StoCash.Banking (Enable Banking, IBankFeed) and StoCash.Email are siblings:
+each references only StoCash.Application, and none references another. StoCash.Worker is a second host, like the
 entry point: the one-shot ingestion job, referencing StoCash.Email.
 
 - StoCash.Domain has no project or package references at all.
@@ -80,9 +80,10 @@ entry point: the one-shot ingestion job, referencing StoCash.Email.
   Properties/, appsettings*.json. No endpoints, no business logic.
 - Namespaces match folders.
 - Ports live in StoCash.Application/Abstractions/ and are implemented in
-  StoCash.Email (receiving, parsing, SMTP, filters) and StoCash.Identity
-  (IExternalAuthProvider, IGmailAuthorization). Persistence that is not a
-  port, such as MailboxCheckpointStore, lives in
+  StoCash.Email (receiving, parsing, SMTP, filters), StoCash.Identity
+  (IExternalAuthProvider, IGmailAuthorization) and StoCash.Banking
+  (IBankFeed). Persistence that is not a port, such as MailboxCheckpointStore,
+  lives in
   StoCash.Infrastructure/Persistence, never in the Email layer. Interfaces and their implementations never share a folder.
   IMailFilterGenerator resolves through MailFilterGeneratorRegistry, not a
   switch at the call site.

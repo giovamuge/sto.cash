@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using StoCash.Application.DependencyInjection;
+using StoCash.Banking.DependencyInjection;
 using StoCash.Email.DependencyInjection;
 using StoCash.Infrastructure.Configuration;
 using StoCash.Infrastructure.DependencyInjection;
@@ -42,9 +43,11 @@ try
 	builder.Services.AddStoCashInfrastructure(builder.Configuration.GetConnectionString("Default"));
 	builder.Services.AddStoCashApplication(builder.Configuration);
 	builder.Services.AddStoCashEmail(builder.Configuration);
+	builder.Services.AddStoCashBanking(builder.Configuration);
 	builder.Services.AddScoped<IngestionJob>();
 	builder.Services.AddScoped<CollectionJob>();
 	builder.Services.AddScoped<BackupJob>();
+	builder.Services.AddScoped<BankSyncJob>();
 	builder.Services.Configure<DatabaseBackupOptions>(
 		builder.Configuration.GetSection(DatabaseBackupOptions.SectionName)
 	);
@@ -55,14 +58,16 @@ try
 	// scheduled run can never race a deployment.
 	using var scope = host.Services.CreateScope();
 
-	// One image, three jobs: `collect` sends reminders and issues instalments,
-	// `backup` copies the database, anything else (and no argument, as
-	// before) reads the mailbox.
+	// One image, four jobs: `collect` sends reminders and issues instalments,
+	// `backup` copies the database, `bank-sync` reads connected bank
+	// accounts, anything else (and no argument, as before) reads the mailbox.
 	var services = scope.ServiceProvider;
 	return args switch
 	{
 		["collect", ..] => (int)
 			await services.GetRequiredService<CollectionJob>().RunAsync(shutdown.Token),
+		["bank-sync", ..] => (int)
+			await services.GetRequiredService<BankSyncJob>().RunAsync(shutdown.Token),
 		["backup", ..] => (int)
 			await services.GetRequiredService<BackupJob>().RunAsync(shutdown.Token),
 		_ => (int)await services.GetRequiredService<IngestionJob>().RunAsync(shutdown.Token),

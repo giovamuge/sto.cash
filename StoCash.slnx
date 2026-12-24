@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/StoCash.Banking/StoCash.Banking.csproj" />
     <Project Path="src/StoCash.Domain/StoCash.Domain.csproj" />
     <Project Path="src/StoCash.Infrastructure/StoCash.Infrastructure.csproj" />
     <Project Path="src/StoCash.Application/StoCash.Application.csproj" />
@@ -13,6 +14,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/StoCash.TestSupport/StoCash.TestSupport.csproj" />
+    <Project Path="tests/StoCash.Banking.Tests/StoCash.Banking.Tests.csproj" />
     <Project Path="tests/StoCash.Domain.Tests/StoCash.Domain.Tests.csproj" />
     <Project Path="tests/StoCash.Infrastructure.Tests/StoCash.Infrastructure.Tests.csproj" />
     <Project Path="tests/StoCash.Application.Tests/StoCash.Application.Tests.csproj" />

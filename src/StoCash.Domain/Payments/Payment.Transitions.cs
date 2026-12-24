@@ -15,14 +15,25 @@ namespace StoCash.Domain.Payments;
 public sealed partial class Payment
 {
 	/// <param name="receivedAt">When the bank's notification was sent.</param>
+	/// <param name="evidence">
+	/// What the signal is. The bank's own ledger outranks an email: it may
+	/// settle a payment an email left for review, and it confirms one an email
+	/// already settled — recorded as the stronger evidence, with no new event.
+	/// </param>
 	public PaymentMatchResult TryMarkPaid(
 		decimal? amount,
 		string? currency,
-		DateTimeOffset receivedAt
+		DateTimeOffset receivedAt,
+		SettlementEvidence evidence = SettlementEvidence.Email
 	)
 	{
 		if (Status == PaymentStatus.Paid)
 		{
+			if (evidence == SettlementEvidence.Bank && Evidence == SettlementEvidence.Email)
+			{
+				Evidence = SettlementEvidence.Bank;
+			}
+
 			return PaymentMatchResult.AlreadyPaid;
 		}
 
@@ -33,7 +44,10 @@ public sealed partial class Payment
 				: PaymentMatchResult.NotPending;
 		}
 
-		if (Status is not (PaymentStatus.Pending or PaymentStatus.Expired))
+		var settleable =
+			Status is PaymentStatus.Pending or PaymentStatus.Expired
+			|| (Status == PaymentStatus.NeedsReview && evidence == SettlementEvidence.Bank);
+		if (!settleable)
 		{
 			return PaymentMatchResult.NotPending;
 		}
@@ -53,6 +67,7 @@ public sealed partial class Payment
 
 		Status = PaymentStatus.Paid;
 		PaidAt = receivedAt;
+		Evidence = evidence;
 		QueueCallback(PaymentEventType.Paid, receivedAt);
 		return PaymentMatchResult.Matched;
 	}
@@ -98,40 +113,6 @@ public sealed partial class Payment
 		}
 
 		Status = PaymentStatus.Expired;
-		return true;
-	}
-
-	public bool ConfirmPaid(DateTimeOffset now)
-	{
-		if (Status != PaymentStatus.NeedsReview)
-		{
-			return false;
-		}
-
-		Status = PaymentStatus.Paid;
-		PaidAt = now;
-		QueueCallback(PaymentEventType.Paid, now);
-		return true;
-	}
-
-	public bool DismissReview(DateTimeOffset now)
-	{
-		if (Status != PaymentStatus.NeedsReview)
-		{
-			return false;
-		}
-
-		if (now > ExpiresAt)
-		{
-			Status = PaymentStatus.Expired;
-			QueueCallback(PaymentEventType.Expired, now);
-		}
-		else
-		{
-			Status = PaymentStatus.Pending;
-			CancelCallback();
-		}
-
 		return true;
 	}
 }

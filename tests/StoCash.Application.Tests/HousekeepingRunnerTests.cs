@@ -107,6 +107,7 @@ public sealed class HousekeepingRunnerTests : IAsyncLifetime
 			new UserSessionStore(_auth.Connections),
 			new OAuthAuthorizationStateStore(_auth.Connections),
 			new AppSignInHandoffStore(_auth.Connections),
+			TestBanks.Service(_database.Context, _time, new FakeBankFeed()),
 			new EmailVerificationTokenStore(_auth.Connections),
 			new PasswordResetTokenStore(_auth.Connections),
 			_time,

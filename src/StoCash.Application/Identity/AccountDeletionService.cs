@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using StoCash.Application.Banking;
 using StoCash.Application.Mailboxes;
 using StoCash.Domain.Mailboxes;
 using StoCash.Infrastructure.Persistence;
@@ -12,7 +13,8 @@ namespace StoCash.Application.Identity;
 /// the only honest reading of "delete": nothing is kept, deactivated or
 /// anonymised.
 ///
-/// Gmail grants are revoked at Google first, so the account stops being able
+/// Gmail grants are revoked at Google, and bank sessions closed at the bank,
+/// first, so the account stops being able
 /// to read anyone's mail before its record disappears. The rest is one
 /// transaction over the domain data, children before parents, then the user
 /// row, whose sessions, API keys and external logins cascade with it.
@@ -22,6 +24,7 @@ namespace StoCash.Application.Identity;
 public sealed class AccountDeletionService(
 	StoCashDbContext db,
 	GmailConnectionService gmail,
+	BankConnectionService banks,
 	UserStore users
 )
 {
@@ -36,6 +39,11 @@ public sealed class AccountDeletionService(
 		foreach (var mailboxId in directMailboxes)
 		{
 			await gmail.DisconnectAsync(userId, mailboxId, cancellationToken);
+		}
+
+		foreach (var connection in await banks.ListAsync(userId, cancellationToken))
+		{
+			await banks.DisconnectAsync(userId, connection.Id, cancellationToken);
 		}
 
 		await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
@@ -77,6 +85,13 @@ public sealed class AccountDeletionService(
 			)
 			.ExecuteDeleteAsync(cancellationToken);
 		await mailboxes.ExecuteDeleteAsync(cancellationToken);
+
+		await db
+			.BankConnections.Where(connection => connection.OwnerUserId == userId)
+			.ExecuteDeleteAsync(cancellationToken);
+		await db
+			.BankAuthorizations.Where(authorization => authorization.OwnerUserId == userId)
+			.ExecuteDeleteAsync(cancellationToken);
 
 		await db
 			.PayoutAccounts.Where(account => account.OwnerUserId == userId)

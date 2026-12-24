@@ -1,3 +1,4 @@
+using StoCash.Application.Banking;
 using StoCash.Application.Collections;
 using StoCash.Email.Ingestion;
 
@@ -30,6 +31,14 @@ public static class WorkerExitCodeMapper
 	/// exactly what `systemctl --failed` should show.
 	/// </summary>
 	public static WorkerExitCode FromOutcome(CollectionOutcome outcome) =>
+		outcome.Failed > 0 ? WorkerExitCode.Failure : WorkerExitCode.Success;
+
+	/// <summary>
+	/// An account the bank would not read is retried by the next run, but the
+	/// unit reports it. A consent that ended is not a failure: the owner sees
+	/// it disconnected and renews it. No bank feed configured is nothing to do.
+	/// </summary>
+	public static WorkerExitCode FromOutcome(BankSyncOutcome outcome) =>
 		outcome.Failed > 0 ? WorkerExitCode.Failure : WorkerExitCode.Success;
 
 	/// <summary>

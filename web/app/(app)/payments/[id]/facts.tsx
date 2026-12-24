@@ -72,6 +72,15 @@ export async function Facts({
 					},
 				]
 			: []),
+		...(payment.evidence
+			? [
+					{
+						key: "evidence",
+						label: t("evidence"),
+						value: t(`evidence${payment.evidence}`),
+					},
+				]
+			: []),
 		...(payment.expectedPayerIban
 			? [
 					{

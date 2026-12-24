@@ -55,6 +55,7 @@ const payment = (id, token, amount, status, extra = {}) => ({
 	createdAt: at(-2),
 	expiresAt: at(718),
 	paidAt: status === "Paid" ? at(-1) : null,
+	evidence: status === "Paid" ? "Email" : null,
 	callbackUrl: null,
 	callbackNotifiedAt: null,
 	payoutAccountId: "a1",
@@ -297,6 +298,15 @@ const routes = {
 	"GET /connected-mailboxes/m1/filter":
 		"<?xml version='1.0' encoding='UTF-8'?><feed/>",
 	"GET /connected-mailboxes": [mailbox, pendingMailbox],
+	"GET /bank-connections": [],
+	"GET /bank-connections/institutions": [
+		{
+			name: "Intesa Sanpaolo",
+			country: "IT",
+			maxConsentDays: 180,
+		},
+		{ name: "UniCredit", country: "IT", maxConsentDays: 90 },
+	],
 	"GET /schedules": [],
 	"GET /payments/p1": payments[0],
 	"GET /payments/p1/activity": [
