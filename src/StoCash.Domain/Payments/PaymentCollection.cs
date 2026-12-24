@@ -5,5 +5,7 @@ public sealed record PaymentCollection(
 	DateOnly? DueDate = null,
 	string? PayerEmail = null,
 	bool RemindersEnabled = true,
-	Guid? ScheduleId = null
+	Guid? ScheduleId = null,
+	Guid? PaymentCodeId = null,
+	string? Reference = null
 );

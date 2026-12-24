@@ -29,7 +29,9 @@ public sealed record PaymentResponse(
 	DateOnly? DueDate,
 	string? PayerEmail,
 	bool RemindersEnabled,
-	Guid? ScheduleId
+	Guid? ScheduleId,
+	Guid? PaymentCodeId,
+	string? Reference
 )
 {
 	public static PaymentResponse FromDomain(Payment payment) =>
@@ -51,6 +53,8 @@ public sealed record PaymentResponse(
 			payment.DueDate,
 			payment.PayerEmail,
 			payment.RemindersEnabled,
-			payment.ScheduleId
+			payment.ScheduleId,
+			payment.PaymentCodeId,
+			payment.Reference
 		);
 }

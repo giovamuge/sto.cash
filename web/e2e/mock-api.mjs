@@ -325,6 +325,48 @@ const routes = {
 	},
 }
 
+const paymentCode = {
+	id: "c1",
+	code: "CORSO25",
+	title: "Corso di ceramica, 4 lezioni",
+	amount: 120,
+	currency: "EUR",
+	payoutAccountId: null,
+	maxQuantity: 2,
+	validUntil: null,
+	maxPayments: 20,
+	issuedCount: 7,
+	isActive: true,
+	availability: "Available",
+	createdAt: at(-240),
+	updatedAt: at(-240),
+}
+routes["GET /payment-codes"] = [
+	paymentCode,
+	{
+		...paymentCode,
+		id: "c2",
+		code: "QUOTA2026",
+		title: "Quota associativa 2026",
+		amount: 30,
+		maxQuantity: 1,
+		maxPayments: null,
+		issuedCount: 0,
+		isActive: false,
+		availability: "Inactive",
+	},
+]
+routes["GET /payment-codes/c1"] = paymentCode
+routes["GET /u/giulia/codes/CORSO25"] = {
+	displayName: profile.displayName,
+	code: paymentCode.code,
+	title: paymentCode.title,
+	amount: paymentCode.amount,
+	currency: paymentCode.currency,
+	maxQuantity: paymentCode.maxQuantity,
+	availability: "Available",
+}
+
 // Paths the API fails on, so the error boundary has something to catch.
 const failing = new Set(["/payments/p-broken"])
 

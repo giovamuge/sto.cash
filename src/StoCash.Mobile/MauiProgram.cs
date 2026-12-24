@@ -129,6 +129,8 @@ public static partial class MauiProgram
 		Factory<AccountScreen>(services);
 		Factory<ProfileScreen>(services);
 		Factory<DevelopersScreen>(services);
+		Factory<CodesScreen>(services);
+		Factory<CodeEditPage>(services);
 
 		services.AddSingleton(s => new SessionGate(
 			s.GetRequiredService<ISessionStore>(),

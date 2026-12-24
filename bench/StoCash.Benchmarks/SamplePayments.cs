@@ -36,6 +36,8 @@ internal static class SamplePayments
 					index % 4 == 0 ? DateOnly.FromDateTime(now.AddDays(index).DateTime) : null,
 					index % 3 == 0 ? $"cliente{index}@example.com" : null,
 					index % 2 == 0,
+					null,
+					null,
 					null
 				)
 			);

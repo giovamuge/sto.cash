@@ -1,4 +1,5 @@
 using StoCash.Domain.Identity;
+using StoCash.Domain.Internal;
 
 namespace StoCash.Domain.Payments;
 
@@ -12,6 +13,18 @@ public sealed partial class Payment
 {
 	/// <summary>The instalment series this belongs to; null for a one-off request.</summary>
 	public Guid? ScheduleId { get; private set; }
+
+	/// <summary>The payment code whose public link created this payment, if any.</summary>
+	public Guid? PaymentCodeId { get; private set; }
+
+	/// <summary>
+	/// The integrator's own id for what is being paid — an order, a form
+	/// response — as the link carried it. A label the payer could have typed,
+	/// never an identity, and never used for matching a transfer.
+	/// </summary>
+	public string? Reference { get; private set; }
+
+	public const int ReferenceMaxLength = 100;
 
 	public DateOnly? DueDate { get; private set; }
 
@@ -33,7 +46,21 @@ public sealed partial class Payment
 
 		var email = EmailAddress.NormalizeOptional(collection.PayerEmail, nameof(collection));
 
+		var reference = TextNormalization.TrimToNull(collection.Reference);
+		if (
+			reference is not null
+			&& (reference.Length > ReferenceMaxLength || reference.Any(char.IsControl))
+		)
+		{
+			throw new ArgumentException(
+				$"The reference must be at most {ReferenceMaxLength} printable characters.",
+				nameof(collection)
+			);
+		}
+
 		ScheduleId = collection.ScheduleId;
+		PaymentCodeId = collection.PaymentCodeId;
+		Reference = reference;
 		DueDate = collection.DueDate;
 		PayerEmail = email;
 		// Reminders need somewhere to go; asking for them without an address

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using StoCash.Domain.Codes;
 using StoCash.Domain.Mailboxes;
 using StoCash.Domain.Notifications;
 using StoCash.Domain.Payments;
@@ -36,6 +37,7 @@ public sealed class StoCashDbContext(DbContextOptions<StoCashDbContext> options)
 	public DbSet<PaymentSchedule> PaymentSchedules => Set<PaymentSchedule>();
 	public DbSet<MailboxCredential> MailboxCredentials => Set<MailboxCredential>();
 	public DbSet<InboxEntry> InboxEntries => Set<InboxEntry>();
+	public DbSet<PaymentCode> PaymentCodes => Set<PaymentCode>();
 
 	/// <summary>
 	/// Every date is an instant stored as an integer (<see cref="UtcInstantConverter"/>),
@@ -60,5 +62,6 @@ public sealed class StoCashDbContext(DbContextOptions<StoCashDbContext> options)
 		modelBuilder.ApplyConfiguration(new PaymentScheduleConfiguration());
 		modelBuilder.ApplyConfiguration(new MailboxCredentialConfiguration());
 		modelBuilder.ApplyConfiguration(new InboxEntryConfiguration());
+		modelBuilder.ApplyConfiguration(new PaymentCodeConfiguration());
 	}
 }

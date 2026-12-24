@@ -17,6 +17,72 @@ namespace StoCash.Infrastructure.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.14");
 
+            modelBuilder.Entity("StoCash.Domain.Codes.PaymentCode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("IssuedCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("MaxPayments")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MaxQuantity")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("PayoutAccountId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(140)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("UpdatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("ValidUntil")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerUserId", "Code")
+                        .IsUnique();
+
+                    b.HasIndex("OwnerUserId", "CreatedAt", "Id");
+
+                    b.ToTable("PaymentCodes");
+                });
+
             modelBuilder.Entity("StoCash.Domain.Mailboxes.ConnectedMailbox", b =>
                 {
                     b.Property<Guid>("Id")
@@ -366,7 +432,14 @@ namespace StoCash.Infrastructure.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("PaymentCodeId")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid?>("PayoutAccountId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("RemindersEnabled")
@@ -398,6 +471,12 @@ namespace StoCash.Infrastructure.Migrations
                         .IsUnique();
 
                     b.HasIndex("OwnerUserId", "Status");
+
+                    b.HasIndex("PaymentCodeId", "Reference")
+                        .IsUnique()
+                        .HasFilter("\"PaymentCodeId\" IS NOT NULL AND \"Reference\" IS NOT NULL");
+
+                    b.HasIndex("PaymentCodeId", "Status");
 
                     b.HasIndex("OwnerUserId", "CreatedAt", "Id");
 

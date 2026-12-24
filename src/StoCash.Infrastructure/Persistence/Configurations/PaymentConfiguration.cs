@@ -62,6 +62,18 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
 			payment.Id,
 		});
 
+		builder.Property(payment => payment.Reference).HasMaxLength(Payment.ReferenceMaxLength);
+
+		// One payment per code and reference: a payer reloading the link, or
+		// two tabs racing, get the same payment back instead of a second one.
+		builder
+			.HasIndex(payment => new { payment.PaymentCodeId, payment.Reference })
+			.IsUnique()
+			.HasFilter("\"PaymentCodeId\" IS NOT NULL AND \"Reference\" IS NOT NULL");
+
+		// How many of a code's payments are still waiting, against its cap.
+		builder.HasIndex(payment => new { payment.PaymentCodeId, payment.Status });
+
 		builder.Ignore(payment => payment.IsCollected);
 	}
 }

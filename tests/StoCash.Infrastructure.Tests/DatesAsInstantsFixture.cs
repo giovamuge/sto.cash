@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using StoCash.Domain.Codes;
 using StoCash.Domain.Mailboxes;
 
 namespace StoCash.Infrastructure.Tests;
@@ -39,13 +40,18 @@ internal static class DatesAsInstantsFixture
 	public static DateTimeOffset Parse(string text) =>
 		DateTimeOffset.Parse(text, CultureInfo.InvariantCulture);
 
-	/// <summary>Every date column of the EF model that was TEXT before: all but the inbox's.</summary>
+	/// <summary>
+	/// Every date column of the EF model that was TEXT before: all but the
+	/// inbox's, and those of tables created after the migration (payment codes).
+	/// </summary>
 	public static List<(string Table, string Column, bool Nullable)> TextColumns(
 		StoCashDbContext context
 	) =>
 		context
 			.Model.GetEntityTypes()
-			.Where(entity => entity.ClrType != typeof(InboxEntry))
+			.Where(entity =>
+				entity.ClrType != typeof(InboxEntry) && entity.ClrType != typeof(PaymentCode)
+			)
 			.SelectMany(entity =>
 				entity
 					.GetProperties()

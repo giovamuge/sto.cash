@@ -808,7 +808,10 @@
 			"failed": "Couldn't save the photo. Try again."
 		},
 		"profileTitle": "Profile",
-		"state": "Status"
+		"state": "Status",
+		"codesTitle": "Payment codes",
+		"codesOpen": "Manage codes",
+		"codesHint": "One price per kind of order, with a link to put in a form, a page or a QR code."
 	},
 	"recurring": {
 		"title": "Recurring",
@@ -1071,5 +1074,78 @@
 		"step2Title": "2 · Filter",
 		"step2": "Which emails to forward: only the credit ones. Set per account.",
 		"toAccounts": "Go to accounts"
+	},
+	"codes": {
+		"title": "Payment codes",
+		"back": "Your link",
+		"intro": "A code is a fixed price for one kind of order. Whoever opens its link asks to pay it and gets their own page with IBAN and reference. The link can only add labels (who pays, your reference): the amount is set only by you, here.",
+		"needsLinkTitle": "Create your link first",
+		"needsLink": "Every code's address starts with your link's name.",
+		"needsLinkAction": "Create the link",
+		"listTitle": "Your codes",
+		"empty": "No codes yet. Create one below.",
+		"newTitle": "New code",
+		"issued": "{count, plural, one {# payment created} other {# payments created}}",
+		"linkTitle": "The link",
+		"settingsTitle": "Settings",
+		"prefillHint": "You can prefill it from a form or another app: ref is your reference (the same ref returns the same payment), name and email who pays, qty the quantity.",
+		"code": "Code",
+		"codeHint": "3 to 20 letters or digits, e.g. COURSE25.",
+		"titleField": "Title",
+		"titleHint": "What the person opening the link is paying for.",
+		"amount": "Amount",
+		"currency": "Currency",
+		"account": "Payout account",
+		"defaultAccount": "Your default account",
+		"maxQuantity": "Maximum quantity",
+		"maxQuantityHint": "How many units a payer may ask for at once.",
+		"validUntil": "Valid until",
+		"maxPayments": "Maximum payments",
+		"maxPaymentsHint": "After this many, the link creates no more payments.",
+		"state": "State",
+		"active": "Active",
+		"inactive": "Switched off",
+		"save": "Save",
+		"create": "Create the code",
+		"saved": "Saved.",
+		"availability": {
+			"Available": "Active",
+			"Inactive": "Switched off",
+			"Expired": "Expired",
+			"SoldOut": "Sold out"
+		},
+		"errors": {
+			"code": "The code must be 3 to 20 letters or digits.",
+			"title": "A title is required (at most 140 characters).",
+			"amount": "Enter an amount above zero.",
+			"currency": "The currency is a 3-letter code, e.g. EUR.",
+			"maxQuantity": "The maximum quantity is 1 to 99.",
+			"validUntil": "Choose a valid date.",
+			"maxPayments": "Maximum payments must be at least 1.",
+			"taken": "You already have a code with this name, or the details are not valid."
+		}
+	},
+	"codePage": {
+		"paying": "You are paying {name}",
+		"each": "{amount} each",
+		"formTitle": "Who is paying",
+		"quantity": "Quantity",
+		"name": "Full name",
+		"email": "Email",
+		"optional": "optional",
+		"emailHint": "Only for the person you are paying: sto.cash will not write to you.",
+		"submit": "Get the details to pay",
+		"footer": "sto.cash recognises the payment from {name}'s bank notification: it never touches your account and never sees your data.",
+		"closed": {
+			"Inactive": "This link no longer takes payments.",
+			"Expired": "This link has expired.",
+			"SoldOut": "Sold out: this link takes no more payments."
+		},
+		"errors": {
+			"invalid": "Check the details: the email or the quantity is not valid.",
+			"closed": "This link no longer takes payments.",
+			"busy": "Too many unpaid requests on this link: try again later.",
+			"unavailable": "Service unreachable, try again shortly."
+		}
 	}
 }

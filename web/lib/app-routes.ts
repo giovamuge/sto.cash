@@ -30,9 +30,13 @@ export const APP_SEGMENTS: ReadonlySet<string> = new Set([
 
 const SLUG = /^[A-Za-z0-9](?:[A-Za-z0-9-]{1,30})[A-Za-z0-9]$/
 
+/** A payment code: sto.cash/{slug}/{code}, letters and digits only. */
+const CODE = /^[A-Za-z0-9]{3,20}$/
+
 /**
- * Whether a path is somebody's public profile — or its picture, which the
- * page's <img> fetches without a session — rather than a console page.
+ * Whether a path is somebody's public profile — its picture, which the page's
+ * <img> fetches without a session, or one of its payment code links — rather
+ * than a console page.
  */
 export function isProfilePath(pathname: string): boolean {
 	const segments = pathname
@@ -42,7 +46,9 @@ export function isProfilePath(pathname: string): boolean {
 
 	return (
 		(segments.length === 1 ||
-			(segments.length === 2 && second === "avatar")) &&
+			(segments.length === 2 &&
+				second !== undefined &&
+				(second === "avatar" || CODE.test(second)))) &&
 		first !== undefined &&
 		!APP_SEGMENTS.has(first.toLowerCase()) &&
 		SLUG.test(first)
