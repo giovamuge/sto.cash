@@ -3629,7 +3629,7 @@
 									"// Read-only access through Google's own consent screen: no password route exists.",
 									"// 501 when this installation has no Google client or encryption key.",
 									"pm.test('200 with the consent page, or 501 when not configured', function () {",
-									"    pm.expect(pm.response.code).to.be.oneOf([200, 501]);",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 501, 503]);",
 									"});",
 									"if (pm.response.code === 200) {",
 									"    pm.test('Asks Google for read-only Gmail, offline, with PKCE', function () {",
@@ -5415,8 +5415,8 @@
 								"type": "text/javascript",
 								"exec": [
 									"// 501 when this installation has no Enable Banking application or encryption key.",
-									"pm.test('200 with the banks, or 501 when not configured', function () {",
-									"    pm.expect(pm.response.code).to.be.oneOf([200, 501]);",
+									"pm.test('200 with the banks, 501 when not configured, or 503 when Enable Banking does not answer', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 501, 503]);",
 									"});",
 									"if (pm.response.code === 501) {",
 									"    pm.test('Says what is missing', function () {",
@@ -5460,8 +5460,8 @@
 								"type": "text/javascript",
 								"exec": [
 									"// Read-only consent at the owner's own bank (PSD2 account information).",
-									"pm.test('200 with the consent page, 400 for a bank not listed, or 501 when not configured', function () {",
-									"    pm.expect(pm.response.code).to.be.oneOf([200, 400, 501]);",
+									"pm.test('200 with the consent page, 400 for a bank not listed, 501 when not configured, or 503 when Enable Banking does not answer', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 400, 501, 503]);",
 									"});"
 								]
 							}

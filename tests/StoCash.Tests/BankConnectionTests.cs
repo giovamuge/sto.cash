@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Hosting;
 using static StoCash.Tests.AuthTestClient;
 
@@ -65,6 +66,32 @@ public sealed class BankConnectionTests(StoCashHostFactory factory)
 		Assert.Equal(HttpStatusCode.BadRequest, forged.StatusCode);
 		Assert.Equal("invalid_state", (await forged.Content.ReadFromJsonAsync<Callback>())!.Status);
 		Assert.Equal("declined", (await declined.Content.ReadFromJsonAsync<Callback>())!.Status);
+	}
+
+	[Fact]
+	public async Task An_unreachable_bank_service_is_unavailable_not_a_fault()
+	{
+		using var key = RSA.Create(2048);
+		var host = factory.WithWebHostBuilder(builder =>
+		{
+			builder.UseSetting("EnableBanking:ApplicationId", "app-1");
+			builder.UseSetting("EnableBanking:PrivateKey", key.ExportPkcs8PrivateKeyPem());
+			// Nothing listens on the discard port.
+			builder.UseSetting("EnableBanking:ApiBase", "http://127.0.0.1:9");
+			builder.UseSetting("Security:EncryptionKey", Convert.ToBase64String(new byte[32]));
+		});
+		var client = host.CreateClient();
+		var session = await SignedInSessionAsync(client, factory);
+
+		var banks = await SendAsync(
+			client,
+			HttpMethod.Get,
+			"/bank-connections/institutions?country=IT",
+			session
+		);
+
+		Assert.Equal(HttpStatusCode.ServiceUnavailable, banks.StatusCode);
+		Assert.Contains("bank_unavailable", await banks.Content.ReadAsStringAsync());
 	}
 
 	private sealed record Callback(string Status);

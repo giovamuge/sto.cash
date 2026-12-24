@@ -16,16 +16,8 @@ import {
 	listTemplates,
 } from "@/lib/api/notification-sources"
 import { listPayoutAccounts } from "@/lib/api/payouts"
+import { bankOutcome } from "@/lib/banks/connect-outcome"
 import { linkIndex } from "@/lib/mailboxes/links"
-
-/** What the bank callback may report back on this page. */
-const BANK_OUTCOMES = new Set([
-	"connected",
-	"declined",
-	"rejected",
-	"invalid_state",
-	"not_configured",
-])
 
 /**
  * One account: its facts and settings, and whether payments into it are
@@ -94,11 +86,7 @@ export default async function AccountPage({
 					/>
 					<BankFeed
 						account={account}
-						status={
-							BANK_OUTCOMES.has(bank ?? "")
-								? bank
-								: undefined
-						}
+						status={bankOutcome(bank)}
 					/>
 					{source ? (
 						<TemplateSection

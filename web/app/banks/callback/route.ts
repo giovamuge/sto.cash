@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server"
 
 import { callerHeaders } from "@/lib/api/caller"
 import { apiUrl } from "@/lib/api/url"
+import { bankOutcome } from "@/lib/banks/connect-outcome"
 
 /**
  * Where the bank sends the owner back after the consent (Enable Banking's
@@ -19,14 +20,6 @@ import { apiUrl } from "@/lib/api/url"
  */
 const APP_RETURN = "/banks/app"
 const APP_CALLBACK = "stocash://bank"
-
-const OUTCOMES = new Set([
-	"connected",
-	"declined",
-	"rejected",
-	"invalid_state",
-	"not_configured",
-])
 
 export async function GET(request: NextRequest) {
 	const incoming = request.nextUrl.searchParams
@@ -58,9 +51,7 @@ export async function GET(request: NextRequest) {
 				)
 	landing.searchParams.set(
 		"bank",
-		OUTCOMES.has(result.status ?? "")
-			? result.status!
-			: "rejected",
+		bankOutcome(result.status) ?? "rejected",
 	)
 	return NextResponse.redirect(landing)
 }

@@ -9,6 +9,7 @@ import {
 } from "@/lib/api/bank-connections"
 import type { PayoutAccount } from "@/lib/api/payouts"
 import type { BankConnection } from "@/lib/api/types"
+import type { BankOutcome } from "@/lib/banks/connect-outcome"
 import { formatMoment } from "@/lib/format"
 
 /** The connection reading this account: the one at its IBAN, connected first. */
@@ -31,7 +32,7 @@ export async function BankFeed({
 	status,
 }: {
 	account: PayoutAccount
-	status?: string
+	status?: BankOutcome
 }) {
 	if (!account.iban) {
 		return null

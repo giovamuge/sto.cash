@@ -25,8 +25,9 @@ const nextConfig: NextConfig = {
 
 	// Links already sent. Banks are part of the account they report on now;
 	// the connected emails are part of the inbox. A query string is carried
-	// over by Next. /banks/connect is not here: it works out the mailbox of a
-	// source through the API, so it stays a page.
+	// over by Next. Two paths are not here: /banks/connect works out the mailbox
+	// of a source through the API, so it stays a page, and /banks/callback is
+	// where a bank sends the owner back after the consent.
 	async redirects() {
 		return [
 			{
@@ -35,7 +36,7 @@ const nextConfig: NextConfig = {
 				permanent: false,
 			},
 			{
-				source: "/banks/:path((?!connect$).*)",
+				source: "/banks/:path((?!(?:connect|callback)$).*)",
 				destination: "/payout-methods",
 				permanent: false,
 			},
