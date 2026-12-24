@@ -492,6 +492,13 @@
           "StoCash.Application": "[1.0.0, )"
         }
       },
+      "stocash.identity": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Extensions.Http": "[10.*, )",
+          "StoCash.Application": "[1.0.0, )"
+        }
+      },
       "stocash.infrastructure": {
         "type": "Project",
         "dependencies": {

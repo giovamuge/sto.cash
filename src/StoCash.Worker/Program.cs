@@ -2,12 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using StoCash.Application.DependencyInjection;
-using StoCash.Banking.DependencyInjection;
-using StoCash.Email.DependencyInjection;
 using StoCash.Infrastructure.Configuration;
-using StoCash.Infrastructure.DependencyInjection;
-using StoCash.Infrastructure.Persistence;
 using StoCash.Worker;
 
 // A one-shot process: build, run the job once, exit with a meaningful code.
@@ -40,18 +35,7 @@ try
 	});
 
 	builder.Services.AddSingleton(TimeProvider.System);
-	builder.Services.AddStoCashInfrastructure(builder.Configuration.GetConnectionString("Default"));
-	builder.Services.AddStoCashApplication(builder.Configuration);
-	builder.Services.AddStoCashEmail(builder.Configuration);
-	builder.Services.AddStoCashBanking(builder.Configuration);
-	builder.Services.AddScoped<IngestionJob>();
-	builder.Services.AddScoped<CollectionJob>();
-	builder.Services.AddScoped<BackupJob>();
-	builder.Services.AddScoped<BankSyncJob>();
-	builder.Services.AddScoped<PlanJob>();
-	builder.Services.Configure<DatabaseBackupOptions>(
-		builder.Configuration.GetSection(DatabaseBackupOptions.SectionName)
-	);
+	builder.Services.AddStoCashWorker(builder.Configuration);
 
 	using var host = builder.Build();
 
