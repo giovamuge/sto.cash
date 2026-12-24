@@ -6,6 +6,20 @@ notifications. Privacy-first, designed to eventually support self-hosting.
 
 ---
 
+# Product
+
+`docs/PRODUCT.md` is the source of truth for what sto.cash is: its five
+modules (Request, Collect, Detect, Reconcile, Notify), the self-hosted and
+Cloud editions, evidence sources, payment codes and the order of work. Read it
+before adding a feature, and place the feature in one of those modules.
+
+Licence: FSL-1.1-ALv2 (LICENSE.md), one licence for the whole repository —
+no `ee/` directory, no licence-key gating. What Cloud adds is operated
+(ingest domain, verified Google app, Enable Banking contract, billing), not
+withheld from the code.
+
+---
+
 # Redesign in progress
 
 `docs/REDESIGN.md` is the source of truth for in-flight redesign work, and
@@ -28,7 +42,12 @@ src/StoCash.Mobile, web/, tests/, bench/.
 
 # Scope
 
-Do not implement real payment-provider integrations yet.
+Do not implement real payment-provider integrations yet: sto.cash never
+initiates payments, holds funds or charges cards.
+
+The one exception is reading bank transactions through Enable Banking (PSD2
+account information, read-only) as an evidence source — see docs/PRODUCT.md
+§4. Payment initiation stays out of scope.
 
 ---
 
@@ -46,14 +65,16 @@ A modular monolith in a single process, one assembly per layer. Layer
 boundaries are enforced by project references. Dependencies flow only down:
 
     StoCash → StoCash.Api → StoCash.Email ─┬─ StoCash.Application
-            → StoCash.Identity ────────────┘      → StoCash.Infrastructure
-                                                  → StoCash.Domain
-    StoCash.Worker → StoCash.Email → (the chain above)
+            → StoCash.Identity ────────────┤      → StoCash.Infrastructure
+            → StoCash.Banking ─────────────┘      → StoCash.Domain
+    StoCash.Worker → StoCash.Email, StoCash.Banking, StoCash.Identity → (the chain above)
 
-StoCash.Identity (Google and GitHub OAuth, the Gmail authorization) and
-StoCash.Email are siblings: both reference only StoCash.Application, and
-neither references the other. StoCash.Worker is a second host, like the
-entry point: the one-shot ingestion job, referencing StoCash.Email.
+StoCash.Identity (Google and GitHub OAuth, the Gmail authorization),
+StoCash.Banking (Enable Banking, IBankFeed) and StoCash.Email are siblings:
+each references only StoCash.Application, and none references another. StoCash.Worker is a second host, like the
+entry point: the one-shot jobs, referencing all three siblings (Identity only
+to renew a Gmail grant). Its registrations live in AddStoCashWorker, and a
+test builds every job from them.
 
 - StoCash.Domain has no project or package references at all.
 - Never introduce a reference that points back up this chain.
@@ -61,9 +82,10 @@ entry point: the one-shot ingestion job, referencing StoCash.Email.
   Properties/, appsettings*.json. No endpoints, no business logic.
 - Namespaces match folders.
 - Ports live in StoCash.Application/Abstractions/ and are implemented in
-  StoCash.Email (receiving, parsing, SMTP, filters) and StoCash.Identity
-  (IExternalAuthProvider, IGmailAuthorization). Persistence that is not a
-  port, such as MailboxCheckpointStore, lives in
+  StoCash.Email (receiving, parsing, SMTP, filters), StoCash.Identity
+  (IExternalAuthProvider, IGmailAuthorization) and StoCash.Banking
+  (IBankFeed). Persistence that is not a port, such as MailboxCheckpointStore,
+  lives in
   StoCash.Infrastructure/Persistence, never in the Email layer. Interfaces and their implementations never share a folder.
   IMailFilterGenerator resolves through MailFilterGeneratorRegistry, not a
   switch at the call site.
@@ -93,6 +115,13 @@ either a tokenless signal that could not pick one candidate, or the
 interpretation gate (see src/StoCash.Application/Reconciliation/CLAUDE.md).
 A token makes the _lookup_ exact; it does not make a rejection notice a
 payment confirmation.
+
+What proved a settlement (email, bank feed, manual) is a field on the
+payment, never a new state.
+
+A PaymentCode (docs/PRODUCT.md §5) is a price list entry the owner defines:
+amount and payout account live on the server, and its public link
+(`/{slug}/{code}`) accepts only labels from the URL (ref, name, email, qty). Nothing in a URL ever decides an amount or an account.
 
 ---
 
@@ -182,6 +211,12 @@ IBANs and names live only in the payment it settled. Bodies expire after 7
 days and entries after 30 (Ingest:InboxBodyRetention, Ingest:InboxRetention),
 and account deletion removes them. A body is untrusted text — the From header
 can be forged — so clients show it as text and never turn it into links.
+
+The bank feed follows the same rule as email: only incoming credits are kept,
+and only what reconciliation needs; the rest of the account's history is never
+stored. The Enable Banking session is stored only as SecretProtector
+ciphertext, never logged or returned, and an expired or revoked consent
+disconnects the account instead of being retried.
 
 ---
 
@@ -501,6 +536,18 @@ This already happened once: `UglyToad.PdfPig` (owner `grinay`, version
 real `PdfPig` package (owners `BobLd`/`EliotJones`/`PdfPig`, Apache 2.0,
 project URL github.com/UglyToad/PdfPig). Always install the real `PdfPig`
 package ID.
+
+---
+
+# Agent skills
+
+`.claude/skills/ponytail` is vendored from github.com/DietrichGebert/ponytail
+(MIT, v5.4.0, commit c01848810e99), the skill only — not its plugin hooks.
+Where it and this document disagree, this document wins: its "smallest
+change" never overrides the layering, the 150-line rule or the testing
+requirements above. Also useful here, installed per user rather than in the
+repository: hallmark and unslop for web and mobile UI, and the built-in
+security-review before anything touching authentication, ingestion or money.
 
 <!-- rtk-instructions v2 -->
 # Command output

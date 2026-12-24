@@ -16,7 +16,8 @@ internal sealed partial class PublicProfileScreen(
 	LinkViewModel model,
 	Func<ProfileEditPage> edit,
 	Func<SettingsScreen> settings,
-	Func<AddAccountPage> addAccount
+	Func<AddAccountPage> addAccount,
+	Func<CodesScreen> codes
 ) : Screen
 {
 	private readonly VerticalStackLayout _page = new()
@@ -101,6 +102,16 @@ internal sealed partial class PublicProfileScreen(
 				null,
 				null,
 				Rows.Row(Strings.Web("link.edit"), tapped: () => _ = edit().ShowAsync(this))
+			)
+		);
+		_page.Children.Add(
+			Rows.Group(
+				null,
+				Strings.Web("link.codesHint"),
+				Rows.Row(
+					Strings.Web("link.codesTitle"),
+					tapped: () => _ = Nav.PushAsync(this, Chrome.Detail(codes()))
+				)
 			)
 		);
 	}

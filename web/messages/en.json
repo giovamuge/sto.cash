@@ -42,7 +42,8 @@
 		"verifyEmailRequired": "Confirm your email first: open the link we sent you. Without a confirmed address you cannot create requests or accounts.",
 		"sectionUnavailable": "This part could not be loaded. Reload the page in a moment.",
 		"copyNamed": "Copy {name}",
-		"named": "{label}: {name}"
+		"named": "{label}: {name}",
+		"planLimit": "Your plan does not include this: see its limits and how to move to Pro in Settings → Plan."
 	},
 	"routeError": {
 		"title": "Something went wrong",
@@ -148,6 +149,10 @@
 		"createdAgo": "Created {age} ago",
 		"expires": "Expires",
 		"paidAt": "Paid on",
+		"evidence": "Proved by",
+		"evidenceEmail": "Bank email",
+		"evidenceBank": "Account transactions",
+		"evidenceManual": "Your confirmation",
 		"expectedIban": "Payer's IBAN",
 		"expectedIbanHint": "Recording it lets a notification with no token still match.",
 		"create": "Create",
@@ -232,7 +237,7 @@
 		"signOutEverywhere": "Sign out everywhere",
 		"signedOutEverywhere": "Sessions ended: {count}",
 		"callbackUrl": "callback URL",
-		"callbackUrlHint": "Called on every reconciled payment.",
+		"callbackUrlHint": "Receives a signed POST on every event: a payment paid, needing review or expired.",
 		"callbackPlaceholders": "Available placeholders:",
 		"callbackUrlInvalid": "That URL is not valid. It must start with http:// or https://.",
 		"saved": "Changes saved.",
@@ -250,7 +255,10 @@
 			"secretOnce": "Copy it now: you will not see it again.",
 			"scopes": "Scopes",
 			"namePlaceholder": "Deploy script",
-			"nameInvalid": "Give the key a name (up to 200 characters)."
+			"nameInvalid": "Give the key a name (up to 200 characters).",
+			"test": "Test key",
+			"testHint": "Creates and reads test payments only, which no bank ever settles: you choose their outcome to try your integration.",
+			"testBadge": "test"
 		},
 		"preview": {
 			"title": "Payer preview",
@@ -288,6 +296,25 @@
 		"devices": {
 			"title": "Devices",
 			"hint": "Ends the sessions open on every device, this one included."
+		},
+		"plan": {
+			"title": "Plan",
+			"current": "Current plan",
+			"free": "Free",
+			"pro": "Pro",
+			"until": "until",
+			"payments": "Requests this month",
+			"mailboxes": "Connected mailboxes",
+			"used": "{used} of {limit}",
+			"usedUnlimited": "{used} · no limit",
+			"bankFeed": "Bank account feed",
+			"included": "Included",
+			"proOnly": "Pro only",
+			"upgradeHint": "Pro is paid by a yearly bank transfer: more mailboxes, unlimited requests and the bank account feed.",
+			"upgrade": "Move to Pro",
+			"renewHint": "To renew, pay for the next year by bank transfer.",
+			"renew": "Renew",
+			"manual": "To move to Pro, contact whoever runs this service."
 		}
 	},
 	"pay": {
@@ -320,7 +347,10 @@
 		"hintLink": "Scan the QR or open the app below.",
 		"hintLinkAmount": "Scan the QR or open the app below: the amount is already set.",
 		"noteBank": "Write the reference {token} exactly: that is how {name} gets the confirmation automatically.",
-		"noteBankProfile": "The payment goes to {name}. You choose the amount in your banking app."
+		"noteBankProfile": "The payment goes to {name}. You choose the amount in your banking app.",
+		"backToSite": "Back to {host}",
+		"leaveToSite": "Back to {host} without paying",
+		"returning": "Payment received: taking you back to {host}…"
 	},
 	"activity": {
 		"title": "Link activity",
@@ -416,7 +446,9 @@
 			"hint": "Bank, PayPal, Revolut or Satispay is recognised on its own. Or pick below.",
 			"unrecognised": "Type not recognised: pick it below.",
 			"continue": "Continue with {method}"
-		}
+		},
+		"bicToggle": "Need a BIC too? (only for transfers from abroad)",
+		"subtitle": "Where your money arrives. Payers see only these."
 	},
 	"account": {
 		"detection": {
@@ -474,6 +506,33 @@
 		"default": {
 			"title": "Default account",
 			"hint": "Offered first in new requests"
+		},
+		"bankFeed": {
+			"title": "Account transactions",
+			"lead": "With your consent, given on your bank's own site, sto.cash reads this account's incoming transfers (read-only, PSD2): the strongest proof that a payment arrived. Only what matching needs is kept.",
+			"off": "Not connected.",
+			"bank": "Your bank",
+			"bankPlaceholder": "Choose…",
+			"connect": "Connect the account",
+			"incomplete": "Choose the bank.",
+			"validUntil": "Consent valid until {date}",
+			"lastRead": "last read {date}",
+			"notReadYet": "not read yet",
+			"disconnect": "Disconnect",
+			"disconnectConfirm": "sto.cash will stop reading this account's transactions.",
+			"keep": "No",
+			"ended": {
+				"Owner": "Disconnected.",
+				"ConsentExpired": "The consent expired: connect the account again to continue.",
+				"ConsentRevoked": "The bank withdrew the consent: connect the account again to continue."
+			},
+			"outcome": {
+				"connected": "Account connected.",
+				"declined": "Cancelled at the bank.",
+				"rejected": "The bank did not confirm the connection. Try again.",
+				"invalid_state": "The connection timed out. Try again.",
+				"not_configured": "Bank connection is not available here."
+			}
 		}
 	},
 	"request": {
@@ -808,7 +867,10 @@
 			"failed": "Couldn't save the photo. Try again."
 		},
 		"profileTitle": "Profile",
-		"state": "Status"
+		"state": "Status",
+		"codesTitle": "Payment codes",
+		"codesOpen": "Manage codes",
+		"codesHint": "One price per kind of order, with a link to put in a form, a page or a QR code."
 	},
 	"recurring": {
 		"title": "Recurring",
@@ -918,7 +980,26 @@
 		"copyLink": "Copy your personal link",
 		"manage": "Manage",
 		"requestsTitle": "Requests",
-		"seeAllRequests": "See all"
+		"seeAllRequests": "See all",
+		"actions": {
+			"addAccount": "Add account",
+			"newRequest": "New request",
+			"shareLink": "Your link"
+		},
+		"addCard": "Add an account",
+		"addCardHint": "Bank, PayPal, Revolut or Satispay",
+		"collected": "Collected · 30 days",
+		"noRequests": "No requests yet.",
+		"openCount": "{count, plural, one {# open} other {# open}}",
+		"paidCount": "{count, plural, one {# paid} other {# paid}}",
+		"recurring": "Recurring",
+		"requests": "Requests",
+		"toCollect": "To collect",
+		"connection": {
+			"on": "Connected",
+			"pending": "Finish setup",
+			"off": "Not connected"
+		}
 	},
 	"profile": {
 		"createHint": "One page with every way to pay you, to share.",
@@ -1071,5 +1152,78 @@
 		"step2Title": "2 · Filter",
 		"step2": "Which emails to forward: only the credit ones. Set per account.",
 		"toAccounts": "Go to accounts"
+	},
+	"codes": {
+		"title": "Payment codes",
+		"back": "Your link",
+		"intro": "A code is a fixed price for one kind of order. Whoever opens its link asks to pay it and gets their own page with IBAN and reference. The link can only add labels (who pays, your reference): the amount is set only by you, here.",
+		"needsLinkTitle": "Create your link first",
+		"needsLink": "Every code's address starts with your link's name.",
+		"needsLinkAction": "Create the link",
+		"listTitle": "Your codes",
+		"empty": "No codes yet. Create one below.",
+		"newTitle": "New code",
+		"issued": "{count, plural, one {# payment created} other {# payments created}}",
+		"linkTitle": "The link",
+		"settingsTitle": "Settings",
+		"prefillHint": "You can prefill it from a form or another app: ref is your reference (the same ref returns the same payment), name and email who pays, qty the quantity.",
+		"code": "Code",
+		"codeHint": "3 to 20 letters or digits, e.g. COURSE25.",
+		"titleField": "Title",
+		"titleHint": "What the person opening the link is paying for.",
+		"amount": "Amount",
+		"currency": "Currency",
+		"account": "Payout account",
+		"defaultAccount": "Your default account",
+		"maxQuantity": "Maximum quantity",
+		"maxQuantityHint": "How many units a payer may ask for at once.",
+		"validUntil": "Valid until",
+		"maxPayments": "Maximum payments",
+		"maxPaymentsHint": "After this many, the link creates no more payments.",
+		"state": "State",
+		"active": "Active",
+		"inactive": "Switched off",
+		"save": "Save",
+		"create": "Create the code",
+		"saved": "Saved.",
+		"availability": {
+			"Available": "Active",
+			"Inactive": "Switched off",
+			"Expired": "Expired",
+			"SoldOut": "Sold out"
+		},
+		"errors": {
+			"code": "The code must be 3 to 20 letters or digits.",
+			"title": "A title is required (at most 140 characters).",
+			"amount": "Enter an amount above zero.",
+			"currency": "The currency is a 3-letter code, e.g. EUR.",
+			"maxQuantity": "The maximum quantity is 1 to 99.",
+			"validUntil": "Choose a valid date.",
+			"maxPayments": "Maximum payments must be at least 1.",
+			"taken": "You already have a code with this name, or the details are not valid."
+		}
+	},
+	"codePage": {
+		"paying": "You are paying {name}",
+		"each": "{amount} each",
+		"formTitle": "Who is paying",
+		"quantity": "Quantity",
+		"name": "Full name",
+		"email": "Email",
+		"optional": "optional",
+		"emailHint": "Only for the person you are paying: sto.cash will not write to you.",
+		"submit": "Get the details to pay",
+		"footer": "sto.cash recognises the payment from {name}'s bank notification: it never touches your account and never sees your data.",
+		"closed": {
+			"Inactive": "This link no longer takes payments.",
+			"Expired": "This link has expired.",
+			"SoldOut": "Sold out: this link takes no more payments."
+		},
+		"errors": {
+			"invalid": "Check the details: the email or the quantity is not valid.",
+			"closed": "This link no longer takes payments.",
+			"busy": "Too many unpaid requests on this link: try again later.",
+			"unavailable": "Service unreachable, try again shortly."
+		}
 	}
 }

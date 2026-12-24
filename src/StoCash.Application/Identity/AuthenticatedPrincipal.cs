@@ -19,13 +19,15 @@ namespace StoCash.Application.Identity;
 /// What the credential may reach. Empty means unrestricted — a session always
 /// is, and so is an API key issued without scopes.
 /// </param>
+/// <param name="IsTest">A test-mode API key: it reaches only test payments.</param>
 public sealed record AuthenticatedPrincipal(
 	Guid UserId,
 	string Email,
 	bool IsEmailVerified,
 	CredentialKind Kind,
 	Guid? ApiClientId,
-	IReadOnlyList<string> Scopes
+	IReadOnlyList<string> Scopes,
+	bool IsTest = false
 )
 {
 	public static AuthenticatedPrincipal FromSession(User user) =>
@@ -38,7 +40,8 @@ public sealed record AuthenticatedPrincipal(
 			owner.IsEmailVerified,
 			CredentialKind.ApiKey,
 			client.Id,
-			client.Scopes
+			client.Scopes,
+			client.IsTest
 		);
 
 	/// <summary>

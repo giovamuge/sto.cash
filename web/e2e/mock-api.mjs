@@ -55,6 +55,7 @@ const payment = (id, token, amount, status, extra = {}) => ({
 	createdAt: at(-2),
 	expiresAt: at(718),
 	paidAt: status === "Paid" ? at(-1) : null,
+	evidence: status === "Paid" ? "Email" : null,
 	callbackUrl: null,
 	callbackNotifiedAt: null,
 	payoutAccountId: "a1",
@@ -257,6 +258,17 @@ const routes = {
 		],
 		collectedSince: at(-720),
 	},
+	"GET /me/plan": {
+		plan: "pro",
+		proUntil: at(24 * 200),
+		limits: {
+			mailboxes: 3,
+			paymentsPerMonth: null,
+			bankFeed: true,
+		},
+		usage: { mailboxes: 2, paymentsThisMonth: payments.length },
+		upgradeUrl: "https://sto.cash/stocash/pro",
+	},
 	"GET /connected-mailboxes/inbox": inbox,
 	"GET /connected-mailboxes/m1": mailbox,
 	"GET /connected-mailboxes/m1/inbox": inbox,
@@ -297,6 +309,15 @@ const routes = {
 	"GET /connected-mailboxes/m1/filter":
 		"<?xml version='1.0' encoding='UTF-8'?><feed/>",
 	"GET /connected-mailboxes": [mailbox, pendingMailbox],
+	"GET /bank-connections": [],
+	"GET /bank-connections/institutions": [
+		{
+			name: "Intesa Sanpaolo",
+			country: "IT",
+			maxConsentDays: 180,
+		},
+		{ name: "UniCredit", country: "IT", maxConsentDays: 90 },
+	],
 	"GET /schedules": [],
 	"GET /payments/p1": payments[0],
 	"GET /payments/p1/activity": [
@@ -323,6 +344,84 @@ const routes = {
 			revolutHandle: account.revolutHandle,
 		},
 	},
+	"GET /pay/PAYCHECKOUT2": {
+		token: "PAYCHECKOUT2",
+		amount: 45,
+		currency: "EUR",
+		status: "Pending",
+		expiresAt: at(718),
+		description: "Cena di sabato",
+		dueDate: at(120),
+		payee: {
+			iban: account.iban,
+			holderName: account.holderName,
+			bic: null,
+			payPalHandle: account.payPalHandle,
+			satispayHandle: null,
+			revolutHandle: account.revolutHandle,
+		},
+		returnUrl: "https://shop.example/cart",
+	},
+	"GET /pay/PAYCHECKOUT3": {
+		token: "PAYCHECKOUT3",
+		amount: 45,
+		currency: "EUR",
+		status: "Paid",
+		expiresAt: at(718),
+		description: "Cena di sabato",
+		dueDate: at(120),
+		payee: {
+			iban: account.iban,
+			holderName: account.holderName,
+			bic: null,
+			payPalHandle: account.payPalHandle,
+			satispayHandle: null,
+			revolutHandle: account.revolutHandle,
+		},
+		returnUrl: "https://shop.example/thanks",
+	},
+}
+
+const paymentCode = {
+	id: "c1",
+	code: "CORSO25",
+	title: "Corso di ceramica, 4 lezioni",
+	amount: 120,
+	currency: "EUR",
+	payoutAccountId: null,
+	maxQuantity: 2,
+	validUntil: null,
+	maxPayments: 20,
+	issuedCount: 7,
+	isActive: true,
+	availability: "Available",
+	createdAt: at(-240),
+	updatedAt: at(-240),
+}
+routes["GET /payment-codes"] = [
+	paymentCode,
+	{
+		...paymentCode,
+		id: "c2",
+		code: "QUOTA2026",
+		title: "Quota associativa 2026",
+		amount: 30,
+		maxQuantity: 1,
+		maxPayments: null,
+		issuedCount: 0,
+		isActive: false,
+		availability: "Inactive",
+	},
+]
+routes["GET /payment-codes/c1"] = paymentCode
+routes["GET /u/giulia/codes/CORSO25"] = {
+	displayName: profile.displayName,
+	code: paymentCode.code,
+	title: paymentCode.title,
+	amount: paymentCode.amount,
+	currency: paymentCode.currency,
+	maxQuantity: paymentCode.maxQuantity,
+	availability: "Available",
 }
 
 // Paths the API fails on, so the error boundary has something to catch.

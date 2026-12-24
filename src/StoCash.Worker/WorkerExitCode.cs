@@ -25,4 +25,7 @@ public enum WorkerExitCode
 	/// database, missing connection string.
 	/// </summary>
 	StartupError = 4,
+
+	/// <summary>A command was given arguments it cannot use, such as an unknown account.</summary>
+	InvalidArguments = 5,
 }

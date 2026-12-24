@@ -16,6 +16,9 @@ namespace StoCash.Api.Contracts;
 /// holder name are what the payer needs in order to pay at all, and are what
 /// the SEPA QR code is built from. Nothing identifies the owner beyond the
 /// name on the account they asked to be paid into.
+///
+/// <see cref="ReturnUrl"/> travels too: the hosted checkout's way back to the
+/// integrator's site, which the integrator chose for the payer to follow.
 /// </summary>
 public sealed record PublicPaymentResponse(
 	string Token,
@@ -25,7 +28,8 @@ public sealed record PublicPaymentResponse(
 	DateTimeOffset ExpiresAt,
 	string? Description,
 	DateOnly? DueDate,
-	PublicPayeeResponse? Payee
+	PublicPayeeResponse? Payee,
+	string? ReturnUrl
 )
 {
 	public static PublicPaymentResponse FromDomain(Payment payment, PayoutAccount? payee) =>
@@ -37,7 +41,8 @@ public sealed record PublicPaymentResponse(
 			payment.ExpiresAt,
 			payment.Description,
 			payment.DueDate,
-			payee is null ? null : PublicPayeeResponse.FromDomain(payee)
+			payee is null ? null : PublicPayeeResponse.FromDomain(payee),
+			payment.ReturnUrl
 		);
 }
 

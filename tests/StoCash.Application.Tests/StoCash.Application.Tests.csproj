@@ -22,6 +22,8 @@
     <Using Include="StoCash.Application.Payments" />
     <Using Include="StoCash.Application.Reconciliation" />
     <Using Include="StoCash.Application.Identity" />
+    <Using Include="StoCash.Application.Banking" />
+    <Using Include="StoCash.Domain.Banking" />
     <Using Include="StoCash.Domain.Identity" />
     <Using Include="StoCash.Infrastructure.Persistence.Auth" />
     <Using Include="StoCash.Infrastructure.Persistence" />

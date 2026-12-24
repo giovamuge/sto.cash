@@ -114,6 +114,10 @@ internal sealed class RequestViewModel(StoCashApiClient api)
 		{
 			return "common.verifyEmailRequired";
 		}
+		catch (ApiException failure) when (failure.IsPlanLimit)
+		{
+			return "common.planLimit";
+		}
 		catch (ApiException)
 		{
 			return "common.genericError";

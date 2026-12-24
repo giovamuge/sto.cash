@@ -60,6 +60,10 @@ public sealed partial class StoCashApiClient
 	) =>
 		GetAsync("/me/summary", StoCashJsonContext.Default.OwnerSummaryResponse, cancellationToken);
 
+	/// <summary>The Cloud plan and its usage; <c>Plan</c> is null on a self-hosted server.</summary>
+	public Task<PlanResponse> GetPlanAsync(CancellationToken cancellationToken = default) =>
+		GetAsync("/me/plan", StoCashJsonContext.Default.PlanResponse, cancellationToken);
+
 	public Task<PaymentResponse> GetPaymentAsync(
 		Guid id,
 		CancellationToken cancellationToken = default

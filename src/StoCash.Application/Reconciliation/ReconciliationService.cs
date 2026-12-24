@@ -99,6 +99,20 @@ public sealed partial class ReconciliationService(
 			cancellationToken
 		);
 
+		if (
+			await ResolveSameTransferAsync(
+				owner,
+				candidates,
+				notification,
+				gate,
+				cancellationToken
+			) is
+			{ } alreadyCounted
+		)
+		{
+			return alreadyCounted;
+		}
+
 		return candidates.Count == 0
 			? new ReconciliationResult(ReconciliationOutcome.NoCandidateFound, null)
 			: await ResolveFallbackAsync(candidates, notification, gate, cancellationToken);

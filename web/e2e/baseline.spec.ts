@@ -52,6 +52,13 @@ const SCREENS = [
 		signedIn: false,
 	},
 	{ name: "public-link", path: "/giulia", signedIn: false },
+	{
+		name: "public-code",
+		path: "/giulia/CORSO25?ref=ORD123&name=Mario%20Rossi",
+		signedIn: false,
+	},
+	{ name: "codes", path: "/link/codes", signedIn: true },
+	{ name: "code", path: "/link/codes/c1", signedIn: true },
 	{ name: "payment", path: "/payments/p1", signedIn: true },
 	{
 		name: "payment-review",

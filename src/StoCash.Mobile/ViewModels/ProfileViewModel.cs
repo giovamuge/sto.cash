@@ -19,6 +19,9 @@ internal sealed class ProfileViewModel(StoCashApiClient api, ISessionFlow flow)
 
 	public string? Error { get; private set; }
 
+	/// <summary>The Cloud plan; null on a self-hosted server or when the API could not say.</summary>
+	public PlanResponse? Plan { get; private set; }
+
 	public Task LoadAsync() =>
 		RunAsync(async () =>
 		{
@@ -27,7 +30,21 @@ internal sealed class ProfileViewModel(StoCashApiClient api, ISessionFlow flow)
 			await Task.WhenAll(user, keys);
 			User = await user;
 			Keys = await keys;
+			Plan = await PlanOrNullAsync();
 		});
+
+	/// <summary>Not knowing the plan is no reason to lose Settings.</summary>
+	private async Task<PlanResponse?> PlanOrNullAsync()
+	{
+		try
+		{
+			return await api.GetPlanAsync();
+		}
+		catch (Exception)
+		{
+			return null;
+		}
+	}
 
 	public Task SaveAsync(string displayName, string callbackUrl) =>
 		RunAsync(async () =>
@@ -37,10 +54,10 @@ internal sealed class ProfileViewModel(StoCashApiClient api, ISessionFlow flow)
 			)
 		);
 
-	public async Task CreateKeyAsync(string name)
+	public async Task CreateKeyAsync(string name, bool test = false)
 	{
 		await RunAsync(async () =>
-			IssuedSecret = (await api.CreateApiKeyAsync(name.Trim())).Secret
+			IssuedSecret = (await api.CreateApiKeyAsync(name.Trim(), test)).Secret
 		);
 		Keys = await api.ListApiKeysAsync();
 	}

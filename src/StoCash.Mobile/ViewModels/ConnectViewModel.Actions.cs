@@ -69,6 +69,10 @@ internal sealed partial class ConnectViewModel
 		{
 			return "connect.email.unavailable";
 		}
+		catch (ApiException failure) when (failure.IsPlanLimit)
+		{
+			return "common.planLimit";
+		}
 		catch (ApiException failure)
 			when (failure.Status == System.Net.HttpStatusCode.TooManyRequests)
 		{

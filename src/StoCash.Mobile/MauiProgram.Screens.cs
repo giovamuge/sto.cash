@@ -50,9 +50,18 @@ public static partial class MauiProgram
 			s.GetRequiredService<LinkViewModel>(),
 			s.GetRequiredService<Func<ProfileEditPage>>(),
 			s.GetRequiredService<Func<SettingsScreen>>(),
-			s.GetRequiredService<Func<AddAccountPage>>()
+			s.GetRequiredService<Func<AddAccountPage>>(),
+			s.GetRequiredService<Func<CodesScreen>>()
 		));
 		services.AddTransient(s => new ProfileEditPage(s.GetRequiredService<LinkViewModel>()));
+
+		// The list and its sheet share one view model: the sheet edits the
+		// draft the list opened it with.
+		services.AddTransient(s => new CodesScreen(
+			s.GetRequiredService<CodesViewModel>(),
+			s.GetRequiredService<Func<CodeEditPage>>()
+		));
+		services.AddTransient(s => new CodeEditPage(s.GetRequiredService<CodesViewModel>()));
 
 		// Transient: pushed from Settings, like any other detail.
 		services.AddTransient(s => new MailScreen(
@@ -77,7 +86,8 @@ public static partial class MauiProgram
 			s.GetRequiredService<PayoutAccountsViewModel>(),
 			s.GetRequiredService<Func<PayoutMethodPage>>(),
 			s.GetRequiredService<Func<ConnectScreen>>(),
-			s.GetRequiredService<Func<SourceDetailScreen>>()
+			s.GetRequiredService<Func<SourceDetailScreen>>(),
+			s.GetRequiredService<BankConsent>()
 		));
 
 		services.AddTransient(s => new PaymentDetailScreen(

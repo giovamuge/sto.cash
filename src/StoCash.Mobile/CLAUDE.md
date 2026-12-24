@@ -241,7 +241,7 @@ app signed in on a tab, optionally with a screen on top.
 
     SIMCTL_CHILD_STOCASH_DEBUG_TOKEN=<session token> \
     SIMCTL_CHILD_STOCASH_DEBUG_TAB=0..2 \   # Home, Accounts, Profile
-    SIMCTL_CHILD_STOCASH_DEBUG_ROUTE=connect|request[:<amount>]|request-cycle|ledger|uikit-sheet|add|account:<id>|mail|link-edit|maui-sheet|maui-sheet-nav|payment:<id>|method:<iban>|switch:<token>|tabs \
+    SIMCTL_CHILD_STOCASH_DEBUG_ROUTE=connect|request[:<amount>]|request-cycle|ledger|uikit-sheet|add|account:<id>|mail|link-edit|codes|code:<CODE or new>|maui-sheet|maui-sheet-nav|payment:<id>|method:<iban>|switch:<token>|tabs \
     SIMCTL_CHILD_STOCASH_DEBUG_SCROLL=300,0,end \ # scroll to each offset in turn; end = the bottom
     xcrun simctl launch booted cash.sto.app
 

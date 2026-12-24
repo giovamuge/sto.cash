@@ -24,12 +24,12 @@ public class PaymentCallbackSigningTests
 		var payment = await fixture.CreatePaymentAsync(owner, "https://example.com/paid");
 		await fixture.ReconcileAndDeliverAsync(payment, owner);
 
-		var request = Assert.Single(fixture.Callbacks.Requests);
+		Assert.Single(fixture.Callbacks.Requests);
 
 		Assert.True(
 			WebhookSignature.Verify(
 				secret!,
-				request.RequestUri!.ToString(),
+				fixture.Callbacks.LastBody!,
 				fixture.Callbacks.LastSignature!,
 				DateTimeOffset.UtcNow
 			)
@@ -47,12 +47,12 @@ public class PaymentCallbackSigningTests
 		var payment = await fixture.CreatePaymentAsync(owner, "https://example.com/paid");
 		await fixture.ReconcileAndDeliverAsync(payment, owner);
 
-		var request = Assert.Single(fixture.Callbacks.Requests);
+		Assert.Single(fixture.Callbacks.Requests);
 
 		Assert.False(
 			WebhookSignature.Verify(
 				payment.Token,
-				request.RequestUri!.ToString(),
+				fixture.Callbacks.LastBody!,
 				fixture.Callbacks.LastSignature!,
 				DateTimeOffset.UtcNow
 			)
@@ -77,11 +77,12 @@ public class PaymentCallbackSigningTests
 		var payment = await fixture.CreatePaymentAsync(owner, "https://example.com/paid");
 		await fixture.ReconcileAndDeliverAsync(payment, owner);
 
-		var url = Assert.Single(fixture.Callbacks.Requests).RequestUri!.ToString();
+		Assert.Single(fixture.Callbacks.Requests);
+		var body = fixture.Callbacks.LastBody!;
 		var header = fixture.Callbacks.LastSignature!;
 
-		Assert.True(WebhookSignature.Verify(second!, url, header, DateTimeOffset.UtcNow));
-		Assert.False(WebhookSignature.Verify(first!, url, header, DateTimeOffset.UtcNow));
+		Assert.True(WebhookSignature.Verify(second!, body, header, DateTimeOffset.UtcNow));
+		Assert.False(WebhookSignature.Verify(first!, body, header, DateTimeOffset.UtcNow));
 	}
 
 	/// <summary>

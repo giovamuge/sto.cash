@@ -7,7 +7,9 @@ export default function Layout({
 	children: React.ReactNode
 }) {
 	return (
-		<Messages namespaces={["common", "link", "payoutMethods"]}>
+		<Messages
+			namespaces={["common", "link", "payoutMethods", "codes"]}
+		>
 			{children}
 		</Messages>
 	)

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
 
 import { AccountManager } from "@/app/(app)/payout-methods/[id]/account-manager"
+import { BankFeed } from "@/app/(app)/payout-methods/[id]/bank-feed"
 import { deleteAccountAndLeaveAction } from "@/app/(app)/payout-methods/[id]/actions"
 import { Recognition } from "@/app/(app)/payout-methods/[id]/recognition"
 import { TemplateSection } from "@/app/(app)/payout-methods/[id]/template-section"
@@ -15,6 +16,7 @@ import {
 	listTemplates,
 } from "@/lib/api/notification-sources"
 import { listPayoutAccounts } from "@/lib/api/payouts"
+import { bankOutcome } from "@/lib/banks/connect-outcome"
 import { linkIndex } from "@/lib/mailboxes/links"
 
 /**
@@ -24,12 +26,15 @@ import { linkIndex } from "@/lib/mailboxes/links"
  */
 export default async function AccountPage({
 	params,
+	searchParams,
 }: {
 	params: Promise<{ id: string }>
+	searchParams: Promise<{ bank?: string }>
 }) {
 	const t = await getTranslations("account")
 	const payout = await getTranslations("payoutMethods")
 	const { id } = await params
+	const { bank } = await searchParams
 
 	const [accounts, sources, mailboxes] = await Promise.all([
 		listPayoutAccounts(),
@@ -78,6 +83,10 @@ export default async function AccountPage({
 						mailbox={mailbox}
 						mailboxes={mailboxes}
 						sharedWith={sharedWith}
+					/>
+					<BankFeed
+						account={account}
+						status={bankOutcome(bank)}
 					/>
 					{source ? (
 						<TemplateSection

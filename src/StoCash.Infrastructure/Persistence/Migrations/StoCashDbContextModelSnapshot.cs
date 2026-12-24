@@ -15,7 +15,204 @@ namespace StoCash.Infrastructure.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.14");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
+
+            modelBuilder.Entity("StoCash.Domain.Banking.BankAuthorization", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("ConsumedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("ExpiresAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ReturnUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("StateHash")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StateHash")
+                        .IsUnique();
+
+                    b.ToTable("BankAuthorizations");
+                });
+
+            modelBuilder.Entity("StoCash.Domain.Banking.BankConnection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AccountName")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AccountUid")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ConnectedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("ConsentId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Country")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("DisconnectReason")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("DisconnectedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Iban")
+                        .HasMaxLength(34)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Institution")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("LastSyncedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<byte[]>("ProtectedSession")
+                        .IsRequired()
+                        .HasColumnType("BLOB");
+
+                    b.Property<long>("ValidUntil")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConsentId");
+
+                    b.HasIndex("DisconnectedAt")
+                        .HasFilter("\"DisconnectedAt\" IS NULL");
+
+                    b.HasIndex("OwnerUserId", "AccountUid");
+
+                    b.ToTable("BankConnections");
+                });
+
+            modelBuilder.Entity("StoCash.Domain.Banking.BankCreditSeen", b =>
+                {
+                    b.Property<Guid>("BankConnectionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Fingerprint")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("BookingDate")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("BankConnectionId", "Fingerprint");
+
+                    b.ToTable("BankCreditsSeen");
+                });
+
+            modelBuilder.Entity("StoCash.Domain.Codes.PaymentCode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("IssuedCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("MaxPayments")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MaxQuantity")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("PayoutAccountId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(140)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("UpdatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("ValidUntil")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerUserId", "Code")
+                        .IsUnique();
+
+                    b.HasIndex("OwnerUserId", "CreatedAt", "Id");
+
+                    b.ToTable("PaymentCodes");
+                });
 
             modelBuilder.Entity("StoCash.Domain.Mailboxes.ConnectedMailbox", b =>
                 {
@@ -323,11 +520,24 @@ namespace StoCash.Infrastructure.Migrations
                     b.Property<int>("CallbackAttemptsLeft")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("CallbackEvent")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long?>("CallbackNotifiedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("CallbackQueuedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CallbackSequence")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("CallbackUrl")
                         .HasMaxLength(2048)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CancelUrl")
+                        .HasMaxLength(2000)
                         .HasColumnType("TEXT");
 
                     b.Property<long>("CreatedAt")
@@ -345,12 +555,29 @@ namespace StoCash.Infrastructure.Migrations
                     b.Property<DateOnly?>("DueDate")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("Evidence")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("ExpectedPayerIban")
                         .HasMaxLength(34)
                         .HasColumnType("TEXT");
 
                     b.Property<long>("ExpiresAt")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("IdempotencyFingerprint")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsTest")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Metadata")
+                        .HasColumnType("TEXT");
 
                     b.Property<Guid>("OwnerUserId")
                         .HasColumnType("TEXT");
@@ -366,7 +593,14 @@ namespace StoCash.Infrastructure.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("PaymentCodeId")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid?>("PayoutAccountId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("RemindersEnabled")
@@ -377,6 +611,10 @@ namespace StoCash.Infrastructure.Migrations
 
                     b.Property<int>("Status")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("SuccessUrl")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Token")
                         .IsRequired()
@@ -397,7 +635,17 @@ namespace StoCash.Infrastructure.Migrations
                     b.HasIndex("Token")
                         .IsUnique();
 
+                    b.HasIndex("OwnerUserId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasFilter("\"IdempotencyKey\" IS NOT NULL");
+
                     b.HasIndex("OwnerUserId", "Status");
+
+                    b.HasIndex("PaymentCodeId", "Reference")
+                        .IsUnique()
+                        .HasFilter("\"PaymentCodeId\" IS NOT NULL AND \"Reference\" IS NOT NULL");
+
+                    b.HasIndex("PaymentCodeId", "Status");
 
                     b.HasIndex("OwnerUserId", "CreatedAt", "Id");
 
@@ -511,6 +759,23 @@ namespace StoCash.Infrastructure.Migrations
                         .HasFilter("\"IsDefault\" = 1");
 
                     b.ToTable("PayoutAccounts");
+                });
+
+            modelBuilder.Entity("StoCash.Domain.Plans.Subscription", b =>
+                {
+                    b.Property<Guid>("OwnerUserId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ProUntil")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("UpdatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("OwnerUserId");
+
+                    b.ToTable("Subscriptions");
                 });
 
             modelBuilder.Entity("StoCash.Domain.Profiles.PayeeProfile", b =>
@@ -664,6 +929,15 @@ namespace StoCash.Infrastructure.Migrations
                     b.HasIndex("OwnerUserId", "CreatedAt", "Id");
 
                     b.ToTable("PaymentSchedules");
+                });
+
+            modelBuilder.Entity("StoCash.Domain.Banking.BankCreditSeen", b =>
+                {
+                    b.HasOne("StoCash.Domain.Banking.BankConnection", null)
+                        .WithMany()
+                        .HasForeignKey("BankConnectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("StoCash.Domain.Mailboxes.MailboxCredential", b =>

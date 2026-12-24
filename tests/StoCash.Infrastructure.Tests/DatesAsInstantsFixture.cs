@@ -1,7 +1,10 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using StoCash.Domain.Banking;
+using StoCash.Domain.Codes;
 using StoCash.Domain.Mailboxes;
+using StoCash.Domain.Plans;
 
 namespace StoCash.Infrastructure.Tests;
 
@@ -39,19 +42,37 @@ internal static class DatesAsInstantsFixture
 	public static DateTimeOffset Parse(string text) =>
 		DateTimeOffset.Parse(text, CultureInfo.InvariantCulture);
 
-	/// <summary>Every date column of the EF model that was TEXT before: all but the inbox's.</summary>
+	/// <summary>
+	/// Every date column of the EF model that was TEXT before: all but the
+	/// inbox's, those of tables created after the migration
+	/// (<see cref="TablesAddedLater"/>), and columns added after it
+	/// (<see cref="AddedLater"/>).
+	/// </summary>
+	private static readonly HashSet<string> AddedLater = ["CallbackQueuedAt"];
+
+	private static readonly HashSet<Type> TablesAddedLater =
+	[
+		typeof(InboxEntry),
+		typeof(PaymentCode),
+		typeof(BankConnection),
+		typeof(BankAuthorization),
+		typeof(Subscription),
+	];
+
 	public static List<(string Table, string Column, bool Nullable)> TextColumns(
 		StoCashDbContext context
 	) =>
 		context
 			.Model.GetEntityTypes()
-			.Where(entity => entity.ClrType != typeof(InboxEntry))
+			.Where(entity => !TablesAddedLater.Contains(entity.ClrType))
 			.SelectMany(entity =>
 				entity
 					.GetProperties()
 					.Where(property =>
-						property.ClrType == typeof(DateTimeOffset)
-						|| property.ClrType == typeof(DateTimeOffset?)
+						(
+							property.ClrType == typeof(DateTimeOffset)
+							|| property.ClrType == typeof(DateTimeOffset?)
+						) && !AddedLater.Contains(property.GetColumnName())
 					)
 					.Select(property =>
 						(entity.GetTableName()!, property.GetColumnName(), property.IsNullable)

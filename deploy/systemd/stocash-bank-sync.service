@@ -1,0 +1,35 @@
+[Unit]
+Description=sto.cash bank sync: read connected bank accounts, settle what they prove (one-shot)
+Documentation=https://github.com/giovamuge/sto.cash
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+ExecStartPre=-/usr/bin/docker rm -f stocash-bank-sync
+
+# Same image and volume as the ingestion worker; the `bank-sync` argument
+# picks the job. Its own container name, so a slow bank never blocks mail.
+ExecStart=/usr/bin/docker run --rm \
+    --name stocash-bank-sync \
+    --env-file /etc/stocash/worker.env \
+    -v stocash-data:/data \
+    stocash-worker:latest bank-sync
+
+# Banks answer slowly (each request may take up to 90 s).
+TimeoutStartSec=900
+
+KillSignal=SIGTERM
+TimeoutStopSec=30
+ExecStopPost=-/usr/bin/docker rm -f stocash-bank-sync
+
+# The timer is the retry. A consent that ended is not retried at all: the
+# account is disconnected and its owner renews it.
+Restart=no
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=stocash-bank-sync
+
+[Install]
+WantedBy=multi-user.target

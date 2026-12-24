@@ -15,23 +15,39 @@ namespace StoCash.Domain.Payments;
 public sealed partial class Payment
 {
 	/// <param name="receivedAt">When the bank's notification was sent.</param>
+	/// <param name="evidence">
+	/// What the signal is. The bank's own ledger outranks an email: it may
+	/// settle a payment an email left for review, and it confirms one an email
+	/// already settled — recorded as the stronger evidence, with no new event.
+	/// </param>
 	public PaymentMatchResult TryMarkPaid(
 		decimal? amount,
 		string? currency,
-		DateTimeOffset receivedAt
+		DateTimeOffset receivedAt,
+		SettlementEvidence evidence = SettlementEvidence.Email
 	)
 	{
 		if (Status == PaymentStatus.Paid)
 		{
+			if (evidence == SettlementEvidence.Bank && Evidence == SettlementEvidence.Email)
+			{
+				Evidence = SettlementEvidence.Bank;
+			}
+
 			return PaymentMatchResult.AlreadyPaid;
 		}
 
 		if (!IsOpenAt(receivedAt))
 		{
-			return ExpireIfOpen() ? PaymentMatchResult.Expired : PaymentMatchResult.NotPending;
+			return ExpireIfOpen(receivedAt)
+				? PaymentMatchResult.Expired
+				: PaymentMatchResult.NotPending;
 		}
 
-		if (Status is not (PaymentStatus.Pending or PaymentStatus.Expired))
+		var settleable =
+			Status is PaymentStatus.Pending or PaymentStatus.Expired
+			|| (Status == PaymentStatus.NeedsReview && evidence == SettlementEvidence.Bank);
+		if (!settleable)
 		{
 			return PaymentMatchResult.NotPending;
 		}
@@ -51,7 +67,8 @@ public sealed partial class Payment
 
 		Status = PaymentStatus.Paid;
 		PaidAt = receivedAt;
-		QueueCallback();
+		Evidence = evidence;
+		QueueCallback(PaymentEventType.Paid, receivedAt);
 		return PaymentMatchResult.Matched;
 	}
 
@@ -65,7 +82,7 @@ public sealed partial class Payment
 	{
 		if (!IsOpenAt(receivedAt))
 		{
-			ExpireIfOpen();
+			ExpireIfOpen(receivedAt);
 			return false;
 		}
 
@@ -75,6 +92,7 @@ public sealed partial class Payment
 		}
 
 		Status = PaymentStatus.NeedsReview;
+		QueueCallback(PaymentEventType.NeedsReview, receivedAt);
 		return true;
 	}
 
@@ -82,37 +100,19 @@ public sealed partial class Payment
 	public bool IsOpenAt(DateTimeOffset moment) => moment <= ExpiresAt;
 
 	/// <returns>Whether the request was still waiting for its money (and now has expired).</returns>
-	private bool ExpireIfOpen()
+	private bool ExpireIfOpen(DateTimeOffset now)
 	{
 		if (Status is not (PaymentStatus.Pending or PaymentStatus.Expired))
 		{
 			return false;
 		}
 
+		if (Status == PaymentStatus.Pending)
+		{
+			QueueCallback(PaymentEventType.Expired, now);
+		}
+
 		Status = PaymentStatus.Expired;
-		return true;
-	}
-
-	public bool ConfirmPaid(DateTimeOffset now)
-	{
-		if (Status != PaymentStatus.NeedsReview)
-		{
-			return false;
-		}
-
-		Status = PaymentStatus.Paid;
-		PaidAt = now;
-		return true;
-	}
-
-	public bool DismissReview(DateTimeOffset now)
-	{
-		if (Status != PaymentStatus.NeedsReview)
-		{
-			return false;
-		}
-
-		Status = now > ExpiresAt ? PaymentStatus.Expired : PaymentStatus.Pending;
 		return true;
 	}
 }

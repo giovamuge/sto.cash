@@ -62,12 +62,15 @@ describe("APP_SEGMENTS", () => {
 })
 
 describe("isProfilePath", () => {
-	it.each(["/mario", "/mario-rossi", "/Mario", "/mario/avatar"])(
-		"treats %s as a profile",
-		(path) => {
-			expect(isProfilePath(path)).toBe(true)
-		},
-	)
+	it.each([
+		"/mario",
+		"/mario-rossi",
+		"/Mario",
+		"/mario/avatar",
+		"/mario/CORSO25",
+	])("treats %s as a profile", (path) => {
+		expect(isProfilePath(path)).toBe(true)
+	})
 
 	it.each([
 		"/",
@@ -76,6 +79,9 @@ describe("isProfilePath", () => {
 		"/settings",
 		"/mario/x",
 		"/link/avatar",
+		"/link/codes",
+		"/payments/new",
+		"/mario/corso-25",
 		"/payments/avatar",
 		"/ab",
 		"/-mario",

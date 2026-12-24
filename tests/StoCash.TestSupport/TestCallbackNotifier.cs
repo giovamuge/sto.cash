@@ -29,6 +29,12 @@ public sealed class TestCallbackNotifier
 
 	public IReadOnlyList<HttpRequestMessage> Requests => _handler.Requests;
 
+	/// <summary>Each request's body, read as it went out (the content is disposed after).</summary>
+	public IReadOnlyList<string> Bodies => _handler.Bodies;
+
+	/// <summary>The last delivery's body, the material its signature covers.</summary>
+	public string? LastBody => _handler.Bodies.LastOrDefault();
+
 	/// <summary>What the destination answers from now on.</summary>
 	public HttpStatusCode Status
 	{
@@ -78,16 +84,23 @@ public sealed class TestCallbackNotifier
 	{
 		internal List<HttpRequestMessage> Requests { get; } = [];
 
+		internal List<string> Bodies { get; } = [];
+
 		internal HttpStatusCode Status { get; set; } = status;
 
-		protected override Task<HttpResponseMessage> SendAsync(
+		protected override async Task<HttpResponseMessage> SendAsync(
 			HttpRequestMessage request,
 			CancellationToken cancellationToken
 		)
 		{
 			Requests.Add(request);
+			Bodies.Add(
+				request.Content is null
+					? ""
+					: await request.Content.ReadAsStringAsync(cancellationToken)
+			);
 			onRequest?.Invoke(request);
-			return Task.FromResult(new HttpResponseMessage(Status));
+			return new HttpResponseMessage(Status);
 		}
 	}
 }

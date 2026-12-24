@@ -1,9 +1,9 @@
 namespace StoCash.Domain.Tests;
 
 /// <summary>
-/// A callback is owed only when the notification itself settled a payment that
-/// asked for one — never because of how a payment was settled by hand, and
-/// never twice.
+/// A callback is owed when a payment that asked for one is settled — by a
+/// notification or by hand — and never twice for one settlement. The other
+/// events are in <see cref="PaymentEventQueueTests"/>.
 /// </summary>
 public class PaymentCallbackQueueTests
 {
@@ -55,21 +55,7 @@ public class PaymentCallbackQueueTests
 	}
 
 	[Fact]
-	public void Settling_by_hand_queues_nothing()
-	{
-		var viaReview = Create("https://example.com/paid");
-		viaReview.FlagForReview(Now);
-		viaReview.ConfirmPaid(Now);
-
-		var manual = Create("https://example.com/paid");
-		manual.MarkPaidManually(Now);
-
-		Assert.Equal(0, viaReview.CallbackAttemptsLeft);
-		Assert.Equal(0, manual.CallbackAttemptsLeft);
-	}
-
-	[Fact]
-	public void Only_a_paid_payment_with_attempts_left_can_be_claimed_and_each_claim_uses_one()
+	public void Only_an_owed_event_can_be_claimed_and_each_claim_uses_one()
 	{
 		var payment = Create("https://example.com/paid");
 		Assert.False(payment.ClaimCallbackAttempt());

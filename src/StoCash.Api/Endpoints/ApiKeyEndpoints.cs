@@ -49,6 +49,7 @@ public static class ApiKeyEndpoints
 			request.Name,
 			request.Scopes,
 			request.ExpiresAt,
+			request.Test,
 			cancellationToken
 		);
 

@@ -1,9 +1,9 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using StoCash.Application.Codes;
 using StoCash.Application.Collections;
 using StoCash.Application.Configuration;
 using StoCash.Application.Housekeeping;
-using StoCash.Application.Identity;
 using StoCash.Application.Mailboxes;
 using StoCash.Application.NotificationSources;
 using StoCash.Application.Payments;
@@ -23,7 +23,7 @@ namespace StoCash.Application.DependencyInjection;
 /// services. Ports declared in Abstractions/ are bound by the layer that
 /// implements them, not here.
 /// </summary>
-public static class ApplicationServiceCollectionExtensions
+public static partial class ApplicationServiceCollectionExtensions
 {
 	public static IServiceCollection AddStoCashApplication(
 		this IServiceCollection services,
@@ -67,31 +67,6 @@ public static class ApplicationServiceCollectionExtensions
 			.Bind(configuration.GetSection(IngestOptions.SectionName))
 			.ValidateOnStart();
 
-		services
-			.AddOptions<AuthOptions>()
-			.Bind(configuration.GetSection(AuthOptions.SectionName))
-			.ValidateOnStart();
-
-		services
-			.AddOptions<OAuthOptions>()
-			.Bind(configuration.GetSection(OAuthOptions.SectionName))
-			.ValidateOnStart();
-
-		services.AddSingleton<ExternalAuthProviderRegistry>();
-		services.AddScoped<ExternalSignInService>();
-		services.AddScoped<AppSignInService>();
-		services.AddScoped<OAuthFlowService>();
-
-		services.AddScoped<VerificationLinkSender>();
-		services.AddScoped<EmailVerificationService>();
-		services.AddScoped<PasswordResetLinkSender>();
-		services.AddScoped<PasswordResetService>();
-		services.AddScoped<UserProfileService>();
-		services.AddScoped<UserRegistrationService>();
-		services.AddScoped<UserSignInService>();
-		services.AddScoped<TokenAuthenticator>();
-		services.AddScoped<ApiKeyService>();
-
 		services.AddSingleton<CallbackUrlPolicy>();
 		services.AddScoped<WebhookSecretService>();
 
@@ -111,6 +86,8 @@ public static class ApplicationServiceCollectionExtensions
 
 		services.AddScoped<PaymentService>();
 		services.AddScoped<PublicPaymentService>();
+		services.AddScoped<PaymentCodeService>();
+		services.AddScoped<PaymentCodeCheckout>();
 		services.AddScoped<OwnerSummaryService>();
 		services.AddScoped<PayoutAccountService>();
 		services.AddSingleton<PassSigner>();
@@ -129,7 +106,6 @@ public static class ApplicationServiceCollectionExtensions
 		services.AddScoped<ConnectedMailboxService>();
 		services.AddScoped<MailboxRemovalService>();
 		services.AddScoped<GmailConnectionService>();
-		services.AddScoped<AccountDeletionService>();
 		// The key is decoded once; the protector holds nothing else.
 		services.AddSingleton<SecretProtector>();
 		services.AddScoped<IngestAddressBackfill>();
@@ -146,6 +122,9 @@ public static class ApplicationServiceCollectionExtensions
 		services.AddScoped<NotificationSourceResolver>();
 		services.AddScoped<ExtractionTemplateService>();
 
-		return services;
+		return services
+			.AddAccounts(configuration)
+			.AddBanking(configuration)
+			.AddPlans(configuration);
 	}
 }

@@ -26,6 +26,13 @@ public static class CredentialToken
 	/// <summary>Secret key identifying an API client (machine-to-machine).</summary>
 	public const string ApiKeyPrefix = "sk_";
 
+	/// <summary>
+	/// A test-mode API key: still an API key (it starts with
+	/// <see cref="ApiKeyPrefix"/>), and plainly not a live one to anyone who
+	/// finds it in a log or a repository.
+	/// </summary>
+	public const string TestApiKeyPrefix = "sk_test_";
+
 	/// <summary>Session token identifying a signed-in user.</summary>
 	public const string SessionPrefix = "st_";
 
@@ -55,6 +62,12 @@ public static class CredentialToken
 	/// worthless without the app's own verifier (<see cref="AppSignInHandoff"/>).
 	/// </summary>
 	public const string AppHandoffPrefix = "ah_";
+
+	/// <summary>
+	/// The single-use state of a bank consent: the bank sends the browser back
+	/// with it, and it says which account asked.
+	/// </summary>
+	public const string BankConsentPrefix = "bc_";
 
 	/// <summary>
 	/// Signing secret for an account's webhook deliveries. Unlike the others
@@ -121,6 +134,12 @@ public static class CredentialToken
 	/// The clear-text fragment stored alongside the hash so a user can tell
 	/// their keys apart without StoCash ever being able to show the secret.
 	/// </summary>
-	public static string Preview(string token) =>
-		token.Length <= PreviewLength ? token : token[..PreviewLength];
+	public static string Preview(string token)
+	{
+		// A test key keeps as many random characters as a live one shows.
+		var length = token.StartsWith(TestApiKeyPrefix, StringComparison.Ordinal)
+			? PreviewLength + TestApiKeyPrefix.Length - ApiKeyPrefix.Length
+			: PreviewLength;
+		return token.Length <= length ? token : token[..length];
+	}
 }

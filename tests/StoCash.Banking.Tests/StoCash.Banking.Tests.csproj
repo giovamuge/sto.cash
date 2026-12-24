@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>StoCash.Banking.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\StoCash.Banking\StoCash.Banking.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="StoCash.Application.Banking" />
+    <Using Include="StoCash.Banking.Configuration" />
+    <Using Include="StoCash.Banking.EnableBanking" />
+  </ItemGroup>
+</Project>

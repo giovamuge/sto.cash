@@ -27,7 +27,7 @@ internal sealed class CollectionFixture : IAsyncDisposable
 			Time,
 			Options.Create(new PaymentOptions())
 		);
-		var issuer = new OccurrenceIssuer(Payments);
+		var issuer = new OccurrenceIssuer(Payments, TestPlans.Service(_database.Context, Time));
 		Schedules = new ScheduleService(_database.Context, issuer, Time, collection);
 		Runner = new CollectionRunner(
 			_database.Context,

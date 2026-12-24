@@ -42,7 +42,8 @@
 		"verifyEmailRequired": "Conferma prima la tua email: apri il link che ti abbiamo inviato. Senza un indirizzo confermato non puoi creare richieste né conti.",
 		"sectionUnavailable": "Non è stato possibile caricare questa parte. Ricarica la pagina tra poco.",
 		"copyNamed": "Copia {name}",
-		"named": "{label}: {name}"
+		"named": "{label}: {name}",
+		"planLimit": "Il tuo piano non lo comprende: trovi limiti e passaggio a Pro in Impostazioni → Piano."
 	},
 	"routeError": {
 		"title": "Qualcosa è andato storto",
@@ -148,6 +149,10 @@
 		"createdAgo": "Creato {age} fa",
 		"expires": "Scade",
 		"paidAt": "Pagata il",
+		"evidence": "Provato da",
+		"evidenceEmail": "Email della banca",
+		"evidenceBank": "Movimenti del conto",
+		"evidenceManual": "Conferma tua",
 		"expectedIban": "IBAN di chi paga",
 		"expectedIbanHint": "Se lo indichi, una notifica senza token può comunque essere abbinata.",
 		"create": "Crea",
@@ -232,7 +237,7 @@
 		"signOutEverywhere": "Esci da tutti i dispositivi",
 		"signedOutEverywhere": "Sessioni chiuse: {count}",
 		"callbackUrl": "URL di callback",
-		"callbackUrlHint": "Chiamato a ogni pagamento riconciliato.",
+		"callbackUrlHint": "Riceve un POST firmato a ogni evento: pagamento incassato, da verificare o scaduto.",
 		"callbackPlaceholders": "Segnaposto disponibili:",
 		"callbackUrlInvalid": "Questo URL non è valido. Deve iniziare con http:// o https://.",
 		"saved": "Modifiche salvate.",
@@ -250,7 +255,10 @@
 			"secretOnce": "Copiala ora: non la rivedrai più.",
 			"scopes": "Ambiti",
 			"namePlaceholder": "Script di deploy",
-			"nameInvalid": "Dai un nome alla chiave (massimo 200 caratteri)."
+			"nameInvalid": "Dai un nome alla chiave (massimo 200 caratteri).",
+			"test": "Chiave di test",
+			"testHint": "Crea e legge solo pagamenti di prova, che nessuna banca incassa: ne scegli tu l'esito per provare la tua integrazione.",
+			"testBadge": "test"
 		},
 		"preview": {
 			"title": "Anteprima per chi paga",
@@ -288,6 +296,25 @@
 		"devices": {
 			"title": "Dispositivi",
 			"hint": "Chiude le sessioni aperte su tutti i dispositivi, questo compreso."
+		},
+		"plan": {
+			"title": "Piano",
+			"current": "Piano attuale",
+			"free": "Free",
+			"pro": "Pro",
+			"until": "fino al",
+			"payments": "Richieste questo mese",
+			"mailboxes": "Caselle collegate",
+			"used": "{used} su {limit}",
+			"usedUnlimited": "{used} · nessun limite",
+			"bankFeed": "Movimenti del conto",
+			"included": "Inclusi",
+			"proOnly": "Solo con Pro",
+			"upgradeHint": "Pro si paga con un bonifico annuale: più caselle, richieste senza limite e i movimenti del conto.",
+			"upgrade": "Passa a Pro",
+			"renewHint": "Per rinnovare, paga il prossimo anno con un bonifico.",
+			"renew": "Rinnova",
+			"manual": "Per passare a Pro scrivi al gestore di questo servizio."
 		}
 	},
 	"pay": {
@@ -320,7 +347,10 @@
 		"hintLink": "Inquadra il QR o apri l'app qui sotto.",
 		"hintLinkAmount": "Inquadra il QR o apri l'app qui sotto: l'importo è già impostato.",
 		"noteBank": "Scrivi esattamente la causale {token}: è così che {name} riceve la conferma in automatico.",
-		"noteBankProfile": "Il pagamento va a {name}. L'importo lo scegli tu nell'app della banca."
+		"noteBankProfile": "Il pagamento va a {name}. L'importo lo scegli tu nell'app della banca.",
+		"backToSite": "Torna a {host}",
+		"leaveToSite": "Torna a {host} senza pagare",
+		"returning": "Pagamento ricevuto: ti riportiamo a {host}…"
 	},
 	"activity": {
 		"title": "Attività del link",
@@ -416,7 +446,9 @@
 			"hint": "Banca, PayPal, Revolut o Satispay vengono riconosciuti da soli. Oppure scegli qui sotto.",
 			"unrecognised": "Tipo non riconosciuto: sceglilo qui sotto.",
 			"continue": "Continua con {method}"
-		}
+		},
+		"bicToggle": "Serve anche il BIC? (solo per bonifici dall'estero)",
+		"subtitle": "Dove ricevi i soldi. Chi paga vede solo questi."
 	},
 	"account": {
 		"detection": {
@@ -474,6 +506,33 @@
 		"default": {
 			"title": "Conto predefinito",
 			"hint": "Proposto per primo nelle nuove richieste"
+		},
+		"bankFeed": {
+			"title": "Movimenti del conto",
+			"lead": "Con il tuo consenso, dato sul sito della tua banca, sto.cash legge gli accrediti di questo conto (solo lettura, PSD2): è la prova più solida che un pagamento è arrivato. Teniamo solo ciò che serve ad abbinarli.",
+			"off": "Non collegato.",
+			"bank": "La tua banca",
+			"bankPlaceholder": "Scegli…",
+			"connect": "Collega il conto",
+			"incomplete": "Scegli la banca.",
+			"validUntil": "Consenso valido fino al {date}",
+			"lastRead": "ultima lettura {date}",
+			"notReadYet": "non ancora letto",
+			"disconnect": "Scollega",
+			"disconnectConfirm": "sto.cash smetterà di leggere i movimenti di questo conto.",
+			"keep": "No",
+			"ended": {
+				"Owner": "Scollegato.",
+				"ConsentExpired": "Il consenso è scaduto: ricollega il conto per continuare.",
+				"ConsentRevoked": "La banca ha revocato il consenso: ricollega il conto per continuare."
+			},
+			"outcome": {
+				"connected": "Conto collegato.",
+				"declined": "Collegamento annullato in banca.",
+				"rejected": "La banca non ha confermato il collegamento. Riprova.",
+				"invalid_state": "Il collegamento è scaduto. Riprova.",
+				"not_configured": "Il collegamento alla banca non è disponibile qui."
+			}
 		}
 	},
 	"request": {
@@ -808,7 +867,10 @@
 			"failed": "Non è stato possibile salvare la foto. Riprova."
 		},
 		"profileTitle": "Profilo",
-		"state": "Stato"
+		"state": "Stato",
+		"codesTitle": "Codici di pagamento",
+		"codesOpen": "Gestisci i codici",
+		"codesHint": "Un prezzo per ogni tipo di ordine, con un link da mettere in un modulo, una pagina o un QR."
 	},
 	"recurring": {
 		"title": "Ricorrenti",
@@ -918,7 +980,26 @@
 		"copyLink": "Copia il tuo link personale",
 		"manage": "Gestisci",
 		"requestsTitle": "Richieste",
-		"seeAllRequests": "Vedi tutte"
+		"seeAllRequests": "Vedi tutte",
+		"actions": {
+			"addAccount": "Aggiungi conto",
+			"newRequest": "Nuova richiesta",
+			"shareLink": "Il tuo link"
+		},
+		"addCard": "Aggiungi un conto",
+		"addCardHint": "Banca, PayPal, Revolut o Satispay",
+		"collected": "Incassato · 30 giorni",
+		"noRequests": "Ancora nessuna richiesta.",
+		"openCount": "{count, plural, one {# aperta} other {# aperte}}",
+		"paidCount": "{count, plural, one {# incassata} other {# incassate}}",
+		"recurring": "Ricorrenti",
+		"requests": "Richieste",
+		"toCollect": "Da incassare",
+		"connection": {
+			"on": "Connesso",
+			"pending": "Da completare",
+			"off": "Da collegare"
+		}
 	},
 	"profile": {
 		"createHint": "Una pagina con tutti i modi per pagarti, da condividere.",
@@ -1071,5 +1152,78 @@
 		"step2Title": "2 · Filtro",
 		"step2": "Quali email inoltrare: solo quelle di accredito. Si imposta per ogni conto.",
 		"toAccounts": "Vai ai conti"
+	},
+	"codes": {
+		"title": "Codici di pagamento",
+		"back": "Il tuo link",
+		"intro": "Un codice è un prezzo fisso per un tipo di ordine. Chi apre il suo link chiede di pagarlo e riceve la sua pagina con IBAN e causale. Il link può aggiungere solo etichette (chi paga, il tuo riferimento): l'importo lo decidi solo tu, qui.",
+		"needsLinkTitle": "Prima crea il tuo link",
+		"needsLink": "L'indirizzo di ogni codice comincia con il nome del tuo link.",
+		"needsLinkAction": "Crea il link",
+		"listTitle": "I tuoi codici",
+		"empty": "Nessun codice. Creane uno qui sotto.",
+		"newTitle": "Nuovo codice",
+		"issued": "{count, plural, one {# pagamento creato} other {# pagamenti creati}}",
+		"linkTitle": "Il link",
+		"settingsTitle": "Impostazioni",
+		"prefillHint": "Puoi precompilarlo da un modulo o da un'altra app: ref è il tuo riferimento (lo stesso ref restituisce lo stesso pagamento), name ed email chi paga, qty la quantità.",
+		"code": "Codice",
+		"codeHint": "Da 3 a 20 lettere o numeri, es. CORSO25.",
+		"titleField": "Titolo",
+		"titleHint": "Cosa sta pagando chi apre il link.",
+		"amount": "Importo",
+		"currency": "Valuta",
+		"account": "Conto di accredito",
+		"defaultAccount": "Il conto predefinito",
+		"maxQuantity": "Quantità massima",
+		"maxQuantityHint": "Quante unità può chiedere chi paga, in una volta.",
+		"validUntil": "Valido fino al",
+		"maxPayments": "Pagamenti massimi",
+		"maxPaymentsHint": "Dopo questo numero il link non crea altri pagamenti.",
+		"state": "Stato",
+		"active": "Attivo",
+		"inactive": "Disattivato",
+		"save": "Salva",
+		"create": "Crea il codice",
+		"saved": "Salvato.",
+		"availability": {
+			"Available": "Attivo",
+			"Inactive": "Disattivato",
+			"Expired": "Scaduto",
+			"SoldOut": "Esaurito"
+		},
+		"errors": {
+			"code": "Il codice deve avere da 3 a 20 lettere o numeri.",
+			"title": "Il titolo è obbligatorio (al massimo 140 caratteri).",
+			"amount": "Inserisci un importo maggiore di zero.",
+			"currency": "La valuta è un codice di 3 lettere, es. EUR.",
+			"maxQuantity": "La quantità massima va da 1 a 99.",
+			"validUntil": "Scegli una data valida.",
+			"maxPayments": "I pagamenti massimi devono essere almeno 1.",
+			"taken": "Hai già un codice con questo nome, o i dati non sono validi."
+		}
+	},
+	"codePage": {
+		"paying": "Stai pagando {name}",
+		"each": "{amount} ciascuno",
+		"formTitle": "Chi paga",
+		"quantity": "Quantità",
+		"name": "Nome e cognome",
+		"email": "Email",
+		"optional": "facoltativo",
+		"emailHint": "Solo per chi riceve il pagamento: sto.cash non ti scriverà.",
+		"submit": "Ottieni le coordinate per pagare",
+		"footer": "sto.cash riconosce il pagamento dalla notifica della banca di {name}: non tocca il tuo conto e non vede i tuoi dati.",
+		"closed": {
+			"Inactive": "Questo link non accetta più pagamenti.",
+			"Expired": "Questo link è scaduto.",
+			"SoldOut": "Posti esauriti: questo link non accetta altri pagamenti."
+		},
+		"errors": {
+			"invalid": "Controlla i dati: l'email o la quantità non sono validi.",
+			"closed": "Questo link non accetta più pagamenti.",
+			"busy": "Troppe richieste in sospeso su questo link: riprova più tardi.",
+			"unavailable": "Servizio non raggiungibile, riprova tra poco."
+		}
 	}
 }

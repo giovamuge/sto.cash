@@ -46,13 +46,14 @@ public sealed partial class ReconciliationService
 				payment.TryMarkPaid(
 					notification.Amount,
 					notification.Currency,
-					notification.ReceivedAt
+					notification.ReceivedAt,
+					notification.Evidence
 				),
 			cancellationToken
 		);
 
 		// The integrator is told later, by PaymentCallbackDelivery, and only of a
-		// fresh transition: TryMarkPaid queues the callback when it matches, and a
+		// fresh transition: TryMarkPaid queues payment.paid when it matches, and a
 		// replayed notification reports AlreadyPaid and queues nothing — so an
 		// idempotent ingestion cannot produce duplicate callbacks, and a slow
 		// destination cannot hold up the next message.

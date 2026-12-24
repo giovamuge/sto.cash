@@ -50,6 +50,11 @@ public static partial class MauiProgram
 			s.GetRequiredService<PublicLinks>()
 		));
 		services.AddTransient(s => new RecurringViewModel(Api(s), Flow(s)));
+		services.AddScoped(s => new CodesViewModel(
+			Api(s),
+			Flow(s),
+			s.GetRequiredService<PublicLinks>()
+		));
 		services.AddTransient(s => new ConnectViewModel(Api(s), Flow(s)));
 		services.AddTransient(s => new SourceDetailViewModel(Api(s), Flow(s)));
 		services.AddTransient(s => new RequestViewModel(Api(s)));

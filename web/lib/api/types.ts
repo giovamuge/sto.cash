@@ -9,6 +9,8 @@
 export type PaymentStatus =
 	"Pending" | "Paid" | "Failed" | "Expired" | "NeedsReview"
 
+export type SettlementEvidence = "Email" | "Bank" | "Manual"
+
 export type Payment = {
 	id: string
 	token: string
@@ -19,6 +21,8 @@ export type Payment = {
 	createdAt: string
 	expiresAt: string
 	paidAt: string | null
+	/** What proved the settlement; null until Paid, and for payments settled before it was recorded. */
+	evidence: SettlementEvidence | null
 	callbackUrl: string | null
 	callbackNotifiedAt: string | null
 	payoutAccountId: string | null
@@ -143,6 +147,8 @@ export type ApiKey = {
 	expiresAt: string | null
 	lastUsedAt: string | null
 	revokedAt: string | null
+	/** A test-mode key (sk_test_…): test payments only. */
+	test: boolean
 }
 
 /** The create call is the only response that ever carries the secret. */
@@ -175,4 +181,27 @@ export type InboxEntry = {
 	/** The bank whose sender this matched; null for a sender never configured. */
 	notificationSourceId: string | null
 	body: string | null
+}
+
+/** A bank account read as evidence; the session behind it never leaves the server. */
+export type BankConnection = {
+	id: string
+	institution: string
+	country: string
+	iban: string | null
+	accountName: string | null
+	currency: string
+	connected: boolean
+	connectedAt: string
+	validUntil: string
+	lastSyncedAt: string | null
+	disconnectedAt: string | null
+	disconnectReason:
+		"Owner" | "ConsentExpired" | "ConsentRevoked" | null
+}
+
+export type BankInstitution = {
+	name: string
+	country: string
+	maxConsentDays: number | null
 }

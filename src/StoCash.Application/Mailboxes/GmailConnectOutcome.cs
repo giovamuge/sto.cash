@@ -15,6 +15,9 @@ public enum GmailConnectStatus
 
 	/// <summary>No Google client or no encryption key in this deployment.</summary>
 	NotConfigured,
+
+	/// <summary>A new mailbox the account's plan has no room for; the grant was handed back.</summary>
+	PlanLimit,
 }
 
 /// <param name="ReturnUrl">

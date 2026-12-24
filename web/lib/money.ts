@@ -57,4 +57,6 @@ export function parseAmount(input: string): number | null {
 /** The currencies a request can be made in — the list the form offers. */
 export const CURRENCIES = ["EUR", "USD", "GBP", "CHF"] as const
 
+export type CurrencyCode = (typeof CURRENCIES)[number]
+
 const MAX_LENGTH = 24

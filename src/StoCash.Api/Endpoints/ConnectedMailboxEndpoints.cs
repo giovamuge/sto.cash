@@ -74,6 +74,18 @@ public static partial class ConnectedMailboxEndpoints
 			);
 		}
 
+		if (
+			!string.IsNullOrWhiteSpace(request.Address)
+			&& !await service.CanConnectAsync(
+				principal.RequireUserId(),
+				request.Address,
+				cancellationToken
+			)
+		)
+		{
+			return PlanProblem.Mailboxes();
+		}
+
 		var created = await service.TryCreateAsync(
 			principal.RequireUserId(),
 			request.Address,

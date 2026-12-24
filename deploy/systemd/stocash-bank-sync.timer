@@ -1,0 +1,18 @@
+[Unit]
+Description=Run the sto.cash bank sync periodically
+Documentation=https://github.com/giovamuge/sto.cash
+
+[Timer]
+Unit=stocash-bank-sync.service
+
+# PSD2 allows four unattended reads per account a day, and the job itself
+# skips an account read less than Banking:MinSyncInterval (6 h) ago. Hourly
+# runs only decide sooner which accounts are due; they never read more.
+OnBootSec=10min
+OnUnitActiveSec=1h
+RandomizedDelaySec=5min
+AccuracySec=1min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

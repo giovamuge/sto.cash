@@ -5,7 +5,12 @@ import { revalidatePath } from "next/cache"
  * action says what it did and not which pages happen to display the result.
  */
 export type ViewArea =
-	"payments" | "accounts" | "mailboxes" | "profile" | "settings"
+	| "payments"
+	| "accounts"
+	| "mailboxes"
+	| "profile"
+	| "codes"
+	| "settings"
 
 type View = { path: string; type?: "page" | "layout" }
 
@@ -33,7 +38,12 @@ const VIEWS: Record<ViewArea, readonly View[]> = {
 		{ path: "/inbox", type: "layout" },
 		{ path: "/payout-methods", type: "layout" },
 	],
-	profile: [{ path: "/link" }],
+	// A code's address starts with the profile's name, so both read it.
+	profile: [
+		{ path: "/link" },
+		{ path: "/link/codes", type: "layout" },
+	],
+	codes: [{ path: "/link/codes", type: "layout" }],
 	settings: [{ path: "/settings" }],
 }
 

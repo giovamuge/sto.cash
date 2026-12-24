@@ -6,6 +6,7 @@ import { ProfileForm } from "@/app/(app)/link/profile-form"
 import { QuickAdd } from "@/app/(app)/payout-methods/quick-add"
 import { SharePanel } from "@/components/share/share-panel"
 import { StatusLabel } from "@/components/ui/badge"
+import { ButtonLink } from "@/components/ui/button"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { FormGroup, FormRow } from "@/components/ui/form-rows"
 import { Section } from "@/components/ui/section"
@@ -67,6 +68,26 @@ export default async function LinkPage() {
 							{t("hiddenNotice")}
 						</p>
 					)
+				) : null}
+
+				{profile ? (
+					<Section
+						title={t("codesTitle")}
+						bodyClassName="px-4 py-3.5"
+						aside={
+							<ButtonLink
+								href="/link/codes"
+								variant="outline"
+								size="sm"
+							>
+								{t("codesOpen")}
+							</ButtonLink>
+						}
+					>
+						<p className="text-meta text-ink-700">
+							{t("codesHint")}
+						</p>
+					</Section>
 				) : null}
 
 				{accounts.length === 0 ? (

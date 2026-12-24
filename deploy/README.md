@@ -125,7 +125,8 @@ Cloudflare's proxy sits in front of Caddy, add Cloudflare's ranges as
 
 The limits are per visitor per minute (an IPv6 visitor is its /64) and can be
 tuned without a rebuild: `RateLimits__PublicPaymentPerMinute` (30),
-`RateLimits__ProfileUnlockPerMinute` (10), `RateLimits__AuthPerMinute` (10),
+`RateLimits__ProfileUnlockPerMinute` (10), `RateLimits__CodeCheckoutPerMinute`
+(10, a payment code link creating a payment), `RateLimits__AuthPerMinute` (10),
 `RateLimits__OAuthPerMinute` (20, Google/GitHub sign-in and the Gmail
 callback), `RateLimits__MailboxProbePerMinute` (5). The relay route is limited
 in how many messages it buffers at once instead, `RateLimits__InboundConcurrency`
@@ -155,7 +156,8 @@ sudo ./deploy/install-worker.sh                      # every 5 minutes
 sudo STOCASH_WORKER_INTERVAL=15min ./deploy/install-worker.sh
 ```
 
-This installs the units for all three jobs (ingestion, collection, backup),
+This installs the units for all four jobs (ingestion, collection, bank sync,
+backup),
 writes the ingestion interval into a drop-in, creates
 `/etc/stocash/worker.env` (0600) from the template, and enables the timer.
 
@@ -224,7 +226,25 @@ healthcheck uses it, so `docker ps` shows `healthy`. Point an external uptime
 monitor at `https://api.stocash.example/health` — it is the one signal that
 covers TLS, Caddy, the container and the database at once.
 
-## Backups
+## Plans (Cloud)
+
+Pro is paid by a yearly bank transfer; sto.cash charges nobody by itself.
+Publish a payment code for it from your own sto.cash account (for example
+`sto.cash/<your slug>/pro`, 49 € a year) and set its link as
+`Plans__UpgradeUrl` in the API's environment, so Settings › Plan sends Free
+accounts there. When the transfer arrives, record it:
+
+```bash
+docker run --rm --env-file /etc/stocash/worker.env -v stocash-data:/data \
+    stocash-worker:latest plan customer@example.com 2027-12-31   # Pro through that day (UTC)
+docker run --rm --env-file /etc/stocash/worker.env -v stocash-data:/data \
+    stocash-worker:latest plan customer@example.com free         # back to Free now
+```
+
+An unknown address exits with code 5. Nothing renews or expires by a job:
+an account whose date has passed is simply on Free again, and keeps what it
+already has. Self-hosted deployments have no plans and no limits.
+
 
 `stocash-backup.timer` runs `stocash-worker backup` every night at 03:15. The
 job copies the database with SQLite's `VACUUM INTO` — a consistent snapshot,
@@ -279,6 +299,7 @@ Docker images.
 | 2 | Mailbox did not answer within `CycleTimeout` | check IMAP reachability |
 | 3 | Cancelled (SIGTERM / `docker stop`) | expected during shutdown |
 | 4 | Could not start — config or database | check `worker.env` |
+| 5 | A command could not use its arguments (`plan` with an unknown address or date) | check the command line |
 
 Every non-zero code marks the unit failed, so `systemctl status` and
 `systemctl --failed` surface it without extra monitoring.

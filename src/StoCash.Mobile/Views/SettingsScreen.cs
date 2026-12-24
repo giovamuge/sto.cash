@@ -11,7 +11,7 @@ namespace StoCash.Mobile.Views;
 /// top, a row per subject that drills in, the ways out at the bottom with the
 /// destructive one alone in its own group. No field is edited on this page.
 /// </summary>
-internal sealed class SettingsScreen(
+internal sealed partial class SettingsScreen(
 	ProfileViewModel model,
 	Func<ProfileScreen> profile,
 	Func<DevelopersScreen> developers,
@@ -86,6 +86,11 @@ internal sealed class SettingsScreen(
 				)
 			)
 		);
+
+		if (model.Plan is { Plan: { } plan } current)
+		{
+			_page.Children.Add(PlanGroup(plan, current));
+		}
 
 		_page.Children.Add(
 			Rows.Group(

@@ -1,5 +1,6 @@
 using StoCash.Mobile.Client.Contracts;
 using StoCash.Mobile.Client.Rules;
+using StoCash.Mobile.Services;
 using StoCash.Mobile.Ui;
 using StoCash.Mobile.Ui.Components;
 using StoCash.Mobile.Ui.Localization;
@@ -17,7 +18,8 @@ internal sealed partial class AccountScreen(
 	PayoutAccountsViewModel model,
 	Func<PayoutMethodPage> sheet,
 	Func<ConnectScreen> connect,
-	Func<SourceDetailScreen> source
+	Func<SourceDetailScreen> source,
+	BankConsent bankConsent
 ) : Screen
 {
 	private readonly VerticalStackLayout _page = new()
@@ -31,6 +33,7 @@ internal sealed partial class AccountScreen(
 	internal override async ValueTask OnShownAsync()
 	{
 		await Task.WhenAll(model.RefreshAsync(), ReadWalletAsync());
+		await ReadBankFeedAsync(model.Accounts.FirstOrDefault(item => item.Id == AccountId));
 		Render();
 	}
 
@@ -53,6 +56,10 @@ internal sealed partial class AccountScreen(
 		}
 
 		_page.Children.Add(Detection(account));
+		if (BankFeed(account) is { } bankFeed)
+		{
+			_page.Children.Add(bankFeed);
+		}
 
 		_page.Children.Add(
 			Rows.Group(

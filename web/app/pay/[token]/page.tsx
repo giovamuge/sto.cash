@@ -4,6 +4,7 @@ import { getFormatter, getTranslations } from "next-intl/server"
 
 import { OpenTracker } from "@/app/pay/[token]/open-tracker"
 import { PaymentMethods } from "@/app/pay/[token]/payment-methods"
+import { PaymentWatch } from "@/app/pay/[token]/payment-watch"
 import { PaymentStatusBadge } from "@/components/ui/badge"
 import { Tag } from "@/components/ui/pill"
 import type { PublicPayment } from "@/lib/api/public"
@@ -11,6 +12,7 @@ import { getPublicPayment } from "@/lib/api/public"
 import { PayerServiceUnavailable } from "@/app/pay/[token]/service-unavailable"
 import { PublicCard } from "@/components/public-card"
 import { Avatar } from "@/components/ui/avatar"
+import { ButtonLink } from "@/components/ui/button"
 import { formatMoment, formatMoney } from "@/lib/format"
 
 /**
@@ -51,6 +53,10 @@ export default async function PayPage({
 
 	const settled = payment.status === "Paid"
 	const holder = payment.payee?.holderName
+	const waiting =
+		payment.status === "Pending" ||
+		payment.status === "NeedsReview"
+	const returnHost = hostOf(payment.returnUrl)
 
 	return (
 		<PublicCard
@@ -119,7 +125,11 @@ export default async function PayPage({
 			</div>
 
 			{settled ? (
-				<p className="section-shell p-5 text-center text-lead font-bold">
+				<p
+					// A checkout announces the way back instead, below.
+					role={returnHost ? undefined : "status"}
+					className="section-shell p-5 text-center text-lead font-bold"
+				>
 					{t("alreadyPaid")}
 				</p>
 			) : (
@@ -137,7 +147,44 @@ export default async function PayPage({
 				</>
 			)}
 
+			{payment.returnUrl && returnHost ? (
+				<div className="flex flex-col items-start gap-2">
+					{settled ? (
+						<p
+							role="status"
+							className="text-meta font-bold"
+						>
+							{t("returning", { host: returnHost })}
+						</p>
+					) : null}
+					<ButtonLink
+						href={payment.returnUrl}
+						rel="noopener noreferrer"
+						variant={settled ? "cta" : "ghost"}
+					>
+						{t(settled ? "backToSite" : "leaveToSite", {
+							host: returnHost,
+						})}
+					</ButtonLink>
+				</div>
+			) : null}
+
+			<PaymentWatch
+				waiting={waiting}
+				successUrl={
+					settled && returnHost ? payment.returnUrl : null
+				}
+			/>
 			<OpenTracker token={payment.token} />
 		</PublicCard>
 	)
+}
+
+/** The site's name as the payer knows it, or null for a URL that is not one. */
+function hostOf(url: string | null): string | null {
+	try {
+		return url ? new URL(url).host : null
+	} catch {
+		return null
+	}
 }

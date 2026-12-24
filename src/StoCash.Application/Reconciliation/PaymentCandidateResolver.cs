@@ -25,11 +25,17 @@ namespace StoCash.Application.Reconciliation;
 /// right payment out of several sharing an IBAN, which a tier that returned
 /// first would have sent to manual review instead.
 /// </summary>
-public sealed class PaymentCandidateResolver(
+public sealed partial class PaymentCandidateResolver(
 	StoCashDbContext dbContext,
 	IOptions<PaymentOptions> options
 )
 {
+	/// <summary>
+	/// How finely a signal dates the money: a bank books by the day. A request
+	/// created later than this after the money arrived cannot be what it paid.
+	/// </summary>
+	private static readonly TimeSpan ArrivalPrecision = TimeSpan.FromDays(1);
+
 	/// <summary>Exact, unconditional match — the primary mechanism.</summary>
 	public Task<Payment?> FindByTokenAsync(string token, CancellationToken cancellationToken) =>
 		dbContext.Payments.SingleOrDefaultAsync(
@@ -63,6 +69,9 @@ public sealed class PaymentCandidateResolver(
 
 		var receivedAt = notification.ReceivedAt;
 		var since = receivedAt - options.Value.FallbackMatchWindow;
+		var until = receivedAt + ArrivalPrecision;
+		// Only the bank's ledger may settle what an email left for review.
+		var isBank = notification.Evidence == SettlementEvidence.Bank;
 
 		return await dbContext
 			.Payments.Where(payment =>
@@ -72,9 +81,11 @@ public sealed class PaymentCandidateResolver(
 				&& (
 					payment.Status == PaymentStatus.Pending
 					|| payment.Status == PaymentStatus.Expired
+					|| (isBank && payment.Status == PaymentStatus.NeedsReview)
 				)
 				// Payment.IsOpenAt: money sent by the deadline was in time.
 				&& payment.ExpiresAt >= receivedAt
+				&& payment.CreatedAt < until
 				&& (payment.CreatedAt >= since || payment.DueDate != null)
 				&& (
 					(iban != null && payment.ExpectedPayerIban == iban)

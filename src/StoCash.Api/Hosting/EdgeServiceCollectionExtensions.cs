@@ -63,6 +63,12 @@ public static partial class EdgeServiceCollectionExtensions
 				PerCaller(limits.GetValue("ProfileUnlockPerMinute", 10))
 			);
 
+			// Each request from a code link may write a payment, anonymously.
+			options.AddPolicy(
+				PublicCodeEndpoints.RateLimitPolicy,
+				PerCaller(limits.GetValue("CodeCheckoutPerMinute", 10))
+			);
+
 			// The forwarding probe mails an address nobody has verified.
 			options.AddPolicy(
 				ConnectedMailboxEndpoints.ProbeRateLimitPolicy,

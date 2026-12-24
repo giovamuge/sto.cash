@@ -26,7 +26,7 @@ public static partial class AuthEndpoints
 
 		group.MapPost("/sign-out", SignOutAsync).RequireAuthorization();
 		group.MapPost("/sign-out-everywhere", SignOutEverywhereAsync).RequireAuthorization();
-		group.MapGet("/me", MeAsync).RequireAuthorization();
+		group.MapGet("/me", MeAsync).RequireAuthorization().AllowTestMode();
 		group
 			.MapPut("/me", UpdateProfileAsync)
 			.RequireAuthorization()

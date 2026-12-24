@@ -1,3 +1,5 @@
+using StoCash.Domain.Payments;
+
 namespace StoCash.Application.Messaging;
 
 /// <summary>
@@ -51,4 +53,7 @@ public sealed record PaymentNotification(
 	public decimal? Balance { get; init; }
 
 	public NotificationConfidence Confidence { get; init; } = NotificationConfidence.Certain;
+
+	/// <summary>Where the signal came from: an email unless a bank feed says otherwise.</summary>
+	public SettlementEvidence Evidence { get; init; } = SettlementEvidence.Email;
 }

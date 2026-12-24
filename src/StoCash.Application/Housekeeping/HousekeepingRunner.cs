@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using StoCash.Application.Banking;
 using StoCash.Application.Payments;
 using StoCash.Infrastructure.Persistence.Auth;
 
@@ -19,6 +20,7 @@ public sealed class HousekeepingRunner(
 	UserSessionStore sessions,
 	OAuthAuthorizationStateStore signInAttempts,
 	AppSignInHandoffStore appHandoffs,
+	BankConnectionService banks,
 	EmailVerificationTokenStore verifications,
 	PasswordResetTokenStore resets,
 	TimeProvider timeProvider,
@@ -34,9 +36,11 @@ public sealed class HousekeepingRunner(
 		var outcome = new HousekeepingOutcome(
 			await payments.ExpireOverdueAsync(cancellationToken),
 			await sessions.DeleteExpiredAsync(now, cancellationToken),
-			// A handoff is the tail of an external sign-in, counted with it.
+			// A handoff is the tail of an external sign-in, and a bank consent
+			// one more trip to someone else's screen: counted with them.
 			await signInAttempts.DeleteExpiredAsync(now, cancellationToken)
-				+ await appHandoffs.DeleteExpiredAsync(now, cancellationToken),
+				+ await appHandoffs.DeleteExpiredAsync(now, cancellationToken)
+				+ await banks.DeleteExpiredAuthorizationsAsync(now, cancellationToken),
 			await verifications.DeleteExpiredAsync(now, cancellationToken),
 			await resets.DeleteExpiredAsync(now, cancellationToken)
 		);

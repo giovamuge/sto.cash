@@ -30,6 +30,8 @@ const ANONYMOUS_ROUTES = [
 	// Google's return from a Gmail grant: the state authenticates it, and a
 	// grant started from the phone app arrives with no console session.
 	"/mailboxes",
+	// The bank's return from a consent: the same, for the bank feed.
+	"/banks/callback",
 ]
 
 /**

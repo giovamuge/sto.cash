@@ -21,7 +21,7 @@ public static class AuthenticationServiceCollectionExtensions
 
 		// Verification is checked per endpoint (VerifiedEmail), not as a
 		// policy: a policy can only answer with a bare 403.
-		services.AddAuthorizationBuilder().AddScopePolicies();
+		services.AddAuthorizationBuilder().AddScopePolicies().SetTestModeDefaultPolicy();
 
 		return services;
 	}

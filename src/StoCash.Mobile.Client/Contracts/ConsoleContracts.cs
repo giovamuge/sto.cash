@@ -23,13 +23,16 @@ public sealed record ApiKeyResponse(
 	DateTimeOffset CreatedAt,
 	DateTimeOffset? ExpiresAt,
 	DateTimeOffset? LastUsedAt,
-	DateTimeOffset? RevokedAt
+	DateTimeOffset? RevokedAt,
+	bool Test = false
 );
 
+/// <param name="Test">A test-mode key (sk_test_…): test payments only.</param>
 public sealed record CreateApiKeyRequest(
 	string Name,
 	IReadOnlyList<string>? Scopes,
-	DateTimeOffset? ExpiresAt
+	DateTimeOffset? ExpiresAt,
+	bool Test = false
 );
 
 /// <summary>The create call is the only response that ever carries the secret.</summary>

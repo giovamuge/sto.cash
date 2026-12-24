@@ -17,12 +17,13 @@ public sealed partial class StoCashApiClient
 
 	public Task<IssuedApiKeyResponse> CreateApiKeyAsync(
 		string name,
+		bool test = false,
 		CancellationToken cancellationToken = default
 	) =>
 		WriteAsync(
 			HttpMethod.Post,
 			"/api-keys",
-			new CreateApiKeyRequest(name, null, null),
+			new CreateApiKeyRequest(name, null, null, test),
 			StoCashJsonContext.Default.CreateApiKeyRequest,
 			StoCashJsonContext.Default.IssuedApiKeyResponse,
 			cancellationToken

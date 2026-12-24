@@ -72,6 +72,7 @@ public static partial class ConnectedMailboxEndpoints
 			GmailConnectStatus.ScopeNotGranted => "scope_not_granted",
 			GmailConnectStatus.Rejected => "rejected",
 			GmailConnectStatus.NotConfigured => "not_configured",
+			GmailConnectStatus.PlanLimit => "plan_limit",
 			_ => "invalid_state",
 		};
 		var body = new GmailCallbackResponse(status, outcome.ReturnUrl, outcome.MailboxId);

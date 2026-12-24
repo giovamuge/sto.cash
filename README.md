@@ -727,6 +727,32 @@ is a restricted scope: until Google verifies the app (OAuth review plus a yearly
 CASA security assessment) it works only for up to 100 test users you list, and
 their access expires every 7 days.
 
+### Bank feed
+
+| Key | Default |
+|---|---|
+| `EnableBanking__ApplicationId` | — leave blank to switch the bank feed off |
+| `EnableBanking__PrivateKey` | — the application's private key, PEM (line breaks may be written `\n`) |
+| `EnableBanking__PrivateKeyPath` | — or a path to the PEM file |
+| `Banking__ConsentDays` | `180` — a bank may allow less |
+| `Banking__MinSyncInterval` | `06:00:00` — PSD2 allows four unattended reads a day |
+| `Banking__Lookback` | `5.00:00:00` — banks book transfers late |
+
+Reading an account's incoming transfers is the strongest evidence sto.cash has
+(`evidence: "Bank"` on the payment): account information only, through
+[Enable Banking](https://enablebanking.com), read-only — nothing can move
+money. Register an application in Enable Banking's control panel, upload the
+public half of an RSA key, and register `{OAuth__RedirectBaseUrl}/banks/callback`
+as its redirect URL. In restricted mode it reads the accounts you link to it
+yourself, which is what a self-hosted instance needs. `Security__EncryptionKey`
+is required too: the session that reads an account is kept only encrypted.
+
+The owner connects an account from the console; `stocash-worker bank-sync`
+reads each one at most every `MinSyncInterval`, offers every booked credit to
+the same reconciliation as an email, and keeps nothing else of the account's
+history. A consent that ends (its date, or revoked at the bank) disconnects the
+account instead of being retried; the owner reconnects it.
+
 ---
 
 ## Authentication
@@ -768,12 +794,13 @@ through a provider that already verified the address skips it.
 | `POST /auth/register` · `/sign-in` · `/sign-out` · `/sign-out-everywhere` | Accounts and sessions |
 | `GET /auth/me` · `/verify-email` · `POST /auth/resend-verification` | |
 | `POST /auth/forgot-password` · `/reset-password` | A reset link to the account's own address (always 202, valid one hour, single use); choosing the new password ends every session and API key |
+| `GET /me/plan` | The caller's Cloud plan (`free` or `pro`, null when self-hosted), its limits and what counts against them this month, and where to pay for Pro (`upgradeUrl`, from `Plans:UpgradeUrl`). Anything a plan does not include is refused with 403 `plan_limit` (a session only) |
 | `GET /me/summary` | The caller's counts — payments in total and by status, those needing review, payout accounts, connected mailboxes — so a client does not download lists to count them (a session only, not an API key) |
 | `GET /auth/providers` · `/auth/{provider}/start` · `/callback` | External sign-in |
 | `POST /auth/app/exchange` | The phone app collects its external sign-in |
 | `POST /api-keys` · `GET /api-keys` · `POST /api-keys/{id}/revoke` | API keys |
 | `GET /webhooks/secret` · `POST /webhooks/secret/rotate` | Callback signing key |
-| `POST /payments` · `GET /payments` · `/payments/{id}` | Payments, newest first (accepts `description`, `callbackUrl`; [paged](#paging)) |
+| `POST /payments` · `GET /payments` · `/payments/{id}` | Payments, newest first (accepts `description`, `callbackUrl`, `reference`, `metadata`, [`successUrl` and `cancelUrl`](#hosted-checkout) and an [`Idempotency-Key`](#idempotency); [paged](#paging)) |
 | `POST /payments/{id}/confirm-paid` · `/dismiss-review` | Manual review |
 | `POST /connected-mailboxes` · `GET` · `/{id}` · `DELETE /{id}` | Mailboxes, and their ingest addresses; removing a forwarding one takes its banks and inbox (409 for a direct one: disconnect it) |
 | `GET /connected-mailboxes/{id}/filter` | Optional ready-made rule for every bank on the mailbox (409 with no bank yet) |
@@ -787,9 +814,11 @@ through a provider that already verified the address skips it.
 | `GET /payments/{id}/activity` | What happened on the payment's link, newest first ([paged](#paging)) |
 | `POST /payments/{id}/mark-paid` · `GET /payments/{id}/notices` | Settle by hand; the emails a payment caused |
 | `POST /schedules` · `GET` · `/{id}` · `/{id}/payments` · `POST /{id}/pause` · `/resume` · `/end` | Recurring requests, newest first; the list and a schedule's instalments are [paged](#paging) |
+| `POST /payment-codes` · `GET` · `/{id}` · `PUT /{id}` | Payment codes: one price per kind of order, switched off rather than deleted ([paged](#paging)) |
 | `GET /profile` · `PUT /profile` · `PUT /profile/passcode` · `GET /profile/slug-availability` | The owner's public link |
 | `GET /profile/avatar` · `PUT` · `DELETE` | The profile photo: a JPEG or PNG body, at most 512 KB (413 beyond) |
 | `GET /u/{slug}` · `/u/{slug}/avatar` · `POST /u/{slug}/unlock` | **Public** — the profile page, its photo, and its optional security code |
+| `GET /u/{slug}/codes/{code}` · `POST /u/{slug}/codes/{code}/payments` | **Public** — a payment code's price, and a payment of it for a visitor (rate limited) |
 | `GET /pay/{token}` · `POST /pay/{token}/events` | **Public** — the payer's view and their activity, rate limited; a payment keeps at most 100 events |
 | `POST /inbound/email` | **Relay only** — raw MIME pushed by the Cloudflare Email Worker, HMAC-signed |
 | `POST /dev/email/simulate` · `/dev/email/send-test` | **Development only** |
@@ -807,10 +836,21 @@ the description the owner wrote for the payer — and never the owner's fields, 
 it by default. It is rate limited because a token is 40 bits: enough that
 enumeration is impractical, but only while the request rate is capped.
 
+A payment code link (`sto.cash/{slug}/{code}`) is the no-code way to ask for
+payments from a form, a ticketing page or a poster. The code holds the amount,
+the currency and the payout account; the link carries only labels —
+`?ref=` (the integrator's own id), `name`, `email`, `qty` — so editing a URL
+never changes what is owed. `POST /u/{slug}/codes/{code}/payments` takes those
+labels and answers with the token of a new payer page, or of the one the same
+`reference` already has. Nothing is written until the visitor asks, a code
+keeps at most 200 unpaid payments, and the address a visitor types is never
+written to. A profile's security code does not apply to its code links. Design
+and limits: [docs/PRODUCT.md](docs/PRODUCT.md) §5.
+
 ### Paging
 
 The lists that grow — payments, a payment's activity, a mailbox's inbox,
-schedules and a schedule's instalments — are read a page at a time, in the
+schedules, a schedule's instalments and payment codes — are read a page at a time, in the
 database:
 
 | | |
@@ -825,6 +865,68 @@ position, not an offset — so rows created while a client reads are never
 skipped or repeated; one the API never issued is a `400`. `?offset=` remains on
 `/payments` and `/schedules` for clients that page by position, and gives way
 to a cursor.
+
+### Idempotency
+
+Send an `Idempotency-Key` header with `POST /payments` (any string up to 255
+characters, unique per request you mean to make — an order id works) and a
+retry can never create a second payment: the same key with the same body
+returns the first payment, `200` with `Idempotent-Replayed: true`; the same
+key with a different body is refused, `409 idempotency_key_reused`, because
+answering it with the old payment would hide the bug that sent it. Keys
+belong to the account and do not expire.
+
+`reference` (up to 100 characters) and `metadata` (up to 20 string pairs;
+keys 1–40 letters, digits, `_`, `-`, `.`; values up to 500 characters) are
+yours: stored as sent, returned on every read, never shown to the payer and
+never used to match a transfer.
+
+### Test mode
+
+An API key issued with `"test": true` (`sk_test_…`, also from the console's
+and the app's API key list) builds an integration without real money. It
+reaches `POST /payments`, `GET /payments`, `GET /payments/{id}`,
+`POST /payments/{id}/simulate` and `GET /auth/me`, and nothing else (403). Its
+payments are test payments (`livemode: false`, in responses and in webhook
+events): no bank notification ever settles one, the expiry sweep, totals and
+reminders leave them out, they have no payer page, and a live credential
+cannot see them — nor a test key a live payment. Their outcome is yours:
+
+```jsonc
+POST /payments/{id}/simulate
+{ "outcome": "payment.paid" }   // or payment.needs_review, payment.expired
+```
+
+The payment takes the same transition a real one would, and its event is
+delivered to the callback URL at once rather than at the next worker run. A
+payment that cannot reach that outcome from where it is answers `409
+not_simulable`.
+
+### Hosted checkout
+
+Send the payer to the payer page and get them back. Create the payment with
+the URLs of your own site:
+
+```jsonc
+POST /payments
+{ "amount": 42.50, "currency": "EUR", "reference": "ORD-1001",
+  "successUrl": "https://shop.example/orders/1001",
+  "cancelUrl": "https://shop.example/cart" }
+```
+
+then redirect the payer to `{console}/pay/{token}` (https://sto.cash/pay/… on
+Cloud). The page shows the IBAN, the amount and the reference with the SEPA
+QR code, offers the way back to `cancelUrl` while nothing has arrived,
+refreshes itself while it waits, and sends the payer to `successUrl` a few
+seconds after the payment is settled. It does not pretend to take a card: a
+transfer takes what a transfer takes, so the payer may close the page and
+come back to the same link.
+
+The URLs are labels for the payer, never proof: fulfil on the signed
+`payment.paid` event (see [Callbacks](#callbacks)), not on someone reaching
+`successUrl`, which anybody can open. Both are absolute http(s) URLs of at
+most 2000 characters, set once at creation, and shown to whoever holds the
+token, so put no secret in them.
 
 ### Postman
 
@@ -841,7 +943,7 @@ npx newman run postman/StoCash.postman_collection.json \
   --env-var baseUrl=http://localhost:5145
 ```
 
-184 requests, 295 assertions. Run the API for it with:
+223 requests, 359 assertions. Run the API for it with:
 
 ```bash
 ASPNETCORE_ENVIRONMENT=Development Deployment__Mode=Cloud \
@@ -854,6 +956,23 @@ The dev-only folders need Development; the relay and connected-mailbox
 folders describe Cloud mode and sign with the development relay secret (a
 `.env` value overrides `appsettings.Development.json`, so set it here); the
 suite signs in more often than the default ten a minute allow.
+
+### The whole product, live
+
+```bash
+scripts/live.sh
+```
+
+Starts the API on a throwaway database, runs the collection above against it,
+then drives a browser through a production build of the console: sign up, add
+an account, request money, see the payer page turn paid on the bank's email,
+connect a (pretend) bank, and let the worker read its ledger. No `.env` is
+read and no real mail is sent. It needs `npx playwright install chromium`
+once, and takes under a minute. `scripts/check.sh --full` includes it.
+
+`integrations/live.sh` does the same for the shop plugins: a real WooCommerce
+and a real pretix, in throwaway containers, each placing two orders and being
+told by the worker that one was paid. The first run downloads their images.
 
 ---
 
@@ -871,34 +990,68 @@ POST /payments
 }
 ```
 
-Once the payment is reconciled, StoCash issues a `GET` to that URL with the
-placeholders substituted. Everything else in the URL — including a secret you
-put there to authenticate the call — is passed through untouched.
+StoCash then **POSTs an event** to that URL whenever something happens to the
+payment that the integration must act on:
+
+| Event | When |
+|---|---|
+| `payment.paid` | Settled — by a bank notification, or by the owner (`mark-paid`, `confirm-paid`) |
+| `payment.needs_review` | Left for the owner to confirm instead of guessed |
+| `payment.expired` | Nobody paid in time (or a review was dismissed after the deadline) |
+
+```jsonc
+POST https://yourapp.example/paid?token=PAYX7K29Q4M&amount=42.50&secret=s3cr3t
+StoCash-Event: payment.paid
+StoCash-Event-Id: evt_6f1c…_2
+StoCash-Signature: t=1765972800,v1=…
+{
+  "id": "evt_6f1c…_2",
+  "type": "payment.paid",
+  "createdAt": "2026-12-17T10:00:00+00:00",
+  "data": {
+    "id": "6f1c…", "token": "PAYX7K29Q4M", "amount": 42.50, "currency": "EUR",
+    "status": "Paid", "createdAt": "…", "expiresAt": "…", "paidAt": "…",
+    "reference": "ORD-1001", "metadata": { "orderId": "1001" }, "paymentCodeId": null
+  }
+}
+```
+
+`data` is the payment as it is when the delivery goes out, with your
+`reference` and `metadata`; the payer's name and email are never in it. The
+URL's placeholders are still substituted, so a secret or an id in the query
+string keeps working:
 
 | Placeholder | |
 |---|---|
 | `{paymentId}` · `{token}` | Identity |
 | `{amount}` · `{currency}` | Invariant formatting, so parsing is stable |
-| `{status}` · `{paidAt}` | `Paid`, and a round-trip UTC timestamp |
+| `{status}` · `{paidAt}` | The payment's status, and a round-trip UTC timestamp |
+| `{event}` | `payment.paid`, `payment.needs_review` or `payment.expired` |
 | `{ownerUserId}` | The account the payment belongs to |
 
 Substituted values are percent-encoded: a value carrying an `&` would otherwise
 inject a query parameter your endpoint never expected.
 
-**Guarantees, and the lack of them.** A callback is queued once, by the
-notification that moves the payment to `Paid` — replaying the same notification
-reports `AlreadyPaid` and queues nothing, and a payment you settle by hand
-(`mark-paid`, `confirm-paid`) queues none. It is made **after** the mail that
-settled the payment has been processed — after the whole batch in a worker run,
-right after the message on the relay — with a 5-second timeout, so a slow
-destination never holds mail up. A failed call (an error status, a timeout, a
-refused destination) leaves the payment `Paid` and is **tried again by each
-following worker run, up to 24 times**, then given up. Two processes that find
-the same callback owed do not both make it, but a call you answered with an
-error may have been acted on, so make the endpoint idempotent. The outcome is
-visible as `callbackNotifiedAt` on the payment, so polling `GET /payments/{id}`
-remains the fallback. Payments settled before callbacks were queued are not
-retried.
+**Guarantees, and the lack of them.** A payment owes one event at a time — the
+latest thing that happened. A payment flagged for review and confirmed before
+the first delivery owes only `payment.paid`: you learn where the payment is,
+not every step it took, so read `data.status` rather than counting events.
+Each event's `id` is the same on every retry and new for news; store the ids
+you have handled and skip a repeat. Replaying a notification changes nothing,
+so it owes nothing again. Events are delivered **after** the work that caused
+them — at the end of a worker run, or right after the message on the relay;
+one caused by the owner in the console or by the expiry sweep goes out with the
+next worker run — with a 5-second timeout, so a slow destination never holds
+mail up. A failed call (an error status, a timeout, a refused destination) is
+**tried again by each following worker run, up to 24 times**, then given up.
+Two processes that find the same event owed do not both make it, but a call you
+answered with an error may have been acted on, so make the endpoint
+idempotent. The last success is visible as `callbackNotifiedAt` on the
+payment, so polling `GET /payments/{id}` remains the fallback.
+
+> **Changed.** Deliveries used to be a `GET` for `Paid` alone, signed over the
+> URL. They are now a `POST` of the event above, for all three events, signed
+> over the body; an endpoint that accepted only `GET` must accept `POST`.
 
 **Verifying the call.** Issue a signing key for your account first — deliveries
 made before you do carry no signature at all:
@@ -919,7 +1072,8 @@ Every request then carries a `StoCash-Signature` header:
 StoCash-Signature: t=<unix-seconds>,v1=<hex-hmac-sha256>
 ```
 
-The HMAC is computed over `{timestamp}.{url}` keyed with that account key. The
+The HMAC is computed over `{timestamp}.{body}` — the raw request body, exactly
+as received — keyed with that account key. The
 timestamp is inside the signed material so an old, valid call cannot be replayed
 forever. Using it is optional; a secret in the query string works too, with the
 caveat that URLs land in access logs and `Referer` headers while headers do not.
@@ -952,6 +1106,7 @@ src/
   StoCash.Worker          one-shot ingestion job (systemd timer → docker run --rm)
   StoCash.Api             minimal API endpoints, contracts, auth handler
   StoCash.Identity        Google / GitHub OAuth adapters
+  StoCash.Banking         Enable Banking adapter (read-only bank feed)
   StoCash.Email           IMAP / SMTP / parsing / mailbox-filter adapters
   StoCash.Application     use cases, ports (Abstractions/), messaging contracts
   StoCash.Infrastructure  EF Core, DbContext, migrations, identity stores
@@ -964,12 +1119,13 @@ deploy/                   systemd units, install script, operations guide
 
 ```
 StoCash ─┬─ Api ── Email ─┬─ Application ── Infrastructure ── Domain
-         └─ Identity ─────┘
+         ├─ Identity ─────┤
+         └─ Banking ──────┘
 ```
 
 Nothing may reference back up the chain. Ports live in
-`StoCash.Application/Abstractions/`; their adapters live in `StoCash.Email` and
-`StoCash.Identity`, so interfaces and implementations never share a folder.
+`StoCash.Application/Abstractions/`; their adapters live in `StoCash.Email`,
+`StoCash.Identity` and `StoCash.Banking`, so interfaces and implementations never share a folder.
 
 **Persistence is mid-migration.** Payments and notification sources use EF
 Core; identity uses plain `Microsoft.Data.Sqlite` with its own SQL migrator.
@@ -993,6 +1149,7 @@ nothing .NET is resident.
 | `stocash` (API) | resident | `docker compose up -d` |
 | `stocash-worker` | one run, then exits | systemd timer (5 min) → `docker run --rm` |
 | `stocash-worker collect` | one run, then exits | systemd timer (hourly) → `docker run --rm` |
+| `stocash-worker bank-sync` | one run, then exits | systemd timer (hourly; each account at most every 6 h) → `docker run --rm` |
 
 The hourly `collect` run also does the housekeeping: pending requests past their
 deadline become Expired (without waiting for a notification to reach them — and
@@ -1243,9 +1400,22 @@ Native AOT is not enabled — EF Core and MailKit are not ready for it.
 Recurring payments split between people (rent, bills, shared subscriptions) and
 pooled payments are designed and next up.
 
+## Integrations
+
+Google Forms (Apps Script), n8n, WooCommerce and pretix: see
+[integrations/README.md](integrations/README.md).
+
 ## Frontend
 
 A separate service under [`web/`](web/README.md) — Next.js, its own container,
 its own lifecycle. The browser never holds the session token and never contacts
 the API directly; see that README for why, and for the one API shape the
 frontend has to adapt around.
+
+## License
+
+sto.cash is source-available under the [Functional Source License 1.1, ALv2
+Future License](LICENSE.md). You may use, modify and self-host it for any
+purpose, including inside your business, except offering it to others as a
+competing commercial service. Each version becomes Apache 2.0 two years after
+its release. Product direction and editions: [docs/PRODUCT.md](docs/PRODUCT.md).
