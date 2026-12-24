@@ -11,16 +11,13 @@ import {
 	removeMailboxAction,
 } from "@/app/(app)/inbox/actions"
 import { ConfirmSubmit } from "@/components/confirm-submit"
-import { CopyButton } from "@/components/copy-button"
 import {
 	MailPart,
 	MailPartSkeleton,
-	MailPartTitle,
 	MailSection,
 	underlineLink,
 } from "@/components/mail/parts"
 import { MailboxInbox } from "@/components/mailbox-inbox"
-import { ConnectionStateBadge } from "@/components/ui/badge"
 import { FormError } from "@/components/ui/field"
 import { PageBody, PageHeader } from "@/components/ui/page-header"
 import { ApiError } from "@/lib/api/client"
@@ -31,6 +28,7 @@ import {
 import { listNotificationSources } from "@/lib/api/notification-sources"
 import { listPayoutAccounts } from "@/lib/api/payouts"
 import { linkIndex } from "@/lib/mailboxes/links"
+import { AddressPart } from "@/app/(app)/inbox/[id]/address-part"
 
 /**
  * One mailbox: its address, the accounts whose bank writes here, its sto.cash
@@ -45,8 +43,6 @@ export default async function MailboxPage({
 	searchParams: Promise<{ failed?: string }>
 }) {
 	const t = await getTranslations("email")
-	const common = await getTranslations("common")
-	const tInbox = await getTranslations("inbox")
 	const [{ id }, { failed }] = await Promise.all([
 		params,
 		searchParams,
@@ -107,78 +103,10 @@ export default async function MailboxPage({
 						</MailPart>
 					) : null}
 
-					<MailPart rule={unfinished}>
-						<MailPartTitle
-							aside={
-								<ConnectionStateBadge
-									state={mailbox.state}
-									label={t(
-										`state.${mailbox.state}`,
-									)}
-								/>
-							}
-						>
-							{t("addressTitle")}
-						</MailPartTitle>
-						{mailbox.ingestAddress ? (
-							<div className="flex flex-col gap-3">
-								<div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-									<code className="min-w-0 flex-1 basis-60 break-all font-mono text-display-xs font-bold tracking-title">
-										{mailbox.ingestAddress}
-									</code>
-									<CopyButton
-										value={mailbox.ingestAddress}
-										label={tInbox("copyAddress")}
-										copiedLabel={common("copied")}
-										accessibleLabel={common(
-											"copyNamed",
-											{
-												name: mailbox.ingestAddress,
-											},
-										)}
-										variant="honey"
-									/>
-								</div>
-								<p className="max-w-[64ch] text-meta text-ink-700">
-									{tInbox("forwardNote")}
-								</p>
-								<div className="grid gap-x-7 gap-y-3.5 border-t-1.5 border-paper-300 pt-3.5 text-meta sm:grid-cols-2">
-									<div>
-										<p className="font-bold">
-											{tInbox(
-												"forwardStep1Title",
-											)}
-										</p>
-										<p className="text-ink-600">
-											{tInbox("forwardStep1")}
-										</p>
-									</div>
-									<div>
-										<p className="font-bold">
-											{tInbox(
-												"forwardStep2Title",
-											)}
-										</p>
-										<p className="text-ink-600">
-											{tInbox("forwardStep2")}{" "}
-											<Link
-												href="/payout-methods"
-												className={
-													underlineLink
-												}
-											>
-												{tInbox("toAccounts")}
-											</Link>
-										</p>
-									</div>
-								</div>
-							</div>
-						) : (
-							<p className="text-meta text-ink-700">
-								{t("direct")}
-							</p>
-						)}
-					</MailPart>
+					<AddressPart
+						mailbox={mailbox}
+						rule={unfinished}
+					/>
 
 					<AccountsSection
 						mailbox={mailbox}

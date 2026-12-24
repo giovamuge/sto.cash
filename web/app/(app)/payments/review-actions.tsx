@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server"
 import {
 	confirmPaidAction,
 	dismissReviewAction,
-} from "@/app/(app)/payments/actions"
+} from "@/app/(app)/payments/status-actions"
 import { ActionForm, type RowAction } from "@/components/action-form"
 import { SubmitButton } from "@/components/submit-button"
 

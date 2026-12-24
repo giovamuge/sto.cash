@@ -4,7 +4,7 @@
  * MaxProbeKeywordLength); checked here so the owner is told before a round
  * trip. The phone's twin is ProbeKeywords.cs, tested with the same cases.
  */
-export const PROBE_KEYWORD_LIMIT = { count: 5, length: 60 } as const
+const PROBE_KEYWORD_LIMIT = { count: 5, length: 60 } as const
 
 /** One phrase per line, each trimmed; blank lines dropped. */
 export function readPhrases(

@@ -1,9 +1,5 @@
 "use server"
 
-import {
-	backWithFailure,
-	succeeded,
-} from "@/app/(app)/action-failure"
 import { redirect } from "next/navigation"
 import { z } from "zod"
 
@@ -131,64 +127,6 @@ export async function createPaymentAction(
 
 	revalidateViews("payments")
 	redirect(`/payments/${created.id}?created=1`)
-}
-
-export async function markPaidAction(formData: FormData) {
-	const id = formData.get("id")
-	if (typeof id !== "string") {
-		return
-	}
-
-	if (!(await succeeded(payments.markPaid(id)))) {
-		backWithFailure(`/payments/${id}`)
-	}
-	revalidateViews("payments")
-}
-
-export async function changeScheduleAction(formData: FormData) {
-	const id = formData.get("id")
-	const change = formData.get("change")
-	if (
-		typeof id !== "string" ||
-		(change !== "pause" &&
-			change !== "resume" &&
-			change !== "end")
-	) {
-		return
-	}
-
-	if (!(await succeeded(schedules.changeSchedule(id, change)))) {
-		backWithFailure(`/payments/recurring/${id}`)
-	}
-	revalidateViews("payments")
-}
-
-export async function confirmPaidAction(
-	formData: FormData,
-): Promise<FormState | void> {
-	const id = formData.get("id")
-	if (typeof id !== "string") {
-		return
-	}
-
-	if (!(await succeeded(payments.confirmPaid(id)))) {
-		return { error: "common.genericError" }
-	}
-	revalidateViews("payments")
-}
-
-export async function dismissReviewAction(
-	formData: FormData,
-): Promise<FormState | void> {
-	const id = formData.get("id")
-	if (typeof id !== "string") {
-		return
-	}
-
-	if (!(await succeeded(payments.dismissReview(id)))) {
-		return { error: "common.genericError" }
-	}
-	revalidateViews("payments")
 }
 
 /** Why a request could not be created, as a message key. */

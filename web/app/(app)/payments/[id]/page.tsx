@@ -2,7 +2,7 @@ import { Suspense } from "react"
 import { notFound } from "next/navigation"
 import { getFormatter, getTranslations } from "next-intl/server"
 
-import { markPaidAction } from "@/app/(app)/payments/actions"
+import { markPaidAction } from "@/app/(app)/payments/status-actions"
 import { PaymentActivity } from "@/app/(app)/payments/[id]/activity"
 import { CollectionPanel } from "@/app/(app)/payments/[id]/collection-panel"
 import { BlockSkeleton } from "@/app/(app)/payments/[id]/detail-block"

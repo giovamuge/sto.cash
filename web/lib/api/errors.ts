@@ -22,8 +22,8 @@ export class ApiUnavailableError extends Error {
 }
 
 /** The code of the problem the API answers with when an action needs a verified address. */
-export const EMAIL_NOT_VERIFIED = "email_not_verified"
-export const PLAN_LIMIT = "plan_limit"
+const EMAIL_NOT_VERIFIED = "email_not_verified"
+const PLAN_LIMIT = "plan_limit"
 
 export class ApiError extends Error {
 	constructor(

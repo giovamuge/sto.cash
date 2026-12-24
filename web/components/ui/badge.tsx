@@ -88,26 +88,6 @@ export function StatusLabel({
 	)
 }
 
-/** A small bordered pill for a count or a plain tag; colour comes from the caller. */
-export function Badge({
-	children,
-	className,
-}: {
-	children: React.ReactNode
-	className?: string
-}) {
-	return (
-		<span
-			className={cn(
-				"inline-block whitespace-nowrap rounded-full border-2 border-ink px-2.5 py-0.5 text-meta font-bold",
-				className,
-			)}
-		>
-			{children}
-		</span>
-	)
-}
-
 export function PaymentStatusBadge({
 	status,
 	label,

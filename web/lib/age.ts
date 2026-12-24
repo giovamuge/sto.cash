@@ -42,7 +42,7 @@ export function ageOf(
 }
 
 /** What reads in place of an age that cannot be worked out. */
-export const NO_AGE = "—"
+const NO_AGE = "—"
 
 /**
  * An age as text, in the reader's language: `12m`, `3h`, `4d` in English.

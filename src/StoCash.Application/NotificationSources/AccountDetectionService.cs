@@ -9,16 +9,6 @@ using StoCash.Infrastructure.Persistence;
 
 namespace StoCash.Application.NotificationSources;
 
-/// <summary>What a bank writes from, as the catalog describes it.</summary>
-public sealed record DetectionSender(
-	string DisplayName,
-	string SenderPattern,
-	IReadOnlyList<string>? ContentKeywords = null,
-	string? AmountLabel = null,
-	string? IbanLabel = null,
-	string? DebtorLabel = null
-);
-
 /// <summary>
 /// Turning detection on and off for one payout account — the only way the
 /// owner meets a notification source.
