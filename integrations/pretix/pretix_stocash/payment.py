@@ -16,7 +16,8 @@ class StoCashProvider(BasePaymentProvider):
     """
     Pay by bank transfer. Confirming the order asks sto.cash for a payment of
     this order payment's amount (keyed by it, so a retry asks once) and leaves
-    it pending; the buyer gets the payer page with the IBAN and the reference.
+    it pending; the buyer is sent to the payer page with the IBAN and the
+    reference, which brings them back to the order.
     sto.cash posts payment.paid when the transfer is seen, and views.webhook
     confirms the payment.
     """
@@ -71,6 +72,9 @@ class StoCashProvider(BasePaymentProvider):
             "metadata": {"order": order.code, "source": "pretix"},
             "description": f"{self.event.name} – {order.code}",
             "callbackUrl": build_absolute_uri(self.event, "plugins:pretix_stocash:webhook"),
+            # Hosted checkout: from the payer page back to the order, paid or not.
+            "successUrl": self._order_url(order),
+            "cancelUrl": self._order_url(order),
         }
         if order.email:
             body["payerEmail"] = order.email
@@ -96,7 +100,14 @@ class StoCashProvider(BasePaymentProvider):
         payment.info_data = {"id": created["id"], "token": created["token"], "events": []}
         payment.state = OrderPayment.PAYMENT_STATE_PENDING
         payment.save(update_fields=["info", "state"])
-        return None
+        return self.payer_page(payment)
+
+    def _order_url(self, order):
+        return build_absolute_uri(
+            self.event,
+            "presale:event.order",
+            kwargs={"order": order.code, "secret": order.secret},
+        )
 
     def payer_page(self, payment: OrderPayment):
         token = payment.info_data.get("token")

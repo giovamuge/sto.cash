@@ -5,8 +5,8 @@ defined('ABSPATH') || exit;
 /**
  * Pay by bank transfer. Placing the order asks sto.cash for a payment of the
  * order's total (keyed by the order, so a retried checkout asks once) and
- * leaves the order on hold; the customer gets the payer page with the IBAN
- * and the reference. sto.cash posts payment.paid when the transfer is seen,
+ * leaves the order on hold; the customer is sent to the payer page with the
+ * IBAN and the reference, which brings them back to the order. sto.cash posts payment.paid when the transfer is seen,
  * and StoCash_Events completes the order.
  */
 final class StoCash_Gateway extends WC_Payment_Gateway
@@ -75,6 +75,9 @@ final class StoCash_Gateway extends WC_Payment_Gateway
 			'payerName' => trim($order->get_formatted_billing_full_name()),
 			'description' => sprintf(__('Order %s', 'stocash'), $order->get_order_number()),
 			'callbackUrl' => rest_url(StoCash_Events::ROUTE_NAMESPACE . StoCash_Events::ROUTE),
+			// Hosted checkout: from the payer page back to the order, paid or not.
+			'successUrl' => $this->get_return_url($order),
+			'cancelUrl' => $this->get_return_url($order),
 		];
 		if ($this->get_option('payout_account') !== '') {
 			$body['payoutAccountId'] = $this->get_option('payout_account');
@@ -104,7 +107,7 @@ final class StoCash_Gateway extends WC_Payment_Gateway
 		wc_reduce_stock_levels($order->get_id());
 		WC()->cart->empty_cart();
 
-		return ['result' => 'success', 'redirect' => $this->get_return_url($order)];
+		return ['result' => 'success', 'redirect' => $this->payer_page($order) ?? $this->get_return_url($order)];
 	}
 
 	public function payer_page(WC_Order $order): ?string

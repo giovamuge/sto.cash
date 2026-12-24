@@ -333,6 +333,42 @@ const routes = {
 			revolutHandle: account.revolutHandle,
 		},
 	},
+	"GET /pay/PAYCHECKOUT2": {
+		token: "PAYCHECKOUT2",
+		amount: 45,
+		currency: "EUR",
+		status: "Pending",
+		expiresAt: at(718),
+		description: "Cena di sabato",
+		dueDate: at(120),
+		payee: {
+			iban: account.iban,
+			holderName: account.holderName,
+			bic: null,
+			payPalHandle: account.payPalHandle,
+			satispayHandle: null,
+			revolutHandle: account.revolutHandle,
+		},
+		returnUrl: "https://shop.example/cart",
+	},
+	"GET /pay/PAYCHECKOUT3": {
+		token: "PAYCHECKOUT3",
+		amount: 45,
+		currency: "EUR",
+		status: "Paid",
+		expiresAt: at(718),
+		description: "Cena di sabato",
+		dueDate: at(120),
+		payee: {
+			iban: account.iban,
+			holderName: account.holderName,
+			bic: null,
+			payPalHandle: account.payPalHandle,
+			satispayHandle: null,
+			revolutHandle: account.revolutHandle,
+		},
+		returnUrl: "https://shop.example/thanks",
+	},
 }
 
 const paymentCode = {

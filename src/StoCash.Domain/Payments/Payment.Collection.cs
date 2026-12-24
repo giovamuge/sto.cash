@@ -62,6 +62,7 @@ public sealed partial class Payment
 		}
 
 		var metadata = PaymentMetadata.Normalize(collection.Metadata, nameof(collection));
+		AttachReturnUrls(collection);
 
 		ScheduleId = collection.ScheduleId;
 		PaymentCodeId = collection.PaymentCodeId;

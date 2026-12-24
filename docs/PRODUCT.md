@@ -195,6 +195,11 @@ that shows the transfer details and live status, and returns them to
 `success_url` once Paid. It is honest: it does not pretend to take a card
 payment, it accompanies a transfer. Built on the same payment and payer page.
 
+As built: no separate session object. A checkout is a payment created with
+`successUrl` and `cancelUrl`; its payer page leads back to them and returns
+the payer on its own once Paid (README, "Hosted checkout"). The WooCommerce
+and pretix integrations send the buyer through it.
+
 ### Where each tool fits
 
 | Tool                    | No code                                                                      | With automation                                                     |

@@ -1331,6 +1331,137 @@
 					]
 				},
 				{
+					"name": "Create Payment for a hosted checkout",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 15,\n  \"currency\": \"EUR\",\n  \"successUrl\": \"https://shop.example/thanks\",\n  \"cancelUrl\": \"https://shop.example/cart\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/payments/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								""
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const payment = pm.response.json();",
+									"",
+									"pm.test('The return URLs are echoed to the owner', function () {",
+									"    pm.expect(payment.successUrl).to.eql('https://shop.example/thanks');",
+									"    pm.expect(payment.cancelUrl).to.eql('https://shop.example/cart');",
+									"});",
+									"",
+									"pm.collectionVariables.set('checkout_payment_token', payment.token);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "The payer page leads back to the cancel URL while waiting",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/pay/{{checkout_payment_token}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"pay",
+								"{{checkout_payment_token}}"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Not paid yet: the way back is the cancel URL', function () {",
+									"    pm.expect(pm.response.json().returnUrl).to.eql('https://shop.example/cart');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Create Payment - a return URL must be absolute http(s) (400)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 15,\n  \"currency\": \"EUR\",\n  \"successUrl\": \"javascript:alert(1)\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/payments/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								""
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "Create Payment - description too long (400)",
 					"request": {
 						"method": "POST",

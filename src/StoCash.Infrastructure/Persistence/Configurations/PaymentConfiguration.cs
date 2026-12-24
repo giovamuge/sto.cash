@@ -64,6 +64,8 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
 		});
 
 		builder.Property(payment => payment.Reference).HasMaxLength(Payment.ReferenceMaxLength);
+		builder.Property(payment => payment.SuccessUrl).HasMaxLength(Payment.ReturnUrlMaxLength);
+		builder.Property(payment => payment.CancelUrl).HasMaxLength(Payment.ReturnUrlMaxLength);
 
 		// One payment per code and reference: a payer reloading the link, or
 		// two tabs racing, get the same payment back instead of a second one.
