@@ -35,6 +35,6 @@
 	"omnisharp.enableEditorConfigSupport": true,
 	"dotnet.defaultSolution": "StoCash.slnx",
 	"dotrush.roslyn.projectOrSolutionFiles": [
-		"/Users/giovamuge/Repo/sto.cash/StoCash.slnx"
+		"StoCash.slnx"
 	]
 }

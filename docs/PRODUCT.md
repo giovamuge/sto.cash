@@ -129,7 +129,7 @@ The link builds on the public profile:
 
 ```
 sto.cash/{slug}/{code}
-sto.cash/giovanni/CORSO25?ref=ORD123&name=Mario%20Rossi&email=mario@example.com&qty=2
+sto.cash/giulia/CORSO25?ref=ORD123&name=Mario%20Rossi&email=mario@example.com&qty=2
 ```
 
 The URL carries **labels only**, all optional: `ref` (the integrator's own
