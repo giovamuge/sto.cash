@@ -957,6 +957,19 @@ folders describe Cloud mode and sign with the development relay secret (a
 `.env` value overrides `appsettings.Development.json`, so set it here); the
 suite signs in more often than the default ten a minute allow.
 
+### The whole product, live
+
+```bash
+scripts/live.sh
+```
+
+Starts the API on a throwaway database, runs the collection above against it,
+then drives a browser through a production build of the console: sign up, add
+an account, request money, see the payer page turn paid on the bank's email,
+connect a (pretend) bank, and let the worker read its ledger. No `.env` is
+read and no real mail is sent. It needs `npx playwright install chromium`
+once, and takes under a minute. `scripts/check.sh --full` includes it.
+
 ---
 
 ## Callbacks
