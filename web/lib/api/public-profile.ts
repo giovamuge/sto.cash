@@ -58,7 +58,9 @@ export async function getPublicProfile(
 	}
 
 	if (!response.ok) {
-		return { kind: "notFound" }
+		return response.status === 404
+			? { kind: "notFound" }
+			: { kind: "unavailable" }
 	}
 
 	return {

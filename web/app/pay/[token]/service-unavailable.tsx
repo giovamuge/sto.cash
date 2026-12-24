@@ -1,11 +1,14 @@
 import { getTranslations } from "next-intl/server"
 
+import { AutoRefresh } from "@/components/auto-refresh"
+
 /**
  * The payer's version of "we cannot reach the service".
  *
  * Separate from the console's because it must not offer a way back into an
  * app the reader has no account for — the only useful instruction here is to
- * try the same link again later.
+ * try the same link again later. It also tries by itself, so a payer who was
+ * waiting for the confirmation still sees it.
  */
 export async function PayerServiceUnavailable() {
 	const t = await getTranslations("common")
@@ -19,6 +22,7 @@ export async function PayerServiceUnavailable() {
 				<p className="text-sm text-ink-700">
 					{t("unavailableBody")}
 				</p>
+				<AutoRefresh seconds={20} />
 			</div>
 		</main>
 	)

@@ -68,10 +68,12 @@ export async function getPublicPayment(
 		return { kind: "unavailable" }
 	}
 
-	// 404 for unknown, 429 when the API's rate limit kicks in. Neither is
-	// worth distinguishing to a payer who just wants to know what to pay.
+	// Only a 404 says the link is wrong. The rate limit is per address, and
+	// many payers can share one: a 429 must not tell them to ask for a new link.
 	if (!response.ok) {
-		return { kind: "notFound" }
+		return response.status === 404
+			? { kind: "notFound" }
+			: { kind: "unavailable" }
 	}
 
 	return {
