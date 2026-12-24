@@ -1,13 +1,7 @@
-import { execFile } from "node:child_process"
-import { promisify } from "node:util"
-
 import { expect, test, type Page } from "@playwright/test"
 
 import { startFakeBank } from "./fake-bank"
-
-const API = process.env.LIVE_API_URL!
-const IBAN = "IT60X0542811101000000123456"
-const SENDER = "avvisi@bancadiprova.example"
+import { IBAN, signUp, worker } from "./owner"
 
 /** Creates a request in the console; its page and the payer's token. */
 async function request(page: Page, amount: string) {
@@ -34,78 +28,12 @@ const provedBy = (page: Page, evidence: string) =>
  */
 test("from sign-up to paid, by email and by the bank's ledger", async ({
 	page,
-	context,
 	browser,
 	request: api,
 }) => {
 	test.setTimeout(120_000)
 	const bank = startFakeBank(IBAN)
-	// Not the synchronous call: the pretend bank answers from this process.
-	const worker = () =>
-		promisify(execFile)(
-			"dotnet",
-			[process.env.LIVE_WORKER!, "bank-sync"],
-			{ cwd: process.env.LIVE_DIR, timeout: 30_000 },
-		)
-
-	await test.step("sign up", async () => {
-		await page.goto("/signup")
-		await page.getByLabel("Nome e cognome").fill("Giulia Prova")
-		await page
-			.getByLabel("Email")
-			.fill(`live-${Date.now()}@example.com`)
-		await page
-			.getByLabel("Password", { exact: true })
-			.fill("una password lunga")
-		await page
-			.getByRole("button", { name: "Crea account" })
-			.click()
-		await page.waitForURL("**/verify-email")
-	})
-
-	const session = (await context.cookies()).find(
-		(cookie) => cookie.name === "stocash_session",
-	)!.value
-	const call = async (
-		method: string,
-		path: string,
-		data?: unknown,
-	) => {
-		const response = await api.fetch(`${API}${path}`, {
-			method,
-			data,
-			headers: { Authorization: `Bearer ${session}` },
-		})
-		expect(response.ok(), `${method} ${path}`).toBe(true)
-		return response.json().catch(() => null)
-	}
-	await call("POST", "/dev/auth/me/verify-email")
-	await call("POST", "/dev/me/plan/pro")
-
-	await test.step("add the account", async () => {
-		await page.goto("/payout-methods/new")
-		await page.getByLabel("Intestatario").fill("Giulia Prova")
-		await page.getByLabel("IBAN", { exact: true }).fill(IBAN)
-		await page
-			.getByRole("button", { name: "Aggiungi conto" })
-			.click()
-		await page.waitForURL("**/payout-methods")
-	})
-
-	const [account] = await call("GET", "/payout-accounts")
-	const mailbox = await call("POST", "/connected-mailboxes", {
-		address: "giulia@gmail.com",
-		provider: "Gmail",
-	})
-	await call("PUT", `/payout-accounts/${account.id}/detection`, {
-		connectedMailboxId: mailbox.id,
-		displayName: "Banca di Prova",
-		senderPattern: SENDER,
-	})
-	await call(
-		"POST",
-		`/connected-mailboxes/${mailbox.id}/send-probe`,
-	)
+	const owner = await signUp(page, api, "Giulia Prova")
 
 	const first = await request(page, "25")
 	const second = await request(page, "25")
@@ -116,12 +44,10 @@ test("from sign-up to paid, by email and by the bank's ledger", async ({
 		await payer.goto(`/pay/${first.token}`)
 		await expect(payer.getByText("In attesa")).toBeVisible()
 
-		await call("POST", "/dev/email/simulate", {
-			from: SENDER,
-			subject: "Bonifico in entrata",
-			body: `Hai ricevuto un bonifico di 25,00 EUR da Mario Rossi.\nCausale: ${first.token}`,
-			deliveredTo: mailbox.ingestAddress,
-		})
+		await owner.bankWrites(
+			"Bonifico in entrata",
+			`Hai ricevuto un bonifico di 25,00 EUR da Mario Rossi.\nCausale: ${first.token}`,
+		)
 		await payer.clock.runFor(20_000)
 		await expect(
 			payer
@@ -135,7 +61,7 @@ test("from sign-up to paid, by email and by the bank's ledger", async ({
 
 	await test.step("connect the account at the bank", async () => {
 		const consent = async () => {
-			await page.goto(`/payout-methods/${account.id}`)
+			await page.goto(`/payout-methods/${owner.accountId}`)
 			await page
 				.getByLabel("La tua banca")
 				.selectOption("Banca di Prova")
@@ -149,7 +75,7 @@ test("from sign-up to paid, by email and by the bank's ledger", async ({
 		await expect(
 			page.getByText("Collegamento annullato in banca."),
 		).toBeVisible()
-		expect(page.url()).toContain(account.id)
+		expect(page.url()).toContain(owner.accountId)
 
 		bank.consents = true
 		await consent()
@@ -162,7 +88,7 @@ test("from sign-up to paid, by email and by the bank's ledger", async ({
 			amount: "25.00",
 			text: "saldo",
 		})
-		await worker()
+		await worker("bank-sync")
 		await page.goto(first.url)
 		await provedBy(page, "Movimenti del conto")
 		await page.goto(second.url)
@@ -177,7 +103,7 @@ test("from sign-up to paid, by email and by the bank's ledger", async ({
 			amount: "25.00",
 			text: "saldo",
 		})
-		await worker()
+		await worker("bank-sync")
 		await page.goto(second.url)
 		await provedBy(page, "Movimenti del conto")
 	})
