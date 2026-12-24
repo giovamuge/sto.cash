@@ -107,7 +107,7 @@ internal static class Theme
 
 	/// <summary>
 	/// Space Grotesk and JetBrains Mono, the same two faces the web console
-	/// loads — taken from its own build output, so the two products cannot end
+	/// loads, cut to the same Latin characters, so the two products cannot end
 	/// up on different type.
 	///
 	/// Weights are separate registered families rather than FontAttributes.Bold:
