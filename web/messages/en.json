@@ -446,7 +446,9 @@
 			"hint": "Bank, PayPal, Revolut or Satispay is recognised on its own. Or pick below.",
 			"unrecognised": "Type not recognised: pick it below.",
 			"continue": "Continue with {method}"
-		}
+		},
+		"bicToggle": "Need a BIC too? (only for transfers from abroad)",
+		"subtitle": "Where your money arrives. Payers see only these."
 	},
 	"account": {
 		"detection": {
@@ -978,7 +980,26 @@
 		"copyLink": "Copy your personal link",
 		"manage": "Manage",
 		"requestsTitle": "Requests",
-		"seeAllRequests": "See all"
+		"seeAllRequests": "See all",
+		"actions": {
+			"addAccount": "Add account",
+			"newRequest": "New request",
+			"shareLink": "Your link"
+		},
+		"addCard": "Add an account",
+		"addCardHint": "Bank, PayPal, Revolut or Satispay",
+		"collected": "Collected · 30 days",
+		"noRequests": "No requests yet.",
+		"openCount": "{count, plural, one {# open} other {# open}}",
+		"paidCount": "{count, plural, one {# paid} other {# paid}}",
+		"recurring": "Recurring",
+		"requests": "Requests",
+		"toCollect": "To collect",
+		"connection": {
+			"on": "Connected",
+			"pending": "Finish setup",
+			"off": "Not connected"
+		}
 	},
 	"profile": {
 		"createHint": "One page with every way to pay you, to share.",

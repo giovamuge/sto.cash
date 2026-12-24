@@ -446,7 +446,9 @@
 			"hint": "Banca, PayPal, Revolut o Satispay vengono riconosciuti da soli. Oppure scegli qui sotto.",
 			"unrecognised": "Tipo non riconosciuto: sceglilo qui sotto.",
 			"continue": "Continua con {method}"
-		}
+		},
+		"bicToggle": "Serve anche il BIC? (solo per bonifici dall'estero)",
+		"subtitle": "Dove ricevi i soldi. Chi paga vede solo questi."
 	},
 	"account": {
 		"detection": {
@@ -978,7 +980,26 @@
 		"copyLink": "Copia il tuo link personale",
 		"manage": "Gestisci",
 		"requestsTitle": "Richieste",
-		"seeAllRequests": "Vedi tutte"
+		"seeAllRequests": "Vedi tutte",
+		"actions": {
+			"addAccount": "Aggiungi conto",
+			"newRequest": "Nuova richiesta",
+			"shareLink": "Il tuo link"
+		},
+		"addCard": "Aggiungi un conto",
+		"addCardHint": "Banca, PayPal, Revolut o Satispay",
+		"collected": "Incassato · 30 giorni",
+		"noRequests": "Ancora nessuna richiesta.",
+		"openCount": "{count, plural, one {# aperta} other {# aperte}}",
+		"paidCount": "{count, plural, one {# incassata} other {# incassate}}",
+		"recurring": "Ricorrenti",
+		"requests": "Richieste",
+		"toCollect": "Da incassare",
+		"connection": {
+			"on": "Connesso",
+			"pending": "Da completare",
+			"off": "Da collegare"
+		}
 	},
 	"profile": {
 		"createHint": "Una pagina con tutti i modi per pagarti, da condividere.",
